@@ -1,4 +1,5 @@
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Rules;
 using Notrelix.Domain.Billing.Subscriptions;
 
@@ -51,8 +52,9 @@ public sealed record BillingEventDecision(
 /// <item>invoice.paid: Active, only from PastDue, Unpaid or Incomplete; otherwise no status change.</item>
 /// <item>invoice.payment_failed: PastDue, only from Active; otherwise no status change (a failed payment on a canceled
 /// subscription changes nothing).</item>
+/// <item>invoice.finalized, invoice.voided, invoice.marked_uncollectible: the invoice only. Every invoice event also creates or
+/// updates the account's invoice (<see cref="Invoice.ApplyProgress"/>), next to what it does to the subscription.</item>
 /// </list>
-/// Plan changes are not applied from events: the provider's price to plan mapping does not exist yet.
 /// </remarks>
 public static class BillingEventDecider
 {
@@ -64,6 +66,8 @@ public static class BillingEventDecider
         string providerEventId)
     {
         if (type == BillingEventType.Unmapped) return BillingEventDecision.Fail("The event type has no mapping.");
+        if (type is BillingEventType.InvoiceFinalized or BillingEventType.InvoiceVoided or BillingEventType.InvoiceUncollectible)
+            return BillingEventDecision.Fail("The event concerns its invoice only.");
         if (facts.SubscriptionId is null) return BillingEventDecision.Fail("The event does not name a subscription.");
         if (subscription is null) return BillingEventDecision.Park("The subscription is not known yet.");
 
@@ -108,6 +112,33 @@ public static class BillingEventDecider
             default:
                 return BillingEventDecision.Fail("The event type has no mapping.");
         }
+    }
+
+    /// <summary>True for an event of an invoice, whatever it says about a subscription.</summary>
+    public static bool IsInvoiceEvent(BillingEventType type) => type is BillingEventType.InvoiceFinalized
+        or BillingEventType.InvoicePaid or BillingEventType.InvoicePaymentFailed
+        or BillingEventType.InvoiceVoided or BillingEventType.InvoiceUncollectible;
+
+    /// <summary>
+    /// True when the event also moves a subscription. An invoice event does only when a payment settled or failed and the invoice
+    /// belongs to a subscription; every other invoice event is about the invoice alone.
+    /// </summary>
+    public static bool ConcernsSubscription(BillingEventType type, ProviderEventFacts facts) =>
+        !IsInvoiceEvent(type)
+        || (type is BillingEventType.InvoicePaid or BillingEventType.InvoicePaymentFailed
+            && (facts.SubscriptionId is not null || facts.Invoice is null));
+
+    /// <summary>
+    /// The outcome of an event that is about its invoice alone. The invoice is recorded for the account of the provider customer;
+    /// an account that is not known yet is waited for, like an unknown subscription.
+    /// </summary>
+    public static BillingEventDecision DecideInvoice(
+        BillingEventType type, ProviderEventFacts facts, bool accountKnown, InvoiceChange? change)
+    {
+        if (facts.Invoice is null || facts.Invoice.StatusFor(type) is null)
+            return BillingEventDecision.Fail("The event does not carry an issued invoice.");
+        if (!accountKnown) return BillingEventDecision.Park("The billing customer is not known yet.");
+        return change == InvoiceChange.Superseded ? BillingEventDecision.Supersede() : Confirm();
     }
 
     private static BillingEventDecision Confirm() => new(BillingEventOutcomeKind.Applied, null, null, null, null);

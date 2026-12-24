@@ -237,6 +237,20 @@ public class OperatorBillingServiceTests
         Assert.Equal(0, _commit.Commits);
     }
 
+    [Fact]
+    public async Task A_subscription_billed_by_the_provider_is_not_moved_by_the_operator_and_nothing_is_audited()
+    {
+        var subscription = Subscribe(TestBaselinePlans.Pro);
+        subscription.LinkProviderSubscription("sub_billed_1", null, Now);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "x", null, CancellationToken.None));
+
+        Assert.Equal(TestBaselinePlans.Pro.Id, subscription.PlanId);
+        Assert.Empty(_audit.Records);
+        Assert.Equal(0, _commit.Commits);
+    }
+
     // ── UC-BIL-R09: terminate now ───────────────────────────────────────────
 
     [Fact]

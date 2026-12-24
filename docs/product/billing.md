@@ -799,6 +799,12 @@ or canonical equivalents.
 
 Provider-specific status must be translated deliberately.
 
+An invoice is `paid` only when the provider reports the settlement. A payment attempt that the provider accepted is pending until then, and a
+failed attempt leaves the invoice `open` and payable: the failure is a fact of its own (when it failed), not a status. `paid` and `void` are
+final; a late provider event never moves an invoice back.
+
+Tax on an invoice is what the provider reports. Billing stores and shows it and never computes a rate.
+
 ---
 
 # 63. Payment Method
@@ -812,6 +818,16 @@ PaymentProvider
 ```
 
 Payment Method stores safe provider reference and display metadata.
+
+Rules:
+
+- A method belongs to the Account. It is entered only on the provider's page.
+- An Account with methods has at most one default, and it is the one the provider charges. A change the provider refuses is not kept.
+- The first method becomes the default. When the default is removed here, the newest remaining method takes over.
+- The only method of an active paid plan cannot be removed. A removed method stays as history and is never reused.
+- A method added, changed or removed on the provider's own pages is mirrored; the provider's current state wins.
+- Reading the methods and changing them are separate permissions. Only the Account's billing managers (today the workspace Owner) change them.
+- The Owners are warned once per period when the default method expires (from the first day of the month before) and once per failed payment. The next paid invoice clears the declined state.
 
 ---
 

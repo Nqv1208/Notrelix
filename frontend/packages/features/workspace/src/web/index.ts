@@ -594,3 +594,11 @@ export {
   type BillingTrialOfferDto,
   type BillingTrialState,
 } from "./billing/billing-subscription-surface";
+export {
+  BillingPaymentMethodsSurface,
+  type BillingPaymentMethodBusy,
+  type BillingPaymentMethodDto,
+  type BillingPaymentMethodNotice,
+  type BillingPaymentMethodsDto,
+  type BillingPaymentMethodsSurfaceProps,
+} from "./billing/billing-payment-methods-surface";

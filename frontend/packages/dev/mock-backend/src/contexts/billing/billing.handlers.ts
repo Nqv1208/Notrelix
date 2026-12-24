@@ -5,10 +5,6 @@
  *
  *   billing.overview          — GET    /workspaces/:workspaceId/billing
  *   billing.plans             — GET    /workspaces/:workspaceId/billing/plans
- *   billing.invoices          — GET    /workspaces/:workspaceId/billing/invoices
- *   billing.invoice           — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId
- *   billing.invoicePdf        — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId/pdf
- *   billing.invoicePay        — POST   /workspaces/:workspaceId/billing/invoices/:invoiceId/pay
  *   billing.downgradePreview  — GET    /workspaces/:workspaceId/billing/downgrade-preview
  *   billing.downgradeConfirm  — POST   /workspaces/:workspaceId/billing/downgrade
  *   billing.downgradeCancel   — DELETE /workspaces/:workspaceId/billing/downgrade
@@ -17,16 +13,25 @@
  *   billing.seatPurchaseCheck — POST   /workspaces/:workspaceId/billing/seat-purchases/:purchaseId/check
  *   billing.seatSummary       — GET    /workspaces/:workspaceId/seat-summary
  *
- * and the one read the producer serves (a real contract, not a gap):
+ * and what the producer serves (real contracts, not gaps):
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
  *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
  *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
+ *   Billing.PaymentMethods.List — GET /workspaces/:workspaceId/billing/payment-methods
+ *   Billing.PaymentMethods.StartSetup — POST .../billing/payment-methods/setups
+ *   Billing.PaymentMethods.ConfirmSetup — POST .../billing/payment-methods/setups/confirm
+ *   Billing.PaymentMethods.SetDefault — PUT .../billing/payment-methods/:methodId/default
+ *   Billing.PaymentMethods.Remove — DELETE .../billing/payment-methods/:methodId
  *   Billing.Checkout.Start    — POST   /workspaces/:workspaceId/billing/checkout
  *   Billing.Portal.Open       — POST   /workspaces/:workspaceId/billing/portal
  *   Billing.Operation.Get     — GET    /workspaces/:workspaceId/billing/operations/:operationId
+ *   Billing.Invoice.List      — GET    /workspaces/:workspaceId/billing/invoices
+ *   Billing.Invoice.Get       — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId
+ *   Billing.Invoice.Pay       — POST   /workspaces/:workspaceId/billing/invoices/:invoiceId/payments
+ *   Billing.Invoice.RequestDocument — POST /workspaces/:workspaceId/billing/invoices/:invoiceId/document
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -47,12 +52,39 @@ import {
   BILLING_VAT_PERCENT,
   type StoredBillingOperation,
   type StoredInvoice,
+  type StoredPaymentMethod,
 } from "../../state/mock-billing";
 import { mockIds } from "../../state/mock-ids";
 import { personOf } from "../../state/mock-reports";
 import type { MockStore } from "../../state/mock-store";
 
-/** The operation as the API shows it: pending until it is read once more, then succeeded with the provider's hosted page. */
+/**
+ * What a succeeded operation links to. A payment links to nothing: the provider took it. The document is a data URL, so the
+ * mock hands out a file without the network.
+ */
+function hostedUrlOf(
+  operation: StoredBillingOperation,
+  store: MockStore,
+): string | null {
+  switch (operation.kind) {
+    case "Checkout":
+      return "https://checkout.stripe.com/c/pay/cs_test_mock";
+    case "Portal":
+      return "https://billing.stripe.com/p/session/test_mock";
+    case "InvoicePayment":
+      return null;
+    case "InvoiceDocument": {
+      const invoice = store.billing
+        .invoiceList(store)
+        .find((entry) => entry.id === operation.invoiceId);
+      return invoice
+        ? `data:application/pdf;charset=utf-8,${encodeURIComponent(pdfOf(invoice))}`
+        : null;
+    }
+  }
+}
+
+/** The operation as the API shows it: pending until it is read once more, then succeeded with what it links to. */
 function operationOf(
   operation: StoredBillingOperation,
   store: MockStore,
@@ -62,11 +94,7 @@ function operationOf(
     id: operation.id,
     kind: operation.kind,
     status: settled ? "Succeeded" : "Pending",
-    url: settled
-      ? operation.kind === "Checkout"
-        ? "https://checkout.stripe.com/c/pay/cs_test_mock"
-        : "https://billing.stripe.com/p/session/test_mock"
-      : null,
+    url: settled ? hostedUrlOf(operation, store) : null,
     expiresAt: settled ? store.getClock().offsetDays(1) : null,
     errorCode: null,
   };
@@ -296,19 +324,63 @@ function overviewOf(store: MockStore) {
   };
 }
 
-function detailOf(invoice: StoredInvoice) {
+const moment = (day: string | null) => (day ? `${day}T02:00:00Z` : null);
+const lineText = (line: StoredInvoice["line"]) =>
+  line.kind === "plan-year"
+    ? `Gói Business ${line.quantity} chỗ × 12 tháng`
+    : `Thêm ${line.quantity} chỗ gói Business`;
+
+/** The facts the list row and the detail of an invoice share, in the producer's shape. */
+function invoiceFacts(store: MockStore, invoice: StoredInvoice) {
+  const pending = store.billing.pendingPayment(invoice.id) !== undefined;
+  const paid = invoice.status === "paid";
   return {
-    ...invoiceSummary(invoice),
-    paidAt: invoice.paidAt,
-    method: invoice.paidAt ? { brand: CARD.brand, last4: CARD.last4 } : null,
-    buyer: PROFILE,
-    line: invoice.line,
-    subtotal: invoice.subtotal,
-    vat: invoice.vat,
-    vatPercent: BILLING_VAT_PERCENT,
+    id: invoice.id,
+    number: invoice.number,
+    status: paid ? "Paid" : "Open",
+    overdue: !paid,
+    issuedAt: moment(invoice.issuedAt),
+    dueAt: moment(invoice.dueAt),
+    paidAt: moment(invoice.paidAt),
+    lastPaymentFailedAt: null,
+    paymentPending: pending,
+    canPay: !paid && !pending,
     total: invoice.total,
-    emailedTo: PROFILE.email,
-    emailedAt: invoice.issuedAt,
+    currency: "VND",
+  };
+}
+
+function invoiceRow(store: MockStore, invoice: StoredInvoice) {
+  return {
+    ...invoiceFacts(store, invoice),
+    description: lineText(invoice.line),
+    quantity: invoice.line.quantity,
+    periodStart: moment(invoice.line.from),
+    periodEnd: moment(invoice.line.to),
+    lineCount: 1,
+  };
+}
+
+function detailOf(store: MockStore, invoice: StoredInvoice) {
+  return {
+    ...invoiceFacts(store, invoice),
+    amountDue: invoice.total,
+    subtotal: invoice.subtotal,
+    discount: null,
+    tax: invoice.vat,
+    buyerName: PROFILE.company,
+    buyerTaxId: PROFILE.taxId,
+    lines: [
+      {
+        description: lineText(invoice.line),
+        quantity: invoice.line.quantity,
+        unitAmount: Math.round(invoice.line.amount / invoice.line.quantity),
+        amount: invoice.line.amount,
+        periodStart: moment(invoice.line.from),
+        periodEnd: moment(invoice.line.to),
+      },
+    ],
+    linesTruncated: false,
   };
 }
 
@@ -316,7 +388,97 @@ const pdfOf = (invoice: StoredInvoice): string =>
   `%PDF-1.1\n% ${invoice.number} ${invoice.total}\n`;
 
 type Ws = { workspaceId: string };
+type WithMethod = { workspaceId: string; methodId: string };
 type WithInvoice = { workspaceId: string; invoiceId: string };
+const INVOICE_PAGE = 50;
+
+/** Stores a payment or document operation of an invoice; one pending payment answers a second click. */
+function startInvoiceOperation(
+  store: MockStore,
+  kind: "InvoicePayment" | "InvoiceDocument",
+  invoiceId: string,
+  id: string | undefined,
+) {
+  if (!id)
+    return validationError({ operationId: ["An operation id is required."] });
+  const known = store.billing.operations.get(id);
+  if (known) return ok(operationOf(known, store, false));
+  const invoice = store.billing
+    .invoiceList(store)
+    .find((entry) => entry.id === invoiceId);
+  if (!invoice) return notFound("The invoice was not found.");
+  if (kind === "InvoicePayment") {
+    const pending = store.billing.pendingPayment(invoiceId);
+    if (pending) return ok(operationOf(pending, store, false));
+    if (invoice.status === "paid")
+      return {
+        status: 409,
+        body: {
+          message: "The invoice cannot be paid.",
+          errorCode: "CONFLICT",
+          ruleCode: "billing.invoice.not-payable",
+        },
+      };
+  }
+  const stored: StoredBillingOperation = {
+    id,
+    kind,
+    planCode: null,
+    invoiceId,
+    reads: 0,
+  };
+  store.billing.operations.set(id, stored);
+  return ok(operationOf(stored, store, false));
+}
+
+/** The warning rule of the producer: the month before the expiry month up to its end, expired after it, declined first. */
+function paymentMethodWarning(
+  method: StoredPaymentMethod,
+  declined: boolean,
+  nowMs: number,
+): "None" | "ExpiringSoon" | "Expired" | "Declined" {
+  if (declined) return "Declined";
+  const monthAfter = Date.UTC(method.expiryYear, method.expiryMonth, 1);
+  const monthBefore = Date.UTC(method.expiryYear, method.expiryMonth - 2, 1);
+  if (nowMs >= monthAfter) return "Expired";
+  return nowMs >= monthBefore ? "ExpiringSoon" : "None";
+}
+
+const paymentMethodList = (store: MockStore) => {
+  const pastDue = store.getConfig().state === "billing-past-due";
+  const nowMs = store.getClock().now().getTime();
+  return {
+    items: store.billing.paymentMethods
+      .filter((m) => !m.removed)
+      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      .map((m) => ({
+        id: m.id,
+        brand: m.brand,
+        last4: m.last4,
+        expiryMonth: m.expiryMonth,
+        expiryYear: m.expiryYear,
+        isDefault: m.isDefault,
+        warning: paymentMethodWarning(
+          m,
+          m.declined || (pastDue && m.isDefault),
+          nowMs,
+        ),
+        version: m.version,
+      })),
+    // Only the Owner reaches this list in the mock world, and the Owner may change the cards.
+    canManage: true,
+  };
+};
+
+/** A named refusal: the category in `errorCode` and the specific rule in `ruleCode`, as the producer's problem body carries them. */
+const refusal = (status: number, ruleCode: string, message: string) => ({
+  status,
+  body: {
+    message,
+    errorCode: status === 409 ? "conflict" : "business_rule_violation",
+    ruleCode,
+  },
+});
 
 const planOf = (code: BillingPlanCode) =>
   BILLING_PLAN_CATALOG.find((p) => p.code === code) ?? BILLING_PLAN_CATALOG[0];
@@ -564,22 +726,31 @@ export const billingOperations = [
   }),
 
   defineMockOperation<Ws, never, unknown>({
-    id: "billing.invoices",
-    contract: gap,
+    id: "billing.invoiceList",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.List" },
     method: "GET",
     route: "/workspaces/:workspaceId/billing/invoices",
-    async handle({ store }) {
+    async handle({ params, request, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
       if (!isManager(store)) return forbidden();
+      const invoices = store.billing.invoiceList(store);
+      const start = Number(request.searchParams.get("cursor") ?? 0);
+      if (!Number.isInteger(start) || start < 0)
+        return validationError({ cursor: ["The cursor is not valid."] });
+      const end = start + INVOICE_PAGE;
       return ok({
-        email: PROFILE.email,
-        invoices: store.billing.invoiceList(store).map(invoiceSummary),
+        items: invoices
+          .slice(start, end)
+          .map((invoice) => invoiceRow(store, invoice)),
+        nextCursor: end < invoices.length ? String(end) : null,
       });
     },
   }),
 
   defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoice",
-    contract: gap,
+    id: "billing.invoiceGet",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.Get" },
     method: "GET",
     route: "/workspaces/:workspaceId/billing/invoices/:invoiceId",
     async handle({ params, store }) {
@@ -587,39 +758,42 @@ export const billingOperations = [
       const invoice = store.billing
         .invoiceList(store)
         .find((entry) => entry.id === params.invoiceId);
-      return invoice ? ok(detailOf(invoice)) : notFound();
+      return invoice ? ok(detailOf(store, invoice)) : notFound();
     },
   }),
 
-  defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoicePdf",
-    contract: gap,
-    method: "GET",
-    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/pdf",
-    async handle({ params, store }) {
-      if (!isManager(store)) return forbidden();
-      const invoice = store.billing
-        .invoiceList(store)
-        .find((entry) => entry.id === params.invoiceId);
-      if (!invoice) return notFound();
-      return ok({
-        filename: `${invoice.number}.pdf`,
-        downloadUrl: `data:application/pdf;charset=utf-8,${encodeURIComponent(pdfOf(invoice))}`,
-      });
-    },
-  }),
-
-  defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoicePay",
-    contract: gap,
+  defineMockOperation<WithInvoice, { operationId?: string }, unknown>({
+    id: "billing.invoicePayStart",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.Pay" },
     method: "POST",
-    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/pay",
-    async handle({ params, store }) {
+    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/payments",
+    async handle({ params, body, store }) {
       if (!isManager(store)) return forbidden();
-      const due = store.billing.pastDueInvoice(store);
-      if (!due || due.id !== params.invoiceId) return notFound();
-      store.billing.payOverdue(store);
-      return ok(overviewOf(store));
+      return startInvoiceOperation(
+        store,
+        "InvoicePayment",
+        params.invoiceId,
+        body?.operationId,
+      );
+    },
+  }),
+
+  defineMockOperation<WithInvoice, { operationId?: string }, unknown>({
+    id: "billing.invoiceDocumentRequest",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.Invoice.RequestDocument",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/document",
+    async handle({ params, body, store }) {
+      if (!isManager(store)) return forbidden();
+      return startInvoiceOperation(
+        store,
+        "InvoiceDocument",
+        params.invoiceId,
+        body?.operationId,
+      );
     },
   }),
 
@@ -857,12 +1031,167 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
-        return forbidden();
+      if (!isManager(store)) return forbidden();
       const known = store.billing.operations.get(params.operationId);
       if (!known) return notFound("The operation was not found.");
       known.reads += 1;
+      if (
+        known.kind === "InvoicePayment" &&
+        known.reads === 2 &&
+        known.invoiceId
+      )
+        store.billing.settleInvoice(store, known.invoiceId);
       return ok(operationOf(known, store, known.reads > 1));
+    },
+  }),
+
+  defineMockOperation<Ws, unknown, unknown>({
+    id: "billing.paymentMethods.list",
+    contract: { kind: "openapi", operationId: "Billing.PaymentMethods.List" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/payment-methods",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      return ok(paymentMethodList(store));
+    },
+  }),
+
+  defineMockOperation<Ws, unknown, unknown>({
+    id: "billing.paymentMethods.startSetup",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.StartSetup",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/payment-methods/setups",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      // The provider's hosted page is not in the mock world: the person returns to the billing page at once, as if the card was entered.
+      const sequence = store.billing.paymentMethodSequence + 1;
+      return ok({
+        url: `/workspaces/${params.workspaceId}/billing?payment-method=success&setup=cs_test_mock${sequence}`,
+      });
+    },
+  }),
+
+  defineMockOperation<Ws, { setupId?: string }, unknown>({
+    id: "billing.paymentMethods.confirmSetup",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.ConfirmSetup",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/payment-methods/setups/confirm",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const setupId = body?.setupId ?? "";
+      if (!/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(setupId))
+        return validationError({ setupId: ["The setup id is not valid."] });
+      const billing = store.billing;
+      // Confirming the same setup again stores one card and answers with the same list.
+      if (!billing.confirmedSetups.has(setupId)) {
+        billing.confirmedSetups.add(setupId);
+        billing.paymentMethodSequence += 1;
+        const first = !billing.paymentMethods.some(
+          (m) => !m.removed && m.isDefault,
+        );
+        billing.paymentMethods.push({
+          id: `mock-payment-method-${billing.paymentMethodSequence}`,
+          brand: "mastercard",
+          last4: "4444",
+          expiryMonth: 12,
+          expiryYear: 2029,
+          isDefault: first,
+          declined: false,
+          version: 1,
+          removed: false,
+        });
+      }
+      return ok(paymentMethodList(store));
+    },
+  }),
+
+  defineMockOperation<WithMethod, { expectedVersion?: number }, unknown>({
+    id: "billing.paymentMethods.setDefault",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.SetDefault",
+    },
+    method: "PUT",
+    route: "/workspaces/:workspaceId/billing/payment-methods/:methodId/default",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const cards = store.billing.paymentMethods.filter((m) => !m.removed);
+      const method = cards.find((m) => m.id === params.methodId);
+      if (!method) return notFound("This payment method was not found.");
+      // The same default again is a no-op; a stale version is a conflict.
+      if (method.isDefault) return noContent();
+      if (
+        body?.expectedVersion != null &&
+        body.expectedVersion !== method.version
+      )
+        return refusal(
+          409,
+          "billing.payment-methods.conflict",
+          "The payment methods changed. Reload and try again.",
+        );
+      for (const card of cards) {
+        if (card.isDefault) {
+          card.isDefault = false;
+          card.version += 1;
+        }
+      }
+      method.isDefault = true;
+      method.version += 1;
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<WithMethod, never, unknown>({
+    id: "billing.paymentMethods.remove",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.Remove",
+    },
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/billing/payment-methods/:methodId",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const cards = store.billing.paymentMethods.filter((m) => !m.removed);
+      const method = cards.find((m) => m.id === params.methodId);
+      if (!method) return notFound("This payment method was not found.");
+      if (cards.length === 1 && store.billing.planCode !== "free")
+        return refusal(
+          400,
+          "billing.payment-methods.last-paid",
+          "The only payment method of a paid plan cannot be removed. Add another one first.",
+        );
+      method.removed = true;
+      method.version += 1;
+      if (method.isDefault) {
+        method.isDefault = false;
+        const next = [...cards].reverse().find((m) => m.id !== method.id);
+        if (next) {
+          next.isDefault = true;
+          next.version += 1;
+        }
+      }
+      return noContent();
     },
   }),
 

@@ -64,22 +64,22 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | O | BIL-015 Provider webhook verification | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | P | BIL-016 Provider webhook idempotency | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | Q | BIL-017 Provider state reconciliation | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
-| R | BIL-018 Upgrade/downgrade/cancel | 12 | 5 | 5 | 1 | 1 | 0 | 0 |
+| R | BIL-018 Upgrade/downgrade/cancel | 12 | 4 | 5 | 0 | 0 | 3 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 2 | 0 | 2 | 0 | 0 |
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **44** | **26** | **6** | **7** | **16** | **0** |
+| | **All** | **99** | **43** | **26** | **5** | **6** | **19** | **0** |
 
-Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
+Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
 ## 1.3 The ten most important gaps
 
 1. **The real product is mock-only.** Overview, invoices, seat quote and purchase, downgrade and past due have no backend endpoint (UC-BIL-B02, L01, R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
-3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods, invoices, payments and reconciliation are still DEFINED (K to Q).
+3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
 5. **Delinquency is not enforced.** Past due is a domain state with no trigger, and the seat gate ignores it (UC-BIL-S01, S02).
 6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
@@ -167,20 +167,20 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | No | Mock | chi-xem | No | IMPLEMENTING | Owner question: who sees a view-only page and who sees permission denied (see the use case) |
 | UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
 | UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Part | No | No | No | DEFINED | Owner of Governance permission list must add the actions |
-| UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Dom | No | No | No | DEFINED | Provider not chosen |
-| UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | No | Mock | tong-quan, qua-han | No | IMPLEMENTING | Mock-only |
-| UC-BIL-K03 | Replace the default payment method | K | Billing managers | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-K04 | Remove a payment method | K | Billing managers | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | No | No | No | No | DEFINED | Needs Collaboration notification contract |
-| UC-BIL-L01 | List invoices | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
-| UC-BIL-L02 | Open an invoice | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
-| UC-BIL-L03 | Download an invoice PDF | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
-| UC-BIL-L04 | Issue an invoice for a charge | L | System | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | DEFINED | Decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe. |
-| UC-BIL-L06 | Show VAT and buyer tax data on invoices (enterprise baseline) | L | System | No | Mock | hoa-don | No | DEFINED | No tax model |
-| UC-BIL-M01 | Pay an open invoice | M | Billing managers | No | Mock | qua-han | No | IMPLEMENTING | Mock-only |
-| UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Dom | No | No | No | DEFINED | No provider |
-| UC-BIL-M03 | Record a failed payment | M | System | Dom | No | qua-han | No | DEFINED | No provider |
+| UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Yes | Real | tong-quan | Refusal only | INTEGRATING | Needs a Stripe test key to drive the hosted page; no add-flow artboard |
+| UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | HARDENING | Cards only; box not measured against the artboard |
+| UC-BIL-K03 | Replace the default payment method | K | Billing managers | Yes | Real | No | Refusal only | INTEGRATING | Needs a Stripe test key for the main flow; no artboard |
+| UC-BIL-K04 | Remove a payment method | K | Billing managers | Yes | Real | No | Refusal only | INTEGRATING | Needs a Stripe test key for the main flow; no artboard |
+| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | Banner only | INTEGRATING | No real run of the email or a decline; no Collaboration inbox notification |
+| UC-BIL-L01 | List invoices | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | No board for the empty, waiting and failed states |
+| UC-BIL-L02 | Open an invoice | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | The payment method and the buyer's address are not on the page (not stored) |
+| UC-BIL-L03 | Download an invoice PDF | L | Billing managers | Yes | Real | hoa-don | No | HARDENING | The link was never fetched from Stripe (no key); no real spec |
+| UC-BIL-L04 | Issue an invoice for a charge | L | System | Yes | No | No | billing-payment | DONE | The provider issues the invoice; Billing records it |
+| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | DEFINED | Decision 2026-12-11 (register 14). Needs the operator route, the provider calls and a console action |
+| UC-BIL-L06 | Show VAT and buyer tax data on invoices (enterprise baseline) | L | System | Part | Real | hoa-don | No | BLOCKED | Owner question: tax rate, registration and who issues the legal e-invoice |
+| UC-BIL-M01 | Pay an open invoice | M | Billing managers | Yes | Real | qua-han | billing-payment | HARDENING | A payment that succeeds was never run against Stripe (no key) |
+| UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Yes | Real | hoa-don | billing-payment | DONE | No fact leaves the context yet (UC-BIL-U01) |
+| UC-BIL-M03 | Record a failed payment | M | System | Yes | Real | qua-han | billing-payment | DONE | Grace and notices are section S |
 | UC-BIL-N01 | Create the provider customer for an account | N | System | Yes | No | No | No | DONE | Real-role runs cover the worker path; the old owner command was removed (it failed under the real database role); no screen (the customer is created inside a checkout) |
 | UC-BIL-N02 | Start a checkout or subscription change | N | Billing managers | Yes | Real | so-sanh-goi | No | DONE | A change for a subscribed account goes through the portal; no board for the pending and failed notes; not run against Stripe test mode (no key); no browser diff |
 | UC-BIL-N03 | Open the provider's billing portal | N | Billing managers | Yes | Real | tong-quan | No | DONE | The portal button is on the plan card; no board for it; not run against Stripe test mode (no key); no browser diff |
@@ -192,15 +192,15 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-Q01 | Reconcile a subscription with the provider | Q | System; scoped repair by privileged operator | No | No | No | No | DEFINED | Billing state read is built in the plan query; no provider pull, no reconciliation worker |
 | UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-Q03 | Check a seat purchase that is still waiting for the bank | Q | Billing managers | No | Mock | dang-xu-ly | No | IMPLEMENTING | Mock-only |
-| UC-BIL-R01 | Move an account to another plan (platform operator) | R | Platform operator | Yes | Real | so-sanh-goi | billing-plan | HARDENING | First plan change can race; design not diffed |
-| UC-BIL-R02 | Upgrade to a paid plan with payment | R | Billing managers | No | No | so-sanh-goi | No | DEFINED | Needs a provider (decision 46) and a price source |
+| UC-BIL-R01 | Move an account to another plan (platform operator) | R | Platform operator | Yes | Real | so-sanh-goi | billing-plan | DONE | Design not diffed (no operator artboard); the tenant page does not say who changed the plan |
+| UC-BIL-R02 | Upgrade to a paid plan with payment | R | Billing managers | Yes | Real | so-sanh-goi | billing-payment | DONE | Not run against Stripe test mode (no key); no board for the confirming note |
 | UC-BIL-R03 | Preview a downgrade | R | Billing managers | No | Mock | ha-goi | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R04 | Schedule a downgrade for the period end | R | Billing managers | No | Mock | ha-goi | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R05 | Cancel a scheduled downgrade | R | Billing managers | No | Mock | tong-quan | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R06 | Schedule cancellation at the period end | R | Billing managers | Dom | No | No | No | DEFINED | No handler or endpoint |
 | UC-BIL-R07 | Resume a scheduled cancellation | R | Billing managers | No | No | No | No | DEFINED | No domain method to clear the flag |
 | UC-BIL-R08 | Apply cancellation at the period end | R | System | Dom | No | No | No | DEFINED | No worker |
-| UC-BIL-R09 | Terminate a subscription immediately | R | Platform operator | Yes | Real | No | No | INTEGRATING | No real spec; no design artboard |
+| UC-BIL-R09 | Terminate a subscription immediately | R | Platform operator | Yes | Real | No | billing-plan | DONE | No operator artboard |
 | UC-BIL-R10 | Get a quote for extra seats | R | Billing managers | No | Mock | mua-cho | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R11 | Buy extra seats | R | Billing managers | No | Mock | mua-cho, dang-xu-ly | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R12 | Reduce seats at renewal (enterprise baseline) | R | Billing managers | No | No | No | No | DEFINED | No flow or artboard |
@@ -213,14 +213,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | No | Mock | het-cho | No | IMPLEMENTING | Mock-only seat summary |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | No | Mock | het-cho | No | IMPLEMENTING | Owner question: which codes and copy for the seat limit (see the use case) |
-| UC-BIL-T04 | Say plainly what is not available yet | T | Workspace Owner, Admin | Yes | Real | No | feature-availability | HARDENING | Remove when UC-BIL-L01 is real |
+| UC-BIL-T04 | Say plainly what is not available yet | T | Workspace Owner, Admin | Yes | Real | No | feature-availability | HARDENING | Remove when extra seats are real |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | No | No | No | No | DEFINED | No cache exists |
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | No | No | No | No | DEFINED | No operation model yet |
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Part | Real | No | No | IMPLEMENTING | The tenant plan card and the operator console read the catalog from the API; the dead package stub (`features-billing`, prices that match nothing) is still there |
-| UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant test for both tenant billing reads. Remaining: worker and transactional policy split for billing tables not proven |
+| UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant tests for the plan, capability and invoice reads. Remaining: worker and transactional policy split for billing tables not proven |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
 | UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | No | No | No | No | DEFINED | Governance audit contract not used by Billing |
@@ -813,131 +813,131 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K01 Add a payment method through the provider's hosted form
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
-- Preconditions: A payment provider is configured (none yet).
+- Actors and permission: Billing managers (the Owner; `ManageBilling` on the workspace, which no other role holds; delegated managers arrive with UC-BIL-J05).
+- Preconditions: A payment provider is configured (Stripe, secret key set); without it the add is refused with a named rule and nothing is stored.
 - Input: None from Notrelix; the provider collects the card.
 - Output: A PaymentMethod with provider reference, brand, last 4, expiry, status.
-- Main flow: 1. Manager starts. 2. Billing creates an operation and returns a hosted URL. 3. Provider callback records safe metadata only.
-- No-op / rejection / concurrency / retry: Notrelix never receives card numbers or CVC. Retry reuses the operation.
-- UI states: Loading, pending, success, error.
-- Rules: Product §63, §64 BIL-023, §65; owner decision 46 (no provider yet); spec BILREQ076, BILREQ077.
+- Main flow: 1. Manager chooses Add a payment method. 2. Billing makes sure the account has its provider customer, asks the provider for a hosted setup page (Stripe Checkout in setup mode) and returns its address to the person who asked, and stores it nowhere; the person leaves for it. 3. The provider returns the person to the billing page with the setup id. 4. The page confirms the setup: Billing reads it from the provider, checks it belongs to this account's customer and succeeded, and stores only the provider reference, brand, last 4 and expiry. The first card of an account becomes its default, here and at the provider. A card entered in a checkout or in the provider's portal, or one whose return was lost, arrives through the provider's own event.
+- No-op / rejection / concurrency / retry: Notrelix never receives card numbers or CVC. Confirming the same setup twice stores one card. When the provider fails during the confirmation nothing is stored and the page offers to save the same card again.
+- UI states: Loading, pending, success, error, read-only (no action for a person who holds only `ViewBilling`), entered but not saved.
+- Rules: Product §63, §64 BIL-023, §65; owner decision 46 is lifted (Stripe, 2026-12-11); spec BILREQ076, BILREQ077.
 - Acceptance: Given a completed hosted form, when the callback arrives, then only brand, last 4 and expiry are stored.
-- Evidence: BE none (`PaymentMethod` entity, event `PaymentMethodAddedDomainEvent`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen.
+- Evidence: BE `POST .../billing/payment-methods/setups` (Billing.PaymentMethods.StartSetup) and `.../setups/confirm` (Billing.PaymentMethods.ConfirmSetup), `StartPaymentMethodSetupCommandHandler`, `ConfirmPaymentMethodSetupCommandHandler`, port `IPaymentMethodProvider` with adapter `StripePaymentMethodProvider`, bounded function `ops.record_payment_method` (migration 050), `ProviderCardSync` (cards from provider events) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/use-payment-methods.ts`, `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan` box `Thanh toán` (no board for the add flow; drawn in the Final-* shell, see Lane decisions) · Tests Application `PaymentMethodHandlerTests`, Infrastructure `StripePaymentMethodProviderTests` (setup mode, no card fields, own return address, only safe facts read), Integration `BillingPaymentMethodRealRoleTests` and `BillingPaymentMethodFlowRealRoleTests` (first card is the default on both sides, a repeat stores nothing, the event before the return, a reader and an outsider refused), FE `billing-payment-methods.interaction.component.test.tsx`, `use-payment-methods.component.test.tsx`, mock `billing-plan.unit.test.ts` · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the refusal without a provider key only)
+- State: INTEGRATING — No Stripe test key exists here, so the hosted page and the main flow were never driven against Stripe; the provider side is proven with fakes. The mock world returns to the billing page at once as if a card was entered.
 
 ### UC-BIL-K02 See the card or bank transfer on file
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it).
 - Preconditions: Account has a method.
 - Input: Workspace id.
 - Output: Brand, last 4, expiry, status ok or declined, or transfer.
-- Main flow: 1. Overview returns safe metadata. 2. UI shows it.
+- Main flow: 1. The billing page reads `GET .../billing/payment-methods`. 2. The answer lists the account's cards (default first) with brand, last 4, expiry, a warning (`None`, `ExpiringSoon`, `Expired`, `Declined`) and a version, and says whether the reader may change them. 3. UI shows `Visa •••• 4821`, `Expires 08/2028` and the default mark. Cards entered, renewed, made the default or removed on the provider's own pages follow through the provider's events. A bank transfer on file is not built (Stripe cards only; see Lane decisions).
 - No-op / rejection / concurrency / retry: Read only; no card data.
-- UI states: Loading, success, error, declined.
+- UI states: Loading, success, empty, error, declined, read-only.
 - Rules: Product §63; spec BILREQ052, BILREQ138.
 - Acceptance: Given a Visa ending 4821, when a manager opens billing, then `Visa •••• 4821` is shown.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan`, `qua-han` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/payment-methods` (Billing.PaymentMethods.List, `ListPaymentMethodsQueryHandler`, bounded read `ops.list_payment_methods`), `ProviderCardSync` · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/use-payment-methods.ts` · Design `Final-Billing.dc.html` `tong-quan`, `qua-han` (box `Thanh toán`) · Tests Application `PaymentMethodHandlerTests` (warnings, who may only read), Integration `BillingPaymentMethodRealRoleTests` (own account only, another account refused) and `BillingPaymentMethodFlowRealRoleTests` (cards changed on the provider's pages, a late event, an outage, an unknown customer, a reader sees and changes nothing), FE `billing-payment-methods.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts`
+- State: HARDENING — Real on the capabilities page. Open: the box is not measured against `tong-quan` and `qua-han`. In the real run the cards are put in the database, because no Stripe test key exists. The older mock-only overview (`billing-overview-surface.tsx`) still draws its own card row behind the mock flag.
 
 ### UC-BIL-K03 Replace the default payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ManageBilling`).
 - Preconditions: At least one method exists.
 - Input: Method id.
 - Output: Exactly one default.
-- Main flow: 1. Manager picks. 2. Billing sets default and unsets the old in one commit.
-- No-op / rejection / concurrency / retry: Concurrent changes leave one default (version check). Same default is a no-op.
+- Main flow: 1. Manager chooses Set as default on a card. 2. Billing sets it and unsets the old one under a per-account lock (`ops.set_default_payment_method`) and, before that commits, tells the provider: the subscription's own card first, because that is the one the provider charges, then the customer's default.
+- No-op / rejection / concurrency / retry: Concurrent changes leave one default (version check). Same default is a no-op here and is told to the provider again. When the provider refuses or cannot be reached the change is rolled back, so the page never shows a default the provider does not charge.
 - UI states: Loading, success, conflict.
 - Rules: Product §63; spec BILREQ078, BILREQ108.
 - Acceptance: Given two concurrent changes, when both finish, then one default exists.
-- Evidence: BE none (`PaymentMethod.SetAsDefault`, `UnsetAsDefault`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler.
+- Evidence: BE `PUT .../billing/payment-methods/{methodId}/default` (Billing.PaymentMethods.SetDefault, `SetDefaultPaymentMethodCommandHandler`, `ProviderDefaultPaymentMethod`), `ops.set_default_payment_method` plus a unique index of one active default per account (migration 050) · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/use-payment-methods.ts` · Design none (a link on the `Thanh toán` row) · Tests Integration `BillingPaymentMethodRealRoleTests` (one default, repeat no-op, stale version 409, concurrent changes leave one) and `BillingPaymentMethodFlowRealRoleTests` (a provider failure changes nothing and the same request works later; the subscription's card follows), Application `PaymentMethodHandlerTests`, Infrastructure `StripePaymentMethodProviderTests` · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the refusal without a provider key, undone)
+- State: INTEGRATING — The main flow needs a Stripe test key to be driven for real. Concurrent changes are serialized by the lock and guarded by the index; the last of them wins.
 
 ### UC-BIL-K04 Remove a payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ManageBilling`).
 - Preconditions: Method exists; not the only one while a paid plan is active.
 - Input: Method id.
 - Output: Method deactivated at provider and in Billing.
-- Main flow: 1. Manager confirms. 2. Billing deactivates through an operation. 3. History stays.
-- No-op / rejection / concurrency / retry: Removing the only method of a paid plan is refused.
+- Main flow: 1. Manager chooses Remove; the confirmation grows in place under the card. 2. Billing marks the card Removed (the row stays as history) and moves the default to the newest remaining card when the removed one was the default. 3. Before that commits the new default is set at the provider and then the card is detached there.
+- No-op / rejection / concurrency / retry: Removing the only method of a paid plan is refused. When the provider refuses or cannot be reached the removal is rolled back: the card stays listed and the person can try again. A repeated request repeats the detach.
 - UI states: Destructive confirmation, error.
 - Rules: Product §63; spec BILREQ076.
 - Acceptance: Given the only method of a paid plan, when removed, then it is refused.
-- Evidence: BE none (`PaymentMethod.Deactivate`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler.
+- Evidence: BE `DELETE .../billing/payment-methods/{methodId}` (Billing.PaymentMethods.Remove, `RemovePaymentMethodCommandHandler`), `ops.remove_payment_method` · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` (confirmation in place), `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/use-payment-methods.ts` · Design none (confirmation drawn in the Final-* shell) · Tests Integration `BillingPaymentMethodRealRoleTests` (LastPaid refused, free account may remove, default moves, row kept) and `BillingPaymentMethodFlowRealRoleTests` (a provider failure keeps the card, the same request works later), Application `PaymentMethodHandlerTests` (default before detach), FE component tests · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the only card of a paid plan; the refusal without a provider key, undone)
+- State: INTEGRATING — The main flow needs a Stripe test key to be driven for real. "Paid plan" means an open account subscription that is Active, PastDue or Unpaid on a tier above Free; a trial may remove its only card.
 
 ### UC-BIL-K05 Warn before a card expires or when it is declined (enterprise baseline)
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (notice).
+- Actors and permission: Billing managers (notice): the Owners of the workspace the card was added through.
 - Preconditions: Method expires soon or a charge failed.
 - Input: Method status.
 - Output: In-app and email notice naming who can fix it.
-- Main flow: 1. Worker checks expiry. 2. Notification goes to managers.
+- Main flow: 1. The worker lists the default cards in the warning window or declined. 2. For each, the rule that the page also uses decides the warning: expiring from the first day of the month before the expiry month, expired from the month after it, declined after a failed payment (applied from the provider's payment-failed event, cleared by the next paid invoice). 3. The worker claims the period on the card and queues one email to each Owner in the same commit. The page shows the same warning as a banner that names the card and says Owners can fix it.
 - No-op / rejection / concurrency / retry: One notice per period.
 - UI states: Banner.
 - Rules: Product §29; enterprise baseline (Stripe, Atlassian), Part 5.
 - Acceptance: Given a card expiring next month, when the worker runs twice, then one notice is sent.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs Collaboration notification contract.
+- Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `ProviderCardSync` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per Owner per period) · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the banner of a card that expires next month)
+- State: INTEGRATING — Notices are an email and the in-app banner; no Collaboration inbox notification was written because no billing intent contract exists there (see Lane decisions). The email and a declined payment were not driven on the real stack, and the banner is not measured against `qua-han`.
 
 ## L. BIL-012 Invoice lifecycle
 
 ### UC-BIL-L01 List invoices
 - Capability: L. BIL-012 Invoice lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (`ViewBilling`: the Owner, or a custom role the Owner grants).
 - Preconditions: Account has invoices.
-- Input: Workspace id.
-- Output: Invoices with number, date, due date, status, kind, quantity, period.
+- Input: Workspace id, an optional cursor and page size (default 50, at most 200).
+- Output: Issued invoices of the account, newest first: number, date, due date, status, total, first line, period.
 - Main flow: 1. Manager opens `hoa-don`. 2. UI lists newest first.
-- No-op / rejection / concurrency / retry: Account-scoped; paged when long. Read only.
+- No-op / rejection / concurrency / retry: Account-scoped; paged by a cursor over issue date and id. Read only.
 - UI states: Loading, empty, success, error, read-only.
 - Rules: Product §59; spec BILREQ138.
 - Acceptance: Given three invoices, when listed, then newest is first.
-- Evidence: BE none (`GET .../billing/invoices` not built) · FE `frontend/packages/features/workspace/src/web/billing/``billing-invoices-surface.tsx`, `billing/billing-api.ts` (`invoices`) · Design `Final-Billing.dc.html` `hoa-don` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none
-- State: IMPLEMENTING — Mock-only; no pagination contract; statuses in the mock are `paid` and `overdue`, domain has five.
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/invoices` (`Billing.Invoice.List`, `ListInvoicesQueryHandler`) · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` · Design `Final-Billing.dc.html` `hoa-don`, measured by `design-fidelity-billing-invoices.mock.e2e.spec.ts` (2, light and dark) · Tests Integration `BillingInvoiceRealRoleTests` (17), component `billing-invoices.interaction.component.test.tsx` (7) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts`
+- State: DONE — Built: every host reads the producer; an invoice shows one of paid, to pay, overdue, payment failed, processing, void, not collected; a reader without the right gets the closed page. Not built: search and filters.
 
 ### UC-BIL-L02 Open an invoice
 - Capability: L. BIL-012 Invoice lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (`ViewBilling`).
 - Preconditions: Invoice belongs to the account.
 - Input: Invoice id.
-- Output: Header, buyer, line (kind, quantity, unit price, period, amount), subtotal, VAT, total, method.
+- Output: Header, buyer name and tax id, every line (text, quantity, unit price, period, amount), subtotal, discount, tax as reported, total, amount due.
 - Main flow: 1. Manager opens an invoice. 2. UI shows the stored lines.
 - No-op / rejection / concurrency / retry: Other account's invoice gives NotFound. Read only.
 - UI states: Loading, success, error.
 - Rules: Product §60 BIL-022, §61; spec BILREQ073.
 - Acceptance: Given an invoice id of another account, when opened, then NotFound.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-invoices-surface.tsx`, `billing/billing-api.ts` (`invoice`) · Design `Final-Billing.dc.html` `hoa-don` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/invoices/{invoiceId}` (`Billing.Invoice.Get`, `GetInvoiceQueryHandler`) · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` · Design `Final-Billing.dc.html` `hoa-don`, measured by `design-fidelity-billing-invoices.mock.e2e.spec.ts` (2, light and dark) · Tests Integration `BillingInvoiceRealRoleTests` (17) (`AnInvoiceOfAnotherAccount_AnswersLikeAnUnknownOne_...`), component `billing-invoices.interaction.component.test.tsx` (7) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts` (another account's owner gets the answer of an unknown id)
+- State: DONE — Built: the stored lines are shown as issued and nothing is computed; an invoice of another account is the identical NotFound. Not built: the board's payment method, buyer address, day formula and "e-invoice sent" row, because the provider's invoice carries no such fact or it is personal data we do not store.
 
 ### UC-BIL-L03 Download an invoice PDF
 - Capability: L. BIL-012 Invoice lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (`ViewBilling`).
 - Preconditions: Invoice is issued.
-- Input: Invoice id.
-- Output: A file name and a short-lived download link.
-- Main flow: 1. Manager chooses download. 2. Billing authorizes and returns the link.
+- Input: Invoice id, operation id.
+- Output: An operation; once it succeeds, the provider's own document link for 15 minutes, handed only to the person who asked.
+- Main flow: 1. Manager chooses download. 2. Billing stores and audits the request. 3. The worker asks the provider for a fresh link. 4. The page opens it.
 - No-op / rejection / concurrency / retry: Link expires; each call audited.
 - UI states: Pending, success, error.
 - Rules: Product §96; spec BILREQ073.
 - Acceptance: Given an issued invoice, when downloaded, then a PDF with the stored lines is returned and the call is audited.
-- Evidence: BE none · FE `billing/billing-api.ts` (`invoicePdf`) · Design `Final-Billing.dc.html` `hoa-don` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only; no PDF producer; no audit.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/invoices/{invoiceId}/document` (`Billing.Invoice.RequestDocument`), `ops.request_billing_invoice_operation` (RLS script 051), `StripeBillingProvider.GetInvoiceDocumentAsync` · FE `billing/use-invoice-actions.ts` (`useInvoiceDocument`), `billing-invoices-surface.tsx` · Design `Final-Billing.dc.html` `hoa-don`, measured by `design-fidelity-billing-invoices.mock.e2e.spec.ts` (2, light and dark) · Tests Integration `BillingInvoiceRealRoleTests` (17) (`ADocumentLink_IsFreshPerRequest_Audited_AndHandedOnlyToWhoAsked`), Infrastructure `StripeBillingProviderTests`, component `use-invoice-actions.component.test.tsx` (5), mock e2e `billing.mock.e2e.spec.ts` · Real e2e none
+- State: HARDENING — Built: the document is the provider's; each request is a new operation and an audit row; only an https address on the provider's domain is accepted. Missing for DONE: a real run, which needs a Stripe test key.
 
 ### UC-BIL-L04 Issue an invoice for a charge
 - Capability: L. BIL-012 Invoice lifecycle
 - Actors and permission: System.
-- Preconditions: Renewal, seat purchase or plan change produced a charge.
-- Input: Subscription, lines, period.
-- Output: Invoice Draft to Open with lines; fact published.
-- Main flow: 1. Billing creates the invoice. 2. It issues it. 3. Provider reference attached when one exists.
-- No-op / rejection / concurrency / retry: One invoice per operation.
+- Preconditions: The provider issued an invoice for a renewal, a seat purchase or a plan change.
+- Input: A verified invoice event.
+- Output: One invoice with its lines, whatever event arrives first.
+- Main flow: 1. The worker reads the invoice from the stored event. 2. It finds or creates the account's invoice by the provider's id under one lock. 3. The invoice's own order decides whether the event says something new.
+- No-op / rejection / concurrency / retry: One invoice per provider invoice. A repeated, late or out-of-order event changes nothing. An unknown customer waits.
 - UI states: None.
 - Rules: Product §59, §60 BIL-022; spec BILREQ073, BILREQ074.
 - Acceptance: Given one renewal run twice, then one invoice exists.
-- Evidence: BE none (`Invoice.Issue`, events `InvoiceCreated`, `InvoiceIssued`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler.
+- Evidence: BE `BillingEventStore.ApplyInvoiceAsync`, `ProviderInvoiceFacts`, `Invoice.RecordIssued`, unique index `ux_invoices_provider_invoice_id` · FE none · Design none · Tests Domain `InvoiceProviderProgressTests`, Application `ProviderInvoiceFactsTests`, `BillingEventDeciderTests`, Integration `BillingInvoiceRealRoleTests` (17) (`ConcurrentPasses_...`, `LateEvents_...`) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts` (one message delivered twice, one invoice)
+- State: DONE — Built: finalized, paid, payment failed, voided and uncollectible events create or move one invoice. Not built: an invoice of our own (none is needed while the provider issues them); no fact leaves the context yet (UC-BIL-U01).
 
 ### UC-BIL-L05 Void or credit an invoice
 - Capability: L. BIL-012 Invoice lifecycle
@@ -951,65 +951,65 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §60; spec BILREQ074.
 - Acceptance: Given a paid invoice, when voided, then it is refused.
 - Evidence: BE none (`Invoice.Void`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe.
+- State: DEFINED — owner decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe. Ready: `Invoice.Void`, and a void or an uncollectible mark made at the provider reaches the invoice through its event. Missing: the operator commands (void an open invoice, credit a paid one) with an expected version and an operation id, `void` and `credit_notes` calls on `IBillingInvoiceProvider` with that id as the idempotency key, read access to invoices for the operator login, the audit action, the console screen, and a credit shown on the tenant's invoice.
 
 ### UC-BIL-L06 Show VAT and buyer tax data on invoices (enterprise baseline)
 - Capability: L. BIL-012 Invoice lifecycle
 - Actors and permission: System.
-- Preconditions: Invoice profile set.
-- Input: VAT percent, tax id.
+- Preconditions: The provider reports tax on the invoice.
+- Input: The tax, the buyer name and the tax id the provider reports.
 - Output: Subtotal, VAT, total, buyer block on the invoice.
-- Main flow: 1. Billing computes VAT at issue. 2. Stores it on the invoice.
+- Main flow: 1. The provider computes tax when it issues the invoice. 2. Billing stores and shows what it reports.
 - No-op / rejection / concurrency / retry: Stored values never recomputed.
 - UI states: None.
 - Rules: Product §61; enterprise baseline, Part 5.
-- Acceptance: Given 10 percent VAT, when issued, then VAT equals 10 percent of the subtotal and stays.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-models.ts` (`vatPercent`) · Design none · Tests none · Real e2e none
-- State: DEFINED — No tax model.
+- Acceptance: Given an invoice with tax, then the stored tax is the provider's figure and stays; given none, then no tax line is shown.
+- Evidence: BE `ProviderInvoiceFacts` (tax, buyer name, tax id), `InvoiceDetailDto` · FE `billing-invoices-surface.tsx` · Design `Final-Billing.dc.html` `hoa-don` (the VAT percent is not drawn: the provider reports an amount) · Tests Application `ProviderInvoiceFactsTests`, component `billing-invoices.interaction.component.test.tsx` · Real e2e none
+- State: BLOCKED — Built: the provider's tax amount, buyer name and tax id are stored once and shown; no rate is computed. Owner question: which VAT rate and tax registration apply to Notrelix invoices, and who issues the legal VAT e-invoice for buyers in Vietnam, the payment provider's tax product or a licensed Vietnamese e-invoice service?
 
 ## M. BIL-013 Payment lifecycle
 
 ### UC-BIL-M01 Pay an open invoice
 - Capability: M. BIL-013 Payment lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (`ManageBilling`; a reader with `ViewBilling` only gets no button and a 403).
 - Preconditions: Invoice is Open or overdue.
-- Input: Invoice id, idempotency key.
+- Input: Invoice id, operation id (the idempotency key).
 - Output: Payment attempt; invoice Paid after settlement.
-- Main flow: 1. Manager chooses Pay. 2. Billing creates a payment operation. 3. UI shows pending until the provider settles.
-- No-op / rejection / concurrency / retry: Same key creates one attempt. Unknown outcome stays pending, never shown as paid.
+- Main flow: 1. Manager chooses Pay now. 2. Billing stores one payment operation and audits it. 3. The worker asks the provider to charge. 4. The page waits until the provider reports the result.
+- No-op / rejection / concurrency / retry: One attempt per invoice while a result is pending, however many clicks or tabs. A refused card is final and the next click is a new attempt. An unknown outcome stays pending for an hour, never shown as paid.
 - UI states: Pending, success, error.
 - Rules: Product §65, §66, §103; spec BILREQ059-061, BILREQ075.
 - Acceptance: Given a double click, when paid with one key, then one attempt exists.
-- Evidence: BE none · FE `billing/billing-api.ts` (`payInvoice`), `frontend/packages/features/workspace/src/web/billing/``billing-invoices-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/invoices/{invoiceId}/payments` (`Billing.Invoice.Pay`), `ops.request_billing_invoice_operation` (RLS script 051), `BillingOperationRunner`, `StripeBillingProvider.PayInvoiceAsync` · FE `billing/use-invoice-actions.ts` (`useInvoicePayment`), `billing-invoices-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` draws the overdue notice only; no board for the attempt's states · Tests Application `InvoiceCommandHandlerTests`, `BillingOperationRunnerTests`, Infrastructure `StripeBillingProviderTests`, Integration `BillingInvoiceRealRoleTests` (17) (`ADoubleClick_...`, `ADeclinedAttempt_...`, `AnAttemptWithNoResult_...`), component `use-invoice-actions.component.test.tsx` (5), mock e2e `billing-invoice-payment.mock.e2e.spec.ts` (2) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts` (the refusal: an attempt that cannot be sent is said and the invoice stays unpaid)
+- State: HARDENING — Built: pay from the invoice; pending until the provider's event; declined, unknown, nothing to pay and "your bank asks you to confirm" (a link to the provider's page) are told apart. Missing for DONE: a run in which the provider takes the payment, which needs a Stripe test key.
 
 ### UC-BIL-M02 Record payment settlement from the provider
 - Capability: M. BIL-013 Payment lifecycle
 - Actors and permission: System (webhook worker).
 - Preconditions: A verified receipt exists.
 - Input: Provider event.
-- Output: Payment settled; invoice Paid; fact published.
-- Main flow: 1. Worker maps the event. 2. Billing records settlement once. 3. Subscription recovers (UC-BIL-S03).
-- No-op / rejection / concurrency / retry: Duplicate event changes nothing.
+- Output: Invoice Paid once, with the provider's time; one audit row.
+- Main flow: 1. Worker maps the event. 2. Billing records settlement once. 3. `InvoicePaid` is raised; recovery (UC-BIL-S03) starts from it.
+- No-op / rejection / concurrency / retry: Duplicate event changes nothing. A settlement that is older than the subscription's last update still settles the invoice. A paid invoice never reopens.
 - UI states: None.
 - Rules: Product §69-§71; spec BILREQ075.
 - Acceptance: Given a duplicate paid event, then one settlement.
-- Evidence: BE none (`Invoice.MarkPaid`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No provider.
+- Evidence: BE `BillingEventStore.ApplyInvoiceAsync`, `Invoice.ApplyProgress`, event `InvoicePaidDomainEvent` · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` · Design none · Tests Domain `InvoiceProviderProgressTests`, Integration `BillingInvoiceRealRoleTests` (17) (`AnIssuedThenPaidInvoice_...`, `ASettlementOlderThanTheSubscriptionState_...`, `LateEvents_...`) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts`
+- State: DONE — Built: only the provider's event makes an invoice paid. Not built: recovery from past due (UC-BIL-S03) and a published fact (UC-BIL-U01).
 
 ### UC-BIL-M03 Record a failed payment
 - Capability: M. BIL-013 Payment lifecycle
 - Actors and permission: System.
 - Preconditions: Provider reports failure.
 - Input: Provider event.
-- Output: Invoice failed; subscription past due.
-- Main flow: 1. Worker maps event. 2. Billing records failure. 3. UC-BIL-S01 runs.
-- No-op / rejection / concurrency / retry: Product data unchanged.
+- Output: The invoice stays open and payable with the time of the failure; the subscription is past due; one audit row per failed attempt.
+- Main flow: 1. Worker maps the event. 2. Billing records the failure once. 3. `InvoicePaymentFailed` is raised; UC-BIL-S01 starts from it.
+- No-op / rejection / concurrency / retry: Product data unchanged. A repeated or late failure changes nothing, and one that arrives after the payment is ignored.
 - UI states: Declined notice.
 - Rules: Product §66, §30 BIL-011; spec BILREQ075.
-- Acceptance: Given a failure, then invoice is failed and no product resource changes.
-- Evidence: BE none (`Invoice.MarkFailed`, `InvoiceFailedDomainEvent`) · FE none · Design `Final-Billing.dc.html` `qua-han` · Tests none · Real e2e none
-- State: DEFINED — No provider.
+- Acceptance: Given a failure, then the invoice shows the failed payment, stays payable, and no product resource changes.
+- Evidence: BE `BillingEventStore.ApplyInvoiceAsync`, `Invoice.ApplyProgress`, event `InvoicePaymentFailedDomainEvent` · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` (tag and "The last payment failed on") · Design `Final-Billing.dc.html` `qua-han` (the notice belongs to UC-BIL-S04) · Tests Domain `InvoiceProviderProgressTests`, Integration `BillingInvoiceRealRoleTests` (17) (`AFailedPayment_KeepsTheInvoicePayable_...`) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts`
+- State: DONE — Built: failure recorded once per attempt and shown on the invoice. Not built: grace dates, notices and the banner (section S).
 
 ## N. BIL-014 Provider customer/subscription mapping
 
@@ -1186,8 +1186,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Operator console, tenant detail (select, reason dialog); the tenant sees a read-only plan card.
 - Rules: Product §31-§34 BIL-012; owner decision 2026-10-31 (the platform operator changes plans); spec BILREQ016.
 - Acceptance: Given a tenant on Pro, when the operator moves it to Free, then the tenant's billing page shows the Free limits. Given a workspace Admin who is not the Owner, then no switcher and no plan read.
-- Evidence: BE `PUT /operator/v1/accounts/{accountId}/billing/plan` (`Operator.Billing.ChangePlan`, `OperatorAccountBillingService.ChangePlanAsync`) · FE `frontend/apps/operator` tenant detail; `billing/billing-capabilities-page.tsx` (read-only card) · Design `Final-Billing.dc.html` `so-sanh-goi` (tenant side only) · Tests Application `OperatorBillingServiceTests` (21), `BillingPlanTests` (12), Integration `OperatorConsoleIntegrationTests` (29: plan change and override change the entitlement the tenant sees) · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (passed 2026-11-01: operator signs in, moves the tenant Free, Enterprise, Pro; the tenant owner sees 10, unlimited, 500; the audit row shows the reason)
-- State: HARDENING — Runs end to end on the real stack; design not diffed (no operator artboard); first-change race; the tenant UI says nothing about who changed the plan.
+- Evidence: BE `PUT /operator/v1/accounts/{accountId}/billing/plan` (`Operator.Billing.ChangePlan`, `OperatorAccountBillingService.ChangePlanAsync`); partial unique index `ux_subscriptions_open_account` (B01) · FE `frontend/apps/operator` tenant detail; `billing/billing-capabilities-page.tsx` (read-only card) · Design `Final-Billing.dc.html` `so-sanh-goi` (tenant side only) · Tests Application `OperatorBillingServiceTests` (provider-billed refusal added), `BillingPlanTests` (12), Integration `OperatorConsoleIntegrationTests` (29), `BillingLifecycleRealRoleTests` (one open row per account) · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (passed 2026-11-01: operator signs in, moves the tenant Free, Enterprise, Pro; the tenant owner sees 10, unlimited, 500; the audit row shows the reason)
+- State: DONE — Built: the operator moves an account to an active catalog revision with a reason and an optional expected version, audited in one transaction; the first-change race is closed by the one-open-row index (a loser of the race gets a conflict and retries); a subscription that the payment provider bills is refused with a conflict, because the provider's next event would put the plan back (the plan is changed at the provider, or the subscription is terminated by UC-BIL-R09). Not built: no operator artboard exists, so no design diff; the tenant page does not name who changed the plan.
 
 ### UC-BIL-R02 Upgrade to a paid plan with payment
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1200,8 +1200,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Pending, success, error.
 - Rules: Product §32; spec BILREQ016, BILREQ022.
 - Acceptance: Given a manager on Free, when they upgrade and pay, then Pro limits apply after settlement.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs a provider (decision 46) and a price source.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/checkout` (UC-BIL-N02), `BillingEventStore.ApplyPlanFromPriceAsync`, `ProviderEventFacts.PriceId`, `Subscription.ApplyProviderPlan` · FE `billing-catalog-surface.tsx` (subscribe), `billing-subscription-surface.tsx` (checkout return notes), `billing-capabilities-page.tsx` (reads again until the plan is paid) · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests Domain `SubscriptionProviderPlanTests`, Application `ProviderEventFactsTests`, Integration `BillingEventProcessorRealRoleTests` (`ASettledCheckout_...`, `AnIncompleteCheckout_...`), component `billing-subscription.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts` (back from checkout the page waits; a message with a wrong signature is refused and the plan stays Free; the signed message moves the open page to Pro)
+- State: DONE — Built: the Owner subscribes from the plan comparison; the checkout operation (one per click, pending shown) sends the browser to the provider's page; when the provider reports the subscription Active or Trialing at a mapped price (`Billing:Stripe:Prices`), the subscription moves to that family's newest active plan once and is audited, so the paid limits apply only after settlement; an incomplete payment or an unmapped price changes nothing; back on the page, a note says it waits and the page reads again every 3 seconds for up to 2 minutes. Not built: not run against Stripe test mode (no key in this lane); a paid account changes or leaves its plan in the provider's portal (UC-BIL-N03); proration is the provider's; no board for the confirming and canceled notes.
 
 ### UC-BIL-R03 Preview a downgrade
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1298,8 +1298,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Operator console, tenant detail (destructive confirmation with a reason).
 - Rules: Product §76 BIL-027; spec BILREQ020.
 - Acceptance: Given an operator, when they terminate, then the account is on Free and an audit row exists.
-- Evidence: BE `POST /operator/v1/accounts/{accountId}/billing/terminate` (`Operator.Billing.Terminate`), `Subscription.CancelImmediately` · FE `frontend/apps/operator` tenant detail · Design none · Tests Application `OperatorBillingServiceTests` (21), Integration `OperatorConsoleIntegrationTests` (29) · Real e2e none
-- State: INTEGRATING — Backend and operator screen connect and are tested; the account then resolves to the default plan limits; no real spec; the fact published to other contexts is the domain event only.
+- Evidence: BE `POST /operator/v1/accounts/{accountId}/billing/terminate` (`Operator.Billing.Terminate`), `Subscription.CancelImmediately`; the lifecycle worker then gives the account a Free row (B01) · FE `frontend/apps/operator` tenant detail · Design none · Tests Application `OperatorBillingServiceTests` (21), Integration `OperatorConsoleIntegrationTests` (29), `BillingLifecycleRealRoleTests` · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (the operator ends a subscription with a reason and the tenant is on Free limits; the tenant's own session is refused on the operator address)
+- State: DONE — Built: the operator ends a subscription now with a reason and the expected version, audited; the account is on Free limits at once and the lifecycle worker gives it a fresh Free subscription; a Canceled or Expired subscription is a no-op with no audit row; a stale version is a conflict. Not built: no operator artboard; the cancellation is published to other contexts as the domain event only.
 
 ### UC-BIL-R10 Get a quote for extra seats
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1476,16 +1476,16 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 ### UC-BIL-T04 Say plainly what is not available yet
 - Capability: T. BIL-020 Billing frontend
 - Actors and permission: Workspace Owner, Admin.
-- Preconditions: Real backend has no invoices or payments.
+- Preconditions: Real backend has no extra-seat purchase and no payment-method page.
 - Input: None.
-- Output: A notice that invoices and payment methods are not available yet.
+- Output: A notice that buying extra seats is not available yet.
 - Main flow: 1. Capabilities page shows the notice. 2. No fake data.
 - No-op / rejection / concurrency / retry: None.
 - UI states: Success, empty.
 - Rules: Product §103 (no final success before reconciliation); spec BILREQ095.
 - Acceptance: Given the real backend, then the notice is visible and no console error appears.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `billing/billing-capabilities-page.tsx` · Design none · Tests none · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
-- State: HARDENING — Remove when UC-BIL-L01 is real.
+- State: HARDENING — Invoices left the notice with UC-BIL-L01 and payment methods with UC-BIL-K01. Remove it when extra seats are real.
 
 ## U. BIL-021 Billing events
 
@@ -1748,5 +1748,39 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-12 UC-BIL-N03: a settled link is handed out for 15 minutes only and the adapter accepts only an https address on the provider's own domain; a link that leads elsewhere would send a person to a page we do not control.
 - 2026-12-12 UC-BIL-N02: asking for a checkout or portal needs `ViewBilling` (the Owner, or a role the Owner grants) because no manage-billing permission exists before UC-BIL-J05; it moves to that permission when delegation arrives.
 - 2026-12-12 UC-BIL-N04: the operation read is scoped to the caller's account by the table policy and an account filter and returns only a stable error code, so an id of another account looks like an unknown id and no provider text is shown.
+- 2026-12-13 UC-BIL-R01: an operator plan change on a subscription the payment provider bills is refused with a conflict, because the provider's next event would silently put the plan back; the stricter answer is that the plan is changed at the provider or the subscription is terminated.
+- 2026-12-13 UC-BIL-R02: the plan of a provider-billed account follows the price the provider reports (`Billing:Stripe:Prices`, family by price) and only while the subscription is Active or Trialing, so an unpaid or incomplete checkout and an unknown price widen nothing.
+- 2026-12-13 UC-BIL-R02: a row already on a revision of the paid family keeps its revision and only a new family gets the newest active revision, so a grandfathered price is never replaced by a provider event.
+- 2026-12-13 UC-BIL-R02: the upgrade, downgrade and cancel actions need `ManageBilling` (Owner only, the action added by the billing permission fix), not `ViewBilling`, because whoever changes the plan or opens the provider's portal can cancel the subscription or change the card; section J reuses it for delegated billing managers.
 - 2026-12-13 UC-BIL-J05: checkout, the billing portal, a trial and a sales contact need the new `ManageBilling` action (Owner only; no other role holds it), and `ViewBilling` only reads; section J reuses `ManageBilling` for delegated billing managers, because whoever opens the provider's portal can cancel the subscription or change the card, and a custom role given `ViewBilling` to see invoices must not get that.
 - 2026-12-13 UC-BIL-N04: an operation is read with `ViewBilling` but its hosted address is returned only to the person who asked for it, so another reader of billing sees the status and never the link.
+- 2026-12-13 UC-BIL-K01: a card is entered on Stripe's hosted page (Checkout in setup mode) and the return is confirmed from the billing page by reading the setup from the provider; Stripe Elements in our page would put card fields on our origin.
+- 2026-12-13 UC-BIL-K01: the payment method calls sit in their own port `IPaymentMethodProvider` next to `IBillingProvider` (same HTTP client, key, result type and failure codes) so the checkout and portal lane, which changes `IBillingProvider`, does not collide with it.
+- 2026-12-22 UC-BIL-K01: a setup whose return was lost (tab closed) needs no stored operation: the provider's `payment_method.attached` event brings the card, and confirming it later still makes it the default when the account has none.
+- 2026-12-22 UC-BIL-K03: the provider is told inside the write request's transaction (10 second timeout) and a failure throws, because a returned failure would commit the local change; the page would then hide the card or the link the person needs for another try while the provider still charges the old card.
+- 2026-12-22 UC-BIL-K01: adding, confirming, changing the default and removing a card need `ManageBilling` (Owner only) and `ViewBilling` only reads; the list says whether the reader may change the cards, decided by the same policy as the change, so the page shows no action that would be refused.
+- 2026-12-13 UC-BIL-K02: a card belongs to the account, so the list is read through a bounded function that checks the caller's access to the workspace it is asked through and returns the account's cards; the table's workspace policy and its fast-path test stay unchanged and the application login still cannot write it.
+- 2026-12-13 UC-BIL-K02: only Stripe cards are listed; a bank transfer on file waits for invoicing (UC-BIL-L) because transfer is an invoice payment mode, not a stored method.
+- 2026-12-13 UC-BIL-K03: the same default is a no-op and a stale expected version is a conflict (409); the account lock makes concurrent changes serial, so the last one wins and exactly one default exists, which a unique index also enforces.
+- 2026-12-22 UC-BIL-K04: removal marks the row Removed and keeps it as history; the new default is set at the provider before the old card is detached, so the provider always has something to charge.
+- 2026-12-13 UC-BIL-K04: the last card is refused only while an Active, PastDue or Unpaid subscription above Free exists; a trial or a Free account may remove its only card, because a charge has nowhere to go only once money is owed.
+- 2026-12-13 UC-BIL-K04: payment method changes are not written to the account admin change log, because adding an audit kind touches the Accounts area; the row (created_by, updated_by, version, Removed) is the history for now.
+- 2026-12-13 UC-BIL-K05: the notice goes to the Owners of the workspace the card was added through, as email and as the page banner, one per card and period (an expiry month, or one failed charge); an inbox notification needs a billing intent contract in Collaboration that does not exist.
+- 2026-12-13 UC-BIL-K05: a card counts as expiring from the first day of the month before its expiry month and as expired from the month after it (valid through the end of the expiry month, UTC), the same rule on the page and in the worker.
+- 2026-12-13 UC-BIL-K05: a failed payment marks the default card declined once per streak and the next paid invoice clears it, so provider retries do not repeat the notice.
+- 2026-12-13 UC-BIL-K01: the add flow has no artboard in `Final-Billing.dc.html` (it shows the card row and an Đổi thẻ link only); it is drawn in the Final-* shell as a box with in-place confirmation, and no canvas was published.
+- 2026-12-22 UC-BIL-K01: starting and confirming a setup carry no idempotency key: a stored answer would keep the hosted address and could hand it to another person, and a stored failure would answer every retry; a repeated start only makes another page, and the provider's card reference is unique.
+- 2026-12-22 UC-BIL-K03: the default is set on the provider's subscription and then on the customer, because Stripe charges `subscription.default_payment_method` before `invoice_settings.default_payment_method` and a hosted checkout sets the first (Stripe API, Subscriptions and Customers). An Incomplete subscription is left out: Stripe refuses the change.
+- 2026-12-22 UC-BIL-K02: an event about cards or the customer (`payment_method.attached`, `.detached`, `.updated`, `.automatically_updated`, `customer.updated`) only says that something changed; the worker reads the cards and the default again from the provider under the account's lock, so late, repeated and out-of-order events end in the same state. A subscription event that names an unknown default does the same and never waits for it.
+- 2026-12-22 UC-BIL-K02: the receipt of a card or customer event keeps only its ids: the payload carries the holder's name, email and address, which nothing here needs. A card the provider reports is filed under the workspace that last opened the provider's pages, else the account's first workspace, because its notices go to that workspace's Owners.
+- 2026-12-22 UC-BIL-L04: any invoice event of the provider may create the invoice, found by the provider's id under one lock, because events arrive in any order; the order inside one invoice is lifecycle step, attempt count, provider time, event id, and paid and void are final.
+- 2026-12-22 UC-BIL-L04: one stored event moves the invoice and the subscription in one transaction and each keeps its own order, so a settlement that is older than the last subscription update is not lost; no second worker or receipt table was added.
+- 2026-12-22 UC-BIL-M03: a failed payment is a time on an open invoice and not a status, because the invoice stays payable and the provider retries it; only the provider's own "uncollectible" stops collection.
+- 2026-12-22 UC-BIL-L03: the document is the provider's own PDF, fetched as a fresh link per request, and not a file we render; our own PDF would be a second legal document that can disagree with the issued one and needs a PDF library, and storing a copy would add a retention question.
+- 2026-12-22 UC-BIL-L03: the link is an operation like the portal's (15 minutes, https on the provider's domain only, only for the person who asked) and every request is audited, because an invoice is commercial data (product §96); reading billing is enough to download, paying is not.
+- 2026-12-22 UC-BIL-M01: a payment is a billing operation whose id is the provider's idempotency key; while its result is unknown it answers every other click for one hour or until the provider reports a failure, so two tabs make one attempt and a lost answer does not block the invoice for good.
+- 2026-12-22 UC-BIL-M01: a payment the provider accepted is never shown as paid; the invoice changes only by the provider's event, and a bank that wants the person is a link to the provider's page that opens beside the app.
+- 2026-12-22 UC-BIL-L02: the buyer's name and tax id are stored with the invoice and the address and e-mail are not, because the page needs only the first two and the document has the rest.
+- 2026-12-22 UC-BIL-L06: tax is stored and shown only as the provider reports it and no rate is ever computed here; the VAT rate and the legal e-invoice are the owner's decision.
+- 2026-12-22 UC-BIL-S01: the past-due and recovery policy starts from `InvoicePaymentFailed` and `InvoicePaid`, which are raised once per change; nothing of the policy is built in the invoice work.
+- 2026-12-22 UC-BIL-R02: the real run signs its own provider messages with a secret made for that run and writes the one customer row the checkout call would have stored, because no Stripe key exists; nothing in it stands for a run against Stripe.

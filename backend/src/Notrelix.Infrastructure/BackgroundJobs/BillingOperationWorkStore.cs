@@ -20,7 +20,7 @@ internal sealed class BillingOperationWorkStore(
     ILogger<BillingOperationWorkStore> logger) : IBillingOperationWorkStore
 {
     private static readonly SystemOperationReason Reason =
-        new("Billing", "Make the provider call of pending checkout and portal operations");
+        new("Billing", "Make the provider call of pending billing operations");
 
     public async Task<IReadOnlyList<Guid>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
     {
@@ -61,12 +61,19 @@ internal sealed class BillingOperationWorkStore(
 
         var operation = await context.BillingOperations.SingleAsync(o => o.Id == operationId, cancellationToken);
         var claimed = operation.TryClaim(clock.UtcNow);
+        var providerInvoiceId = operation.InvoiceId is { } invoiceId
+            ? await context.Invoices
+                .Where(i => i.Id == invoiceId && i.AccountId == operation.AccountId)
+                .Select(i => i.ProviderInvoiceId)
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return claimed
             ? new ClaimedBillingOperation(
-                operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts)
+                operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts,
+                providerInvoiceId)
             : null;
     }
 
@@ -113,7 +120,7 @@ internal sealed class BillingOperationWorkStore(
         return stored;
     }
 
-    public Task SucceedAsync(Guid operationId, string url, CancellationToken cancellationToken) =>
+    public Task SucceedAsync(Guid operationId, string? url, CancellationToken cancellationToken) =>
         SettleAsync(operationId, "billing-operation.succeed", (operation, now) => operation.MarkSucceeded(url, now), cancellationToken);
 
     public Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken) =>

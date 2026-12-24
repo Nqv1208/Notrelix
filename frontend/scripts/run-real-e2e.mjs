@@ -18,6 +18,7 @@ const webEnv = {
   REAL_E2E_BASE_URL: realBackend.appUrl,
   VITE_RELEASE_SHA: "real-e2e",
   VITE_MOCK_API: "false",
+  REAL_E2E_STRIPE_WEBHOOK_SECRET: realBackend.stripeWebhookSecret,
 };
 
 const operatorEnv = {

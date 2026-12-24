@@ -140,6 +140,7 @@ public static class DependencyInjection
                             "Content-Type",
                             "X-Correlation-Id",
                             "X-Workspace-Id",
+                            "X-Account-Id",
                             "X-Requested-With",
                             "X-CSRF-Token",
                             "Idempotency-Key",

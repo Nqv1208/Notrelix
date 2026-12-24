@@ -4354,6 +4354,56 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.PaymentMethods.List",
+    operationId: "Billing.PaymentMethods.List",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.PaymentMethods.StartSetup",
+    operationId: "Billing.PaymentMethods.StartSetup",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.PaymentMethods.ConfirmSetup",
+    operationId: "Billing.PaymentMethods.ConfirmSetup",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.PaymentMethods.SetDefault",
+    operationId: "Billing.PaymentMethods.SetDefault",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.PaymentMethods.Remove",
+    operationId: "Billing.PaymentMethods.Remove",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Billing.Subscription.Get",
     operationId: "Billing.Subscription.Get",
     mutation: false,
@@ -4397,6 +4447,46 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Billing.Operation.Get",
     operationId: "Billing.Operation.Get",
     mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Invoice.List",
+    operationId: "Billing.Invoice.List",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Invoice.Get",
+    operationId: "Billing.Invoice.Get",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Invoice.Pay",
+    operationId: "Billing.Invoice.Pay",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Invoice.RequestDocument",
+    operationId: "Billing.Invoice.RequestDocument",
+    mutation: true,
   },
   {
     context: "Analytics",
@@ -4539,6 +4629,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Analytics.Dashboards.RenameDashboard",
     operationId: "Analytics.Dashboards.RenameDashboard",
     mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.CreateSchedule",
+    operationId: "Analytics.Dashboards.CreateSchedule",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.DeleteSchedule",
+    operationId: "Analytics.Dashboards.DeleteSchedule",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.ListSchedules",
+    operationId: "Analytics.Dashboards.ListSchedules",
+    mutation: false,
   },
   {
     context: "Analytics",

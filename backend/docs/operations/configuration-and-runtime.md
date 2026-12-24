@@ -412,6 +412,15 @@ the attachment object reaper removes its row and its object on its next pass (th
 orphan sweep in each pass). A bucket that serves browsers must allow `PUT` and `GET` from the web origin with the
 `Content-Type` and `Content-Length` headers (CORS).
 
+`Billing:Stripe` (Infrastructure, `StripeBillingOptions`) holds the payment provider: `SecretKey` and `WebhookSecret` are secrets and are
+empty by default (every payment action then answers `billing.payments.not-configured`, and a webhook is refused), and `Prices` maps a plan
+family to a provider price. The provider reports to `POST /api/v1/billing/webhooks/stripe`. The endpoint must be subscribed to
+`customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`,
+`invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible`, `payment_method.attached`, `payment_method.detached`,
+`payment_method.updated`, `payment_method.automatically_updated` and `customer.updated`. Without `invoice.finalized` an issued invoice is not
+listed until a payment settles or fails, and without `invoice.voided` or `invoice.marked_uncollectible` it stays payable here. Without the last
+five, a card changed on the provider's own pages is not mirrored. Any other type is stored and ignored.
+
 `Chat:Calls` (Application, `ChatCallOptions`, validated on start by `ChatCallOptionsValidator`) holds the call settings:
 `Enabled` (default `true`; false answers 503 `chat.calls.unavailable` on every call operation), `SfuUrl`, `TokenTtlSeconds` (60, at most 600),
 `RingSeconds` (45), `EmptyCallSeconds` (60), `Region` (`ap-southeast-1`, copied to `chat.calls.region` by the server; a client never

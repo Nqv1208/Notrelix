@@ -1,3 +1,4 @@
+using Notrelix.API.Endpoints.Billing.Invoices;
 using Notrelix.API.Endpoints.Billing.Operations;
 using Notrelix.API.Endpoints.Billing.Queries;
 
@@ -16,8 +17,10 @@ public static class BillingEndpointMappings
         group.MapGetWorkspaceBillingPlan();
         group.MapRequestEnterpriseContact();
         group.MapBillingOperations();
+        group.MapBillingInvoices();
         group.MapGetWorkspaceBillingSubscription();
         group.MapStartBillingTrial();
+        group.MapPaymentMethods();
 
         // The Account-level reads of Billing name the Account in the route.
         app.MapGroup("/api/v1/accounts/{accountId:guid}/billing")

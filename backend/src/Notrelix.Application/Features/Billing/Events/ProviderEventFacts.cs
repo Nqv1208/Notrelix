@@ -12,7 +12,10 @@ public sealed record ProviderEventFacts(
     string? SubscriptionId,
     string? ProviderStatus,
     (DateTimeOffset Start, DateTimeOffset End)? Period,
-    bool? CancelAtPeriodEnd)
+    bool? CancelAtPeriodEnd,
+    string? PriceId = null,
+    string? DefaultMethodId = null,
+    ProviderInvoiceFacts? Invoice = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -28,7 +31,15 @@ public sealed record ProviderEventFacts(
             return new ProviderEventFacts(null, null, null, null, null);
         }
 
-        var customer = StringAt(obj, "customer");
+        var objectType = StringAt(obj, "object");
+        // A customer is its own subject, and a card that was just detached names its customer only as the previous value.
+        var customer = objectType == "customer"
+            ? StringAt(obj, "id")
+            : StringAt(obj, "customer")
+                ?? (objectType == "payment_method" && data.TryGetProperty("previous_attributes", out var previous)
+                    && previous.ValueKind == JsonValueKind.Object
+                    ? StringAt(previous, "customer")
+                    : null);
         var subscription = StringAt(obj, "subscription")
             ?? (obj.TryGetProperty("parent", out var parent) && parent.ValueKind == JsonValueKind.Object
                 && parent.TryGetProperty("subscription_details", out var details) && details.ValueKind == JsonValueKind.Object
@@ -36,7 +47,6 @@ public sealed record ProviderEventFacts(
                 : null);
 
         // A subscription object carries its own id; an invoice carries the subscription it belongs to.
-        var objectType = StringAt(obj, "object");
         var subscriptionId = objectType == "subscription" ? StringAt(obj, "id") : subscription;
 
         var status = StringAt(obj, "status");
@@ -45,7 +55,10 @@ public sealed record ProviderEventFacts(
             ? cancelElement.GetBoolean()
             : (bool?)null;
 
-        return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel);
+        return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel,
+            objectType == "subscription" ? ReadPriceId(obj) : null,
+            objectType == "subscription" ? StringAt(obj, "default_payment_method") : null,
+            objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>
@@ -60,6 +73,15 @@ public sealed record ProviderEventFacts(
         "incomplete_expired" => SubscriptionStatus.Expired,
         _ => null,
     };
+
+    /// <summary>The provider price of the subscription's first item. Only a subscription object carries its items.</summary>
+    private static string? ReadPriceId(JsonElement obj) =>
+        obj.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object
+        && items.TryGetProperty("data", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0
+        && list[0].ValueKind == JsonValueKind.Object && list[0].TryGetProperty("price", out var price)
+        && price.ValueKind == JsonValueKind.Object
+            ? StringAt(price, "id")
+            : null;
 
     private static (DateTimeOffset, DateTimeOffset)? ReadPeriod(JsonElement obj)
     {
@@ -80,13 +102,13 @@ public sealed record ProviderEventFacts(
             : null;
     }
 
-    private static DateTimeOffset? UnixAt(JsonElement element, string name) =>
+    internal static DateTimeOffset? UnixAt(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var seconds)
         && seconds > 0 && seconds < 253402300800
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : null;
 
-    private static string? StringAt(JsonElement element, string name) =>
+    internal static string? StringAt(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() is { Length: > 0 } text ? text : null
             : null;

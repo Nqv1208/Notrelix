@@ -17,6 +17,7 @@ public class BillingOperationConfiguration : IEntityTypeConfiguration<BillingOpe
         builder.Property(x => x.Kind).HasColumnName("kind").HasConversion<string>().IsRequired().HasMaxLength(20);
         builder.Property(x => x.PlanId).HasColumnName("plan_id");
         builder.Property(x => x.PlanFamily).HasColumnName("plan_family").HasMaxLength(64);
+        builder.Property(x => x.InvoiceId).HasColumnName("invoice_id");
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().IsRequired().HasMaxLength(20);
         builder.Property(x => x.Attempts).HasColumnName("attempts").IsRequired().HasDefaultValue(0);
         builder.Property(x => x.LeaseUntil).HasColumnName("lease_until");
@@ -27,6 +28,9 @@ public class BillingOperationConfiguration : IEntityTypeConfiguration<BillingOpe
         builder.Property(x => x.SettledAt).HasColumnName("settled_at");
 
         builder.HasIndex(x => new { x.AccountId, x.RequestedAt }).HasDatabaseName("idx_billing_operations_account_requested");
+        builder.HasIndex(x => new { x.InvoiceId, x.RequestedAt })
+            .HasFilter("invoice_id IS NOT NULL")
+            .HasDatabaseName("idx_billing_operations_invoice");
         // The worker's work list: only unsettled rows, so settled history never slows the pass.
         builder.HasIndex(x => new { x.LeaseUntil, x.RequestedAt })
             .HasFilter("status = 'Pending'")

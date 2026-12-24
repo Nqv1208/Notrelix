@@ -16,12 +16,15 @@ internal sealed class StripeBillingProvider(
     IHttpClientFactory httpClients,
     IOptionsMonitor<StripeBillingOptions> options,
     IOptions<FrontendOptions> frontend,
-    ILogger<StripeBillingProvider> logger) : IBillingProvider
+    ILogger<StripeBillingProvider> logger) : IBillingProvider, IBillingInvoiceProvider
 {
     public const string HttpClientName = "notrelix-billing-stripe";
 
     /// <summary>The pinned API version. Stripe does not allow downgrades; move it deliberately, with the response changes reviewed.</summary>
     public const string ApiVersion = "2026-11-18.endive";
+
+    /// <summary>The payment waits for the person at their bank. It never leaves this adapter: the caller gets the page to open.</summary>
+    private const string ActionRequired = "billing.provider.action-required";
 
     public static readonly Uri BaseAddress = new("https://api.stripe.com/");
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
@@ -82,6 +85,40 @@ internal sealed class StripeBillingProvider(
             cancellationToken);
     }
 
+    public async Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(
+        PayProviderInvoice request, CancellationToken cancellationToken)
+    {
+        if (!IsInvoiceId(request.ProviderInvoiceId))
+            return BillingProviderResult<ProviderInvoicePayment>.Failure(BillingProviderErrors.Rejected, retryable: false);
+
+        var paid = await PostFormAsync(
+            $"v1/invoices/{request.ProviderInvoiceId}/pay", request.IdempotencyKey, "an invoice payment", [],
+            root => IsObject(root, "invoice") ? new ProviderInvoicePayment(null) : null,
+            cancellationToken);
+        if (paid.ErrorCode != ActionRequired) return paid;
+
+        // The bank wants the person: the provider's own page of the invoice is where the payment is finished.
+        var page = await GetAsync(
+            $"v1/invoices/{request.ProviderInvoiceId}", "an invoice page", root => ReadHostedUrl(root, "hosted_invoice_url"), cancellationToken);
+        return page.Succeeded
+            ? BillingProviderResult<ProviderInvoicePayment>.Success(new ProviderInvoicePayment(page.Value!.Url))
+            : BillingProviderResult<ProviderInvoicePayment>.Failure(page.ErrorCode!, page.Retryable);
+    }
+
+    public Task<BillingProviderResult<ProviderHostedSession>> GetInvoiceDocumentAsync(
+        string providerInvoiceId, CancellationToken cancellationToken) =>
+        IsInvoiceId(providerInvoiceId)
+            ? GetAsync(
+                $"v1/invoices/{providerInvoiceId}", "an invoice document", root => ReadHostedUrl(root, "invoice_pdf"), cancellationToken)
+            : Task.FromResult(BillingProviderResult<ProviderHostedSession>.Failure(BillingProviderErrors.Rejected, retryable: false));
+
+    /// <summary>The id goes into the request path, so nothing but the provider's own id shape is let through.</summary>
+    private static bool IsInvoiceId(string id) =>
+        id.Length is > 3 and <= 255 && id.StartsWith("in_", StringComparison.Ordinal) && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
+    private static bool IsObject(JsonElement root, string type) =>
+        root.TryGetProperty("object", out var name) && name.ValueKind == JsonValueKind.String && name.GetString() == type;
+
     /// <summary>The application address a hosted page returns to: the configured app base plus a path the application chose.</summary>
     private string? ReturnAddress(string returnPath) =>
         frontend.AppBaseUrlOrNull() is { } baseUrl && returnPath.StartsWith('/') ? baseUrl + returnPath : null;
@@ -90,9 +127,11 @@ internal sealed class StripeBillingProvider(
     /// The hosted page address from a provider answer. Only an https address on the provider's own domain is accepted: a link
     /// that leads anywhere else is never handed to a person.
     /// </summary>
-    private static ProviderHostedSession? ReadHostedUrl(JsonElement root)
+    private static ProviderHostedSession? ReadHostedUrl(JsonElement root) => ReadHostedUrl(root, "url");
+
+    private static ProviderHostedSession? ReadHostedUrl(JsonElement root, string field)
     {
-        if (root.TryGetProperty("url", out var url)
+        if (root.TryGetProperty(field, out var url)
             && url.ValueKind == JsonValueKind.String
             && url.GetString() is { Length: > 0 and <= 2048 } value
             && Uri.TryCreate(value, UriKind.Absolute, out var uri)
@@ -105,19 +144,29 @@ internal sealed class StripeBillingProvider(
         return null;
     }
 
-    private async Task<BillingProviderResult<T>> PostFormAsync<T>(
+    private Task<BillingProviderResult<T>> PostFormAsync<T>(
         string path, string idempotencyKey, string what, List<KeyValuePair<string, string>> form,
         Func<JsonElement, T?> read, CancellationToken cancellationToken) where T : class
     {
+        var message = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(form) };
+        message.Headers.Add("Idempotency-Key", idempotencyKey);
+        return SendAsync(message, what, read, cancellationToken);
+    }
+
+    private Task<BillingProviderResult<T>> GetAsync<T>(
+        string path, string what, Func<JsonElement, T?> read, CancellationToken cancellationToken) where T : class =>
+        SendAsync(new HttpRequestMessage(HttpMethod.Get, path), what, read, cancellationToken);
+
+    private async Task<BillingProviderResult<T>> SendAsync<T>(
+        HttpRequestMessage request, string what, Func<JsonElement, T?> read, CancellationToken cancellationToken) where T : class
+    {
+        using var message = request;
         var secretKey = options.CurrentValue.SecretKey;
         if (string.IsNullOrWhiteSpace(secretKey))
             return BillingProviderResult<T>.Failure(BillingProviderErrors.NotConfigured, retryable: false);
 
-        using var message = new HttpRequestMessage(HttpMethod.Post, path);
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secretKey);
         message.Headers.Add("Stripe-Version", ApiVersion);
-        message.Headers.Add("Idempotency-Key", idempotencyKey);
-        message.Content = new FormUrlEncodedContent(form);
 
         try
         {
@@ -148,6 +197,17 @@ internal sealed class StripeBillingProvider(
             return BillingProviderResult<T>.Failure(BillingProviderErrors.Unavailable, retryable: true);
         }
 
+        if (response.StatusCode == HttpStatusCode.PaymentRequired)
+        {
+            var code = await ReadErrorCodeAsync(response, cancellationToken);
+            logger.LogWarning("The payment provider refused {What}", what);
+            return BillingProviderResult<T>.Failure(
+                code is "authentication_required" or "invoice_payment_intent_requires_action" or "payment_intent_action_required"
+                    ? ActionRequired
+                    : BillingProviderErrors.Declined,
+                retryable: false);
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             logger.LogWarning("The payment provider rejected {What} with status {StatusCode}", what, status);
@@ -168,5 +228,23 @@ internal sealed class StripeBillingProvider(
 
         logger.LogWarning("The payment provider answered {What} without the expected result", what);
         return BillingProviderResult<T>.Failure(BillingProviderErrors.Malformed, retryable: false);
+    }
+
+    /// <summary>The provider's error code only. Its message may name the person or the card, so it is not read.</summary>
+    private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object
+                && error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String
+                    ? code.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

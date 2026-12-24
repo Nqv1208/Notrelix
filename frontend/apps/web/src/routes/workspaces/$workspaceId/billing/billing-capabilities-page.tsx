@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
+  BillingPaymentMethodsSurface,
   BillingSubscriptionSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
@@ -19,10 +20,14 @@ import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../../router/schemas/billing-search-schema";
+import { BillingInvoicesPage } from "./billing-invoices-page";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
+import { usePaymentMethods } from "./use-payment-methods";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
+const CHECKOUT_POLL_MS = 3000;
+const CHECKOUT_WAIT_MS = 120_000;
 
 function isForbidden(error: unknown): boolean {
   return (
@@ -37,7 +42,8 @@ function isForbidden(error: unknown): boolean {
  * Plans and billing on a backend that serves what the workspace's billing grants (the capabilities with their limit and
  * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side, with a checkout of a
  * paid plan for an account on Free; the plan card opens the provider's billing portal. Both run as operations the page waits
- * for, then sends the browser to the provider's page. Everything else on the page is said to be not available yet.
+ * for, then sends the browser to the provider's page. `?view=invoices` lists the account's invoices. Everything else on the
+ * page is said to be not available yet.
  */
 export function BillingCapabilitiesPage() {
   const { workspaceId } = useWorkspaceContext();
@@ -51,10 +57,16 @@ export function BillingCapabilitiesPage() {
   const queryClient = useQueryClient();
   const search: BillingSearch = useSearch({ from: ROUTE });
 
+  // Back from the provider's checkout the payment is confirmed by the provider's own message, a moment after the redirect:
+  // the page reads again every few seconds until the plan is paid, for two minutes at most.
+  const [waitingForPlan, setWaitingForPlan] = useState(
+    search.checkout === "success",
+  );
   const capabilities = useQuery({
     queryKey: billingKeys.capabilities(workspaceId),
     queryFn: () => api.capabilities(workspaceId),
     retry: false,
+    refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
   const plan = useQuery({
     queryKey: billingKeys.plan(workspaceId),
@@ -65,7 +77,22 @@ export function BillingCapabilitiesPage() {
     queryKey: billingKeys.subscription(workspaceId),
     queryFn: () => api.subscription(workspaceId),
     retry: false,
+    refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
+  const paid =
+    subscription.data !== undefined && subscription.data.planCode !== "free";
+  useEffect(() => {
+    if (!waitingForPlan) return;
+    if (paid) {
+      setWaitingForPlan(false);
+      void queryClient.invalidateQueries({
+        queryKey: billingKeys.all(workspaceId),
+      });
+      return;
+    }
+    const stop = setTimeout(() => setWaitingForPlan(false), CHECKOUT_WAIT_MS);
+    return () => clearTimeout(stop);
+  }, [waitingForPlan, paid, queryClient, workspaceId]);
   // One key per attempt: a retry after a lost answer returns the trial that already started.
   const attempt = useRef<string | null>(null);
   const [trial, setTrial] = useState<BillingTrialState>("idle");
@@ -108,6 +135,19 @@ export function BillingCapabilitiesPage() {
   });
   const checkout = useBillingOperation(api, workspaceId, "checkout");
   const portal = useBillingOperation(api, workspaceId, "portal");
+  const navigate = useNavigate();
+  const paymentMethods = usePaymentMethods(
+    api,
+    workspaceId,
+    { outcome: search["payment-method"], setupId: search.setup },
+    () =>
+      void navigate({
+        to: ROUTE,
+        params: { workspaceId },
+        search: {},
+        replace: true,
+      } as never),
+  );
   const contact = useMutation({
     mutationFn: () => api.contactSales(workspaceId),
     onSuccess: () =>
@@ -132,7 +172,9 @@ export function BillingCapabilitiesPage() {
 
   return (
     <WorkspaceSetupFrame copy={teamsCopy} frame={frame} hideNav={forbidden}>
-      {search.view === "compare" && !forbidden ? (
+      {search.view === "invoices" ? (
+        <BillingInvoicesPage />
+      ) : search.view === "compare" && !forbidden ? (
         <BillingCatalogSurface
           copy={copy}
           formatters={formatters}
@@ -147,40 +189,50 @@ export function BillingCapabilitiesPage() {
           onRetry={() => void plan.refetch()}
         />
       ) : (
-        <BillingCapabilitiesSurface
-          copy={copy}
-          state={state}
-          onRetry={() => void capabilities.refetch()}
-          formatters={formatters}
-          compare={links.compare}
-          portal={{ state: portal.state, onOpen: () => portal.start() }}
-          subscription={
-            <BillingSubscriptionSurface
-              copy={billingCopy.subscription}
-              formatters={formatters}
-              state={
-                subscription.data
-                  ? { status: "ready", data: subscription.data }
-                  : subscription.isError
-                    ? { status: "error" }
-                    : { status: "loading" }
-              }
-              trial={trial}
-              onStartTrial={(planCode) => startTrial.mutate(planCode)}
-              onRetry={() => void subscription.refetch()}
-            />
-          }
-          plan={
-            plan.data
-              ? {
-                  currentCode: plan.data.currentCode,
-                  currentName: plan.data.currentName,
-                  priceAmount: plan.data.currentPriceAmount,
-                  contractPriced: plan.data.currentContractPriced,
+        <>
+          <BillingCapabilitiesSurface
+            copy={copy}
+            state={state}
+            onRetry={() => void capabilities.refetch()}
+            formatters={formatters}
+            compare={links.compare}
+            invoices={links.invoices}
+            portal={{ state: portal.state, onOpen: () => portal.start() }}
+            subscription={
+              <BillingSubscriptionSurface
+                copy={billingCopy.subscription}
+                formatters={formatters}
+                state={
+                  subscription.data
+                    ? { status: "ready", data: subscription.data }
+                    : subscription.isError
+                      ? { status: "error" }
+                      : { status: "loading" }
                 }
-              : undefined
-          }
-        />
+                trial={trial}
+                checkout={search.checkout}
+                onStartTrial={(planCode) => startTrial.mutate(planCode)}
+                onRetry={() => void subscription.refetch()}
+              />
+            }
+            plan={
+              plan.data
+                ? {
+                    currentCode: plan.data.currentCode,
+                    currentName: plan.data.currentName,
+                    priceAmount: plan.data.currentPriceAmount,
+                    contractPriced: plan.data.currentContractPriced,
+                  }
+                : undefined
+            }
+          />
+          {state.status === "ready" ? (
+            <BillingPaymentMethodsSurface
+              copy={billingCopy.paymentMethods}
+              {...paymentMethods}
+            />
+          ) : null}
+        </>
       )}
     </WorkspaceSetupFrame>
   );

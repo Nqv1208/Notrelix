@@ -43,7 +43,7 @@ test("billing shows what the workspace's billing grants, with the seeded limit a
     row.getByRole("meter", { name: "Automation rules" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/invoices and payment methods are not available yet/),
+    page.getByText(/Buying extra seats is not available yet/),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

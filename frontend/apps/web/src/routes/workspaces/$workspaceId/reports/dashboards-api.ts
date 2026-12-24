@@ -50,6 +50,26 @@ type WidgetItems = NonNullable<
 type DashboardExport = NonNullable<
   OperationResponse<"Analytics.Dashboards.GetExport">
 >;
+type DashboardSchedule = NonNullable<
+  OperationResponse<"Analytics.Dashboards.ListSchedules">
+>[number];
+
+/** A recurring delivery of one dashboard, as the owner reads it (the screen for it waits for a drawn board). */
+export interface ReportScheduleDto {
+  id: string;
+  cadence: "daily" | "weekly" | "monthly";
+  recipientUserIds: string[];
+  nextRunAt: string;
+  lastRunAt: string | null;
+}
+
+export const scheduleOf = (row: DashboardSchedule): ReportScheduleDto => ({
+  id: row.id ?? "",
+  cadence: (row.cadence ?? "weekly") as ReportScheduleDto["cadence"],
+  recipientUserIds: row.recipientUserIds ?? [],
+  nextRunAt: row.nextRunAt ?? "",
+  lastRunAt: row.lastRunAt ?? null,
+});
 
 const QUIET = { skipGlobalErrorToast: true } as const;
 const GRID = 12;
@@ -776,6 +796,41 @@ export function createDashboardsApi(
       );
       files.set(jobId, url);
       return { ...drawn, downloadUrl: url };
+    },
+    /** The owner sends the dashboard on a cadence; each recipient gets a file of what they may read at that moment and an Inbox notice. */
+    async createSchedule(
+      workspaceId: string,
+      id: string,
+      cadence: ReportScheduleDto["cadence"],
+      recipientUserIds: string[],
+    ): Promise<ReportScheduleDto> {
+      return scheduleOf(
+        await api.post<DashboardSchedule>(
+          `${dashboardPath(workspaceId, id)}/schedules`,
+          { cadence, recipientUserIds },
+          QUIET,
+        ),
+      );
+    },
+    async listSchedules(
+      workspaceId: string,
+      id: string,
+    ): Promise<ReportScheduleDto[]> {
+      const rows = await api.get<DashboardSchedule[]>(
+        `${dashboardPath(workspaceId, id)}/schedules`,
+        QUIET,
+      );
+      return rows.map(scheduleOf);
+    },
+    async deleteSchedule(
+      workspaceId: string,
+      id: string,
+      scheduleId: string,
+    ): Promise<void> {
+      await api.delete<void>(
+        `${dashboardPath(workspaceId, id)}/schedules/${encodeURIComponent(scheduleId)}`,
+        QUIET,
+      );
     },
     previewWidget: unsupported as (
       workspaceId: string,

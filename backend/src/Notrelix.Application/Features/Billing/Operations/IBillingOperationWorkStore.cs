@@ -2,9 +2,9 @@ using Notrelix.Domain.Billing.Operations;
 
 namespace Notrelix.Application.Features.Billing.Operations;
 
-/// <summary>An operation taken for one provider attempt.</summary>
+/// <summary>An operation taken for one provider attempt, with the provider's id of the invoice it is about, if any.</summary>
 public sealed record ClaimedBillingOperation(
-    Guid Id, Guid AccountId, Guid WorkspaceId, BillingOperationKind Kind, string? PlanFamily, int Attempt);
+    Guid Id, Guid AccountId, Guid WorkspaceId, BillingOperationKind Kind, string? PlanFamily, int Attempt, string? ProviderInvoiceId = null);
 
 /// <summary>
 /// The worker side of billing operations. Each call is its own short unit of work: no call holds a database transaction across the
@@ -24,7 +24,8 @@ public interface IBillingOperationWorkStore
     /// <summary>Stores the reference once. A reference stored first by a concurrent pass is returned instead.</summary>
     Task<string> StoreCustomerOnceAsync(Guid accountId, string providerCustomerId, DateTimeOffset at, CancellationToken cancellationToken);
 
-    Task SucceedAsync(Guid operationId, string url, CancellationToken cancellationToken);
+    /// <summary>Settles the operation. The link is null only for a payment attempt the provider took with nothing left to open.</summary>
+    Task SucceedAsync(Guid operationId, string? url, CancellationToken cancellationToken);
 
     Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken);
 
