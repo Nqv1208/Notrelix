@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 
 /**
  * The seeded tenant is on Pro and already holds the five workspaces Pro allows, while many journeys make a workspace of
- * their own in it. This gives that one account an unlimited workspace count, the same override an operator grants. The limit
- * itself is proven on a new Free account in `seat-limit.real.e2e.spec.ts`.
+ * their own in it. This gives that one account an unlimited workspace count, the same override an operator grants. The plan
+ * catalog is not touched: the limit of five is proven on a new Pro account in `workspace-create.real.e2e.spec.ts`.
  */
 export default function giveTheSeededTenantRoom() {
   execFileSync("docker", [
