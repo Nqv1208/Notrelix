@@ -587,8 +587,16 @@ export {
   type BillingPlanCardState,
 } from "./billing/billing-capabilities-surface";
 export {
+  BillingOverdueBanner,
+  type BillingOverdueBannerProps,
+  type BillingOverdueDto,
+  type BillingOverdueInvoiceDto,
+} from "./billing/billing-past-due-banner";
+export {
   BillingSubscriptionSurface,
+  type BillingCancellationDto,
   type BillingNextChangeDto,
+  type BillingSubscriptionChangeUi,
   type BillingSubscriptionDto,
   type BillingSubscriptionSurfaceProps,
   type BillingTrialOfferDto,

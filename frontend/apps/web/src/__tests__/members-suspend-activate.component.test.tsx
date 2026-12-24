@@ -297,6 +297,39 @@ describe("Members: suspend and activate through the producer", () => {
     ]);
   });
 
+  it.each([
+    [
+      "Workspaces_Member_SeatsOnHold",
+      "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing.",
+    ],
+    [
+      "Workspaces_Member_SeatUnavailable",
+      "No seat of this plan is free for this role.",
+    ],
+  ])(
+    "gives the refusal %s in the member's language instead of the producer's text",
+    async (ruleCode, reason) => {
+      api(async () => {
+        throw Object.assign(new Error("rule"), {
+          status: 422,
+          details: {
+            errorCode: "business_rule.violation",
+            ruleCode,
+            detail: "The producer's own English text.",
+          },
+        });
+      });
+      mount();
+      await flush();
+
+      await openRowAction("Sam Okafor", "Reactivate access");
+      await flush();
+      expect(h.toasts).toEqual([
+        `err:Sam Okafor's access wasn't reactivated.|${reason}`,
+      ]);
+    },
+  );
+
   it("says nothing was reactivated on a stale version (412)", async () => {
     api(async () => {
       throw Object.assign(new Error("stale"), { status: 412 });

@@ -18,6 +18,7 @@ public sealed class BillingOperationRunner(
     IBillingOperationWorkStore store,
     IBillingProvider provider,
     IBillingInvoiceProvider invoices,
+    IBillingSubscriptionProvider subscriptions,
     IDateTimeProvider clock,
     ILogger<BillingOperationRunner> logger)
 {
@@ -26,6 +27,8 @@ public sealed class BillingOperationRunner(
     public const string NoCustomerCode = "billing.operation.no-customer";
 
     public const string NoInvoiceCode = "billing.operation.no-invoice";
+
+    public const string NoSubscriptionCode = "billing.operation.no-subscription";
 
     public async Task<BillingOperationRunSummary> RunOnceAsync(int batchSize, CancellationToken cancellationToken)
     {
@@ -69,6 +72,8 @@ public sealed class BillingOperationRunner(
 
         if (claim.Kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
             return await ProcessInvoiceAsync(claim, cancellationToken);
+        if (claim.Kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
+            return await ProcessSubscriptionAsync(claim, cancellationToken);
 
         var customerId = await store.FindCustomerAsync(claim.AccountId, cancellationToken);
         if (customerId is null)
@@ -128,6 +133,28 @@ public sealed class BillingOperationRunner(
         }
 
         await store.SucceedAsync(claim.Id, url, cancellationToken);
+        return Step.Succeeded;
+    }
+
+    /// <summary>
+    /// The end of a subscription with its period, or its withdrawal. The subscription does not change here, whatever the provider
+    /// answers: its cancel flag follows the provider's own event, like a change made on the provider's billing page.
+    /// </summary>
+    private async Task<Step> ProcessSubscriptionAsync(ClaimedBillingOperation claim, CancellationToken cancellationToken)
+    {
+        if (claim.ProviderSubscriptionId is not { } providerSubscriptionId)
+        {
+            await store.FailAsync(claim.Id, NoSubscriptionCode, cancellationToken);
+            return Step.Failed;
+        }
+
+        var changed = await subscriptions.SetCancelAtPeriodEndAsync(
+            new SetProviderCancellation(
+                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel),
+            cancellationToken);
+        if (!changed.Succeeded) return await SettleFailureAsync(claim.Id, changed.ErrorCode!, changed.Retryable, cancellationToken);
+
+        await store.SucceedAsync(claim.Id, null, cancellationToken);
         return Step.Succeeded;
     }
 

@@ -67,13 +67,19 @@ internal sealed class BillingOperationWorkStore(
                 .Select(i => i.ProviderInvoiceId)
                 .SingleOrDefaultAsync(cancellationToken)
             : null;
+        var providerSubscriptionId = operation.SubscriptionId is { } subscriptionId
+            ? await context.Subscriptions
+                .Where(s => s.Id == subscriptionId && s.AccountId == operation.AccountId)
+                .Select(s => s.ProviderSubscriptionId)
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return claimed
             ? new ClaimedBillingOperation(
                 operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts,
-                providerInvoiceId)
+                providerInvoiceId, providerSubscriptionId)
             : null;
     }
 

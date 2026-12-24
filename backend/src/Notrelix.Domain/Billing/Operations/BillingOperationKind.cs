@@ -13,5 +13,11 @@ public enum BillingOperationKind
     InvoicePayment,
 
     /// <summary>A fresh link to the document of an issued invoice.</summary>
-    InvoiceDocument
+    InvoiceDocument,
+
+    /// <summary>Ask the provider to end the subscription when its paid period ends.</summary>
+    SubscriptionCancel,
+
+    /// <summary>Ask the provider to take back a scheduled end, so the subscription renews.</summary>
+    SubscriptionResume
 }

@@ -67,6 +67,9 @@ public static class BillingProviderErrors
     /// <summary>The bank or card refused the payment. Another method, or another day, may work.</summary>
     public const string Declined = "billing.provider.declined";
 
+    /// <summary>The provider answered, but the subscription did not change as asked. Its own billing page may still change it.</summary>
+    public const string NotApplied = "billing.provider.not-applied";
+
     /// <summary>The plan family has no price at the provider, so it cannot be bought there.</summary>
     public const string PlanNotMapped = "billing.provider.plan-not-mapped";
 }

@@ -42,6 +42,7 @@ function draw(
     onRemove?: (m: BillingPaymentMethodDto) => void;
     onRetrySave?: () => void;
     canManage?: boolean;
+    declineShown?: boolean;
   } = {},
 ) {
   return renderPureUi(
@@ -58,6 +59,7 @@ function draw(
       onRemove={options.onRemove ?? noop}
       onRetry={noop}
       onRetrySave={options.onRetrySave}
+      declineShown={options.declineShown}
     />,
   );
 }
@@ -129,6 +131,14 @@ describe("Billing payment methods", () => {
     expect(
       screen.getByText("Một khoản thanh toán bằng Visa •••• 4821 bị từ chối"),
     ).toBeTruthy();
+  });
+
+  it("FUI[workspace.billing-payment-methods:declined-once] leaves the declined charge to the overdue banner when it says so above", () => {
+    draw([{ ...VISA, warning: "Declined" }], { declineShown: true });
+    expect(
+      screen.queryByText("Một khoản thanh toán bằng Visa •••• 4821 bị từ chối"),
+    ).toBeNull();
+    expect(screen.getByText(copy.paymentMethods.tagDeclined)).toBeTruthy();
   });
 
   it("FUI[workspace.billing-payment-methods:refusal] says why the last card of a paid plan stays", () => {

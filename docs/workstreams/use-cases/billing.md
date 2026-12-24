@@ -77,11 +77,11 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 ## 1.3 The ten most important gaps
 
-1. **The real product is mock-only.** Overview, invoices, seat quote and purchase, downgrade and past due have no backend endpoint (UC-BIL-B02, L01, R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
+1. **The real product is mock-only.** Seat quote and purchase, and downgrade have no backend endpoint (UC-BIL-R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
-4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
-5. **Delinquency is not enforced.** Past due is a domain state with no trigger, and the seat gate ignores it (UC-BIL-S01, S02).
+4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
+5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
 6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
 7. **Entitlements are not derived.** Limits are read from the plan constant; no entitlement rows, no lineage, no version, so caches and propagation cannot exist (UC-BIL-D01, U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
@@ -92,8 +92,6 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 | Defect | Where |
 |---|---|
-| Two concurrent first plan changes by operators can create two active account subscriptions: the operator service adds a row when none is found and the subscription table has no unique index on active account rows (only `WorkspaceId` and `PlanId` indexes). The resolver hides it by taking the newest. | `backend/src/Notrelix.Application/Features/Billing/Operator/OperatorAccountBillingService.cs` (`ChangePlanAsync`); `backend/src/Notrelix.Infrastructure/Data/Configurations/Billing/SubscriptionConfiguration.cs` |
-| Seat gate is an optional constructor argument; if it is not registered, invitation acceptance skips the check (fail open). | `backend/src/Notrelix.Application/Features/Workspaces/Invitations/Services/InvitationAcceptanceService.cs`, `.../Commands/AcceptInvitation/AcceptInvitation.cs` |
 | Storage limit is read and shown but no producer enforces it. | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingCapabilityFactsProvider.cs` (no caller outside Billing) |
 | Capability list reads four capabilities one by one, each re-reading account usage (bounded at four, but three reads for seats and storage). | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Queries/GetWorkspaceBillingCapabilities/GetWorkspaceBillingCapabilities.cs` |
 | The catalog is read from the plan revisions (section A). `PlanPrice` and `billing.plan_prices` are unused legacy: the price lives on the revision. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalogReader.cs`; `backend/src/Notrelix.Domain/Billing/Plans/PlanPrice.cs` |
@@ -109,9 +107,9 @@ Compared against Stripe Billing, Atlassian Cloud and Slack. Sources: [Stripe: ca
 
 | Leader behavior | Notrelix today | Use case |
 |---|---|---|
-| Cancel at period end, reversible until the period closes; cancellation takes effect on a separate event (Stripe). | Domain method only. | UC-BIL-R06 to R08 |
+| Cancel at period end, reversible until the period closes; cancellation takes effect on a separate event (Stripe). | Built: request, resume and the end follow the provider's events. | UC-BIL-R06 to R08 |
 | Trial with reminder before the end and a rule for no payment method (Stripe). | None. | UC-BIL-B03, B04, S06 |
-| Retries and notices while payment fails, states past due then unpaid (Stripe). | Past due state only. | UC-BIL-S01 to S05 |
+| Retries and notices while payment fails, states past due then unpaid (Stripe). | Built except the notices: past due, a 14-day grace, then no new members. | UC-BIL-S01 to S05 |
 | Dedicated billing admin role, several allowed; invoices and payment method under a billing profile (Atlassian). | None; interim permission. | UC-BIL-J02, J04, J05 |
 | Change plan from Billing, Enterprise by contact form, monthly to annual by request (Atlassian). | Operator plan change (the tenant has no switch); contact sales mock. | UC-BIL-R01, R02, A05 |
 | Member changes prorated with credits; minimum of one paid member; downgrade at renewal or now (Slack). | Seat purchase mock only. | UC-BIL-R11, R12 |
@@ -138,8 +136,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-B04 | End a trial by converting or expiring | B | System (lifecycle worker) | Yes | Real | No | No | DONE | Conversion with a payment method is the provider's (events); no reminder before the end (S06) |
 | UC-BIL-B05 | Renew a subscription at period end | B | System | Yes | No | No | No | DONE | The worker renews Free only; a paid renewal is a provider event; no invoice (L04) |
 | UC-BIL-B06 | Expire a subscription | B | System | Yes | Real | No | No | DONE | Worker expires platform-managed paid terms; provider-owned rows and scheduled cancellations are not its |
-| UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Dom | No | No | No | HARDENING | Built: closed transition table for all seven statuses, every (from, to) pair tested. Owner question: may Unpaid and Incomplete recover to Active, or only cancel or expire? |
-| UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | No | No | No | No | DEFINED | No worker |
+| UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | HARDENING | Provider events and requests go through the closed table. Owner question: may Incomplete recover to Active, or only cancel or expire? |
+| UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Part | Real | No | billing-overdue-and-cancel | IMPLEMENTING | Cancellation is applied; the scheduled downgrade is not built (R03 to R05) |
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Dom | No | No | No | DEFINED | No derivation |
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
@@ -197,17 +195,17 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-R03 | Preview a downgrade | R | Billing managers | No | Mock | ha-goi | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R04 | Schedule a downgrade for the period end | R | Billing managers | No | Mock | ha-goi | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R05 | Cancel a scheduled downgrade | R | Billing managers | No | Mock | tong-quan | No | IMPLEMENTING | Mock-only |
-| UC-BIL-R06 | Schedule cancellation at the period end | R | Billing managers | Dom | No | No | No | DEFINED | No handler or endpoint |
-| UC-BIL-R07 | Resume a scheduled cancellation | R | Billing managers | No | No | No | No | DEFINED | No domain method to clear the flag |
-| UC-BIL-R08 | Apply cancellation at the period end | R | System | Dom | No | No | No | DEFINED | No worker |
+| UC-BIL-R06 | Schedule cancellation at the period end | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | HARDENING | A request the provider accepts was never run against Stripe (no key); no board |
+| UC-BIL-R07 | Resume a scheduled cancellation | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | HARDENING | A request the provider accepts was never run against Stripe (no key); no board |
+| UC-BIL-R08 | Apply cancellation at the period end | R | System | Yes | Real | No | billing-overdue-and-cancel | DONE | A lost end message waits for the reconciliation of UC-BIL-Q01 |
 | UC-BIL-R09 | Terminate a subscription immediately | R | Platform operator | Yes | Real | No | billing-plan | DONE | No operator artboard |
 | UC-BIL-R10 | Get a quote for extra seats | R | Billing managers | No | Mock | mua-cho | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R11 | Buy extra seats | R | Billing managers | No | Mock | mua-cho, dang-xu-ly | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R12 | Reduce seats at renewal (enterprise baseline) | R | Billing managers | No | No | No | No | DEFINED | No flow or artboard |
-| UC-BIL-S01 | Mark a subscription past due after a failed payment | S | System | Dom | No | qua-han | No | DEFINED | No trigger |
-| UC-BIL-S02 | Block only new members while overdue | S | System | No | Mock | qua-han | No | DEFINED | Gate does not read PastDue |
-| UC-BIL-S03 | Recover from past due when payment settles | S | System | No | No | No | No | DEFINED | Domain lacks the transition |
-| UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | No | Mock | qua-han | No | IMPLEMENTING | Mock-only |
+| UC-BIL-S01 | Mark a subscription past due after a failed payment | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | No notices (UC-BIL-S05) |
+| UC-BIL-S02 | Block only new members while overdue | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | The grace length is a recorded lead decision (14 days); the owner may change the setting |
+| UC-BIL-S03 | Recover from past due when payment settles | S | System | Yes | Real | No | billing-overdue-and-cancel | DONE | No fact leaves the context yet (UC-BIL-U01) |
+| UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | HARDENING | A payment that succeeds was never run against Stripe (no key, as in UC-BIL-M01); no bank transfer |
 | UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | Needs notification contract with Collaboration |
 | UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | No trial yet (UC-BIL-B03) |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
@@ -400,8 +398,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Error shown as a plain message.
 - Rules: Product §22 BIL-008; spec BILREQ013, BILREQ015.
 - Acceptance: Given a Canceled subscription, when a plan change is attempted, then it is rejected and the row is unchanged.
-- Evidence: BE `backend/src/Notrelix.Domain/Billing/Subscriptions/Subscription.cs`, `Rules/SubscriptionStatusTransitions.cs`, `Rules/SubscriptionRules.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Domain.Tests/Billing/Subscriptions/SubscriptionStatusTransitionTableTests.cs`, `SubscriptionTransitionMatrixTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Billing/BillingPlanTests.cs` · Real e2e none
-- State: HARDENING — Built: the aggregate asks one closed table (`SubscriptionStatusTransitions`) for every status change, including Trialing, Unpaid and Incomplete; a theory tests all 49 pairs against a literal copy of the table, and each aggregate method is tested against it. A refused transition leaves status, version and events unchanged. Not built: no API or handler reaches these rules yet (the operator path uses plan change only). Owner question: the product names no recovery from Unpaid or Incomplete; the table allows Active, Canceled and Expired from both. Confirm or narrow it.
+- Evidence: BE `backend/src/Notrelix.Domain/Billing/Subscriptions/Subscription.cs`, `Rules/SubscriptionStatusTransitions.cs`, `Rules/SubscriptionRules.cs`, `BillingEventDecider` (provider events ask the same table) · FE none · Design none · Tests `backend/tests/Notrelix.Domain.Tests/Billing/Subscriptions/SubscriptionStatusTransitionTableTests.cs`, `SubscriptionTransitionMatrixTests.cs`, `SubscriptionProviderStateTests.cs`, Application `BillingEventDeciderTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnEndSchedule_ReportedLate_...`) · Real e2e none
+- State: HARDENING — Built: the aggregate asks one closed table (`SubscriptionStatusTransitions`) for every status change, including Trialing, Unpaid and Incomplete; a theory tests all 49 pairs against a literal copy of the table, and each aggregate method is tested against it. A refused transition leaves status, version and events unchanged. Provider events reach the table through `BillingEventDecider`: a report that would bring an ended subscription back is recorded as Failed and changes nothing. Unpaid returns to Active when its payment settles (product §29). Owner question: the product names no recovery from Incomplete; the table allows Active, Canceled and Expired. Confirm or narrow it.
 
 ### UC-BIL-C02 Apply a scheduled change at the period boundary
 - Capability: C. BIL-003 Subscription transition policy
@@ -409,13 +407,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Preconditions: A downgrade or cancellation is scheduled.
 - Input: Subscription id, effective time.
 - Output: The plan or status changes only at the boundary; entitlements follow.
-- Main flow: 1. Worker reads due changes. 2. Billing applies each once. 3. Facts are published.
+- Main flow: 1. The provider reports the end of a subscription it bills; the lifecycle worker reads due changes of the others. 2. Billing applies each once. 3. Facts are published.
 - No-op / rejection / concurrency / retry: Duplicate run applies once. Upgrade timing is immediate, downgrade at the boundary.
 - UI states: Pending change shown until applied.
 - Rules: Product §31, §32, §33; spec BILREQ015, BILREQ022, BILREQ023.
 - Acceptance: Given a downgrade scheduled for 2027-01-01, when the worker runs after that time twice, then the plan is lower once.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No worker.
+- Evidence: BE `BillingEventStore` (`customer.subscription.deleted`), `BillingLifecycleDecider` (`LifecycleActionKind.Cancel`), `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` (the pending end and its date) · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AScheduledEndNoProviderKnows_...`, `AnEndIsAskedAtTheProvider_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: IMPLEMENTING — Built: a scheduled cancellation is applied once at the boundary, by the provider's report or, for a subscription no provider bills, by the lifecycle worker; a second or concurrent run changes nothing. Not built: a scheduled downgrade (UC-BIL-R03 to R05). Its place is a new action of `BillingLifecycleDecider` next to Cancel.
 
 ## D. BIL-004 Entitlement model
 
@@ -995,7 +993,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §69-§71; spec BILREQ075.
 - Acceptance: Given a duplicate paid event, then one settlement.
 - Evidence: BE `BillingEventStore.ApplyInvoiceAsync`, `Invoice.ApplyProgress`, event `InvoicePaidDomainEvent` · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` · Design none · Tests Domain `InvoiceProviderProgressTests`, Integration `BillingInvoiceRealRoleTests` (17) (`AnIssuedThenPaidInvoice_...`, `ASettlementOlderThanTheSubscriptionState_...`, `LateEvents_...`) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts`
-- State: DONE — Built: only the provider's event makes an invoice paid. Not built: recovery from past due (UC-BIL-S03) and a published fact (UC-BIL-U01).
+- State: DONE — Built: only the provider's event makes an invoice paid. Not built: a published fact (UC-BIL-U01).
 
 ### UC-BIL-M03 Record a failed payment
 - Capability: M. BIL-013 Payment lifecycle
@@ -1009,7 +1007,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §66, §30 BIL-011; spec BILREQ075.
 - Acceptance: Given a failure, then the invoice shows the failed payment, stays payable, and no product resource changes.
 - Evidence: BE `BillingEventStore.ApplyInvoiceAsync`, `Invoice.ApplyProgress`, event `InvoicePaymentFailedDomainEvent` · FE `frontend/packages/features/workspace/src/web/billing/billing-invoices-surface.tsx`, `billing/billing-invoices-page.tsx` (tag and "The last payment failed on") · Design `Final-Billing.dc.html` `qua-han` (the notice belongs to UC-BIL-S04) · Tests Domain `InvoiceProviderProgressTests`, Integration `BillingInvoiceRealRoleTests` (17) (`AFailedPayment_KeepsTheInvoicePayable_...`) · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts`
-- State: DONE — Built: failure recorded once per attempt and shown on the invoice. Not built: grace dates, notices and the banner (section S).
+- State: DONE — Built: failure recorded once per attempt and shown on the invoice. Not built: notices (UC-BIL-S05).
 
 ## N. BIL-014 Provider customer/subscription mapping
 
@@ -1127,7 +1125,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §71; spec BILREQ069.
 - Acceptance: Given cancel then a late renew event, then the subscription stays canceled.
 - Evidence: BE Yes (`BillingEventRunner`, `BillingEventDecider`, `ProviderEventFacts`, `BillingEventStore` in the worker, `BillingEventProcessingService`; `Subscription.IsSupersededBy`, `ApplyProviderState`; migration `AddBillingSubscriptionProviderState`) · FE none · Design none · Tests: `BillingEventDeciderTests` (older, same-time tie-break, unknown subscription parked, invalid transition failed), `BillingEventRunnerTests` (failure isolation), `SubscriptionProviderStateTests`, `BillingEventApplicationStateTests` · Real e2e none.
-- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); a PastDue subscription keeps the paid plan for 7 days after its first failed payment (`Billing:Plans:Grace:PastDueGraceDays`, a named default; owner decision open, 0 removes the plan at the first failure), and its period is not extended by events; Unpaid removes the paid plan at once and keeps the record.
+- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); past due and its grace are UC-BIL-S01 and S02. Two events of the same second are ordered by how much they say about the subscription, then by id, and the end of a subscription is applied whatever arrived before it.
 
 ## Q. BIL-017 Provider state reconciliation
 
@@ -1248,30 +1246,30 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 ### UC-BIL-R06 Schedule cancellation at the period end
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
 - Actors and permission: Billing managers.
-- Preconditions: Subscription is paid and active.
-- Input: Subscription id.
-- Output: Cancel-at-period-end flag and request time; access stays until the end.
-- Main flow: 1. Manager confirms. 2. Domain sets the flag. 3. Fact published.
-- No-op / rejection / concurrency / retry: Repeat is a no-op (no version bump). Cancellation request and effective cancellation are separate facts.
-- UI states: Destructive confirmation, success.
+- Preconditions: The provider bills the subscription (it has a provider id) and it is not ended.
+- Input: Workspace id, operation id, expected version.
+- Output: An operation to read; once the provider reports the change, the end date and the way back. The plan and its limits stay until the end.
+- Main flow: 1. Manager confirms. 2. Billing stores one operation and the worker asks the provider. 3. The provider's event sets the flag and the fact is published.
+- No-op / rejection / concurrency / retry: A repeat with the same operation id, or a second click while one waits, answers with the same operation. Already scheduled is a no-op that stores nothing. A stale version, the opposite request while one waits, and a subscription the provider does not bill are refused. Request and effective cancellation are separate facts.
+- UI states: Confirmation in place, sending, waiting for the provider, scheduled with its date, refused with the reason, who to ask, a plan Notrelix set up.
 - Rules: Product §26, §27 BIL-010; spec BILREQ019.
 - Acceptance: Given an active subscription, when cancellation is scheduled twice, then one request is recorded.
-- Evidence: BE partial: `Subscription.ScheduleCancellation`, event `SubscriptionCancellationScheduledDomainEvent` · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler or endpoint; no artboard state.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/subscription/cancel` (`Billing.Subscription.Cancel`, `ManageBilling`), `CancelSubscriptionCommand`, `ops.request_billing_subscription_operation` (`052_billing_subscription_operations.sql`), `BillingOperationRunner`, `StripeBillingProvider.SetCancelAtPeriodEndAsync`, `Subscription.ApplyProviderState` · FE `frontend/packages/features/workspace/src/web/billing/billing-subscription-surface.tsx`, `billing/use-subscription-change.ts` · Design none (drawn from the page's own parts) · Tests Domain `SubscriptionProviderStateTests`, `BillingOperationTests`, Application `SubscriptionChangeCommandHandlerTests`, `BillingOperationRunnerTests`, Infrastructure `StripeBillingProviderTests`, Integration `BillingOverdueAndCancelRealRoleTests`, component `billing-subscription.interaction.component.test.tsx`, `use-subscription-change.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: HARDENING — Built: the Owner asks, the request is an operation at the provider and the page waits for the provider's report; the account is audited for the request and for the change. Missing for DONE: a run in which Stripe accepts the request (no key in this lane; the real run proves the refusal, and the change from a signed message). A trial, Free and a plan the operator set up have no cancel action.
 
 ### UC-BIL-R07 Resume a scheduled cancellation
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
 - Actors and permission: Billing managers.
 - Preconditions: Flag set; period not ended.
-- Input: Subscription id.
-- Output: Flag cleared.
-- Main flow: 1. Manager resumes. 2. Domain clears the flag.
-- No-op / rejection / concurrency / retry: No flag is a no-op.
+- Input: Workspace id, operation id, expected version.
+- Output: As UC-BIL-R06; once the provider reports it, the subscription renews again.
+- Main flow: 1. Manager keeps the plan. 2. Billing asks the provider through an operation. 3. The provider's event clears the flag and the withdrawal is published.
+- No-op / rejection / concurrency / retry: No scheduled end is a no-op that stores nothing; otherwise as UC-BIL-R06.
 - UI states: Success.
 - Rules: Product §26; spec BILREQ019.
 - Acceptance: Given a scheduled cancellation, when resumed, then the subscription renews normally.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No domain method to clear the flag.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/subscription/resume` (`Billing.Subscription.Resume`), `ResumeSubscriptionCommand`, event `SubscriptionCancellationWithdrawnDomainEvent`; the rest as UC-BIL-R06 · FE as UC-BIL-R06 · Design none · Tests as UC-BIL-R06 · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: HARDENING — Built: as UC-BIL-R06. Missing for DONE: a run in which Stripe accepts the request (no key). A subscription scheduled in the provider's portal with a date of its own (`cancel_at`) is shown as ending; whether Stripe lifts it with the same call was read in its documentation, not run.
 
 ### UC-BIL-R08 Apply cancellation at the period end
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1279,13 +1277,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Preconditions: Flag set and period ended.
 - Input: Subscription id.
 - Output: Subscription Canceled; account falls to Free.
-- Main flow: 1. Worker applies. 2. Entitlements re-derive. 3. Data stays.
+- Main flow: 1. The provider reports the end (`customer.subscription.deleted`), or the lifecycle worker finds a due end no provider knows of. 2. The subscription is Canceled and the account gets a Free one. 3. Data stays.
 - No-op / rejection / concurrency / retry: Re-run is a no-op.
 - UI states: Read-only banner if over limit.
 - Rules: Product §26, §27, §30; spec BILREQ019.
 - Acceptance: Given a due cancellation, when the worker runs twice, then the account is on Free once.
-- Evidence: BE partial: `Subscription.CancelImmediately` · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No worker.
+- Evidence: BE `BillingEventDecider` (an end is applied whatever arrived before it), `BillingEventStore`, `BillingLifecycleDecider`, `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` · Design none · Tests Application `BillingEventDeciderTests`, `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnEndIsAskedAtTheProvider_...`, `AScheduledEndNoProviderKnows_...`, `AnEndSchedule_ReportedLate_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: DONE — Built: the end is applied once and audited, the account is on Free limits with a Free subscription of its own, and boards and members stay; a repeated, late or out-of-order report changes nothing. Precedent for the missing board and Stripe run: UC-BIL-R02. Not built: a report the provider never delivered is found only by the reconciliation of UC-BIL-Q01.
 
 ### UC-BIL-R09 Terminate a subscription immediately
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1350,14 +1348,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Actors and permission: System.
 - Preconditions: Payment failed.
 - Input: Subscription id, invoice.
-- Output: Status PastDue; grace and restriction dates set.
+- Output: Status PastDue since the first failure; the day new members stop is derived from it and the grace setting.
 - Main flow: 1. Billing marks past due. 2. Sets grace until and restricted from. 3. Notices go out (UC-BIL-S05).
 - No-op / rejection / concurrency / retry: Repeat is a no-op. Product data is untouched.
 - UI states: Past-due banner.
 - Rules: Product §29, §30 BIL-011, §90; owner decision 46; spec BILREQ021.
 - Acceptance: Given a failed invoice, when marked twice, then one past-due period exists.
-- Evidence: BE partial: `Subscription.MarkPastDue`, event `SubscriptionPastDueDomainEvent` · FE none · Design `Final-Billing.dc.html` `qua-han` · Tests none · Real e2e none
-- State: DEFINED — No trigger; grace length not decided (Part 4).
+- Evidence: BE `BillingEventStore`, `BillingEventDecider`, `Subscription.ApplyProviderState` (`PastDueSince`, `PastDueGraceEnd`), `BillingStandingReader` · FE `billing-past-due-banner.tsx` · Design `Final-Billing.dc.html` `qua-han` · Tests Domain `SubscriptionProviderStateTests`, Application `BillingEventDeciderTests`, Integration `BillingEventProcessorRealRoleTests`, `BillingOverdueAndCancelRealRoleTests` (`AFailureReportedAfterItsPayment_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`, `billing-payment.real.e2e.spec.ts` (a message with a wrong signature is refused)
+- State: DONE — Built: the provider's failed payment marks the subscription past due once, counted from the failure and not from when its report arrived; a repeat keeps the first time, and a failure reported after the payment changes nothing. Not built: notices (UC-BIL-S05).
 
 ### UC-BIL-S02 Block only new members while overdue
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1370,8 +1368,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Banner, seat-limit dialog.
 - Rules: Owner decision 46 (overdue blocks new members only, never data); product §30 BIL-011, §91.
 - Acceptance: Given an overdue account, when an invitation is accepted, then refused; when a board is edited, then allowed.
-- Evidence: BE none (`BillingSeatGate` ignores subscription status) · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` (banner) · Design `Final-Billing.dc.html` `qua-han` · Tests none · Real e2e none
-- State: DEFINED — Gate does not read PastDue.
+- Evidence: BE `BillingSeatGate`, `BillingOverdueReader`, `IBillingSeatGate.ExplainRefusalAsync`; every way to take a seat asks it: accepting an invitation, adding or reactivating a member, a role that moves a guest to a member seat · FE banner, `members.tsx` and the role dialogs name the reason · Design `Final-Billing.dc.html` `qua-han` · Tests Application `BillingPlanTests`, `ActivateMemberCommandHandlerTests`, `AcceptInvitationCommandHandlerTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnOverduePayment_AfterItsGrace_...`), `BillingSeatAdmissionIntegrationTests`, component `members-suspend-activate.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: DONE — Built: 14 whole days after the first failure nobody new gets a seat; members, reads, edits, limits and the paid plan stay. A person who is invited is told that the workspace takes nobody now and not that money is owed; the invitation stays pending and works after the payment. Sending an invitation is not refused, as for the seat limit. An Unpaid subscription refuses new members too. The paid plan of an account that never pays ends with the later of its period and its grace.
 
 ### UC-BIL-S03 Recover from past due when payment settles
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1384,8 +1382,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Success.
 - Rules: Product §29; spec BILREQ021.
 - Acceptance: Given a paid overdue invoice, then new members are allowed again.
-- Evidence: BE none (no `Recover` method on `Subscription`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Domain lacks the transition.
+- Evidence: BE `BillingEventDecider` (`invoice.paid`, not while another invoice of the subscription is owed), `Subscription.ApplyProviderState` · FE the banner goes · Design none · Tests Application `BillingEventDeciderTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`PayingOneOfTwoOwedInvoices_...`, `AnOverduePayment_AfterItsGrace_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: DONE — Built: the settled payment returns the subscription to Active once and new members may join at once; an account that owes two invoices recovers when it owes none.
 
 ### UC-BIL-S04 See the past-due banner and retry payment
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1393,13 +1391,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Preconditions: Subscription is past due.
 - Input: Workspace id.
 - Output: Banner with invoice, card last 4, grace date, restriction date, Pay action.
-- Main flow: 1. Overview returns `pastDue`. 2. UI shows banner. 3. Manager pays (UC-BIL-M01).
+- Main flow: 1. The subscription read returns `overdue`. 2. UI shows the banner. 3. Manager pays (UC-BIL-M01) or changes the card (UC-BIL-K01).
 - No-op / rejection / concurrency / retry: Non-managers see who to ask.
 - UI states: Banner, pending, read-only.
 - Rules: Product §29, §100; owner decision 46.
 - Acceptance: Given an overdue invoice, then the banner names the grace date and the card.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/subscription` (`overdue`: invoice, card, last day, whether new members are refused now), `BillingStandingReader` · FE `frontend/packages/features/workspace/src/web/billing/billing-past-due-banner.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `qua-han`, measured within 1 px by `frontend/e2e/mock/design-fidelity-billing-past-due.mock.e2e.spec.ts` · Tests Integration `BillingOverdueAndCancelRealRoleTests`, component `billing-overdue.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- State: HARDENING — Built: the banner names the invoice, its amount, the declined card, the last day of the grace and what then stops, with Pay now and Change card; a payment on its way cannot be sent twice, and only the provider's report calls it paid. Missing for DONE: a payment that Stripe takes (no key, as in UC-BIL-M01). The board's bank transfer is not on the real page because nothing serves it.
 
 ### UC-BIL-S05 Send dunning notices (enterprise baseline)
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1684,7 +1682,7 @@ None. All three Billing endpoints appear in Evidence lines: `GET .../billing/pla
 For `docs/product/billing.md`:
 
 - Add a section "Trial": 14 days, no card, one per account per plan family, conversion rule (Part 4).
-- Add to "Past due" and "Grace policy": 14-day grace; retries and notices at day 0, 3, 7; after grace only new members and guests are blocked; reads and edits never.
+- Add to "Past due": retries and notices at day 0, 3, 7 (the 14-day grace and what it stops are there since 2026-12-24).
 - Add to "Late usage": late facts apply to the next period and are flagged late.
 - Add to "Retention": 10-year retention of invoices, payments and usage evidence.
 - Add a section "Billing administration roles": account owner, billing managers (delegates), workspace Owner and Admin (interim, read only); one account can have several managers.
@@ -1784,3 +1782,13 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-22 UC-BIL-L06: tax is stored and shown only as the provider reports it and no rate is ever computed here; the VAT rate and the legal e-invoice are the owner's decision.
 - 2026-12-22 UC-BIL-S01: the past-due and recovery policy starts from `InvoicePaymentFailed` and `InvoicePaid`, which are raised once per change; nothing of the policy is built in the invoice work.
 - 2026-12-22 UC-BIL-R02: the real run signs its own provider messages with a secret made for that run and writes the one customer row the checkout call would have stored, because no Stripe key exists; nothing in it stands for a run against Stripe.
+- 2026-12-24 UC-BIL-R06: the provider owns a subscription it bills, so canceling and keeping it are operations like a checkout or a payment; the local flag changes only from the provider's signed event, and nothing here guesses a result the provider did not report.
+- 2026-12-24 UC-BIL-R06: one request is open per account. The same request answers with the open operation, the opposite one is refused until the first has a result or an hour has passed, so two tabs cannot leave the provider and the page in different states.
+- 2026-12-24 UC-BIL-R06: the request carries the subscription version the person saw, so a page opened before a change cannot undo it.
+- 2026-12-24 UC-BIL-R06: a plan the platform operator set up, a trial and Free have no cancel action (`billing.subscription.not-managed`); ending an arranged plan is a conversation with Notrelix and the operator already can (UC-BIL-R09).
+- 2026-12-24 UC-BIL-R08: a deleted subscription ends whatever arrived before its message, because the provider never brings one back; every other late event changes nothing.
+- 2026-12-24 UC-BIL-S01: the grace is 14 whole UTC days after the day of the first failure (lead decision of 2026-10-30 and the board's dates), so the page can name a day; it was 7 days to the second. It is counted from the failure and not from when its report arrived.
+- 2026-12-24 UC-BIL-S02: an overdue account keeps its paid plan until the later of its period end and its grace end. The code took the plan away after the grace, which froze custom roles and lowered limits; owner decision 46 allows only new members to be stopped.
+- 2026-12-24 UC-BIL-S02: sending an invitation is not refused while overdue, as for the seat limit; taking the seat is.
+- 2026-12-24 UC-BIL-S03: a settled invoice does not make an account Active while another invoice of the subscription is still owed.
+- 2026-12-24 UC-BIL-P03: two events of one provider second are ordered by how much they say about the subscription and only then by id: a renewal reports the paid invoice and the new period in the same second, and the order by id alone dropped the new period.
