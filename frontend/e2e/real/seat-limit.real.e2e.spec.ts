@@ -5,7 +5,7 @@ import {
   provisionedWorkspace,
   registerPerson,
 } from "./support/fresh-person";
-import { grantOverride, openTenantInConsole } from "./support/operator-console";
+import { setAccountLimit } from "./support/operator-console";
 import { apiRead, apiWrite } from "./support/real-session";
 import {
   createOwnedWorkspace,
@@ -91,10 +91,11 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
 
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
-    await provisionedWorkspace(eleventhPage);
+    const { id: ownWorkspaceId } = await provisionedWorkspace(eleventhPage);
     const refusedInvitation = await invite(page, workspaceId, eleventh.email);
 
-    await eleventhPage.goto("/");
+    // The rail and its invitations live in a workspace; "/" opens Home, which has none.
+    await eleventhPage.goto(`/workspaces/${ownWorkspaceId}`);
     await eleventhPage
       .getByRole("button", { name: /open the Notrelix system rail/ })
       .click();
@@ -193,15 +194,7 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     );
     expect(capped.status, "a second workspace on Free").toBe(422);
     expect(capped.data).toMatchObject({ planReason: "limit_reached" });
-    const operatorPage = await (await browser.newContext()).newPage();
-    cleanup.push(() => operatorPage.context().close());
-    await openTenantInConsole(operatorPage, { accountId });
-    await grantOverride(
-      operatorPage,
-      "WORKSPACE_COUNT",
-      2,
-      "real e2e second workspace",
-    );
+    await setAccountLimit(browser, accountId, "WORKSPACE_COUNT", 2);
     const second = await createOwnedWorkspace(page, "SeatSecond");
     expect(second.accountId).toBe(accountId);
     const veteran = seated[0]!;

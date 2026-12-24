@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
 const operatorUrl =
   process.env.REAL_E2E_OPERATOR_URL ?? "http://127.0.0.1:5180";
@@ -34,20 +34,27 @@ export async function openTenantInConsole(
   await expect(page.getByRole("heading", { name: "Notrelix" })).toBeVisible();
 }
 
-/** Grants one Account its own limit for a capability, on the tenant page that `openTenantInConsole` opened. */
-export async function grantOverride(
-  operatorPage: Page,
+/** An operator gives one Account its own limit for a capability, in a browser session of their own. */
+export async function setAccountLimit(
+  browser: Browser,
+  accountId: string,
   feature: string,
   limit: number,
-  reason: string,
 ) {
-  await operatorPage.getByLabel("Feature").selectOption(feature);
-  await operatorPage.getByLabel("Limit", { exact: true }).fill(`${limit}`);
-  await operatorPage
-    .getByLabel("Reason (kept in the audit trail)")
-    .fill(reason);
-  await operatorPage.getByRole("button", { name: "Grant override" }).click();
-  await expect(
-    operatorPage.getByText("No override. The plan limits apply."),
-  ).toBeHidden();
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await openTenantInConsole(page, { accountId });
+    await page.getByLabel("Feature").selectOption(feature);
+    await page.getByLabel("Limit", { exact: true }).fill(`${limit}`);
+    await page
+      .getByLabel("Reason (kept in the audit trail)")
+      .fill("real e2e limit");
+    await page.getByRole("button", { name: "Grant override" }).click();
+    await expect(
+      page.getByRole("cell", { name: feature, exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
 }
