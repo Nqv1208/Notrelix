@@ -120,7 +120,7 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
         var now = DateTimeOffset.UtcNow;
         var group = BoardGroup.Create(tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, "Todo", Color.Create("#808080"), FractionalIndex.Create("a0"), tenant.User.Id, now);
         var status = BoardField.Create(
-            tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, "Status", FieldType.Status, FieldSettings.Create(JsonValue.Create("{}")),
+            tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, "Status", FieldType.Status, FieldSettings.Create(JsonValue.Create("{\"transitions\":{}}")),
             FractionalIndex.Create("a0"), tenant.User.Id, now, isSystem: true);
         status.AddDefaultStatusOptions(tenant.User.Id, now);
         var item = BoardItem.CreateRoot(tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, group.Id, "Task", FractionalIndex.Create("a0"), tenant.User.Id, now);

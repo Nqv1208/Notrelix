@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.Public.ItemPlacement;
-using Notrelix.Domain.WorkManagement.Items;
 
 namespace Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 
