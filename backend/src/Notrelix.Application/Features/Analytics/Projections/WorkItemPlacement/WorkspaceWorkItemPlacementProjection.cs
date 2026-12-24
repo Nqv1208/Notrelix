@@ -53,34 +53,10 @@ public class WorkspaceWorkItemPlacementProjection
     }
 
     /// <summary>
-    /// Applies a newer producer fact. Returns false and changes nothing when
-    /// the incoming revision is not strictly newer (duplicate or stale
-    /// delivery), so out-of-order live facts cannot regress the projection.
-    /// </summary>
-    public bool ApplyNewer(
-        Guid boardId,
-        Guid groupId,
-        bool isArchived,
-        long revision,
-        DateTimeOffset lastOccurredAt)
-    {
-        if (revision <= SourceRevision)
-            return false;
-
-        BoardId = boardId;
-        GroupId = groupId;
-        IsArchived = isArchived;
-        SourceRevision = revision;
-        LastOccurredAt = lastOccurredAt;
-        return true;
-    }
-
-    /// <summary>
-    /// Reconciliation path for rebuild: applies a producer snapshot whose
-    /// revision is at or ahead of the local state (equal revisions are the
-    /// authorized drift-repair window). A strictly older snapshot is refused —
-    /// a live fact that arrived after the snapshot was taken must not be
-    /// overwritten. Returns true when local state was replaced.
+    /// Makes the row equal to the producer's placement. An equal revision is
+    /// applied too: it repairs a row that drifted at the same revision. A
+    /// strictly older snapshot is refused, so a late read can never put an
+    /// older placement back. Returns true when the row changed.
     /// </summary>
     public bool Reconcile(
         Guid boardId,
@@ -90,6 +66,10 @@ public class WorkspaceWorkItemPlacementProjection
         DateTimeOffset lastOccurredAt)
     {
         if (revision < SourceRevision)
+            return false;
+
+        if (BoardId == boardId && GroupId == groupId && IsArchived == isArchived
+            && SourceRevision == revision && LastOccurredAt == lastOccurredAt)
             return false;
 
         BoardId = boardId;

@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.Public.ItemPlacement;
+using Notrelix.Domain.WorkManagement.Items;
 
 namespace Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 
@@ -20,32 +22,37 @@ public sealed class WorkItemProjectionSourceService : IWorkItemProjectionSource
 
     public async Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetWorkspacePlacementsAsync(
         Guid workspaceId,
-        CancellationToken cancellationToken)
-    {
-        var snapshots = await _context.BoardItems
-            .AsNoTracking()
-            .Where(item => item.WorkspaceId == workspaceId)
-            .Select(item => new WorkItemPlacementSnapshot(
-                item.AccountId,
-                item.Id,
-                item.BoardId,
-                item.GroupId,
-                item.IsArchived,
-                item.Version,
-                item.UpdatedAt ?? item.CreatedAt))
-            .ToListAsync(cancellationToken);
+        CancellationToken cancellationToken) =>
+        await Placements(item => item.WorkspaceId == workspaceId).ToListAsync(cancellationToken);
 
-        return snapshots;
-    }
-
-    public async Task<WorkItemPlacementSnapshot?> GetItemPlacementAsync(
+    public Task<WorkItemPlacementSnapshot?> GetItemPlacementAsync(
         Guid workspaceId,
         Guid itemId,
-        CancellationToken cancellationToken)
-    {
-        var snapshot = await _context.BoardItems
+        CancellationToken cancellationToken) =>
+        Placements(item => item.WorkspaceId == workspaceId && item.Id == itemId).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetSubItemPlacementsAsync(
+        Guid workspaceId,
+        Guid parentItemId,
+        CancellationToken cancellationToken) =>
+        await Placements(item => item.WorkspaceId == workspaceId && item.ParentItemId == parentItemId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyCollection<Guid>> GetItemsRemovedSinceAsync(
+        Guid workspaceId,
+        DateTimeOffset since,
+        CancellationToken cancellationToken) =>
+        // The trash is hidden by the soft-delete filter; the workspace is named here and row-level security still applies.
+        await _context.BoardItems
+            .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(item => item.WorkspaceId == workspaceId && item.Id == itemId)
+            .Where(item => item.WorkspaceId == workspaceId && item.DeletedAt != null && item.DeletedAt >= since)
+            .Select(item => item.Id)
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<WorkItemPlacementSnapshot> Placements(Expression<Func<BoardItem, bool>> where) =>
+        _context.BoardItems
+            .AsNoTracking()
+            .Where(where)
             .Select(item => new WorkItemPlacementSnapshot(
                 item.AccountId,
                 item.Id,
@@ -53,9 +60,5 @@ public sealed class WorkItemProjectionSourceService : IWorkItemProjectionSource
                 item.GroupId,
                 item.IsArchived,
                 item.Version,
-                item.UpdatedAt ?? item.CreatedAt))
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return snapshot;
-    }
+                item.UpdatedAt ?? item.CreatedAt));
 }

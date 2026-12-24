@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Analytics.Placements.Commands.RebuildWorkspacePlacements;
 using Notrelix.Application.Features.Analytics.Placements.Queries.GetWorkspacePlacements;
@@ -9,7 +7,6 @@ using Notrelix.Application.Features.Governance.Public.Visibility;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 using Notrelix.Application.Features.WorkManagement.Public.ItemPlacement;
 using Notrelix.Infrastructure.Data;
-using Notrelix.Infrastructure.Messaging.Consumers.Analytics;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 
@@ -19,11 +16,11 @@ namespace Notrelix.Integration.Tests.Analytics;
 /// TAC-AR-001..012 — the Analytics-owned Work placement projection: live Work
 /// facts update the projection (single producer-revision ordering authority
 /// = the aggregate version at fact raise; OccurredAt is metadata),
-/// duplicate/stale/out-of-order delivery cannot regress it, rebuild repairs
-/// drift without overwriting a newer live fact, rows missing from a stale
-/// snapshot are revalidated against the producer before deletion, concurrent
-/// writes lose cleanly at the database (xmin) and converge on reload, and
-/// workspace scopes stay isolated.
+/// duplicate/stale delivery cannot regress it, rebuild repairs drift without
+/// overwriting a newer live fact, a write that lost a race fails cleanly at
+/// the database (xmin) and converges on reload, and workspace scopes stay
+/// isolated. The facts themselves, their order and the races are proven on the
+/// real worker login in WorkItemPlacementFactsIntegrationTests.
 /// </summary>
 [Collection("Database")]
 [Trait("Category", "Integration")]
@@ -58,49 +55,51 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         IWorkItemProjectionSourceAdapter? source = null)
     {
         var context = _db.CreateOwnerContext(SystemTenant());
-        return (context, new WorkspaceWorkItemPlacementService(context, source ?? new StubProjectionSource()));
+        return (context, new WorkspaceWorkItemPlacementService(context, source ?? new StubProjectionSource(), new NoLock()));
     }
 
-    private static BoardItemMovedIntegrationEventV2 MovedEvent(
-        Guid? accountId, Guid workspaceId, Guid itemId, Guid boardId, Guid groupId, long revision, DateTimeOffset occurredAt) =>
-        new(
-            EventId: Guid.CreateVersion7(),
-            AccountId: accountId,
-            ItemId: itemId,
-            BoardId: boardId,
-            WorkspaceId: workspaceId,
-            OldGroupId: Guid.CreateVersion7(),
-            NewGroupId: groupId,
-            Revision: revision,
-            CorrelationId: Guid.CreateVersion7(),
-            OccurredAt: occurredAt);
+    /// <summary>A projection row as an earlier fact left it.</summary>
+    private static void SeedRow(
+        ApplicationDbContext context, Guid accountId, Guid workspaceId, Guid itemId, Guid boardId, Guid groupId,
+        bool isArchived, long revision, DateTimeOffset at) =>
+        context.WorkspaceWorkItemPlacements.Add(Notrelix.Application.Features.Analytics.Projections.WorkItemPlacement
+            .WorkspaceWorkItemPlacementProjection.Upsert(accountId, workspaceId, itemId, boardId, groupId, isArchived, revision, at));
+
+    /// <summary>These tests run one writer at a time; WorkItemPlacementFactsIntegrationTests proves the real lock.</summary>
+    private sealed class NoLock : IPlacementProjectionLock
+    {
+        public Task AcquireItemAsync(Guid workspaceId, Guid itemId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task AcquireWorkspaceAsync(Guid workspaceId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 
     // ── live consumer projection semantics ───────────────────────────────
 
     /// <summary>The handler over a stub producer and a fake audit service: the audit pair is required, never optional.</summary>
     private static RebuildWorkspacePlacementsCommandHandler RebuildHandler(
-        IWorkItemProjectionSourceAdapter source, WorkspaceWorkItemPlacementService service)
+        WorkspaceWorkItemPlacementService service)
     {
         var requestContext = new Mock<ICurrentRequestContext>();
         requestContext.Setup(c => c.UserId).Returns(Guid.NewGuid());
-        return new RebuildWorkspacePlacementsCommandHandler(source, service, Mock.Of<IAuditService>(), requestContext.Object);
+        return new RebuildWorkspacePlacementsCommandHandler(service, Mock.Of<IAuditService>(), requestContext.Object);
     }
 
     [Fact]
-    public async Task MovedFact_UpdatesProjection_LastWriteWins()
+    public async Task AFact_MakesTheRowEqualToTheProducer()
     {
-        var (context, service) = CreateService();
         var accountId = Guid.CreateVersion7();
         var workspaceId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
         var boardId = Guid.CreateVersion7();
         var firstGroup = Guid.CreateVersion7();
         var secondGroup = Guid.CreateVersion7();
+        var source = new StubProjectionSource([new(accountId, itemId, boardId, firstGroup, false, Revision: 1, Now)]);
+        var (context, service) = CreateService(source);
 
-        (await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, firstGroup, false, revision: 1, Now, CancellationToken.None)).Should().BeTrue();
+        (await service.SyncItemAsync(workspaceId, itemId, CancellationToken.None)).Should().BeTrue();
         await context.SaveChangesAsync();
 
-        (await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, secondGroup, false, revision: 2, Now.AddMinutes(1), CancellationToken.None)).Should().BeTrue();
+        source.WorkspaceSnapshots = [new(accountId, itemId, boardId, secondGroup, false, Revision: 2, Now.AddMinutes(1))];
+        (await service.SyncItemAsync(workspaceId, itemId, CancellationToken.None)).Should().BeTrue();
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -114,26 +113,29 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task StaleOrDuplicateFact_DoesNotRegressProjection()
     {
-        var (context, service) = CreateService();
         var accountId = Guid.CreateVersion7();
         var workspaceId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
         var boardId = Guid.CreateVersion7();
         var currentGroup = Guid.CreateVersion7();
         var staleGroup = Guid.CreateVersion7();
-
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, currentGroup, false, revision: 5, Now, CancellationToken.None);
+        var source = new StubProjectionSource([new(accountId, itemId, boardId, currentGroup, false, Revision: 5, Now)]);
+        var (context, service) = CreateService(source);
+        SeedRow(context, accountId, workspaceId, itemId, boardId, currentGroup, false, revision: 5, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        (await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, staleGroup, false, revision: 4, Now.AddSeconds(-30), CancellationToken.None))
-            .Should().BeFalse("a stale fact must not regress the projection");
-        (await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, staleGroup, false, revision: 5, Now, CancellationToken.None))
-            .Should().BeFalse("a duplicate delivery at the same revision must not change the projection");
+        (await service.SyncItemAsync(workspaceId, itemId, CancellationToken.None))
+            .Should().BeFalse("a repeated fact finds the row already right");
+        source.WorkspaceSnapshots = [new(accountId, itemId, boardId, staleGroup, false, Revision: 4, Now.AddSeconds(-30))];
+        (await service.SyncItemAsync(workspaceId, itemId, CancellationToken.None))
+            .Should().BeFalse("a read that is older than the row must not regress the projection");
+        await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
         var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
         row.GroupId.Should().Be(currentGroup);
+        row.SourceRevision.Should().Be(5);
     }
 
     [Fact]
@@ -148,8 +150,8 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var groupA = Guid.CreateVersion7();
         var groupB = Guid.CreateVersion7();
 
-        await service.ApplyPlacementAsync(accountId, workspaceA, itemId, boardId, groupA, false, revision: 5, Now, CancellationToken.None);
-        await service.ApplyPlacementAsync(accountId, workspaceB, itemId, boardId, groupB, false, revision: 5, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspaceA, itemId, boardId, groupA, false, revision: 5, Now);
+        SeedRow(context, accountId, workspaceB, itemId, boardId, groupB, false, revision: 5, Now);
         await context.SaveChangesAsync();
 
         context.ChangeTracker.Clear();
@@ -184,18 +186,17 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         }
 
         // Drift the projection with a wrong placement.
-        var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspace.Id, item.Id, board.Id, group.Id, false, revision: 1, Now, CancellationToken.None);
+        var (context, _) = CreateService();
+        SeedRow(context, accountId, workspace.Id, item.Id, board.Id, Guid.CreateVersion7(), true, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        // Rebuild from the producer-owned snapshot contract. The item exists in
-        // the snapshot, so no per-row revalidation lookup occurs.
+        // Rebuild from the producer-owned snapshot contract.
         var source = new StubProjectionSource(
             await new WorkItemProjectionSourceService(_db.CreateOwnerContext(SystemTenant()))
                 .GetWorkspacePlacementsAsync(workspace.Id, CancellationToken.None));
         var (rebuildContext, rebuildService) = CreateService(source);
-        await rebuildService.RebuildWorkspaceAsync(workspace.Id, source.WorkspaceSnapshots, CancellationToken.None);
+        await rebuildService.RebuildWorkspaceAsync(workspace.Id, CancellationToken.None);
         await rebuildContext.SaveChangesAsync();
         rebuildContext.ChangeTracker.Clear();
 
@@ -210,7 +211,8 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // AR-FLOW-04: snapshot rev=1 while local is already rev=11 — no xmin
         // conflict is needed; the revision guard itself must preserve the newer
         // live fact.
-        var (context, service) = CreateService();
+        var source = new StubProjectionSource();
+        var (context, service) = CreateService(source);
         var accountId = Guid.CreateVersion7();
         var workspaceId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
@@ -218,16 +220,13 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var liveGroup = Guid.CreateVersion7();
         var staleGroup = Guid.CreateVersion7();
 
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, liveGroup, false, revision: 11, Now.AddMinutes(1), CancellationToken.None);
+        SeedRow(context, accountId, workspaceId, itemId, boardId, liveGroup, false, revision: 11, Now.AddMinutes(1));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        var staleSnapshot = new List<WorkItemPlacementSnapshot>
-        {
-            new(accountId, itemId, boardId, staleGroup, false, Revision: 1, LastOccurredAt: Now),
-        };
+        source.WorkspaceSnapshots = [new(accountId, itemId, boardId, staleGroup, false, Revision: 1, LastOccurredAt: Now)];
 
-        await service.RebuildWorkspaceAsync(workspaceId, staleSnapshot, CancellationToken.None);
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -237,44 +236,13 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
     }
 
     [Fact]
-    public async Task Rebuild_RowMissingFromSnapshot_SurvivesWhenProducerStillReportsIt()
-    {
-        // AR-FLOW-04: the live consumer projected a new item after the snapshot
-        // was taken. Deletion requires producer proof the item is gone; the
-        // revalidation lookup must keep (and repair) the row instead.
-        var (context, service) = CreateService();
-        var accountId = Guid.CreateVersion7();
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-        var boardId = Guid.CreateVersion7();
-        var liveGroup = Guid.CreateVersion7();
-        var producerGroup = Guid.CreateVersion7();
-
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, liveGroup, false, revision: 1, Now, CancellationToken.None);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var source = new StubProjectionSource(
-            [],
-            itemFactory: (ws, item) => new WorkItemPlacementSnapshot(
-                accountId, item, boardId, producerGroup, false, Revision: 2, LastOccurredAt: Now.AddMinutes(1)));
-        var (rebuildContext, rebuildService) = CreateService(source);
-
-        await rebuildService.RebuildWorkspaceAsync(workspaceId, [], CancellationToken.None);
-        await rebuildContext.SaveChangesAsync();
-        rebuildContext.ChangeTracker.Clear();
-
-        var row = await rebuildContext.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
-        row.GroupId.Should().Be(producerGroup, "a row the snapshot lacks is reconciled to producer truth when the producer still reports the item");
-    }
-
-    [Fact]
     public async Task Rebuild_ConcurrentNewerLiveFact_ConflictsAtDatabase_AndConvergesOnReload()
     {
         // AR-FLOW-04: the rebuild transaction loaded the row before a live
         // consumer committed a newer fact. The stale rebuild write must fail at
         // the database (xmin row version) instead of silently overwriting, and
         // the reload+re-evaluate retry must converge on the newer live state.
+        // The projection lock keeps this from happening; xmin is the backstop.
         var accountId = Guid.CreateVersion7();
         var workspaceId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
@@ -282,8 +250,9 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var rebuiltGroup = Guid.CreateVersion7();
         var liveGroup = Guid.CreateVersion7();
 
-        var (staleContext, staleService) = CreateService();
-        await staleService.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, Guid.CreateVersion7(), false, revision: 1, Now, CancellationToken.None);
+        var source = new StubProjectionSource([new(accountId, itemId, boardId, rebuiltGroup, false, Revision: 1, LastOccurredAt: Now)]);
+        var (staleContext, staleService) = CreateService(source);
+        SeedRow(staleContext, accountId, workspaceId, itemId, boardId, Guid.CreateVersion7(), false, revision: 1, Now);
         await staleContext.SaveChangesAsync();
         staleContext.ChangeTracker.Clear();
 
@@ -292,9 +261,9 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             .SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
 
         // A live fact commits on a separate transaction after the rebuild read.
-        var (liveContext, liveService) = CreateService();
-        (await liveService.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, liveGroup, false, revision: 2, Now.AddMinutes(1), CancellationToken.None))
-            .Should().BeTrue();
+        var (liveContext, liveService) = CreateService(
+            new StubProjectionSource([new(accountId, itemId, boardId, liveGroup, false, Revision: 2, LastOccurredAt: Now.AddMinutes(1))]));
+        (await liveService.SyncItemAsync(workspaceId, itemId, CancellationToken.None)).Should().BeTrue();
         await liveContext.SaveChangesAsync();
         liveContext.ChangeTracker.Clear();
         await liveContext.DisposeAsync();
@@ -309,10 +278,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         staleContext.ChangeTracker.Clear();
         await using (var retryTransaction = await staleContext.Database.BeginTransactionAsync())
         {
-            await staleService.RebuildWorkspaceAsync(
-                workspaceId,
-                [new WorkItemPlacementSnapshot(accountId, itemId, boardId, rebuiltGroup, false, Revision: 1, LastOccurredAt: Now)],
-                CancellationToken.None);
+            await staleService.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
             await staleContext.SaveChangesAsync();
             await retryTransaction.CommitAsync();
         }
@@ -333,18 +299,16 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var groupId = Guid.CreateVersion7();
 
         var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, groupId, false, revision: 1, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspaceId, itemId, boardId, groupId, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        // The producer no longer reports the item (revalidation returns null) —
-        // only then may the snapshot-missing row be deleted.
-        await service.RebuildWorkspaceAsync(workspaceId, [], CancellationToken.None);
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
         (await context.WorkspaceWorkItemPlacements.AnyAsync(p => p.WorkspaceId == workspaceId))
-            .Should().BeFalse("a rebuild from an empty source must remove rows only after producer revalidation confirms the item is gone");
+            .Should().BeFalse("the producer has no item left, so no row may stay");
     }
 
     [Fact]
@@ -359,10 +323,11 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var groupA = Guid.CreateVersion7();
         var groupB = Guid.CreateVersion7();
 
-        var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, keptItem, boardId, groupA, false, revision: 1, Now, CancellationToken.None);
-        await service.ApplyPlacementAsync(accountId, workspaceId, movedItem, boardId, groupA, false, revision: 1, Now, CancellationToken.None);
-        await service.ApplyPlacementAsync(accountId, workspaceId, removedItem, boardId, groupA, false, revision: 1, Now, CancellationToken.None);
+        var source = new StubProjectionSource();
+        var (context, service) = CreateService(source);
+        SeedRow(context, accountId, workspaceId, keptItem, boardId, groupA, false, revision: 1, Now);
+        SeedRow(context, accountId, workspaceId, movedItem, boardId, groupA, false, revision: 1, Now);
+        SeedRow(context, accountId, workspaceId, removedItem, boardId, groupA, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -372,14 +337,15 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             new(accountId, movedItem, boardId, groupB, false, Revision: 2, LastOccurredAt: Now.AddMinutes(1)),
         };
 
-        await service.RebuildWorkspaceAsync(workspaceId, snapshot, CancellationToken.None);
+        source.WorkspaceSnapshots = snapshot;
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
         var rows = await context.WorkspaceWorkItemPlacements
             .Where(p => p.WorkspaceId == workspaceId)
             .ToListAsync();
-        rows.Should().HaveCount(2, "the removed item is gone from the producer (revalidated) and must be dropped");
+        rows.Should().HaveCount(2, "the removed item is gone from the producer and must be dropped");
         rows.Single(p => p.ItemId == keptItem).GroupId.Should().Be(groupA);
         rows.Single(p => p.ItemId == movedItem).GroupId.Should().Be(groupB);
     }
@@ -393,8 +359,9 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var boardId = Guid.CreateVersion7();
         var groupId = Guid.CreateVersion7();
 
-        var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, groupId, false, revision: 1, Now, CancellationToken.None);
+        var source = new StubProjectionSource();
+        var (context, service) = CreateService(source);
+        SeedRow(context, accountId, workspaceId, itemId, boardId, groupId, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -403,7 +370,8 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             new(accountId, itemId, boardId, groupId, true, Revision: 2, LastOccurredAt: Now.AddMinutes(1)),
         };
 
-        await service.RebuildWorkspaceAsync(workspaceId, snapshot, CancellationToken.None);
+        source.WorkspaceSnapshots = snapshot;
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -422,8 +390,9 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             .ToArray();
         var groupId = Guid.CreateVersion7();
 
-        var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, items[0], boardId, groupId, false, revision: 1, Now, CancellationToken.None);
+        var source = new StubProjectionSource();
+        var (context, service) = CreateService(source);
+        SeedRow(context, accountId, workspaceId, items[0], boardId, groupId, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -431,11 +400,13 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             .Select(item => new WorkItemPlacementSnapshot(accountId, item, boardId, groupId, false, Revision: 1, LastOccurredAt: Now))
             .ToList();
 
-        await service.RebuildWorkspaceAsync(workspaceId, snapshot, CancellationToken.None);
+        source.WorkspaceSnapshots = snapshot;
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        await service.RebuildWorkspaceAsync(workspaceId, snapshot, CancellationToken.None);
+        source.WorkspaceSnapshots = snapshot;
+        await service.RebuildWorkspaceAsync(workspaceId, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -458,12 +429,12 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var groupB = Guid.CreateVersion7();
 
         var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceA, itemA, boardId, groupA, false, revision: 1, Now, CancellationToken.None);
-        await service.ApplyPlacementAsync(accountId, workspaceB, itemB, boardId, groupB, false, revision: 1, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspaceA, itemA, boardId, groupA, false, revision: 1, Now);
+        SeedRow(context, accountId, workspaceB, itemB, boardId, groupB, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        await service.RebuildWorkspaceAsync(workspaceA, [], CancellationToken.None);
+        await service.RebuildWorkspaceAsync(workspaceA, CancellationToken.None);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -484,7 +455,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var producerGroup = Guid.CreateVersion7();
 
         var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, driftedGroup, false, revision: 1, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspaceId, itemId, boardId, driftedGroup, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -496,7 +467,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // Producer snapshot fetch fails BEFORE any mutation is staged.
         var unavailable = new StubProjectionSource(snapshot, throwOnFetch: true);
         var (failContext, failService) = CreateService(unavailable);
-        var handler = RebuildHandler(unavailable, failService);
+        var handler = RebuildHandler(failService);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
             new RebuildWorkspacePlacementsCommand(workspaceId), CancellationToken.None));
@@ -507,7 +478,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // Recovery: the same use case retried with an available producer converges.
         var available = new StubProjectionSource(snapshot);
         var (retryContext, retryService) = CreateService(available);
-        var retryHandler = RebuildHandler(available, retryService);
+        var retryHandler = RebuildHandler(retryService);
 
         var result = await retryHandler.Handle(new RebuildWorkspacePlacementsCommand(workspaceId), CancellationToken.None);
 
@@ -549,7 +520,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             new Infrastructure.CrossContext.Analytics.WorkManagement.WorkItemProjectionSourceAdapter(fakeProducer);
 
         var (context, service) = CreateService(analyticsPort);
-        var handler = RebuildHandler(analyticsPort, service);
+        var handler = RebuildHandler(service);
 
         var result = await handler.Handle(new RebuildWorkspacePlacementsCommand(workspace.Id), CancellationToken.None);
 
@@ -580,8 +551,8 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var groupA = Guid.CreateVersion7();
         var groupB = Guid.CreateVersion7();
 
-        await service.ApplyPlacementAsync(accountId, workspaceA, itemA, boardId, groupA, false, revision: 1, Now, CancellationToken.None);
-        await service.ApplyPlacementAsync(accountId, workspaceB, itemB, boardId, groupB, false, revision: 2, Now.AddMinutes(1), CancellationToken.None);
+        SeedRow(context, accountId, workspaceA, itemA, boardId, groupA, false, revision: 1, Now);
+        SeedRow(context, accountId, workspaceB, itemB, boardId, groupB, false, revision: 2, Now.AddMinutes(1));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -614,9 +585,9 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         var group = Guid.CreateVersion7();
         var visibleItems = Enumerable.Range(0, 3).Select(_ => Guid.CreateVersion7()).ToList();
         foreach (var item in visibleItems)
-            await service.ApplyPlacementAsync(accountId, workspaceId, item, visibleBoard, group, false, revision: 1, Now, CancellationToken.None);
+            SeedRow(context, accountId, workspaceId, item, visibleBoard, group, false, revision: 1, Now);
         var hiddenItem = Guid.CreateVersion7();
-        await service.ApplyPlacementAsync(accountId, workspaceId, hiddenItem, hiddenBoard, group, false, revision: 1, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspaceId, hiddenItem, hiddenBoard, group, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -675,11 +646,11 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // Analytics rebuilds its projection from that producer-owned snapshot.
         var source = new StubProjectionSource(snapshot);
         var (context, service) = CreateService(source);
-        await service.ApplyPlacementAsync(accountId, workspace.Id, item.Id, board.Id, groupB.Id, false, revision: 1, Now, CancellationToken.None);
+        SeedRow(context, accountId, workspace.Id, item.Id, board.Id, groupB.Id, false, revision: 1, Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        await service.RebuildWorkspaceAsync(workspace.Id, snapshot, CancellationToken.None);
+        await service.RebuildWorkspaceAsync(workspace.Id, CancellationToken.None);
         await context.SaveChangesAsync();
 
         var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspace.Id && p.ItemId == item.Id);
@@ -687,201 +658,38 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         row.BoardId.Should().Be(board.Id);
     }
 
-    // ── consumer paths ───────────────────────────────────────────────────
-
-    [Fact]
-    public async Task MovedConsumer_ProjectsFromEventFacts_WithoutProducerRead()
-    {
-        // TAC-AR-002: the moved payload already carries every placement fact;
-        // the consumer composes only the projection service — a structural
-        // fact additionally pinned by the boundary architecture test.
-        var accountId = Guid.CreateVersion7();
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-        var boardId = Guid.CreateVersion7();
-        var groupId = Guid.CreateVersion7();
-
-        var (context, service) = CreateService();
-        var consumer = new BoardItemMovedPlacementConsumer(
-            service, new FakeCurrentTenantContext(), NullLogger<BoardItemMovedPlacementConsumer>.Instance);
-        var consumeContext = new Mock<MassTransit.ConsumeContext<BoardItemMovedIntegrationEventV2>>();
-        consumeContext.SetupGet(c => c.Message).Returns(MovedEvent(accountId, workspaceId, itemId, boardId, groupId, revision: 5, Now));
-        consumeContext.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
-
-        await consumer.Consume(consumeContext.Object);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
-        row.GroupId.Should().Be(groupId, "the event's own facts drive the move projection");
-        row.AccountId.Should().Be(accountId);
-        row.SourceRevision.Should().Be(5);
-    }
-
-    [Fact]
-    public async Task MovedConsumer_MissingAccountIdPayload_UsesRestoredTenant()
-    {
-        var accountId = Guid.CreateVersion7();
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-        var boardId = Guid.CreateVersion7();
-        var groupId = Guid.CreateVersion7();
-
-        var tenant = new FakeCurrentTenantContext();
-        tenant.SetWorkspace(accountId, workspaceId, Guid.CreateVersion7());
-
-        var (context, service) = CreateService();
-        var consumer = new BoardItemMovedPlacementConsumer(
-            service, tenant, NullLogger<BoardItemMovedPlacementConsumer>.Instance);
-        var consumeContext = new Mock<MassTransit.ConsumeContext<BoardItemMovedIntegrationEventV2>>();
-        consumeContext.SetupGet(c => c.Message).Returns(MovedEvent(null, workspaceId, itemId, boardId, groupId, revision: 5, Now));
-        consumeContext.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
-
-        await consumer.Consume(consumeContext.Object);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
-        row.AccountId.Should().Be(accountId, "a payload lacking account scope falls back to the tenant restored by the Platform runtime");
-    }
-
-    [Fact]
-    public async Task CreatedConsumer_ProjectsFactThroughConsumerPath()
-    {
-        var accountId = Guid.CreateVersion7();
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-        var boardId = Guid.CreateVersion7();
-        var groupId = Guid.CreateVersion7();
-
-        var (context, service) = CreateService();
-        IWorkItemProjectionSourceAdapter source = new StubProjectionSource(
-            itemFactory: (ws, item) => new WorkItemPlacementSnapshot(
-                accountId, item, boardId, groupId, IsArchived: false, Revision: 1, LastOccurredAt: Now));
-        var consumer = new BoardItemCreatedPlacementConsumer(
-            service, source, NullLogger<BoardItemCreatedPlacementConsumer>.Instance);
-        var consumeContext = new Mock<MassTransit.ConsumeContext<BoardItemCreatedIntegrationEventV2>>();
-        consumeContext.SetupGet(c => c.Message).Returns(
-            new BoardItemCreatedIntegrationEventV2(
-                EventId: Guid.CreateVersion7(),
-                AccountId: accountId,
-                ItemId: itemId,
-                BoardId: boardId,
-                WorkspaceId: workspaceId,
-                Title: "Task",
-                Revision: 1,
-                CorrelationId: Guid.CreateVersion7(),
-                OccurredAt: Now));
-        consumeContext.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
-
-        await consumer.Consume(consumeContext.Object);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
-        row.GroupId.Should().Be(groupId);
-        row.SourceRevision.Should().Be(1, "the created fact projects on the producer snapshot revision");
-    }
-
-    [Fact]
-    public async Task CreatedConsumer_SnapshotUnavailable_LeavesProjectionUnchanged()
-    {
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-
-        var (context, service) = CreateService();
-        IWorkItemProjectionSourceAdapter source = new StubProjectionSource();
-        var consumer = new BoardItemCreatedPlacementConsumer(
-            service, source, NullLogger<BoardItemCreatedPlacementConsumer>.Instance);
-        var consumeContext = new Mock<MassTransit.ConsumeContext<BoardItemCreatedIntegrationEventV2>>();
-        consumeContext.SetupGet(c => c.Message).Returns(
-            new BoardItemCreatedIntegrationEventV2(
-                EventId: Guid.CreateVersion7(),
-                AccountId: Guid.CreateVersion7(),
-                ItemId: itemId,
-                BoardId: Guid.CreateVersion7(),
-                WorkspaceId: workspaceId,
-                Title: "Task",
-                Revision: 1,
-                CorrelationId: Guid.CreateVersion7(),
-                OccurredAt: Now));
-        consumeContext.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
-
-        await consumer.Consume(consumeContext.Object);
-        await context.SaveChangesAsync();
-
-        (await context.WorkspaceWorkItemPlacements.AnyAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId))
-            .Should().BeFalse("without a producer snapshot the created fact is not projectable — no placeholder mutation is made");
-    }
-
-    [Fact]
-    public async Task ArchivedConsumer_ProjectsFactThroughConsumerPath()
-    {
-        var accountId = Guid.CreateVersion7();
-        var workspaceId = Guid.CreateVersion7();
-        var itemId = Guid.CreateVersion7();
-        var boardId = Guid.CreateVersion7();
-        var groupId = Guid.CreateVersion7();
-
-        var (context, service) = CreateService();
-        await service.ApplyPlacementAsync(accountId, workspaceId, itemId, boardId, groupId, false, revision: 1, Now, CancellationToken.None);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var consumer = new BoardItemArchivedPlacementConsumer(
-            service, NullLogger<BoardItemArchivedPlacementConsumer>.Instance);
-        var consumeContext = new Mock<MassTransit.ConsumeContext<BoardItemArchivedIntegrationEventV2>>();
-        var archivedAt = Now.AddMinutes(1);
-        consumeContext.SetupGet(c => c.Message).Returns(
-            new BoardItemArchivedIntegrationEventV2(
-                EventId: Guid.CreateVersion7(),
-                AccountId: accountId,
-                ItemId: itemId,
-                BoardId: boardId,
-                WorkspaceId: workspaceId,
-                Revision: 2,
-                CorrelationId: Guid.CreateVersion7(),
-                OccurredAt: archivedAt));
-        consumeContext.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
-
-        await consumer.Consume(consumeContext.Object);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var row = await context.WorkspaceWorkItemPlacements.SingleAsync(p => p.WorkspaceId == workspaceId && p.ItemId == itemId);
-        row.IsArchived.Should().BeTrue("the archived fact must mark the projection row without deleting placement history");
-        row.GroupId.Should().Be(groupId);
-        row.SourceRevision.Should().Be(2);
-    }
-
     // ── test doubles ─────────────────────────────────────────────────────
 
     private sealed class StubProjectionSource : IWorkItemProjectionSourceAdapter, IWorkItemProjectionSource
     {
-        public StubProjectionSource(
-            IReadOnlyList<WorkItemPlacementSnapshot>? workspace = null,
-            Func<Guid, Guid, WorkItemPlacementSnapshot?>? itemFactory = null,
-            bool throwOnFetch = false)
+        private readonly bool _throwOnFetch;
+
+        public StubProjectionSource(IReadOnlyList<WorkItemPlacementSnapshot>? workspace = null, bool throwOnFetch = false)
         {
             WorkspaceSnapshots = workspace ?? [];
-            _itemFactory = itemFactory ?? ((_, _) => null);
-            ThrowOnFetch = throwOnFetch;
+            _throwOnFetch = throwOnFetch;
         }
 
-        public IReadOnlyList<WorkItemPlacementSnapshot> WorkspaceSnapshots { get; }
-        public bool ThrowOnFetch { get; set; }
-        private readonly Func<Guid, Guid, WorkItemPlacementSnapshot?> _itemFactory;
+        public IReadOnlyList<WorkItemPlacementSnapshot> WorkspaceSnapshots { get; set; }
 
         public Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetWorkspacePlacementsAsync(
             Guid workspaceId, CancellationToken cancellationToken)
         {
-            if (ThrowOnFetch)
+            if (_throwOnFetch)
                 throw new InvalidOperationException("producer snapshot source unavailable");
             return Task.FromResult(WorkspaceSnapshots);
         }
 
         public Task<WorkItemPlacementSnapshot?> GetItemPlacementAsync(
-            Guid workspaceId, Guid itemId, CancellationToken cancellationToken)
-            => Task.FromResult(_itemFactory(workspaceId, itemId));
+            Guid workspaceId, Guid itemId, CancellationToken cancellationToken) =>
+            Task.FromResult(WorkspaceSnapshots.SingleOrDefault(s => s.ItemId == itemId));
+
+        public Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetSubItemPlacementsAsync(
+            Guid workspaceId, Guid parentItemId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<WorkItemPlacementSnapshot>>([]);
+
+        public Task<IReadOnlyCollection<Guid>> GetItemsRemovedSinceAsync(
+            Guid workspaceId, DateTimeOffset since, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyCollection<Guid>>([]);
     }
 }

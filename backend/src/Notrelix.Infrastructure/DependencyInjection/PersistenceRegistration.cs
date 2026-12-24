@@ -306,6 +306,7 @@ public static class PersistenceRegistration
         // Analytics-owned placement projection maintenance
         services.AddScoped<
             Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IPlacementProjectionLock, Notrelix.Infrastructure.Data.Analytics.PostgresPlacementProjectionLock>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IUsageRollupWriter, Notrelix.Infrastructure.Data.Analytics.UsageRollupWriter>();
 
         // Outbox persistence infrastructure.
