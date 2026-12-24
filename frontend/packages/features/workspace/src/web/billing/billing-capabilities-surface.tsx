@@ -55,6 +55,8 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly onRetry: () => void;
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
+  /** What needs attention before anything else (an overdue payment), drawn under the head like the board's banner. */
+  readonly notice?: React.ReactNode;
   /** The subscription section, drawn under the plan card when the capabilities are shown. */
   readonly subscription?: React.ReactNode;
   /** Where "Compare plans" goes; the link is left out when there is none. */
@@ -226,6 +228,7 @@ export function BillingCapabilitiesSurface({
   state,
   onRetry,
   plan,
+  notice,
   subscription,
   compare,
   invoices,
@@ -278,6 +281,7 @@ export function BillingCapabilitiesSurface({
       className="flex flex-col gap-4"
     >
       <PageHead id="billing-capabilities" title={text.title} lede={text.lede} />
+      {state.status === "ready" ? notice : null}
       {state.status === "ready" && plan ? (
         <PlanCard
           copy={text}

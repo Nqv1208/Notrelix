@@ -12,6 +12,8 @@ import type {
   BillingSeatSummaryDto,
 } from "../web/billing/billing-models";
 import { billingCopy } from "../web/billing/billing.copy";
+import type { BillingOverdueDto } from "../web/billing/billing-past-due-banner";
+import type { BillingSubscriptionDto } from "../web/billing/billing-subscription-surface";
 
 /**
  * Mockup world of the Plans and billing pages (Final-Billing), for stories
@@ -401,3 +403,42 @@ export const INVITE_EMAILS = [
   "mai.hoang@minhan.vn",
   "nam.dinh@minhan.vn",
 ] as const;
+
+/** The overdue invoice of the board `qua-han`, as the producer reports it: due 05/10, grace through 19/10. */
+export const BILLING_FIXTURE_OVERDUE: BillingOverdueDto = {
+  restrictedFrom: "2026-10-20T00:00:00Z",
+  newMembersRefused: false,
+  invoice: {
+    id: "inv-HĐ-2026-0131",
+    number: "HĐ-2026-0131",
+    issuedAt: "2026-09-28T02:00:00Z",
+    dueAt: "2026-10-05T02:00:00Z",
+    total: 1_938_541,
+    currency: "VND",
+    paymentPending: false,
+    canPay: true,
+  },
+  card: { brand: "visa", last4: "4821", declined: true },
+};
+
+/** A paid plan the provider bills, as its Owner reads it. */
+export const BILLING_FIXTURE_SUBSCRIPTION: BillingSubscriptionDto = {
+  planCode: "pro",
+  planName: "Pro",
+  status: "Active",
+  periodStart: "2026-10-01T00:00:00Z",
+  periodEnd: "2026-11-01T00:00:00Z",
+  trialEndsAt: null,
+  cancelAtPeriodEnd: false,
+  paymentFailing: false,
+  nextChange: { kind: "Renews", at: "2026-11-01T00:00:00Z" },
+  trialOffers: [],
+  version: 4,
+  cancellation: {
+    canManage: true,
+    canCancel: true,
+    canResume: false,
+    pendingChange: null,
+  },
+  overdue: null,
+};

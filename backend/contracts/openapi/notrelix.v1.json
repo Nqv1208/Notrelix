@@ -5556,6 +5556,108 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/cancel": {
+      "post": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Ask for the subscription to end when its period ends and return the operation to poll; it shows as ending when the provider reports it",
+        "operationId": "Billing.Subscription.Cancel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/resume": {
+      "post": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Take back a scheduled end of the subscription before its period is over and return the operation to poll",
+        "operationId": "Billing.Subscription.Resume",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/billing/trial": {
       "post": {
         "tags": [
@@ -53668,6 +53770,119 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pendingChange": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingOperationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "last4": {
+            "type": "string",
+            "nullable": true
+          },
+          "declined": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "restrictedFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "newMembersRefused": {
+            "type": "boolean"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto"
+          },
+          "card": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastPaymentFailedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentPending": {
+            "type": "boolean"
+          },
+          "canPay": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
         "type": "object",
         "properties": {
@@ -53731,6 +53946,16 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto"
             },
             "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cancellation": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto"
+          },
+          "overdue": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"
           }
         },
         "additionalProperties": false
@@ -53749,6 +53974,32 @@
           "days": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto": {
+        "type": "object",
+        "properties": {
+          "alreadyInPlace": {
+            "type": "boolean"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Operations.BillingOperationDto"
           }
         },
         "additionalProperties": false

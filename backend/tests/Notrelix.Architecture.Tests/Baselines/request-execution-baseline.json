@@ -2400,6 +2400,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelSubscription.CancelSubscriptionCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelSubscription.CancelSubscriptionCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Commands.ResumeSubscription.ResumeSubscriptionCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Commands.ResumeSubscription.ResumeSubscriptionCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.GetWorkspaceBillingSubscriptionQuery",
     "kind": "Query",
     "principalMarkers": [

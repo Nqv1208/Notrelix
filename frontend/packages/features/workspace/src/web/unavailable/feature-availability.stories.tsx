@@ -1,6 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
+import {
+  BILLING_FIXTURE_COPY,
+  BILLING_FIXTURE_FORMATTERS,
+  BILLING_FIXTURE_OVERDUE,
+  BILLING_FIXTURE_SUBSCRIPTION,
+} from "../../verification/workspace-billing-fixtures";
 import { BillingCapabilitiesSurface } from "../billing/billing-capabilities-surface";
+import { BillingOverdueBanner } from "../billing/billing-past-due-banner";
+import {
+  BillingSubscriptionSurface,
+  type BillingSubscriptionDto,
+} from "../billing/billing-subscription-surface";
 import { WorkReportSurface } from "../reports/work-report-surface";
 import { vi as copy } from "./feature-availability.copy";
 import { FeatureUnavailableSurface } from "./feature-unavailable-surface";
@@ -150,6 +161,123 @@ export const CapabilitiesWithPlan: Story = {
     </Page>
   ),
   tags: ["fui-surface--workspace.billing-capabilities", "fui-state--Default"],
+};
+
+/** The page of an account on Pro: its subscription, and what waits for attention above it. */
+const standing = (
+  subscription: BillingSubscriptionDto,
+  change: Parameters<typeof BillingSubscriptionSurface>[0]["change"] = "idle",
+) => (
+  <div className="w-full max-w-296 bg-background p-7 max-md:p-4">
+    <BillingCapabilitiesSurface
+      copy={copy}
+      onRetry={noop}
+      plan={{ currentCode: "pro", currentName: "Pro" }}
+      state={{
+        status: "ready",
+        data: [
+          {
+            code: "MEMBER_SEAT",
+            isGranted: true,
+            isUnlimited: false,
+            limit: 500,
+            used: 86,
+            remaining: 414,
+          },
+        ],
+      }}
+      notice={
+        subscription.overdue ? (
+          <BillingOverdueBanner
+            copy={BILLING_FIXTURE_COPY}
+            formatters={BILLING_FIXTURE_FORMATTERS}
+            overdue={subscription.overdue}
+            canManage={subscription.cancellation.canManage}
+            payment={{ state: "idle", actionUrl: null, onPay: noop }}
+            card={{ opening: false, onChange: noop }}
+          />
+        ) : undefined
+      }
+      subscription={
+        <BillingSubscriptionSurface
+          copy={BILLING_FIXTURE_COPY.subscription}
+          formatters={BILLING_FIXTURE_FORMATTERS}
+          state={{ status: "ready", data: subscription }}
+          trial="idle"
+          onStartTrial={noop}
+          change={change}
+          onCancel={noop}
+          onKeep={noop}
+          onRetry={noop}
+        />
+      }
+    />
+  </div>
+);
+const CAPABILITIES_TAGS = [
+  "fui-surface--workspace.billing-capabilities",
+  "fui-state--Default",
+];
+const PAST_DUE: BillingSubscriptionDto = {
+  ...BILLING_FIXTURE_SUBSCRIPTION,
+  status: "PastDue",
+  paymentFailing: true,
+  overdue: BILLING_FIXTURE_OVERDUE,
+};
+const READER = {
+  ...BILLING_FIXTURE_SUBSCRIPTION.cancellation,
+  canManage: false,
+  canCancel: false,
+};
+
+/** A payment is overdue: what stops, until when nothing does, and the two ways to settle it. */
+export const StandingOverdue: Story = {
+  render: () => standing(PAST_DUE),
+  tags: CAPABILITIES_TAGS,
+};
+/** The grace is over and the reader may not pay: who can. */
+export const StandingOverdueReadOnly: Story = {
+  render: () =>
+    standing({
+      ...PAST_DUE,
+      cancellation: READER,
+      overdue: { ...BILLING_FIXTURE_OVERDUE, newMembersRefused: true },
+    }),
+  tags: CAPABILITIES_TAGS,
+};
+export const StandingCanCancel: Story = {
+  render: () => standing(BILLING_FIXTURE_SUBSCRIPTION),
+  tags: CAPABILITIES_TAGS,
+};
+export const StandingCancelWaiting: Story = {
+  render: () =>
+    standing({
+      ...BILLING_FIXTURE_SUBSCRIPTION,
+      cancellation: {
+        ...BILLING_FIXTURE_SUBSCRIPTION.cancellation,
+        canCancel: false,
+        pendingChange: "Cancel",
+      },
+    }),
+  tags: CAPABILITIES_TAGS,
+};
+export const StandingCancelFailed: Story = {
+  render: () => standing(BILLING_FIXTURE_SUBSCRIPTION, "failed"),
+  tags: CAPABILITIES_TAGS,
+};
+export const StandingCancelScheduled: Story = {
+  render: () =>
+    standing({
+      ...BILLING_FIXTURE_SUBSCRIPTION,
+      cancelAtPeriodEnd: true,
+      nextChange: { kind: "Cancels", at: "2026-11-01T00:00:00Z" },
+      cancellation: {
+        ...BILLING_FIXTURE_SUBSCRIPTION.cancellation,
+        canCancel: false,
+        canResume: true,
+      },
+    }),
+  tags: CAPABILITIES_TAGS,
 };
 
 const REPORT = {

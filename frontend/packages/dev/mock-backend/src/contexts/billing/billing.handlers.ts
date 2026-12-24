@@ -17,6 +17,8 @@
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
+ *   Billing.Subscription.Cancel — POST /workspaces/:workspaceId/billing/subscription/cancel
+ *   Billing.Subscription.Resume — POST /workspaces/:workspaceId/billing/subscription/resume
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
  *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
  *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
@@ -59,7 +61,7 @@ import { personOf } from "../../state/mock-reports";
 import type { MockStore } from "../../state/mock-store";
 
 /**
- * What a succeeded operation links to. A payment links to nothing: the provider took it. The document is a data URL, so the
+ * What a succeeded operation links to. A payment, a cancellation and a resume link to nothing: the provider took them. The document is a data URL, so the
  * mock hands out a file without the network.
  */
 function hostedUrlOf(
@@ -72,6 +74,8 @@ function hostedUrlOf(
     case "Portal":
       return "https://billing.stripe.com/p/session/test_mock";
     case "InvoicePayment":
+    case "SubscriptionCancel":
+    case "SubscriptionResume":
       return null;
     case "InvoiceDocument": {
       const invoice = store.billing
@@ -525,8 +529,90 @@ const planOverview = (store: MockStore) => ({
 
 const TRIAL_DAYS = 14;
 
+/** The provider bills the plan: only then can the account end it or take that back. */
+const providerBills = (store: MockStore) =>
+  store.billing.planCode !== "free" && store.billing.trialEndsAt === null;
+
+/** The overdue payment of the world `billing-past-due`: the oldest unpaid invoice, the card that was declined, and the grace. */
+function subscriptionOverdue(store: MockStore) {
+  const invoice = store.billing.pastDueInvoice(store);
+  if (!invoice) return null;
+  const facts = invoiceFacts(store, invoice);
+  return {
+    since: "2026-10-05T17:00:00Z",
+    restrictedFrom: "2026-10-20T00:00:00Z",
+    newMembersRefused: false,
+    invoice: {
+      id: facts.id,
+      number: facts.number,
+      issuedAt: facts.issuedAt,
+      dueAt: facts.dueAt,
+      lastPaymentFailedAt: facts.dueAt,
+      total: facts.total,
+      currency: facts.currency,
+      paymentPending: facts.paymentPending,
+      canPay: facts.canPay,
+    },
+    card: { brand: CARD.brand, last4: CARD.last4, declined: true },
+  };
+}
+
+/** Stores a request to end the subscription with its period, or to keep it; the plan changes when the request settles. */
+function startSubscriptionChange(
+  store: MockStore,
+  kind: "SubscriptionCancel" | "SubscriptionResume",
+  body: { operationId?: string; expectedVersion?: number } | undefined,
+) {
+  const id = body?.operationId;
+  if (!id)
+    return validationError({ operationId: ["An operation id is required."] });
+  const conflict = (ruleCode: string, message: string) => ({
+    status: 409,
+    body: { message, errorCode: "CONFLICT", ruleCode },
+  });
+  const accepted = (operation: StoredBillingOperation) =>
+    ok({
+      alreadyInPlace: false,
+      operation: operationOf(operation, store, false),
+    });
+  const known = store.billing.operations.get(id);
+  if (known) return accepted(known);
+  if (!providerBills(store))
+    return conflict(
+      "billing.subscription.not-managed",
+      "The payment provider does not bill this subscription.",
+    );
+  const pending = store.billing.pendingSubscriptionChange();
+  if (pending)
+    return pending.kind === kind
+      ? accepted(pending)
+      : conflict(
+          "billing.subscription.change-pending",
+          "Another change of this subscription is waiting for the payment provider.",
+        );
+  if (store.billing.cancelAtPeriodEnd === (kind === "SubscriptionCancel"))
+    return ok({ alreadyInPlace: true, operation: null });
+  if (body.expectedVersion !== store.billing.subscriptionVersion)
+    return conflict(
+      "billing.subscription.stale",
+      "The subscription changed since it was read.",
+    );
+  const stored: StoredBillingOperation = {
+    id,
+    kind,
+    planCode: null,
+    reads: 0,
+  };
+  store.billing.operations.set(id, stored);
+  return accepted(stored);
+}
+
 /** The subscription read: a Free account may try Pro once; a trial shows its end and the Free plan it returns to. */
 function subscriptionOverview(store: MockStore) {
+  const { cancelAtPeriodEnd } = store.billing;
+  const pending = store.billing.pendingSubscriptionChange();
+  const overdue = subscriptionOverdue(store);
+  const billed = providerBills(store);
   const trialing = store.billing.trialEndsAt !== null;
   const plan = planOf(store.billing.planCode);
   const free = plan.code === "free";
@@ -534,14 +620,30 @@ function subscriptionOverview(store: MockStore) {
     planCode: plan.code,
     planName: plan.name,
     tier: plan.name,
-    status: "Active" as string,
+    status: (overdue ? "PastDue" : "Active") as string,
     periodStart: `${BILLING_PERIOD_START}T00:00:00.000Z`,
     periodEnd: `${BILLING_PERIOD_END}T00:00:00.000Z`,
     trialEndsAt: null as string | null,
-    cancelAtPeriodEnd: false,
-    paymentFailing: false,
+    cancelAtPeriodEnd,
+    paymentFailing: overdue !== null,
+    version: store.billing.subscriptionVersion,
+    cancellation: {
+      canManage: true,
+      canCancel: billed && !cancelAtPeriodEnd && !pending,
+      canResume: billed && cancelAtPeriodEnd && !pending,
+      scheduledAt: cancelAtPeriodEnd
+        ? `${BILLING_PERIOD_END}T00:00:00.000Z`
+        : null,
+      pendingChange: !pending
+        ? null
+        : pending.kind === "SubscriptionCancel"
+          ? "Cancel"
+          : "Resume",
+      pendingOperationId: pending?.id ?? null,
+    },
+    overdue,
     nextChange: {
-      kind: "Renews",
+      kind: cancelAtPeriodEnd ? "Cancels" : "Renews",
       at: `${BILLING_PERIOD_END}T00:00:00.000Z`,
     } as { kind: string; at: string } | null,
     trialOffers:
@@ -575,6 +677,36 @@ export const billingOperations = [
       return ok(subscriptionOverview(store));
     },
   }),
+
+  ...(["cancel", "resume"] as const).map((change) =>
+    defineMockOperation<
+      Ws,
+      { operationId?: string; expectedVersion?: number },
+      unknown
+    >({
+      id: `billing.subscription.${change}`,
+      contract: {
+        kind: "openapi",
+        operationId:
+          change === "cancel"
+            ? "Billing.Subscription.Cancel"
+            : "Billing.Subscription.Resume",
+      },
+      method: "POST",
+      route: `/workspaces/:workspaceId/billing/subscription/${change}`,
+      async handle({ params, body, store }) {
+        if (!store.getWorkspace(params.workspaceId))
+          return notFound("Workspace not found");
+        if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+          return forbidden();
+        return startSubscriptionChange(
+          store,
+          change === "cancel" ? "SubscriptionCancel" : "SubscriptionResume",
+          body,
+        );
+      },
+    }),
+  ),
 
   defineMockOperation<Ws, { planCode?: string }, unknown>({
     id: "billing.trial.start",
@@ -1041,6 +1173,12 @@ export const billingOperations = [
         known.invoiceId
       )
         store.billing.settleInvoice(store, known.invoiceId);
+      if (
+        known.reads === 2 &&
+        (known.kind === "SubscriptionCancel" ||
+          known.kind === "SubscriptionResume")
+      )
+        store.billing.settleSubscriptionChange(known.kind);
       return ok(operationOf(known, store, known.reads > 1));
     },
   }),

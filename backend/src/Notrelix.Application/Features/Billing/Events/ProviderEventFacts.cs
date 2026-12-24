@@ -50,12 +50,9 @@ public sealed record ProviderEventFacts(
         var subscriptionId = objectType == "subscription" ? StringAt(obj, "id") : subscription;
 
         var status = StringAt(obj, "status");
-        var cancel = obj.TryGetProperty("cancel_at_period_end", out var cancelElement)
-            && cancelElement.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? cancelElement.GetBoolean()
-            : (bool?)null;
+        var period = ReadPeriod(obj);
 
-        return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel,
+        return new ProviderEventFacts(customer, subscriptionId, status, period, ReadCancelAtPeriodEnd(obj, period),
             objectType == "subscription" ? ReadPriceId(obj) : null,
             objectType == "subscription" ? StringAt(obj, "default_payment_method") : null,
             objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null);
@@ -82,6 +79,17 @@ public sealed record ProviderEventFacts(
         && price.ValueKind == JsonValueKind.Object
             ? StringAt(price, "id")
             : null;
+
+    /// <summary>
+    /// Whether the subscription ends with its current period. The provider says it with a flag, or (its own pages do, for newer
+    /// subscriptions) with a cancel date: a date inside the period is the same end, a later one leaves this period renewing.
+    /// </summary>
+    private static bool? ReadCancelAtPeriodEnd(JsonElement obj, (DateTimeOffset Start, DateTimeOffset End)? period)
+    {
+        if (!obj.TryGetProperty("cancel_at_period_end", out var flag) || flag.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            return null;
+        return flag.GetBoolean() || UnixAt(obj, "cancel_at") is { } cancelAt && period is { } current && cancelAt <= current.End;
+    }
 
     private static (DateTimeOffset, DateTimeOffset)? ReadPeriod(JsonElement obj)
     {

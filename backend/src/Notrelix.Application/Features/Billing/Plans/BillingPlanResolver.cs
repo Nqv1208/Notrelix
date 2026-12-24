@@ -6,16 +6,17 @@ namespace Notrelix.Application.Features.Billing.Plans;
 
 /// <summary>
 /// Resolves the plan an account is on: the revision the newest Active, Trialing or PastDue account-level subscription
-/// references while it is inside its period, otherwise the platform default plan.
+/// references while it is inside its period, otherwise the platform default plan. An overdue payment does not lower the plan: past
+/// the grace it only stops new members and guests (<see cref="BillingOverdueReader"/>).
 /// </summary>
 public sealed class BillingPlanResolver
 {
     private readonly IBillingDbContext _context;
     private readonly IDateTimeProvider _clock;
     private readonly BillingPlanCatalogReader _catalog;
-    private readonly TimeSpan _pastDueGrace;
+    private readonly int _graceDays;
 
-    /// <summary>Uses the default grace (7 days). The container injects the configured one.</summary>
+    /// <summary>Uses the default grace. The container injects the configured one.</summary>
     public BillingPlanResolver(IBillingDbContext context, IDateTimeProvider clock, BillingPlanCatalogReader catalog)
         : this(context, clock, catalog, Options.Create(new BillingPlanGraceOptions()))
     {
@@ -27,7 +28,7 @@ public sealed class BillingPlanResolver
         _context = context;
         _clock = clock;
         _catalog = catalog;
-        _pastDueGrace = TimeSpan.FromDays(grace.Value.PastDueGraceDays);
+        _graceDays = grace.Value.PastDueGraceDays;
     }
 
     public async Task<BillingPlanDefinition> ResolveAsync(Guid accountId, CancellationToken cancellationToken)
@@ -40,9 +41,10 @@ public sealed class BillingPlanResolver
     }
 
     /// <summary>
-    /// The account-level subscription the plan comes from. Active or Trialing inside its period, or PastDue while its grace lasts: a PastDue
-    /// subscription keeps the paid plan only until <c>PastDueSince</c> plus the grace, and never beyond its period end (events
-    /// cannot extend a PastDue period). Unpaid, Incomplete, Canceled and Expired subscriptions carry no paid plan.
+    /// The account-level subscription the plan comes from: Active or Trialing inside its period, or PastDue inside its period or
+    /// its grace, whichever is longer. Events cannot move the period of a PastDue subscription, so a term nobody pays ends; the
+    /// grace counts too because the event with the new period can arrive after the failure and be out of order. Unpaid,
+    /// Incomplete, Canceled and Expired subscriptions carry no paid plan.
     /// </summary>
     public async Task<Subscription?> ResolveSubscriptionAsync(Guid accountId, CancellationToken cancellationToken)
     {
@@ -51,29 +53,26 @@ public sealed class BillingPlanResolver
             .Where(s => s.AccountId == accountId
                 && s.WorkspaceId == null
                 && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.PastDue)
-                && s.CurrentPeriodEnd > now)
+                && (s.CurrentPeriodEnd > now || s.Status == SubscriptionStatus.PastDue))
             .OrderByDescending(s => s.CreatedAt)
             .Take(1)
             .ToListAsync(cancellationToken);
 
         if (candidates.Count != 1) return null;
         var subscription = candidates[0];
-        if (subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing) return subscription;
-
-        // PastDue: only while the grace after the first failure has not run out. No recorded start means no paid plan.
-        return subscription.PastDueSince is { } since && now < since + _pastDueGrace ? subscription : null;
+        return subscription.CurrentPeriodEnd > now || subscription.PastDueGraceEnd(_graceDays) > now ? subscription : null;
     }
 }
 
 /// <summary>
-/// How long a PastDue subscription keeps its paid plan after its first failed payment. Bound from <c>Billing:Plans:Grace</c>.
-/// The length is an open owner question; the default is 7 days, and 0 removes the paid plan at the first failure.
+/// How long after its first failed payment an account may still take in new members and guests. Bound from
+/// <c>Billing:Plans:Grace</c>. The default is the recorded decision of 14 whole days; 0 stops new members at the first failure.
 /// </summary>
 public sealed class BillingPlanGraceOptions
 {
     public const string SectionName = "Billing:Plans:Grace";
 
-    public int PastDueGraceDays { get; init; } = 7;
+    public int PastDueGraceDays { get; init; } = 14;
 }
 
 public sealed class BillingPlanGraceOptionsValidator : IValidateOptions<BillingPlanGraceOptions>

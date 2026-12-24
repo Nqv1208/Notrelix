@@ -122,4 +122,20 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
             g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task Activate_WhileAPaymentIsOverdue_SaysSeatsAreOnHold_AndTheMemberStaysSuspended()
+    {
+        var target = Suspended();
+        Arrange(target);
+        _seatGate.Setup(g => g.CanAdmitAsync(TestAccountId, TestWorkspaceId, _targetId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _seatGate.Setup(g => g.ExplainRefusalAsync(TestAccountId, It.IsAny<CancellationToken>())).ReturnsAsync(BillingSeatRefusal.PaymentOverdue);
+
+        Func<Task> act = () => CreateSut().Handle(new ActivateMemberCommand(TestWorkspaceId, _targetId, target.Version), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
+            .Which.RuleCode.Should().Be(WorkspaceRuleCodes.Workspaces_Member_SeatsOnHold);
+        target.Status.Should().Be(WorkspaceMemberStatus.Suspended);
+    }
 }
