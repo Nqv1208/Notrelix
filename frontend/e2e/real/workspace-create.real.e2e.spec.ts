@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
+import {
+  apiRead,
+  apiWrite,
+  findWorkspace,
+  realUsers,
+  signIn,
+} from "./support/real-session";
 import { createOwnedWorkspace } from "./support/real-workspace";
 
 test.setTimeout(120_000);
@@ -60,7 +66,8 @@ test("a workspace is created from the rail and by the API: one key makes one wor
   ).toHaveLength(0);
 
   // Main flow in the product: the rail's Add opens the dialog, and the new workspace opens with its Owner inside.
-  await page.goto("/");
+  const here = await findWorkspace(page, "Workspace 1");
+  await page.goto(`/workspaces/${here.id}`);
   await page
     .getByRole("button", { name: /open the Notrelix system rail/ })
     .click();
