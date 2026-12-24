@@ -1471,6 +1471,224 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/documents-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get how many pages were created and edited in each of the last weeks, across the pages the caller can read",
+        "description": "Weeks start on Monday 00:00 UTC. A page counts once a week as edited, in the week its history got an entry. Pages the caller cannot read and pages in the trash are not counted.",
+        "operationId": "Analytics.Reports.GetDocumentsActivityReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/collaboration-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get how many comments and mentions each of the last weeks had, on the pages and board items the caller can read",
+        "description": "Weeks start on Monday 00:00 UTC. Counts only, no text, author or place. Deleted comments and anything on a page or board the caller cannot read are not counted.",
+        "operationId": "Analytics.Reports.GetCollaborationActivityReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/integration-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get how many syncs of each connection finished and failed over the last weeks, and when one last succeeded",
+        "description": "Owner and Admin (ManageIntegrations). Counts only, no token, secret, address, error text or payload. syncs and failures are null for a calendar connection, which keeps no count. Optionally for one connection.",
+        "operationId": "Analytics.Reports.GetIntegrationSyncReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/work-report": {
       "get": {
         "tags": [
@@ -52121,6 +52339,151 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "boardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "perWeek": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mentions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "perWeek": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "edited": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "syncHealth": {
+            "type": "string",
+            "nullable": true
+          },
+          "syncs": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "failures": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lastSuccessAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "daysSinceLastSuccess": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "weeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"
             },
             "nullable": true
           }

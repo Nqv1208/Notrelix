@@ -55,7 +55,7 @@ public sealed class GetAutomationRunReportQueryHandler : IRequestHandler<GetAuto
     public async Task<Result<AutomationRunReportDto>> Handle(GetAutomationRunReportQuery request, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
-        var since = WindowStart(now, request.Weeks);
+        var since = WorkReportPeriod.WeekStarts(now, request.Weeks)[0];
         var fact = await _facts.OutcomesAsync(request.WorkspaceId, since, request.RuleId, cancellationToken);
 
         var decided = fact.Succeeded + fact.Failed;
@@ -64,13 +64,5 @@ public sealed class GetAutomationRunReportQueryHandler : IRequestHandler<GetAuto
             now, since, request.Weeks, request.RuleId,
             fact.Succeeded + fact.Failed + fact.Cancelled, fact.Succeeded, fact.Failed, fact.Cancelled, rate,
             fact.FailuresByClass.Select(c => new AutomationFailureCategoryDto(c.Category, c.Runs)).ToList()));
-    }
-
-    /// <summary>Monday 00:00 UTC of the first of the last <paramref name="weeks"/> weeks, the same week rule as the work report.</summary>
-    internal static DateTimeOffset WindowStart(DateTimeOffset now, int weeks)
-    {
-        var day = now.UtcDateTime.Date;
-        var monday = day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
-        return new DateTimeOffset(monday.AddDays(-7 * (weeks - 1)), TimeSpan.Zero);
     }
 }

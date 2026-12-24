@@ -12,4 +12,12 @@ public static class WorkReportPeriod
     public const int MaxWeeks = 26;
 
     public static bool IsValid(int weeks) => weeks is >= MinWeeks and <= MaxWeeks;
+
+    /// <summary>Monday 00:00 UTC of each of the last <paramref name="weeks"/> weeks, oldest first; the last one is the week of <paramref name="now"/>.</summary>
+    public static IReadOnlyList<DateTimeOffset> WeekStarts(DateTimeOffset now, int weeks)
+    {
+        var day = now.UtcDateTime.Date;
+        var monday = new DateTimeOffset(day.AddDays(-(((int)day.DayOfWeek + 6) % 7)), TimeSpan.Zero);
+        return Enumerable.Range(0, weeks).Select(i => monday.AddDays(-7 * (weeks - 1 - i))).ToList();
+    }
 }

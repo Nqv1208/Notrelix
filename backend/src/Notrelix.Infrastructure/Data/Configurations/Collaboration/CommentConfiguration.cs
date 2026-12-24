@@ -57,6 +57,11 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .HasForeignKey(x => x.ParentId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // The comments of a Workspace over a window (the collaboration activity report). Built CONCURRENTLY by the migration.
+        builder.HasIndex(x => new { x.WorkspaceId, x.CreatedAt })
+            .HasFilter("deleted_at IS NULL")
+            .HasDatabaseName("ix_comments_workspace_created_at");
+
         // Comment search matches the text inside the jsonb string through the expression trigram index
         // ix_comments_content_trgm on (content #>> '{}'), which migration AddCommentContentSearchIndex creates in SQL.
     }

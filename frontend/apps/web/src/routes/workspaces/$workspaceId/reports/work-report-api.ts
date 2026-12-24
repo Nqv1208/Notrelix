@@ -20,6 +20,45 @@ type WorkspaceReport = NonNullable<
 type AutomationReport = NonNullable<
   OperationResponse<"Analytics.Reports.GetAutomationRunReport">
 >;
+type DocumentsReport = NonNullable<
+  OperationResponse<"Analytics.Reports.GetDocumentsActivityReport">
+>;
+type CollaborationReport = NonNullable<
+  OperationResponse<"Analytics.Reports.GetCollaborationActivityReport">
+>;
+type IntegrationReport = NonNullable<
+  OperationResponse<"Analytics.Reports.GetIntegrationSyncReport">
+>;
+
+/** Pages created and edited per week, over the pages the caller can read. */
+export interface DocumentsActivityReportDto {
+  /** The readable pages the report covers; 0 means there is nothing to report on. */
+  pageCount: number;
+  /** Every week of the period, oldest first; a page counts once a week as edited. */
+  perWeek: { weekStart: string; created: number; edited: number }[];
+  generatedAt: string | null;
+}
+
+/** Comments and mentions per week, over the pages and boards the caller can read: counts only. */
+export interface CollaborationActivityReportDto {
+  boardCount: number;
+  pageCount: number;
+  /** Every week of the period, oldest first. */
+  perWeek: { weekStart: string; comments: number; mentions: number }[];
+  generatedAt: string | null;
+}
+
+/** How the syncs of one connection went; the counts are null when its provider keeps none (a calendar), never zero. */
+export interface ConnectionSyncDto {
+  connectionId: string;
+  provider: string;
+  syncHealth: string;
+  syncs: number | null;
+  failures: number | null;
+  lastSuccessAt: string | null;
+  /** Whole days since the last success; null when no sync ever succeeded. */
+  daysSinceLastSuccess: number | null;
+}
 
 /** How a workspace's automation did over the last weeks: counts only, no payload or error text. */
 export interface AutomationRunReportDto {
@@ -138,6 +177,69 @@ export function createWorkReportApi(api: WorkReportApiClient) {
         })),
         generatedAt: row.generatedAt ?? null,
       };
+    },
+    /** The pages created and edited per week, over the pages the caller can read. */
+    async documentsActivity(
+      workspaceId: string,
+      weeks: number,
+    ): Promise<DocumentsActivityReportDto> {
+      const row = await api.get<DocumentsReport>(
+        `${root(workspaceId)}/documents-report?weeks=${weeks}`,
+        QUIET,
+      );
+      return {
+        pageCount: row.pageCount ?? 0,
+        perWeek: (row.perWeek ?? []).map((w) => ({
+          weekStart: w.weekStart ?? "",
+          created: w.created ?? 0,
+          edited: w.edited ?? 0,
+        })),
+        generatedAt: row.generatedAt ?? null,
+      };
+    },
+    /** The comments and mentions per week, over the pages and boards the caller can read. */
+    async collaborationActivity(
+      workspaceId: string,
+      weeks: number,
+    ): Promise<CollaborationActivityReportDto> {
+      const row = await api.get<CollaborationReport>(
+        `${root(workspaceId)}/collaboration-report?weeks=${weeks}`,
+        QUIET,
+      );
+      return {
+        boardCount: row.boardCount ?? 0,
+        pageCount: row.pageCount ?? 0,
+        perWeek: (row.perWeek ?? []).map((w) => ({
+          weekStart: w.weekStart ?? "",
+          comments: w.comments ?? 0,
+          mentions: w.mentions ?? 0,
+        })),
+        generatedAt: row.generatedAt ?? null,
+      };
+    },
+    /** The sync health of the workspace's connections (owner and admin), optionally of one connection. */
+    async integrationSync(
+      workspaceId: string,
+      weeks: number,
+      connectionId: string | null = null,
+    ): Promise<ConnectionSyncDto[]> {
+      const row = await api.get<IntegrationReport>(
+        `${root(workspaceId)}/integration-report?weeks=${weeks}${
+          connectionId
+            ? `&connectionId=${encodeURIComponent(connectionId)}`
+            : ""
+        }`,
+        QUIET,
+      );
+      return (row.connections ?? []).map((c) => ({
+        connectionId: c.connectionId ?? "",
+        provider: c.provider ?? "",
+        syncHealth: c.syncHealth ?? "",
+        syncs: c.syncs ?? null,
+        failures: c.failures ?? null,
+        lastSuccessAt: c.lastSuccessAt ?? null,
+        daysSinceLastSuccess: c.daysSinceLastSuccess ?? null,
+      }));
     },
     /** The boards the caller can read, for the board picker. */
     async boards(workspaceId: string): Promise<ReportBoardOption[]> {
