@@ -384,6 +384,30 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
     }
 
     [Fact]
+    public async Task Upload_BeyondThePlansStorage_Is422WithThePlanReason_AndStoresNothing()
+    {
+        var page = _fixture.NewPage(PageAccess.Editor);
+        var before = _fixture.Storage.Objects.Count;
+        _fixture.StorageGate.FreeBytes = 4;
+        try
+        {
+            using var response = await Upload(page, "photo.png", Png);
+
+            var problem = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+            response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            problem.GetProperty("errorCode").GetString().Should().Be("attachment.storage_limit_reached");
+            problem.GetProperty("planReason").GetString().Should().Be("limit_reached");
+        }
+        finally
+        {
+            _fixture.StorageGate.FreeBytes = null;
+        }
+
+        _fixture.Storage.Objects.Count.Should().Be(before);
+        (await Count(page)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task SecondDelete_IsNotFound_AndTheViewerDeleteKeepsTheEditorOnlyCode()
     {
         var page = _fixture.NewPage(PageAccess.Editor);
@@ -476,11 +500,14 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
 
         public AttachmentFileEndpointTests.MemoryStorage Storage { get; } = new();
 
+        public Notrelix.Testing.Application.Fakes.FakeBillingStorageGate StorageGate { get; } = new();
+
         public HttpClient Client { get; }
 
         public Fixture()
         {
             var storage = Storage;
+            var storageGate = StorageGate;
             var idempotency = new FakeIdempotencyStore();
             var pages = _pages;
             _factory = _baseFactory.WithWebHostBuilder(builder =>
@@ -489,6 +516,10 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
                 {
                     services.RemoveAll<IStorageService>();
                     services.AddSingleton<IStorageService>(storage);
+
+                    // The in-memory database has no plan catalog and no usage function: the real gate would refuse everything.
+                    services.RemoveAll<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate>();
+                    services.AddSingleton<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate>(storageGate);
 
                     services.RemoveAll<IAttachmentTargetLock>();
                     services.AddScoped<IAttachmentTargetLock, NoopAttachmentTargetLock>();
