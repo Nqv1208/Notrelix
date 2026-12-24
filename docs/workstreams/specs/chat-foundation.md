@@ -219,7 +219,7 @@ RLS by Workspace; membership checks in the Application layer for private spaces 
 
 ## 26. Observability and operations
 
-Background jobs: `Chat.Retention.Apply` (hosted service, `Chat:Retention`, batches of 200 messages per space, each under a transaction advisory lock on the space; one System Audit fact per batch with counts only) and the export worker (builds the JSON file into platform object storage; a sweep expires files after 24 hours and requeues a job stuck Running for 15 minutes). Metrics: sends per second, send latency, send-to-receive latency, active subscriptions, gaps recovered, rate limited sends, outbox lag for chat facts. Logs carry space id and Workspace id, never message content. Alerts on outbox lag and gap-recovery rate.
+Background jobs: `Chat.Retention.Apply` (hosted service, `Chat:Retention`, batches of 200 messages per space, each under a transaction advisory lock on the space; one System Audit fact per batch with counts only) and the export worker (builds the JSON file into platform object storage; a sweep expires files after 24 hours and requeues a job that has been Running for 15 minutes and whose build is gone). Metrics: sends per second, send latency, send-to-receive latency, active subscriptions, gaps recovered, rate limited sends, outbox lag for chat facts. Logs carry space id and Workspace id, never message content. Alerts on outbox lag and gap-recovery rate.
 
 ## 27. Notifications, activity and collaboration
 

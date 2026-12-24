@@ -467,8 +467,16 @@ deleted and still inside its recovery window is skipped.
 The export of a person's chat data (UC-CHT-H06) uses a worker (`ChatExportService`) with no options of its own: it
 builds the JSON file into platform object storage (`IStorageService`), bounded to 50,000 messages or 20 MiB
 (`ChatLimits.ExportMaxMessages`, `ExportMaxBytes`), keeps it for 24 hours (`ExportLifetimeHours`), and its sweep expires
-files and requeues a job stuck Running for more than 15 minutes. The request is limited by the chat rate limit policy
-`Export` (`RateLimiting:Chat:Export`, default 5 per person and 20 per Workspace per hour).
+files. The request is limited by the chat rate limit policy `Export` (`RateLimiting:Chat:Export`, default 5 per person
+and 20 per Workspace per hour).
+
+The three workers that build a file for a person (`ChatExportService`, `DashboardExportService` and the exports of
+`BoardTransferService`) recover from a stopped process the same way. A build keeps the row of its job locked until it
+commits, and stores its file under a storage key that its claim reserved on the row and no other build uses. The sweep
+(every 5 minutes, when the worker is idle) queues again a job that has been running for more than 15 minutes and whose row
+nobody holds; the next claim deletes the file the stopped build may have stored and builds a new one, with the access check
+run again. A build that is still alive keeps its job however long it takes. When a host disappears without closing its
+connection, the job waits until PostgreSQL drops that connection (`tcp_keepalives_idle` and its companions on the server).
 `Chat:Digest` (Infrastructure, `ChatDigestOptions`, validated on start by `ChatDigestOptionsValidator`) configures the missed-mention email digest
 `Chat.Notifications.Digest` (`ChatDigestService`, a hosted service; UC-CHT-H09). Each pass looks at the unread chat notifications
 (mention, direct message, thread reply, broadcast) created in the latest completed window (and the `CatchUpWindows` before it), and for each person who turned the `digest` email
