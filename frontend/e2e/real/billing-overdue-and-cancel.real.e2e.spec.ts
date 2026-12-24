@@ -130,7 +130,7 @@ test("an overdue payment names its invoice, stops new people only, and lets them
     ).toBe(201);
     const pending = async () =>
       (await invitationsOf(page, account.workspaceId)).find(
-        (row) => row.email === invitee.email,
+        (row) => row.email.toLowerCase() === invitee.email.toLowerCase(),
       );
     const invitation = (await pending())!;
     const accept = () =>
@@ -203,8 +203,9 @@ test("a plan ends at the period end only when the provider says so, can be kept 
     page.getByText(/The payment provider did not take the request/),
   ).toBeVisible({ timeout: APPLIED });
   await expect(
-    page.getByRole("button", { name: "Cancel subscription" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Cancel the plan" }),
+    "the question stays open for another try",
+  ).toBeEnabled();
 
   // The provider's own report schedules the end, and its next one takes it back.
   expect(await report(true)).toBe(200);

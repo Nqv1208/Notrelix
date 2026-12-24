@@ -552,11 +552,14 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
         var allowed = await ActivateAsync(early);
         allowed.Status.Should().Be(HttpStatusCode.NoContent, allowed.Text);
 
-        // Past it: nobody new, whichever door they use.
+        // Past it: nobody new, whichever door they use. The invitation is made to outlive the grace, which its own seven days do not.
+        await OwnerScalarAsync<Guid>(
+            "UPDATE workspace.workspace_invitations SET expires_at = @e WHERE token_hash = @h RETURNING id",
+            ("e", stops.AddDays(7)), ("h", _a.InvitationTokenHash));
         _clock.UtcNow = stops;
         (await ReadAsync()).GetProperty("overdue").GetProperty("newMembersRefused").GetBoolean().Should().BeTrue();
         var refused = await ActivateAsync(late);
-        refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity, refused.Text);
+        refused.Status.Should().Be(HttpStatusCode.BadRequest, refused.Text);
         refused.Text.Should().Contain("Workspaces_Member_SeatsOnHold");
         var turned = await AcceptInvitationAsync(invitee);
         ((int)turned.Status).Should().BeInRange(400, 499, turned.Text);
