@@ -19,8 +19,9 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 /// <summary>
 /// Runs the queued board file imports and exports (UC-WM-B29, B31) and removes what expired. Each run is one
 /// transaction under the explicit system (worker) context, for the person who asked: an import creates all of its
-/// items or none; an export re-checks that the person can still see the board before it reads a row. An export
-/// that stopped partway is run again by the next worker (see <see cref="ExportJobClaims"/>).
+/// items or none; an export re-checks that the person can still see the board before it reads a row. A run holds
+/// the lock on its job until it ends (see <see cref="ExportJobClaims"/>), so only one that stopped partway is run
+/// again (an export) or closed (an import).
 /// </summary>
 internal sealed class BoardTransferRunner(
     ApplicationDbContext context,
@@ -89,6 +90,7 @@ internal sealed class BoardTransferRunner(
         {
             await using var tx = await context.Database.BeginTransactionAsync(ct);
             await rls.ApplyAsync(ct);
+            if (await context.LockImportJobAsync(job.Id, ct) is not { Status: TransferStatus.Running }) return;
             var board = await context.Boards.AsNoTracking().FirstOrDefaultAsync(b => b.Id == job.BoardId, ct);
             if (board is null || board.DeletedAt is not null)
                 outcome = Failure("board-gone");
@@ -286,8 +288,13 @@ internal sealed class BoardTransferRunner(
         using var _ = new SystemContextScope(tenant, logger, "board-transfer.finish", Reason);
         await using var tx = await context.Database.BeginTransactionAsync(ct);
         await rls.ApplyAsync(ct);
-        if (job.Kind == TransferKind.Export && !await DropFileAsync(job, ct)) return;
+        // An import that is no longer running has its outcome: the sweep closed it, or its commit reported an error but did happen.
+        var open = job.Kind == TransferKind.Export
+            ? await DropFileAsync(job, ct)
+            : await context.LockImportJobAsync(job.Id, ct) is { Status: TransferStatus.Running };
+        if (!open) return;
         job.Status = status;
+        job.Succeeded = 0; // an import that failed at its commit had already counted its items
         job.CompletedAt = clock.UtcNow;
         job.ErrorMessage = message;
         if (detailJson is not null) job.DetailJson = detailJson;
@@ -306,16 +313,14 @@ internal sealed class BoardTransferRunner(
     public async Task SweepAsync(CancellationToken ct)
     {
         var now = clock.UtcNow;
-        IReadOnlyList<TransferJob> expired, stale;
+        IReadOnlyList<TransferJob> expired;
         await using (var tx = await context.Database.BeginTransactionAsync(ct))
         {
             expired = await jobs.ListExpiredExportsAsync(now, ct);
-            stale = await jobs.ListStaleImportsAsync(now, ct);
             await context.RequeueAbandonedExportJobsAsync(BoardTransferJobs.JobType, now, ct);
             await tx.CommitAsync(ct);
         }
 
-        if (expired.Count + stale.Count == 0) return;
         using var system = new SystemContextScope(tenant, logger, "board-transfer.sweep", Reason);
         await using var sweep = await context.Database.BeginTransactionAsync(ct);
         await rls.ApplyAsync(ct);
@@ -327,7 +332,7 @@ internal sealed class BoardTransferRunner(
             await jobs.UpdateAsync(job, ct);
         }
 
-        foreach (var job in stale)
+        foreach (var job in await jobs.ListStaleImportsAsync(now, ct))
         {
             await storage.DeleteAsync(job.Options<ImportOptions>().StorageKey, ct);
             if (job.Status == TransferStatus.Running)
