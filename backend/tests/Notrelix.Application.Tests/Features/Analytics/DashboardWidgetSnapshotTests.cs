@@ -4,7 +4,6 @@ using Notrelix.Application.Features.Analytics.Reports;
 using Notrelix.Application.Features.Analytics.Snapshots.Services;
 using Notrelix.Domain.Analytics;
 using Notrelix.Domain.Analytics.Snapshots;
-using Notrelix.Domain.SharedKernel;
 
 namespace Notrelix.Application.Tests.Features.Analytics;
 

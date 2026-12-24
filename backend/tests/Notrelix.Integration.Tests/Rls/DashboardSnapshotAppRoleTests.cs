@@ -137,6 +137,14 @@ public sealed class DashboardSnapshotAppRoleTests : IAsyncLifetime
         return await command.ExecuteNonQueryAsync();
     }
 
+    private async Task<long> VersionOfAsync(Guid board)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var ctx = _fixture.CreateOwnerContext(system);
+        return await ctx.Boards.IgnoreQueryFilters().Where(b => b.Id == board).Select(b => b.Version).SingleAsync();
+    }
+
     [Fact]
     public async Task ADeletedBoard_LeavesTheLiveFigures_AndTheOldSnapshotKeepsItsOwnWithANote()
     {
@@ -149,7 +157,7 @@ public sealed class DashboardSnapshotAppRoleTests : IAsyncLifetime
         await OkAsync(_a.User, HttpMethod.Post, $"{Workspace}/work-placements/rebuild");
         (await OkAsync(_a.User, HttpMethod.Get, $"{Workspace}/metrics/work-item-count"))["active"]!.GetValue<int>().Should().Be(3);
 
-        await OkAsync(_a.User, HttpMethod.Delete, $"/api/v1/boards/{_goneBoard}");
+        await OkAsync(_a.User, HttpMethod.Delete, $"/api/v1/boards/{_goneBoard}?expectedVersion={await VersionOfAsync(_goneBoard)}");
 
         (await OkAsync(_a.User, HttpMethod.Get, dashboard))["widgets"]![0]!["figures"]!["total"]!.GetValue<int>()
             .Should().Be(1, "the live dashboard counts what exists now");
@@ -222,7 +230,7 @@ public sealed class DashboardSnapshotAppRoleTests : IAsyncLifetime
         await SqlAsync("UPDATE reporting.reporting_snapshots SET schema_version = 9 WHERE id = @id", ("id", id));
         var (status, problem) = await SendAsync(_a.User, HttpMethod.Get, snapshot);
         status.Should().Be(HttpStatusCode.UnprocessableEntity);
-        problem!.ToJsonString().Should().Contain("Analytics_Snapshot_UnknownSchema").And.NotContain("41");
+        problem!.ToJsonString().Should().Contain("Analytics_Snapshot_UnknownSchema").And.NotContain("Old status", "nothing of a row it cannot read is shown");
     }
 
     [Fact]
