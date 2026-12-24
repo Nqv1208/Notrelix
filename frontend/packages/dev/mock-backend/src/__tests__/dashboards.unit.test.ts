@@ -21,8 +21,10 @@ const labels = (manager: boolean): DashboardLabels => ({
   canShareWithWorkspace: () => manager,
 });
 
-function setup(persona: MockPersona = "owner") {
-  const store = new MockStore({ ...defaultConfig, persona });
+function setup(
+  persona: MockPersona = "owner",
+  store = new MockStore({ ...defaultConfig, persona }),
+) {
   const client = createNotrelixClient({
     baseUrl: "http://localhost:8000/api/v1",
     fetchImpl: createMockFetch(store),
@@ -289,5 +291,36 @@ describe("dashboards in the mock world", () => {
     await expect(
       api.deleteSchedule(ws, DASHBOARD_IDS.mine, created.id),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("keeps a dashboard's figures as they were, once per minute, and says when a counted board is gone", async () => {
+    const store = new MockStore({ ...defaultConfig, persona: "owner" });
+    const api = setup("owner", store);
+    const id = DASHBOARD_IDS.erp;
+    const stored = await api.captureSnapshots(ws, id);
+    expect(stored).toBeGreaterThan(0);
+    expect(await api.captureSnapshots(ws, id)).toBe(0);
+    const { items, nextCursor } = await api.listSnapshots(ws, id);
+    expect(items).toHaveLength(stored);
+    expect(nextCursor).toBeNull();
+
+    const read = () =>
+      Promise.all(items.map((row) => api.getSnapshot(ws, id, row.id!)));
+    const before = await read();
+    expect(before.map((snapshot) => snapshot.notes)).toEqual(
+      items.map(() => []),
+    );
+    for (const board of store.getBoards(ws)) store.deleteBoard(board.id);
+
+    const after = await read();
+    expect(after.map((snapshot) => snapshot.figures)).toEqual(
+      before.map((snapshot) => snapshot.figures),
+    );
+    expect(after.map((snapshot) => snapshot.notes)).toEqual(
+      items.map(() => ["SourceDeleted"]),
+    );
+    await expect(setup("member").listSnapshots(ws, id)).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
