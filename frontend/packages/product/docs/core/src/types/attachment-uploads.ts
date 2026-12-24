@@ -8,6 +8,8 @@ export type UploadFailure =
   | "unsupportedType"
   /** 409: the page holds the most files it can. */
   | "limitReached"
+  /** The account's plan has no room for the file. */
+  | "storageFull"
   | "forbidden"
   | "notFound"
   /** The network or the server broke the transfer: retryable. */
@@ -17,6 +19,7 @@ export type UploadFailure =
 const RETRYABLE: ReadonlySet<UploadFailure> = new Set([
   "failed",
   "limitReached",
+  "storageFull",
 ]);
 
 export function canRetryUpload(failure: UploadFailure | null): boolean {
