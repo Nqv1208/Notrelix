@@ -202,8 +202,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: ARREQ033 to ARREQ040; platform-and-messaging contract for consumers.
 - Acceptance: Given a created item, When its event is consumed, Then one placement row exists. Given a consumer failure, When it is retried, Then no duplicate row exists. Given a deleted, restored, unarchived or moved item, When its fact is consumed, Then the row says what the board says.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Messaging/Consumers/Analytics/WorkItemPlacementConsumers.cs`, `WorkspaceWorkItemPlacementService.cs`, `PostgresPlacementProjectionLock.cs` · FE n/a · Design n/a · Tests `AnalyticsPlacementLiveFactsAppRoleTests` (HTTP on the application role, outbox, worker: archive, unarchive, delete, restore, move to another board with sub-items, group deletion; red on the previous code), `WorkItemPlacementFactsIntegrationTests`, `BoardItemMovedPlacementFailureRecoveryRuntimeTests`, `AnalyticsProjectionSourceOwnershipArchitectureTests.PlacementConsumers_DependOnlyOnThePlacementService` · Real e2e none
-- State: DONE (2026-12-24). The rows are read by `GET .../work-placements` (C02) and `GET .../metrics/work-item-count` (H05). The usage facts of G02 are the second set of facts Analytics receives; D01 and E01 cover them. No real end-to-end run: it is background work with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Messaging/Consumers/Analytics/WorkItemPlacementConsumers.cs`, `WorkspaceWorkItemPlacementService.cs`, `PostgresPlacementProjectionLock.cs` · FE n/a · Design n/a · Tests `AnalyticsPlacementLiveFactsAppRoleTests` (HTTP on the application role, outbox, worker: archive, unarchive, delete, restore, move to another board with sub-items, group deletion; red on the previous code), `WorkItemPlacementFactsIntegrationTests`, `BoardItemMovedPlacementFailureRecoveryRuntimeTests`, `AnalyticsProjectionSourceOwnershipArchitectureTests.PlacementConsumers_DependOnlyOnThePlacementService` · Real e2e `analytics-projections.real.e2e.spec.ts` (1 passed on 2026-12-24: the owner compares and rebuilds, a new and a deleted item reach the projection, the operator sees the facts applied, an outsider and a workspace session are refused)
+- State: DONE (2026-12-24). The rows are read by `GET .../work-placements` (C02) and `GET .../metrics/work-item-count` (H05). The usage facts of G02 are the second set of facts Analytics receives; D01 and E01 cover them.
 
 ## Capability B: Metric definition registry
 
@@ -248,8 +248,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: ANA018; ARREQ025 to ARREQ032.
 - Acceptance: Given facts for two workspaces, When consumed, Then each workspace sees only its own rows (`WorkspaceScopes_StayIsolated`, `ARepeatedLateOrOutOfOrderFact_LeavesTheRightNumberOnTheRightDay`).
-- Evidence: BE placements: `WorkspaceWorkItemPlacementProjection.cs`, `WorkspaceWorkItemPlacementService.cs`; daily usage: `UsageRollupConsumers.cs`, `UsageRollupWriter.cs`; both are declared in `AnalyticsProjections.cs`, and an architecture test fails when an Analytics consumer belongs to neither · FE n/a · Design n/a · Tests `WorkspacePlacementProjectionIntegrationTests`, `AnalyticsPlacementLiveFactsAppRoleTests`, `AnalyticsUsageLiveFactsAppRoleTests`, `AnalyticsUsageRollupRealRoleTests` · Real e2e none
-- State: DONE (2026-12-24). Two projections exist, placements and daily usage, and both follow their facts on the production message graph. A generic projection layer is not built: each has its own rule, and two do not need one (see Lane decisions). No real end-to-end run: it is background work with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
+- Evidence: BE placements: `WorkspaceWorkItemPlacementProjection.cs`, `WorkspaceWorkItemPlacementService.cs`; daily usage: `UsageRollupConsumers.cs`, `UsageRollupWriter.cs`; both are declared in `AnalyticsProjections.cs`, and an architecture test fails when an Analytics consumer belongs to neither · FE n/a · Design n/a · Tests `WorkspacePlacementProjectionIntegrationTests`, `AnalyticsPlacementLiveFactsAppRoleTests`, `AnalyticsUsageLiveFactsAppRoleTests`, `AnalyticsUsageRollupRealRoleTests` · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
+- State: DONE (2026-12-24). Two projections exist, placements and daily usage, and both follow their facts on the production message graph. A generic projection layer is not built: each has its own rule, and two do not need one (see Lane decisions).
 
 ### UC-ANA-C02 Read a projection locally
 - Capability: C, ANA-003
@@ -986,7 +986,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, error, success; a projection with nothing outstanding says so.
 - Rules: ANA035; ARREQ109 to ARREQ112.
 - Acceptance: Given a stalled consumer, When the oldest fact it has not applied is older than 5 minutes, Then the projection is Lagging, and after 1 hour, or at once for a dead letter, Stalled. Given the consumer catches up, Then it is Current again.
-- Evidence: BE `GET /operator/v1/analytics/projections`, `OperatorProjectionHealth.cs`, `053_analytics_projection_health.sql`, `AnalyticsProjections.cs` · FE `frontend/apps/operator/src/screens/projections.tsx` · Design no artboard, built from the console components · Tests `OperatorProjectionHealthIntegrationTests` (stopped consumer, waiting fact, dead letter and discard, drift, no table privilege and no tenant data) · Real e2e none
+- Evidence: BE `GET /operator/v1/analytics/projections`, `OperatorProjectionHealth.cs`, `053_analytics_projection_health.sql`, `AnalyticsProjections.cs` · FE `frontend/apps/operator/src/screens/projections.tsx` · Design no artboard, built from the console components · Tests `OperatorProjectionHealthIntegrationTests` (stopped consumer, waiting fact, dead letter and discard, drift, no table privilege and no tenant data) · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
 - State: DONE (2026-12-24). A fact older than 7 days is outside the lag; a dead letter that old is still on the Dead letters screen.
 
 ## Capability V: Data quality/reconciliation
@@ -1002,7 +1002,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: the operator screen of U01; no workspace screen until a board is drawn.
 - Rules: ANA019; ARREQ109.
 - Acceptance: Given one missing row, one row of a deleted item and one in the wrong group, When reconciled, Then the report names each with its kind and nothing changes. Given a rebuild, Then the next report is clean.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/work-placements/drift` (`GetPlacementDrift.cs`), `PlacementReconciliation.cs`, `backend/docs/operations/configuration-and-runtime.md` · FE the last comparison on `projections.tsx` · Design n/a · Tests `PlacementReconciliationIntegrationTests` (worker and application logins: report only, repair, settling, due, one failing workspace, names per readable board, member and other account refused) · Real e2e none
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/work-placements/drift` (`GetPlacementDrift.cs`), `PlacementReconciliation.cs`, `backend/docs/operations/configuration-and-runtime.md` · FE the last comparison on `projections.tsx` · Design n/a · Tests `PlacementReconciliationIntegrationTests` (worker and application logins: report only, repair, settling, due, one failing workspace, names per readable board, member and other account refused) · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
 - State: DONE (2026-12-24). Rows written before this change can already differ; the first run with `Repair` on puts them right (see Lane decisions).
 
 ## Capability W: Migration/versioning
