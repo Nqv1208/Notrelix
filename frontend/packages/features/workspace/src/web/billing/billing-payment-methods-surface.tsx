@@ -56,6 +56,8 @@ export interface BillingPaymentMethodsSurfaceProps {
   readonly onRetry: () => void;
   /** Set while a card the person entered is not saved yet: saves the same card again. */
   readonly onRetrySave?: (() => void) | undefined;
+  /** The page already says that the default card was declined (the past-due banner), so it is not said twice. */
+  readonly declineShown?: boolean;
 }
 
 const two = (value: number) => String(value).padStart(2, "0");
@@ -231,10 +233,16 @@ export function BillingPaymentMethodsSurface({
   onRemove,
   onRetry,
   onRetrySave,
+  declineShown = false,
 }: BillingPaymentMethodsSurfaceProps) {
   const methods = state.status === "ready" ? state.data.items : [];
   const canManage = state.status === "ready" && state.data.canManage;
-  const warned = methods.find((m) => m.isDefault && m.warning !== "None");
+  const warned = methods.find(
+    (m) =>
+      m.isDefault &&
+      m.warning !== "None" &&
+      !(declineShown && m.warning === "Declined"),
+  );
   const waiting = busy?.kind === "adding" || busy?.kind === "confirming";
   return (
     <section

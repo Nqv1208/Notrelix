@@ -582,6 +582,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/documents-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many pages were created and edited in each of the last weeks, across the pages the caller can read
+         * @description Weeks start on Monday 00:00 UTC. A page counts once a week as edited, in the week its history got an entry. Pages the caller cannot read and pages in the trash are not counted.
+         */
+        get: operations["Analytics.Reports.GetDocumentsActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/collaboration-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many comments and mentions each of the last weeks had, on the pages and board items the caller can read
+         * @description Weeks start on Monday 00:00 UTC. Counts only, no text, author or place. Deleted comments and anything on a page or board the caller cannot read are not counted.
+         */
+        get: operations["Analytics.Reports.GetCollaborationActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integration-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many syncs of each connection finished and failed over the last weeks, and when one last succeeded
+         * @description Owner and Admin (ManageIntegrations). Counts only, no token, secret, address, error text or payload. syncs and failures are null for a calendar connection, which keeps no count. Optionally for one connection.
+         */
+        get: operations["Analytics.Reports.GetIntegrationSyncReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -1417,6 +1477,40 @@ export interface paths {
         get: operations["Billing.Subscription.Get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the subscription to end when its period ends and return the operation to poll; it shows as ending when the provider reports it */
+        post: operations["Billing.Subscription.Cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a scheduled end of the subscription before its period is over and return the operation to poll */
+        post: operations["Billing.Subscription.Resume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12339,6 +12433,61 @@ export interface components {
             failureRatePercent?: number | null;
             failuresByCategory?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto"][] | null;
         };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            boardCount?: number;
+            /** Format: int32 */
+            pageCount?: number;
+            perWeek?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            comments?: number;
+            /** Format: int32 */
+            mentions?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            pageCount?: number;
+            perWeek?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            created?: number;
+            /** Format: int32 */
+            edited?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto": {
+            /** Format: uuid */
+            connectionId?: string;
+            provider?: string | null;
+            syncHealth?: string | null;
+            /** Format: int32 */
+            syncs?: number | null;
+            /** Format: int32 */
+            failures?: number | null;
+            /** Format: date-time */
+            lastSuccessAt?: string | null;
+            /** Format: int32 */
+            daysSinceLastSuccess?: number | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            weeks?: number;
+            connections?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"][] | null;
+        };
         "Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto": {
             /** Format: uuid */
             userId?: string | null;
@@ -12782,6 +12931,46 @@ export interface components {
             requestedAt?: string;
             alreadyRequested?: boolean;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto": {
+            canManage?: boolean;
+            canCancel?: boolean;
+            canResume?: boolean;
+            /** Format: date-time */
+            scheduledAt?: string | null;
+            pendingChange?: string | null;
+            /** Format: uuid */
+            pendingOperationId?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto": {
+            brand?: string | null;
+            last4?: string | null;
+            declined?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto": {
+            /** Format: date-time */
+            since?: string | null;
+            /** Format: date-time */
+            restrictedFrom?: string | null;
+            newMembersRefused?: boolean;
+            invoice?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto"];
+            card?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto"];
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto": {
+            /** Format: uuid */
+            id?: string;
+            number?: string | null;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: date-time */
+            lastPaymentFailedAt?: string | null;
+            /** Format: double */
+            total?: number;
+            currency?: string | null;
+            paymentPending?: boolean;
+            canPay?: boolean;
+        };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
             kind?: string | null;
             /** Format: date-time */
@@ -12802,12 +12991,26 @@ export interface components {
             paymentFailing?: boolean;
             nextChange?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto"];
             trialOffers?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto"][] | null;
+            /** Format: int64 */
+            version?: number;
+            cancellation?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto"];
+            overdue?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"];
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto": {
             planCode?: string | null;
             planName?: string | null;
             /** Format: int32 */
             days?: number;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody": {
+            /** Format: uuid */
+            operationId?: string;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto": {
+            alreadyInPlace?: boolean;
+            operation?: components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
         };
         "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.BillingTrialDto": {
             planCode?: string | null;
@@ -16966,6 +17169,133 @@ export interface operations {
             };
         };
     };
+    "Analytics.Reports.GetDocumentsActivityReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetCollaborationActivityReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetIntegrationSyncReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+                connectionId?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Analytics.Reports.GetWorkspaceReport": {
         parameters: {
             query?: {
@@ -18910,6 +19240,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
                 };
             };
         };

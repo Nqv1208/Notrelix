@@ -2225,6 +2225,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
                     b.HasKey("Id")
                         .HasName("pk_billing_operations");
 
@@ -2238,6 +2242,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("LeaseUntil", "RequestedAt")
                         .HasDatabaseName("idx_billing_operations_pending")
                         .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("SubscriptionId", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_subscription")
+                        .HasFilter("subscription_id IS NOT NULL");
 
                     b.ToTable("billing_operations", "billing");
                 });
@@ -2755,6 +2763,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("cancel_at_period_end");
 
+                    b.Property<DateTimeOffset?>("CancellationChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancellation_changed_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2779,6 +2791,12 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("last_applied_provider_event_id");
+
+                    b.Property<int>("LastAppliedProviderEventRank")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("last_applied_provider_event_rank");
 
                     b.Property<DateTimeOffset?>("PastDueSince")
                         .HasColumnType("timestamp with time zone")
@@ -4427,6 +4445,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_comments_parent_id");
 
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_comments_workspace_created_at")
+                        .HasFilter("deleted_at IS NULL");
+
                     b.ToTable("comments", "collab");
                 });
 
@@ -4467,6 +4489,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("MentionedId")
                         .HasDatabaseName("idx_mentions_mentioned_user_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_mentions_workspace_created_at");
 
                     b.ToTable("mentions", "collab", t =>
                         {
@@ -5313,6 +5338,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("PageId", "VersionNumber")
                         .IsUnique()
                         .HasDatabaseName("idx_document_versions_page_version");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_document_versions_workspace_created_at");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("WorkspaceId", "CreatedAt"), new[] { "PageId" });
 
                     b.ToTable("document_versions", "docs");
                 });

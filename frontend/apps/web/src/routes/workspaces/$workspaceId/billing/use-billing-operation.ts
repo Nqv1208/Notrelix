@@ -43,18 +43,23 @@ export type OperationRun =
     };
 
 /**
- * Stores an operation on a click and reads it until it settles. One id per click intent, so a click while it runs is the same
+ * Stores an operation on a click and reads it until it settles. An answer with no operation means that there was nothing to do:
+ * it ends as succeeded at once. One id per click intent, so a click while it runs is the same
  * operation; a settled one is final and the next click starts a new one.
  */
 export function useOperationRun<TArg>(
   api: OperationReader,
   workspaceId: string,
-  send: (operationId: string, arg: TArg) => Promise<BillingOperationResult>,
+  send: (
+    operationId: string,
+    arg: TArg,
+  ) => Promise<BillingOperationResult | null>,
   pollMs: number = OPERATION_POLL_MS,
 ): { run: OperationRun; start: (arg: TArg) => void; reset: () => void } {
   // What the server answers may be an operation that was already pending, so the id to read is the answer's.
   const [operationId, setOperationId] = useState<string | null>(null);
   const [refused, setRefused] = useState<{ rule: string | null } | null>(null);
+  const [nothingToDo, setNothingToDo] = useState<string | null>(null);
   // The id lives in a ref as well, so a click right after a final failure already reads the cleared value.
   const idRef = useRef<string | null>(null);
 
@@ -64,7 +69,10 @@ export function useOperationRun<TArg>(
       setRefused(null);
       return send(id, arg);
     },
-    onSuccess: (accepted) => setOperationId(accepted.id),
+    onSuccess: (accepted) => {
+      if (accepted) setOperationId(accepted.id);
+      else setNothingToDo(idRef.current);
+    },
     onError: (failure) => {
       idRef.current = null;
       setOperationId(null);
@@ -93,11 +101,14 @@ export function useOperationRun<TArg>(
     idRef.current = null;
     setOperationId(null);
     setRefused(null);
+    setNothingToDo(null);
   }, []);
 
   let run: OperationRun = { phase: "idle" };
   if (refused) run = { phase: "refused", rule: refused.rule };
   else if (accept.isPending) run = { phase: "running" };
+  else if (nothingToDo !== null)
+    run = { phase: "succeeded", id: nothingToDo, url: null };
   else if (operationId !== null) {
     if (read.isError) run = { phase: "unreadable" };
     else if (settled?.status === "Failed")

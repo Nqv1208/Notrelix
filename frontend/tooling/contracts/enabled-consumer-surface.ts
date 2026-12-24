@@ -4414,6 +4414,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Subscription.Cancel",
+    operationId: "Billing.Subscription.Cancel",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Subscription.Resume",
+    operationId: "Billing.Subscription.Resume",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Billing.Trial.Start",
     operationId: "Billing.Trial.Start",
     mutation: true,
@@ -4506,6 +4526,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
     capability: "Analytics.Reports.GetAutomationRunReport",
     operationId: "Analytics.Reports.GetAutomationRunReport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkReportApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
+    capability: "Analytics.Reports.GetCollaborationActivityReport",
+    operationId: "Analytics.Reports.GetCollaborationActivityReport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkReportApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
+    capability: "Analytics.Reports.GetDocumentsActivityReport",
+    operationId: "Analytics.Reports.GetDocumentsActivityReport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkReportApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
+    capability: "Analytics.Reports.GetIntegrationSyncReport",
+    operationId: "Analytics.Reports.GetIntegrationSyncReport",
     mutation: false,
   },
   {

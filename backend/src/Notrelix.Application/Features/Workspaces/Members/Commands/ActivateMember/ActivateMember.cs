@@ -69,9 +69,7 @@ public class ActivateMemberCommandHandler : IRequestHandler<ActivateMemberComman
             && !await _seatGate.CanAdmitAsync(
                 workspace.AccountId, workspace.Id, request.UserId, WorkspaceMemberRules.TakesGuestSeat(member.Role), ct))
         {
-            throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable,
-                "No seat of this account's plan is available for this role.");
+            throw MemberSeatRefusal.Of(await _seatGate.ExplainRefusalAsync(workspace.AccountId, ct));
         }
 
         var previousStatus = member.Status;

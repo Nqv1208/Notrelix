@@ -7,6 +7,7 @@ import type {
   BillingDowngradeDto,
   BillingInvoiceDetailDto,
   BillingInvoiceRowDto,
+  BillingOverdueDto,
   BillingOverviewDto,
   BillingPaymentMethodDto,
   BillingPaymentMethodsDto,
@@ -134,10 +135,54 @@ function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
       planName: offer.planName ?? offer.planCode ?? "",
       days: offer.days ?? 0,
     })),
+    version: row.version ?? 0,
+    cancellation: {
+      canManage: row.cancellation?.canManage === true,
+      canCancel: row.cancellation?.canCancel === true,
+      canResume: row.cancellation?.canResume === true,
+      pendingChange:
+        row.cancellation?.pendingChange === "Cancel" ||
+        row.cancellation?.pendingChange === "Resume"
+          ? row.cancellation.pendingChange
+          : null,
+    },
+    overdue: row.overdue ? toOverdue(row.overdue) : null,
+  };
+}
+
+function toOverdue(
+  row: NonNullable<SubscriptionRow["overdue"]>,
+): BillingOverdueDto {
+  const { invoice, card } = row;
+  return {
+    restrictedFrom: row.restrictedFrom ?? null,
+    newMembersRefused: row.newMembersRefused === true,
+    invoice: invoice
+      ? {
+          id: invoice.id ?? "",
+          number: invoice.number ?? "",
+          issuedAt: invoice.issuedAt ?? "",
+          dueAt: invoice.dueAt ?? null,
+          total: invoice.total ?? 0,
+          currency: invoice.currency ?? "VND",
+          paymentPending: invoice.paymentPending === true,
+          canPay: invoice.canPay === true,
+        }
+      : null,
+    card: card
+      ? {
+          brand: card.brand ?? "",
+          last4: card.last4 ?? "",
+          declined: card.declined === true,
+        }
+      : null,
   };
 }
 
 type OperationRow = NonNullable<OperationResponse<"Billing.Operation.Get">>;
+type SubscriptionChangeRow = NonNullable<
+  OperationResponse<"Billing.Subscription.Cancel">
+>;
 
 /**
  * A checkout, portal, invoice payment or invoice document operation. The provider call runs outside the request, so the answer to a click is the operation to
@@ -403,6 +448,23 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
       return toOperation(row);
+    },
+    /**
+     * Asks the provider to end the subscription when its period ends (`cancel`) or to take that back (`resume`). The answer is
+     * the operation to read, or `null` when the subscription is already as asked.
+     */
+    async changeSubscription(
+      workspaceId: string,
+      operationId: string,
+      change: "cancel" | "resume",
+      expectedVersion: number,
+    ): Promise<BillingOperationResult | null> {
+      const row = await api.post<SubscriptionChangeRow>(
+        `${billing(workspaceId)}/subscription/${change}`,
+        { operationId, expectedVersion },
+        QUIET,
+      );
+      return row.operation ? toOperation(row.operation) : null;
     },
     /** The state of an operation of this account. */
     async operation(

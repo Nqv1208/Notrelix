@@ -11,10 +11,18 @@ const webhookUrl = `${new URL(process.env.VITE_API_URL ?? "http://127.0.0.1:5800
 export const providerId = (prefix: string) =>
   `${prefix}_${randomUUID().replace(/-/g, "")}`;
 
-/** A message of the provider, as it would send it: the bytes and the signature over them. */
+/**
+ * A message of the provider, as it would send it: the bytes and the signature over them. `createdAt` (seconds) is when the
+ * provider made the message; a message that arrives late says an earlier time.
+ */
 export async function deliver(
   page: Page,
-  event: { type: string; object: Record<string, unknown>; id?: string },
+  event: {
+    type: string;
+    object: Record<string, unknown>;
+    id?: string;
+    createdAt?: number;
+  },
   secret: string = process.env.REAL_E2E_STRIPE_WEBHOOK_SECRET ?? "",
 ): Promise<number> {
   const now = Math.floor(Date.now() / 1000);
@@ -22,7 +30,7 @@ export async function deliver(
     id: event.id ?? providerId("evt"),
     object: "event",
     type: event.type,
-    created: now,
+    created: event.createdAt ?? now,
     data: { object: event.object },
   });
   const signature = createHmac("sha256", secret)
@@ -61,6 +69,27 @@ export function linkProviderCustomer(accountId: string, customerId: string) {
   ]);
 }
 
+/** The `subscription` object of a provider message, on the price of the Pro plan. */
+export function subscriptionObject(facts: {
+  id: string;
+  customer: string;
+  periodStart: number;
+  periodEnd: number;
+  status?: "active" | "canceled";
+  cancelAtPeriodEnd?: boolean;
+}) {
+  return {
+    object: "subscription",
+    id: facts.id,
+    customer: facts.customer,
+    status: facts.status ?? "active",
+    cancel_at_period_end: facts.cancelAtPeriodEnd ?? false,
+    items: { data: [{ price: { id: PRO_PRICE } }] },
+    current_period_start: facts.periodStart,
+    current_period_end: facts.periodEnd,
+  };
+}
+
 /** The `invoice` object of a provider message, for one month of Pro. */
 export function invoiceObject(facts: {
   id: string;
@@ -69,8 +98,9 @@ export function invoiceObject(facts: {
   subscription: string;
   status: "open" | "paid";
   attempts: number;
+  issuedAt?: number;
 }) {
-  const now = Math.floor(Date.now() / 1000);
+  const now = facts.issuedAt ?? Math.floor(Date.now() / 1000);
   const amount = 1_068_000;
   return {
     object: "invoice",
@@ -87,7 +117,7 @@ export function invoiceObject(facts: {
     amount_due: amount,
     status_transitions: {
       finalized_at: now,
-      paid_at: facts.status === "paid" ? now : null,
+      paid_at: facts.status === "paid" ? Math.floor(Date.now() / 1000) : null,
     },
     parent: { subscription_details: { subscription: facts.subscription } },
     lines: {

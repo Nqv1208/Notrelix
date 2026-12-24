@@ -61,9 +61,7 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, Result>
         // Billing owns the seat decision; a Guest takes a guest seat, every other role a member seat.
         if (!await _seatGate.CanAdmitAsync(
                 workspace.AccountId, request.WorkspaceId, request.UserId, WorkspaceMemberRules.TakesGuestSeat(request.Role), ct))
-            throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable,
-                "No seat of this account's plan is available for this role.");
+            throw MemberSeatRefusal.Of(await _seatGate.ExplainRefusalAsync(workspace.AccountId, ct));
 
         var existingMember = await _context.WorkspaceMembers
             .FirstOrDefaultAsync(m => m.WorkspaceId == request.WorkspaceId && m.UserId == request.UserId, ct);

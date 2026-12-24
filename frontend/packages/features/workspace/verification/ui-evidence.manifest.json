@@ -5099,7 +5099,10 @@
       "owner": "@notrelix/features-workspace",
       "surfaceKind": "data",
       "pureEntry": "src/web/billing/billing-capabilities-surface.tsx",
-      "coveredSources": [],
+      "coveredSources": [
+        "src/web/billing/billing-past-due-banner.tsx",
+        "src/web/billing/billing-subscription-surface.tsx"
+      ],
       "stories": [
         {
           "id": "workspace-feature-availability--capabilities-default",
@@ -5124,6 +5127,36 @@
         {
           "id": "workspace-feature-availability--capabilities-forbidden",
           "state": "PermissionLimited",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-overdue",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-overdue-read-only",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-can-cancel",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-waiting",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-failed",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-scheduled",
+          "state": "Default",
           "visualTargets": []
         }
       ],

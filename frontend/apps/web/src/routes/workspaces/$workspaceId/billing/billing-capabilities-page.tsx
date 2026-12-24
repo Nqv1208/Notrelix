@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
+  BillingOverdueBanner,
   BillingPaymentMethodsSurface,
   BillingSubscriptionSurface,
   WorkspaceSetupFrame,
@@ -23,11 +24,16 @@ import type { BillingSearch } from "../../../../router/schemas/billing-search-sc
 import { BillingInvoicesPage } from "./billing-invoices-page";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
+import { useInvoicePayment } from "./use-invoice-actions";
 import { usePaymentMethods } from "./use-payment-methods";
+import { useSubscriptionChange } from "./use-subscription-change";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
 const CHECKOUT_POLL_MS = 3000;
 const CHECKOUT_WAIT_MS = 120_000;
+/** After two minutes of waiting for the provider's report the page asks less often; the wait may take an hour. */
+const REPORT_FAST_READS = 40;
+const REPORT_SLOW_POLL_MS = 20_000;
 
 function isForbidden(error: unknown): boolean {
   return (
@@ -42,8 +48,9 @@ function isForbidden(error: unknown): boolean {
  * Plans and billing on a backend that serves what the workspace's billing grants (the capabilities with their limit and
  * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side, with a checkout of a
  * paid plan for an account on Free; the plan card opens the provider's billing portal. Both run as operations the page waits
- * for, then sends the browser to the provider's page. `?view=invoices` lists the account's invoices. Everything else on the
- * page is said to be not available yet.
+ * for, then sends the browser to the provider's page. An overdue payment is named above everything with its way out, and the
+ * subscription can be canceled for its period end or kept; both wait for the provider's report. `?view=invoices` lists the
+ * account's invoices. Everything else on the page is said to be not available yet.
  */
 export function BillingCapabilitiesPage() {
   const { workspaceId } = useWorkspaceContext();
@@ -77,7 +84,17 @@ export function BillingCapabilitiesPage() {
     queryKey: billingKeys.subscription(workspaceId),
     queryFn: () => api.subscription(workspaceId),
     retry: false,
-    refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
+    refetchInterval: (query) => {
+      if (waitingForPlan) return CHECKOUT_POLL_MS;
+      const current = query.state.data;
+      const waits =
+        current?.cancellation.pendingChange ||
+        current?.overdue?.invoice?.paymentPending;
+      if (!waits) return false;
+      return query.state.dataUpdateCount < REPORT_FAST_READS
+        ? CHECKOUT_POLL_MS
+        : REPORT_SLOW_POLL_MS;
+    },
   });
   const paid =
     subscription.data !== undefined && subscription.data.planCode !== "free";
@@ -93,6 +110,31 @@ export function BillingCapabilitiesPage() {
     const stop = setTimeout(() => setWaitingForPlan(false), CHECKOUT_WAIT_MS);
     return () => clearTimeout(stop);
   }, [waitingForPlan, paid, queryClient, workspaceId]);
+  const refresh = useCallback(
+    () =>
+      queryClient.invalidateQueries({ queryKey: billingKeys.all(workspaceId) }),
+    [queryClient, workspaceId],
+  );
+  const change = useSubscriptionChange(api, workspaceId, refresh);
+  const payment = useInvoicePayment(
+    api,
+    workspaceId,
+    useCallback(() => void refresh(), [refresh]),
+  );
+  // An overdue payment that settles, or a cancellation the provider reports, moves the plan, the limits and the invoices too.
+  const standing = subscription.data
+    ? `${subscription.data.status}:${subscription.data.cancelAtPeriodEnd}`
+    : null;
+  const lastStanding = useRef(standing);
+  const { reset: resetPayment } = payment;
+  useEffect(() => {
+    if (standing === null || lastStanding.current === standing) return;
+    if (lastStanding.current !== null) {
+      resetPayment();
+      void refresh();
+    }
+    lastStanding.current = standing;
+  }, [standing, refresh, resetPayment]);
   // One key per attempt: a retry after a lost answer returns the trial that already started.
   const attempt = useRef<string | null>(null);
   const [trial, setTrial] = useState<BillingTrialState>("idle");
@@ -198,6 +240,25 @@ export function BillingCapabilitiesPage() {
             compare={links.compare}
             invoices={links.invoices}
             portal={{ state: portal.state, onOpen: () => portal.start() }}
+            notice={
+              subscription.data?.overdue ? (
+                <BillingOverdueBanner
+                  copy={billingCopy}
+                  formatters={formatters}
+                  overdue={subscription.data.overdue}
+                  canManage={subscription.data.cancellation.canManage}
+                  payment={{
+                    state: payment.state,
+                    actionUrl: payment.actionUrl,
+                    onPay: payment.pay,
+                  }}
+                  card={{
+                    opening: paymentMethods.busy?.kind === "adding",
+                    onChange: paymentMethods.onAdd,
+                  }}
+                />
+              ) : undefined
+            }
             subscription={
               <BillingSubscriptionSurface
                 copy={billingCopy.subscription}
@@ -212,6 +273,13 @@ export function BillingCapabilitiesPage() {
                 trial={trial}
                 checkout={search.checkout}
                 onStartTrial={(planCode) => startTrial.mutate(planCode)}
+                change={change.state}
+                onCancel={() =>
+                  change.ask("cancel", subscription.data?.version ?? 0)
+                }
+                onKeep={() =>
+                  change.ask("resume", subscription.data?.version ?? 0)
+                }
                 onRetry={() => void subscription.refetch()}
               />
             }
@@ -230,6 +298,7 @@ export function BillingCapabilitiesPage() {
             <BillingPaymentMethodsSurface
               copy={billingCopy.paymentMethods}
               {...paymentMethods}
+              declineShown={Boolean(subscription.data?.overdue)}
             />
           ) : null}
         </>

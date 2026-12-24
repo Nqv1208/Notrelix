@@ -28,6 +28,7 @@ public static class GovernanceRuleCodes
     public const string Governance_Role_ArchiveNeedsTarget = "Governance_Role_ArchiveNeedsTarget";
     public const string Governance_Role_ArchiveTargetInvalid = "Governance_Role_ArchiveTargetInvalid";
     public const string Governance_Role_NoSeat = "Governance_Role_NoSeat";
+    public const string Governance_Role_SeatsOnHold = "Governance_Role_SeatsOnHold";
     public const string Governance_Role_LimitReached = "Governance_Role_LimitReached";
     public const string Governance_ShareLink_PublicMustHaveExpiry = "Governance_ShareLink_PublicMustHaveExpiry";
     public const string Governance_ShareLink_LevelAboveCommenter = "Governance_ShareLink_LevelAboveCommenter";

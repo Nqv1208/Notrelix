@@ -16,7 +16,7 @@ internal sealed class StripeBillingProvider(
     IHttpClientFactory httpClients,
     IOptionsMonitor<StripeBillingOptions> options,
     IOptions<FrontendOptions> frontend,
-    ILogger<StripeBillingProvider> logger) : IBillingProvider, IBillingInvoiceProvider
+    ILogger<StripeBillingProvider> logger) : IBillingProvider, IBillingInvoiceProvider, IBillingSubscriptionProvider
 {
     public const string HttpClientName = "notrelix-billing-stripe";
 
@@ -112,9 +112,36 @@ internal sealed class StripeBillingProvider(
                 $"v1/invoices/{providerInvoiceId}", "an invoice document", root => ReadHostedUrl(root, "invoice_pdf"), cancellationToken)
             : Task.FromResult(BillingProviderResult<ProviderHostedSession>.Failure(BillingProviderErrors.Rejected, retryable: false));
 
+    public async Task<BillingProviderResult<ProviderSubscriptionTerms>> SetCancelAtPeriodEndAsync(
+        SetProviderCancellation request, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("sub_", request.ProviderSubscriptionId))
+            return BillingProviderResult<ProviderSubscriptionTerms>.Failure(BillingProviderErrors.Rejected, retryable: false);
+
+        var terms = await PostFormAsync(
+            $"v1/subscriptions/{request.ProviderSubscriptionId}", request.IdempotencyKey, "a subscription change",
+            [new("cancel_at_period_end", request.CancelAtPeriodEnd ? "true" : "false")],
+            ReadTerms, cancellationToken);
+
+        // A cancel date set on the provider's own page is another field: an answer that still ends the subscription is not a success.
+        return terms.Succeeded && terms.Value!.CancelAtPeriodEnd != request.CancelAtPeriodEnd
+            ? BillingProviderResult<ProviderSubscriptionTerms>.Failure(BillingProviderErrors.NotApplied, retryable: false)
+            : terms;
+    }
+
+    private static ProviderSubscriptionTerms? ReadTerms(JsonElement root) =>
+        IsObject(root, "subscription")
+        && root.TryGetProperty("cancel_at_period_end", out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? new ProviderSubscriptionTerms(
+                flag.GetBoolean() || root.TryGetProperty("cancel_at", out var at) && at.ValueKind == JsonValueKind.Number)
+            : null;
+
+    private static bool IsInvoiceId(string id) => IsIdOf("in_", id);
+
     /// <summary>The id goes into the request path, so nothing but the provider's own id shape is let through.</summary>
-    private static bool IsInvoiceId(string id) =>
-        id.Length is > 3 and <= 255 && id.StartsWith("in_", StringComparison.Ordinal) && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+    private static bool IsIdOf(string prefix, string id) =>
+        id.Length > prefix.Length && id.Length <= 255 && id.StartsWith(prefix, StringComparison.Ordinal)
+        && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
     private static bool IsObject(JsonElement root, string type) =>
         root.TryGetProperty("object", out var name) && name.ValueKind == JsonValueKind.String && name.GetString() == type;

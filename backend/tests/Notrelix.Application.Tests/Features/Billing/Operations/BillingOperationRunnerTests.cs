@@ -100,14 +100,27 @@ public class BillingOperationRunnerTests
         }
     }
 
+    private sealed class FakeSubscriptions : IBillingSubscriptionProvider
+    {
+        public BillingProviderResult<ProviderSubscriptionTerms>? Result { get; set; }
+        public List<SetProviderCancellation> Changes { get; } = [];
+
+        public Task<BillingProviderResult<ProviderSubscriptionTerms>> SetCancelAtPeriodEndAsync(SetProviderCancellation request, CancellationToken ct)
+        {
+            Changes.Add(request);
+            return Task.FromResult(Result ?? BillingProviderResult<ProviderSubscriptionTerms>.Success(new(request.CancelAtPeriodEnd)));
+        }
+    }
+
     private static ClaimedBillingOperation OfInvoice(BillingOperationKind kind, string? providerInvoiceId = "in_1") =>
         Claimed(kind, null) with { ProviderInvoiceId = providerInvoiceId };
 
     private static ClaimedBillingOperation Claimed(BillingOperationKind kind, string? family = "pro") =>
         new(Guid.Parse("11111111-2222-4333-8444-555555555555"), AccountId, WorkspaceId, kind, family, 1);
 
-    private static BillingOperationRunner Runner(FakeStore store, FakeProvider provider, FakeInvoices? invoices = null) =>
-        new(store, provider, invoices ?? new FakeInvoices(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+    private static BillingOperationRunner Runner(
+        FakeStore store, FakeProvider provider, FakeInvoices? invoices = null, FakeSubscriptions? subscriptions = null) =>
+        new(store, provider, invoices ?? new FakeInvoices(), subscriptions ?? new FakeSubscriptions(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
 
     [Fact]
     public async Task ACheckout_ForAnAccountWithACustomer_CallsTheProviderOnceWithTheOperationAsKey_AndStoresTheLink()
@@ -210,7 +223,7 @@ public class BillingOperationRunnerTests
         var store = new FakeStore();
         var id = Guid.NewGuid();
         var provider = new FakeProvider();
-        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FakeInvoices(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FakeInvoices(), new FakeSubscriptions(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
 
         var summary = await runner.RunOnceAsync(10, CancellationToken.None);
 
@@ -298,5 +311,53 @@ public class BillingOperationRunnerTests
         store.FailureCode.Should().Be(BillingOperationRunner.NoInvoiceCode);
         invoices.Payments.Should().BeEmpty();
         invoices.Documents.Should().BeEmpty();
+    }
+
+    private static ClaimedBillingOperation OfSubscription(BillingOperationKind kind, string? providerSubscriptionId = "sub_1") =>
+        Claimed(kind, null) with { ProviderSubscriptionId = providerSubscriptionId };
+
+    [Theory]
+    [InlineData(BillingOperationKind.SubscriptionCancel, true)]
+    [InlineData(BillingOperationKind.SubscriptionResume, false)]
+    public async Task AChangeOfTheSubscription_IsAskedOnceWithTheOperationAsKey_AndHasNothingToOpen(BillingOperationKind kind, bool ends)
+    {
+        var store = new FakeStore { Claim = OfSubscription(kind) };
+        var provider = new FakeProvider();
+        var subscriptions = new FakeSubscriptions();
+
+        var summary = await Runner(store, provider, subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None);
+
+        summary.Succeeded.Should().Be(1);
+        subscriptions.Changes.Should().Equal(new SetProviderCancellation(
+            "notrelix-billing-operation-11111111-2222-4333-8444-555555555555", "sub_1", ends));
+        store.Calls.Should().Equal("claim", "succeed");
+        store.SuccessUrl.Should().BeNull();
+        provider.CustomerCalls.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(BillingProviderErrors.Unavailable, true)]
+    [InlineData(BillingProviderErrors.NotApplied, false)]
+    public async Task AChangeTheProviderDidNotTake_IsRetriedOnlyWhenItMayStillSettle(string code, bool retryable)
+    {
+        var store = new FakeStore { Claim = OfSubscription(BillingOperationKind.SubscriptionCancel) };
+        var subscriptions = new FakeSubscriptions { Result = BillingProviderResult<ProviderSubscriptionTerms>.Failure(code, retryable) };
+
+        await Runner(store, new FakeProvider(), subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None);
+
+        (retryable ? store.RetryCode : store.FailureCode).Should().Be(code);
+        store.Calls.Should().Equal("claim", retryable ? "retry" : "fail");
+    }
+
+    [Fact]
+    public async Task AChangeOfASubscriptionTheProviderDoesNotKnow_FailsWithoutACall()
+    {
+        var store = new FakeStore { Claim = OfSubscription(BillingOperationKind.SubscriptionCancel, null) };
+        var subscriptions = new FakeSubscriptions();
+
+        await Runner(store, new FakeProvider(), subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None);
+
+        store.FailureCode.Should().Be(BillingOperationRunner.NoSubscriptionCode);
+        subscriptions.Changes.Should().BeEmpty();
     }
 }

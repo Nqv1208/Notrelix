@@ -534,4 +534,27 @@ public class AcceptInvitationCommandHandlerTests : AcceptInvitationHandlerTestBa
                 TestAccountId, TestWorkspaceId, TestUserId, WorkspaceRole.Member, TestNow, It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Theory]
+    [InlineData(WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Guest)]
+    public async Task Handle_WhileAPaymentOfTheAccountIsOverdue_AsksToWait_WithoutNamingTheDebt(WorkspaceRole role)
+    {
+        SetupInvitations(CreateInvitation(role: role));
+        SetupWorkspaces(CreateWorkspace(id: TestWorkspaceId, guestInvites: true));
+        SetupMembers();
+        SeatGateMock
+            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        SeatGateMock.Setup(g => g.ExplainRefusalAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Notrelix.Application.Features.Billing.Public.Seats.BillingSeatRefusal.PaymentOverdue);
+
+        var result = await CreateSut().Handle(Command(), CancellationToken.None);
+
+        result.Succeeded.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().Contain("not taking new people right now")
+            .And.NotContainAny("payment", "overdue", "plan");
+        DbContextMock.Object.WorkspaceInvitations.Single().Status.Should().Be(WorkspaceInvitationStatus.Pending, "the person may accept once it settles");
+        DbContextMock.Object.WorkspaceMembers.Should().BeEmpty();
+    }
 }

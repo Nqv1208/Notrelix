@@ -36,12 +36,17 @@ import {
   parseInvitationEntryRefusals,
   type InvitationEntryRefusalReason,
   PENDING_INVITATION_EXISTS_CODE,
+  SEAT_UNAVAILABLE_RULE,
+  SEATS_ON_HOLD_RULE,
 } from "@notrelix/features-workspace/core";
 import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
-import { toastFailure } from "@/shell/workspace/failure-toast";
+import {
+  toastFailure,
+  toastNamedFailure,
+} from "@/shell/workspace/failure-toast";
 import { sectionState } from "@/shell/workspace/section-state";
 import { useIdSet } from "@/shell/workspace/use-id-set";
 import { useNow } from "@/shell/workspace/use-now";
@@ -188,15 +193,21 @@ export function MembersPage() {
           toast.success(formatCopy(messages.success, { name: member.name })),
         )
         .catch((error: unknown) =>
-          toastFailure(
+          toastNamedFailure(
             formatCopy(messages.failure, { name: member.name }),
             error,
+            (failure) =>
+              failure.ruleCode === SEATS_ON_HOLD_RULE
+                ? copy.toasts.seatsOnHold
+                : failure.ruleCode === SEAT_UNAVAILABLE_RULE
+                  ? copy.toasts.seatUnavailable
+                  : null,
             hint,
           ),
         )
         .finally(() => pendingMembers.remove(member.userId));
     },
-    [hint, pendingMembers],
+    [copy, hint, pendingMembers],
   );
 
   const onChangeRole = useCallback(

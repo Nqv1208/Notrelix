@@ -90,7 +90,11 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
         if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest
             && !await _seats.CanAdmitAsync(accountId, command.WorkspaceId, command.UserId, asGuest: false, cancellationToken))
         {
-            throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_NoSeat, "No member seat is free for this role.");
+            throw await _seats.ExplainRefusalAsync(accountId, cancellationToken) == BillingSeatRefusal.PaymentOverdue
+                ? new DomainBusinessRuleException(
+                    GovernanceRuleCodes.Governance_Role_SeatsOnHold,
+                    "New member seats are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing.")
+                : new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_NoSeat, "No member seat is free for this role.");
         }
 
         if (current is null)

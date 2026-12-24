@@ -216,6 +216,8 @@ export const en = {
         frozen: "custom roles are frozen on this plan.",
         archived: "the role was just archived.",
         "no-seat": "no member seat is free.",
+        "seats-on-hold":
+          "new members are on hold until an overdue payment is settled.",
         forbidden: "you can't give this role.",
         failed: "it couldn't be saved; try again later.",
       },
@@ -226,6 +228,8 @@ export const en = {
       archived: "That role was just archived. Nothing changed.",
       gone: "This person is no longer in the workspace. Nothing changed.",
       "no-seat": "No member seat is free for this role. Nothing changed.",
+      "seats-on-hold":
+        "New members are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
       forbidden: "Only the workspace Owner can give custom roles.",
       failed: "The role couldn't be changed. Nothing changed; try again.",
     },
@@ -413,6 +417,9 @@ export const en = {
     suspendFailed: "{{name}}'s access wasn't suspended.",
     activated: "{{name}}'s access is active again.",
     activateFailed: "{{name}}'s access wasn't reactivated.",
+    seatUnavailable: "No seat of this plan is free for this role.",
+    seatsOnHold:
+      "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing.",
     invited: "Invitation sent to {{email}}.",
     inviteFailed: "The invitation to {{email}} wasn't sent.",
     revoked: "The invitation to {{email}} was revoked.",
@@ -646,6 +653,8 @@ export const vi: WorkspaceMembersCopy = {
         frozen: "vai trò tuỳ chỉnh đang đóng băng ở gói này.",
         archived: "vai trò vừa được lưu trữ.",
         "no-seat": "không còn chỗ thành viên trong gói.",
+        "seats-on-hold":
+          "chưa thêm được thành viên mới cho tới khi thanh toán xong khoản quá hạn.",
         forbidden: "bạn không gán được vai trò này.",
         failed: "chưa lưu được, thử lại sau.",
       },
@@ -658,6 +667,8 @@ export const vi: WorkspaceMembersCopy = {
       gone: "Người này không còn ở workspace. Chưa có gì thay đổi.",
       "no-seat":
         "Không còn ghế thành viên cho vai trò này. Chưa có gì thay đổi.",
+      "seats-on-hold":
+        "Chưa thêm được thành viên mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
       forbidden: "Chỉ Chủ sở hữu workspace gán được vai trò tuỳ chỉnh.",
       failed: "Không đổi được vai trò. Chưa có gì thay đổi; thử lại nhé.",
     },
@@ -852,6 +863,9 @@ export const vi: WorkspaceMembersCopy = {
     suspendFailed: "Chưa tạm ngưng được truy cập của {{name}}.",
     activated: "Đã kích hoạt lại truy cập của {{name}}.",
     activateFailed: "Chưa kích hoạt lại được truy cập của {{name}}.",
+    seatUnavailable: "Gói này không còn chỗ trống cho vai trò đó.",
+    seatsOnHold:
+      "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán.",
     invited: "Đã gửi lời mời tới {{email}}.",
     inviteFailed: "Chưa gửi được lời mời tới {{email}}.",
     revoked: "Đã thu hồi lời mời gửi {{email}}.",

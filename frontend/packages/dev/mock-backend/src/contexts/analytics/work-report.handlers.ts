@@ -160,7 +160,7 @@ export function reportOf(
 }
 
 /** The period asked for (1 to 26 weeks, eight by default), or null when it is out of range. */
-function weeksOf(raw: string | undefined): number | null {
+export function weeksOf(raw: string | undefined): number | null {
   if (raw === undefined) return DEFAULT_WEEKS;
   const weeks = Number(raw);
   return Number.isInteger(weeks) && weeks >= 1 && weeks <= MAX_WEEKS

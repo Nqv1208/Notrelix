@@ -347,4 +347,64 @@ public class StripeBillingProviderTests
         (await provider.GetInvoiceDocumentAsync(id, CancellationToken.None)).ErrorCode.Should().Be(BillingProviderErrors.Rejected);
         transport.Requests.Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData(true, "cancel_at_period_end=true")]
+    [InlineData(false, "cancel_at_period_end=false")]
+    public async Task EndingOrKeepingASubscription_SendsOneFlagWithTheKey_AndReadsTheAnswer(bool ends, string form)
+    {
+        var (provider, transport) = Build(_ => Json(
+            HttpStatusCode.OK, $"{{\"id\":\"sub_1\",\"object\":\"subscription\",\"cancel_at_period_end\":{(ends ? "true" : "false")},\"cancel_at\":null}}"));
+
+        var result = await provider.SetCancelAtPeriodEndAsync(new SetProviderCancellation("key-1", "sub_1", ends), CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderSubscriptionTerms(ends));
+        var sent = transport.Requests.Should().ContainSingle().Subject;
+        sent.Method.Should().Be(HttpMethod.Post);
+        sent.RequestUri.Should().Be(new Uri("https://api.stripe.com/v1/subscriptions/sub_1"));
+        sent.Headers.GetValues("Idempotency-Key").Should().Equal("key-1");
+        transport.Bodies.Single().Should().Be(form, "no price, proration or refund is ever sent");
+    }
+
+    [Fact]
+    public async Task KeepingASubscriptionThatStillEndsAtACancelDate_IsNotReportedAsDone()
+    {
+        var (provider, _) = Build(_ => Json(
+            HttpStatusCode.OK, "{\"object\":\"subscription\",\"cancel_at_period_end\":false,\"cancel_at\":1798761600}"));
+
+        var result = await provider.SetCancelAtPeriodEndAsync(new SetProviderCancellation("key-1", "sub_1", false), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(BillingProviderErrors.NotApplied);
+        result.Retryable.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "{}", BillingProviderErrors.Rejected, false)]
+    [InlineData(HttpStatusCode.Conflict, "{}", BillingProviderErrors.Busy, true)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "{}", BillingProviderErrors.Unavailable, true)]
+    [InlineData(HttpStatusCode.OK, "{\"object\":\"subscription\"}", BillingProviderErrors.Malformed, false)]
+    [InlineData(HttpStatusCode.OK, "{\"object\":\"invoice\",\"cancel_at_period_end\":true}", BillingProviderErrors.Malformed, false)]
+    public async Task ARefusedOrUnsettledSubscriptionChange_MapsToAStableCode(HttpStatusCode status, string body, string code, bool retryable)
+    {
+        var (provider, _) = Build(_ => Json(status, body));
+
+        var result = await provider.SetCancelAtPeriodEndAsync(new SetProviderCancellation("key-1", "sub_1", true), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(code);
+        result.Retryable.Should().Be(retryable);
+    }
+
+    [Theory]
+    [InlineData("sub_")]
+    [InlineData("in_1")]
+    [InlineData("sub_1/../../v1/customers")]
+    [InlineData("sub_1?expand[]=customer")]
+    public async Task ASubscriptionIdOutsideTheProvidersShape_NeverReachesTheNetwork(string id)
+    {
+        var (provider, transport) = Build(_ => throw new InvalidOperationException("must not be called"));
+
+        (await provider.SetCancelAtPeriodEndAsync(new SetProviderCancellation("key-1", id, true), CancellationToken.None))
+            .ErrorCode.Should().Be(BillingProviderErrors.Rejected);
+        transport.Requests.Should().BeEmpty();
+    }
 }
