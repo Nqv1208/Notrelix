@@ -384,11 +384,11 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
     }
 
     [Fact]
-    public async Task Upload_BeyondThePlansStorage_Is422WithThePlanReason_AndStoresNothing()
+    public async Task Upload_ToAFullAccount_Is422WithThePlanReason_AndStoresNothing()
     {
         var page = _fixture.NewPage(PageAccess.Editor);
         var before = _fixture.Storage.Objects.Count;
-        _fixture.StorageGate.FreeBytes = 4;
+        _fixture.StorageGate.FreeBytes = 0;
         try
         {
             using var response = await Upload(page, "photo.png", Png);

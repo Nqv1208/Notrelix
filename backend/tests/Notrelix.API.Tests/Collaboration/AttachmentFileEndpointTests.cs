@@ -182,10 +182,14 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
         Storage.Objects.Count.Should().Be(before);
     }
 
+    /// <summary>
+    /// A full account is refused before a byte is written. A file bigger than what is left is refused after it arrived; this
+    /// host has no transaction to roll back, so BillingStorageLimitRealRoleTests proves that its object is erased.
+    /// </summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(4)]
-    public async Task Upload_BeyondThePlansStorage_Is422WithThePlanReason_AndStoresNothing(long freeBytes)
+    [InlineData(0, 0)]
+    [InlineData(4, 1)]
+    public async Task Upload_BeyondThePlansStorage_Is422WithThePlanReason(long freeBytes, int writes)
     {
         var item = Guid.NewGuid();
         var before = Storage.Objects.Count;
@@ -205,7 +209,7 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
             _fixture.StorageGate.FreeBytes = null;
         }
 
-        Storage.Objects.Count.Should().Be(before);
+        Storage.Objects.Count.Should().Be(before + writes);
     }
 
     [Fact]
