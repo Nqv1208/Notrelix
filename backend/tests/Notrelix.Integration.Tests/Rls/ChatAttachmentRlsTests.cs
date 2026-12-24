@@ -110,7 +110,7 @@ public sealed class ChatAttachmentRlsTests : IAsyncLifetime
 
     private ChatMessageAttachments RealFlow(Notrelix.Infrastructure.Data.ApplicationDbContext db, Mock<ICurrentRequestContext> context) => new(
         db, context.Object, new FixedClock(Now), new Mock<IStorageService>().Object, new Mock<IRequestRollbackCompensations>().Object,
-        new InMemoryAttachmentTargetLock(), Options.Create(new AttachmentUploadOptions()), NullLogger<ChatMessageAttachments>.Instance);
+        new InMemoryAttachmentTargetLock(), new FakeBillingStorageGate(), Options.Create(new AttachmentUploadOptions()), NullLogger<ChatMessageAttachments>.Instance);
 
     [Fact]
     public async Task OwningWorkspaceReadsItsOwnFile()
