@@ -123,12 +123,14 @@ public class BillingEventDeciderTests
     }
 
     [Fact]
-    public void SameTime_TieBreaksByEventIdOrdinal()
+    public void SameTimeAndKind_TieBreaksByEventIdOrdinal()
     {
-        var lower = BillingEventDecider.Decide(
-            BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Active, Created, "evt_20"), Created, "evt_10");
-        var higher = BillingEventDecider.Decide(
-            BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Active, Created, "evt_20"), Created, "evt_30");
+        var afterAnInvoice = Current(SubscriptionStatus.Active, Created, "evt_20") with
+        {
+            LastAppliedProviderEventRank = BillingEventDecider.RankOf(BillingEventType.InvoicePaid)
+        };
+        var lower = BillingEventDecider.Decide(BillingEventType.InvoicePaymentFailed, Invoice(), afterAnInvoice, Created, "evt_10");
+        var higher = BillingEventDecider.Decide(BillingEventType.InvoicePaymentFailed, Invoice(), afterAnInvoice, Created, "evt_30");
 
         lower.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
         higher.Kind.Should().Be(BillingEventOutcomeKind.Applied);
@@ -200,5 +202,58 @@ public class BillingEventDeciderTests
             .Should().Be(BillingEventOutcomeKind.Failed);
         BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, OfInvoice(null, InvoiceStatus.Draft), accountKnown: true, null).Kind
             .Should().Be(BillingEventOutcomeKind.Failed, "a draft is not issued");
+    }
+
+    [Fact]
+    public void ASubscriptionUpdate_OfTheSameSecondAsThePaidInvoice_IsApplied_WhateverTheirIds()
+    {
+        // One renewal reports both in one second. The invoice event was applied first and its id sorts last.
+        var afterInvoice = new SubscriptionSnapshot(
+            SubscriptionStatus.Active, Created, "evt_9", BillingEventDecider.RankOf(BillingEventType.InvoicePaid));
+
+        var decision = BillingEventDecider.Decide(BillingEventType.SubscriptionUpdated, Subscription("active"), afterInvoice, Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.Period.Should().Be(Period, "without it a paying account would stay on the period that ended");
+
+        var afterUpdate = afterInvoice with { LastAppliedProviderEventId = "evt_1", LastAppliedProviderEventRank = BillingEventDecider.RankOf(BillingEventType.SubscriptionUpdated) };
+        BillingEventDecider.Decide(BillingEventType.InvoicePaymentFailed, Invoice(), afterUpdate, Created, "evt_9")
+            .Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+    }
+
+    [Theory]
+    [InlineData(SubscriptionStatus.Active)]
+    [InlineData(SubscriptionStatus.PastDue)]
+    [InlineData(SubscriptionStatus.Unpaid)]
+    public void AnEnd_IsAppliedEvenWhenALaterEventWasAppliedFirst(SubscriptionStatus current)
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionDeleted, Subscription("canceled"), Current(current, Created.AddMinutes(5), "evt_9"), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Canceled);
+    }
+
+    [Fact]
+    public void ARepeatedEnd_ChangesNothing() =>
+        BillingEventDecider.Decide(
+                BillingEventType.SubscriptionDeleted, Subscription("canceled"),
+                new SubscriptionSnapshot(SubscriptionStatus.Canceled, Created, "evt_9", BillingEventDecider.RankOf(BillingEventType.SubscriptionDeleted)),
+                Created, "evt_1")
+            .Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+
+    [Theory]
+    [InlineData(SubscriptionStatus.PastDue)]
+    [InlineData(SubscriptionStatus.Unpaid)]
+    public void APaidInvoice_DoesNotEndTheOverdueState_WhileAnotherOneIsOwed(SubscriptionStatus current)
+    {
+        var owing = new SubscriptionSnapshot(current, null, null, OwesAnotherInvoice: true);
+
+        var decision = BillingEventDecider.Decide(BillingEventType.InvoicePaid, Invoice(), owing, Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().BeNull("the overdue invoice is still open");
+        BillingEventDecider.Decide(BillingEventType.InvoicePaid, Invoice(), owing with { OwesAnotherInvoice = false }, Created, "evt_1")
+            .TargetStatus.Should().Be(SubscriptionStatus.Active);
     }
 }

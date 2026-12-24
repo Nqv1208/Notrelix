@@ -211,7 +211,13 @@ export type BillingPlanCode = (typeof BILLING_PLAN_CATALOG)[number]["code"];
 /** A billing operation of the mock account. `reads` counts the reads, so the pending state is seen before the result. */
 export interface StoredBillingOperation {
   readonly id: string;
-  readonly kind: "Checkout" | "Portal" | "InvoicePayment" | "InvoiceDocument";
+  readonly kind:
+    | "Checkout"
+    | "Portal"
+    | "InvoicePayment"
+    | "InvoiceDocument"
+    | "SubscriptionCancel"
+    | "SubscriptionResume";
   readonly planCode: string | null;
   readonly invoiceId?: string;
   reads: number;
@@ -251,6 +257,9 @@ export class MockBilling {
   trialEndsAt: string | null = null;
   /** The account had its one Pro trial: it cannot start another. */
   proTrialUsed = false;
+  /** The subscription ends with its period; the version moves with each change, like the producer's row. */
+  cancelAtPeriodEnd = false;
+  subscriptionVersion = 1;
   /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
   salesRequestedAt: string | null = null;
   /** The cards on file (the artboard's Visa 4821), the setups already confirmed, and the id counter. */
@@ -270,6 +279,8 @@ export class MockBilling {
     this.planCode = "pro";
     this.trialEndsAt = null;
     this.proTrialUsed = false;
+    this.cancelAtPeriodEnd = false;
+    this.subscriptionVersion = 1;
     this.salesRequestedAt = null;
     this.paymentMethods = seedPaymentMethods();
     this.confirmedSetups.clear();
@@ -402,6 +413,22 @@ export class MockBilling {
         operation.invoiceId === invoiceId &&
         operation.reads < 2,
     );
+  }
+
+  /** The request to cancel or keep the subscription that has no result yet: one at a time. */
+  pendingSubscriptionChange(): StoredBillingOperation | undefined {
+    return [...this.operations.values()].find(
+      (operation) =>
+        (operation.kind === "SubscriptionCancel" ||
+          operation.kind === "SubscriptionResume") &&
+        operation.reads < 2,
+    );
+  }
+
+  /** The provider reports the change: the subscription ends with its period, or renews again. */
+  settleSubscriptionChange(kind: StoredBillingOperation["kind"]): void {
+    this.cancelAtPeriodEnd = kind === "SubscriptionCancel";
+    this.subscriptionVersion += 1;
   }
 
   /** The provider reports the payment: the invoice is paid and nothing is overdue any more. */

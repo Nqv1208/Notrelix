@@ -142,6 +142,21 @@ export const en = {
     transfer: "Bank transfer",
     paying: "Paying",
   },
+  overdue: {
+    title: "Invoice {{number}} is overdue",
+    titleNoInvoice: "A payment is overdue",
+    declined:
+      "The {{card}} card was declined when paying this invoice of {{total}} {{dates}}.",
+    unpaid: "This invoice of {{total}} is not paid yet {{dates}}.",
+    issuedDue: "(issued {{issued}}, due {{due}})",
+    issued: "(issued {{issued}})",
+    graceRest: " everything works as before.",
+    restrictedRest:
+      " no new members or guests can join until it is paid. Everyone already here keeps working.",
+    sinceLead: "Since {{day}}:",
+    nowLead: "Now:",
+    askOwner: "Only an Owner can pay it or change the card. Ask one of them.",
+  },
   compare: {
     title: "Compare plans",
     lede: "Prices are per person per month, billed yearly, excl. {{vat}}% VAT. A plan applies to the whole {{account}} account ({{count}} workspaces).",
@@ -407,8 +422,6 @@ export const en = {
       "Pro limits apply until {{date}}. Without a payment method the account then moves to the Free plan. Nothing is deleted.",
     endedBanner:
       "The paid term ended. The account is on the Free plan's limits. Nothing was removed.",
-    pastDueBanner:
-      "The last payment failed. Update the payment method to keep the plan.",
     checkoutCanceled:
       "Checkout was canceled. Nothing was charged and the plan is unchanged.",
     checkoutConfirming:
@@ -428,6 +441,35 @@ export const en = {
     used: "This account has already had its trial of this plan.",
     notEligible: "A trial can start only from the Free plan.",
     started: "The {{plan}} trial started. It ends on {{date}}.",
+    end: {
+      action: "Cancel subscription",
+      title: "Cancel the {{plan}} plan?",
+      body: "{{plan}} keeps working until {{date}} and does not renew. After that the account has the limits of the Free plan. Boards, documents, files and members all stay.",
+      confirm: "Cancel the plan",
+      back: "Not now",
+      sending: "Sending the request",
+      scheduled:
+        "{{plan}} ends on {{date}}. Nothing changes until then. After that the account has the limits of the Free plan, and nothing is deleted.",
+      keep: "Keep the {{plan}} plan",
+      waitingCancel:
+        "Waiting for the payment provider to confirm the cancellation. This page updates by itself.",
+      waitingResume:
+        "Waiting for the payment provider to confirm that the plan continues. This page updates by itself.",
+      askOwner: "Only an Owner can cancel or keep the plan.",
+      arranged:
+        "Notrelix set this plan up for your account. Contact Notrelix to end it.",
+      notices: {
+        failed:
+          "The payment provider did not take the request. Nothing changed. Try again.",
+        unknown:
+          "We do not know yet whether the payment provider took the request. This page updates when it answers.",
+        stale:
+          "The subscription changed while this page was open. Check it, then try again.",
+        busy: "Another change of the subscription waits for the payment provider. Try again when it is done.",
+        notManaged:
+          "This subscription cannot be changed here. Contact Notrelix.",
+      },
+    },
   },
   paymentMethods: {
     title: "Payment method",
@@ -637,6 +679,22 @@ export const vi: BillingCopy = {
     changeCard: "Đổi thẻ",
     transfer: "Chuyển khoản",
     paying: "Đang thanh toán",
+  },
+  overdue: {
+    title: "Hoá đơn {{number}} quá hạn thanh toán",
+    titleNoInvoice: "Có khoản thanh toán quá hạn",
+    declined:
+      "Thẻ {{card}} bị từ chối khi thanh toán hoá đơn {{total}} này {{dates}}.",
+    unpaid: "Hoá đơn {{total}} này chưa được thanh toán {{dates}}.",
+    issuedDue: "(ngày {{issued}}, hạn {{due}})",
+    issued: "(ngày {{issued}})",
+    graceRest: " mọi thứ vẫn chạy như cũ.",
+    restrictedRest:
+      " không thêm được thành viên hoặc khách mới cho tới khi thanh toán xong. Người đang ở trong vẫn làm việc bình thường.",
+    sinceLead: "Từ {{day}}:",
+    nowLead: "Hiện tại:",
+    askOwner:
+      "Chỉ Chủ sở hữu mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một Chủ sở hữu.",
   },
   compare: {
     title: "So sánh các gói",
@@ -900,8 +958,6 @@ export const vi: BillingCopy = {
       "Hạn mức gói Pro áp dụng đến {{date}}. Nếu chưa có phương thức thanh toán, tài khoản sẽ chuyển về gói Free. Không có dữ liệu nào bị xoá.",
     endedBanner:
       "Kỳ trả phí đã kết thúc. Tài khoản đang ở hạn mức của gói Free. Không có gì bị gỡ bỏ.",
-    pastDueBanner:
-      "Lần thanh toán gần nhất lỗi. Hãy cập nhật phương thức thanh toán để giữ gói.",
     checkoutCanceled: "Đã huỷ thanh toán. Không bị tính phí và gói không đổi.",
     checkoutConfirming:
       "Đã nhận thanh toán. Gói sẽ đổi ngay khi nhà cung cấp thanh toán xác nhận; trang này tự cập nhật.",
@@ -920,6 +976,34 @@ export const vi: BillingCopy = {
     used: "Tài khoản này đã dùng thử gói này rồi.",
     notEligible: "Chỉ bắt đầu dùng thử được từ gói Free.",
     started: "Đã bắt đầu dùng thử {{plan}}. Kết thúc ngày {{date}}.",
+    end: {
+      action: "Huỷ đăng ký",
+      title: "Huỷ gói {{plan}}?",
+      body: "Gói {{plan}} vẫn dùng được đến {{date}} và không gia hạn. Sau đó tài khoản theo hạn mức của gói Free. Board, tài liệu, tệp và thành viên đều được giữ nguyên.",
+      confirm: "Huỷ gói",
+      back: "Để sau",
+      sending: "Đang gửi yêu cầu",
+      scheduled:
+        "Gói {{plan}} kết thúc ngày {{date}}. Từ giờ tới lúc đó không có gì thay đổi. Sau đó tài khoản theo hạn mức của gói Free và không có dữ liệu nào bị xoá.",
+      keep: "Giữ gói {{plan}}",
+      waitingCancel:
+        "Đang chờ cổng thanh toán xác nhận việc huỷ. Trang này tự cập nhật.",
+      waitingResume:
+        "Đang chờ cổng thanh toán xác nhận gói được tiếp tục. Trang này tự cập nhật.",
+      askOwner: "Chỉ Chủ sở hữu mới huỷ hoặc giữ gói được.",
+      arranged:
+        "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
+      notices: {
+        failed:
+          "Cổng thanh toán chưa nhận yêu cầu. Không có gì thay đổi. Hãy thử lại.",
+        unknown:
+          "Chưa biết cổng thanh toán đã nhận yêu cầu hay chưa. Trang này tự cập nhật khi có trả lời.",
+        stale:
+          "Đăng ký đã thay đổi trong lúc trang này đang mở. Hãy xem lại rồi thử lại.",
+        busy: "Một thay đổi khác của đăng ký đang chờ cổng thanh toán. Hãy thử lại khi việc đó xong.",
+        notManaged: "Không đổi được đăng ký này ở đây. Hãy liên hệ Notrelix.",
+      },
+    },
   },
   paymentMethods: {
     title: "Phương thức thanh toán",

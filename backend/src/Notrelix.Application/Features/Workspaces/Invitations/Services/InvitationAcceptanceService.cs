@@ -121,12 +121,19 @@ public sealed class InvitationAcceptanceService
             && !await _seatGate.CanAdmitAsync(
                 workspace.AccountId, invitation.WorkspaceId, userId, invitation.Role == WorkspaceRole.Guest, ct))
         {
-            var message = invitation.Role == WorkspaceRole.Guest
+            // An invited person learns that joining has to wait, not that the account owes money. The invitation stays Pending.
+            var onHold = await _seatGate.ExplainRefusalAsync(workspace.AccountId, ct) == BillingSeatRefusal.PaymentOverdue;
+            var message = onHold
+                ? "This workspace is not taking new people right now. Your invitation stays valid until it expires: ask the person who invited you when to try again."
+                : invitation.Role == WorkspaceRole.Guest
                 ? "The guest limit of this account's plan has been reached. Ask an account owner to upgrade the plan."
                 : "The member limit of this account's plan has been reached. Ask an account owner to upgrade the plan.";
             if (existingMember is not null)
                 throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                    Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable, message);
+                    onHold
+                        ? Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatsOnHold
+                        : Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable,
+                    message);
             return Result<AcceptInvitationResultDto>.Failure(message);
         }
 

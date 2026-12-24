@@ -37,6 +37,7 @@ import {
   type BillingSplitDto,
 } from "./billing-models";
 import type { BillingCopy } from "./billing.copy";
+import { PastDueBanner } from "./billing-past-due-banner";
 
 export interface BillingOverviewProps {
   readonly copy: BillingCopy;
@@ -406,82 +407,61 @@ function AdminOverview(
         }
       />
       {pastDue ? (
-        <div
-          role="status"
-          aria-labelledby="pd-t"
-          data-f="banner"
-          className="flex items-start gap-3 rounded-[12px] border border-warning-text/40 bg-warning-subtle px-4 py-3.5"
-        >
-          <BillingGlyph
-            name="warn"
-            className="mt-px size-[18px] text-warning-text"
-          />
-          <div className="min-w-0 flex-1">
-            <b
-              id="pd-t"
-              className="block text-body leading-[1.45] font-[650] text-foreground"
-            >
-              {formatCopy(copy.banner.title, { number: pastDue.number })}
-            </b>
-            <p className="mt-1 mb-0 text-compact leading-[1.5] text-foreground">
-              {formatCopy(copy.banner.reason, {
-                card: `${card?.brand ?? ""} •••• ${pastDue.cardLast4}`,
-                count: pastDue.quantity,
-                issued: shortDay(f, pastDue.issuedAt),
-                due: shortDay(f, pastDue.dueAt),
-              })}
-            </p>
-            <ul className="mt-1.5 mb-0 list-disc pl-[18px] text-compact leading-[1.55] text-foreground">
-              <li>
-                <b className="font-semibold">
-                  {formatCopy(copy.banner.graceLead, {
-                    day: shortDay(f, pastDue.graceUntil),
-                  })}
-                </b>
-                {copy.banner.graceRest}
-              </li>
-              <li>
-                <b className="font-semibold">
-                  {formatCopy(copy.banner.restrictedLead, {
-                    day: shortDay(f, pastDue.restrictedFrom),
-                  })}
-                </b>
-                {copy.banner.restrictedRest}
-              </li>
-            </ul>
-            <p className="mt-1 mb-0 text-compact leading-[1.5] text-foreground">
-              <b className="font-semibold">{copy.banner.safe}</b>{" "}
-              {copy.banner.safeDetail}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-stretch gap-1.5">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={props.onPayNow}
-              aria-disabled={props.paying || undefined}
-              className={BILLING_BTN_PRIMARY}
-            >
-              {props.paying ? copy.banner.paying : copy.banner.payNow}
-            </button>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={props.onUnavailable}
-              className={BILLING_BTN}
-            >
-              {copy.banner.changeCard}
-            </button>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={props.onUnavailable}
-              className={BILLING_BTN}
-            >
-              {copy.banner.transfer}
-            </button>
-          </div>
-        </div>
+        <PastDueBanner
+          titleId="pd-t"
+          title={formatCopy(copy.banner.title, { number: pastDue.number })}
+          reason={formatCopy(copy.banner.reason, {
+            card: `${card?.brand ?? ""} •••• ${pastDue.cardLast4}`,
+            count: pastDue.quantity,
+            issued: shortDay(f, pastDue.issuedAt),
+            due: shortDay(f, pastDue.dueAt),
+          })}
+          lines={[
+            {
+              lead: formatCopy(copy.banner.graceLead, {
+                day: shortDay(f, pastDue.graceUntil),
+              }),
+              rest: copy.banner.graceRest,
+            },
+            {
+              lead: formatCopy(copy.banner.restrictedLead, {
+                day: shortDay(f, pastDue.restrictedFrom),
+              }),
+              rest: copy.banner.restrictedRest,
+            },
+          ]}
+          safe={copy.banner.safe}
+          safeDetail={copy.banner.safeDetail}
+          actions={
+            <>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={props.onPayNow}
+                aria-disabled={props.paying || undefined}
+                className={BILLING_BTN_PRIMARY}
+              >
+                {props.paying ? copy.banner.paying : copy.banner.payNow}
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={props.onUnavailable}
+                className={BILLING_BTN}
+              >
+                {copy.banner.changeCard}
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={props.onUnavailable}
+                className={BILLING_BTN}
+              >
+                {copy.banner.transfer}
+              </button>
+            </>
+          }
+        />
       ) : null}
       {/* Container queries: the content width, not the window, decides (the sidebar may be pinned). */}
       <div className="@container">

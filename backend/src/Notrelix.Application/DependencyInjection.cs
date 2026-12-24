@@ -300,7 +300,9 @@ public static class DependencyInjection
         services.AddScoped<IBillingCapabilityFacts, BillingCapabilityFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingOverdueReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Invoices.InvoicePaymentReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Subscriptions.BillingStandingReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Provider.BillingCustomerProvisioner>();
         services.AddScoped<Notrelix.Application.Features.Billing.Webhooks.BillingWebhookReceiptRecorder>();
         services.AddScoped<Notrelix.Application.Features.Automation.Public.RunOutcomes.IAutomationRunFacts,

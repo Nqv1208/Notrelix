@@ -68,6 +68,7 @@ public static class BillingRegistration
         });
         services.AddScoped<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IBillingInvoiceProvider, StripeBillingProvider>();
+        services.AddScoped<IBillingSubscriptionProvider, StripeBillingProvider>();
         services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
         services.AddScoped<ISalesRequestStore, BoundedSalesRequestStore>();
         services.AddScoped<IPaymentMethodProvider, StripePaymentMethodProvider>();
@@ -79,6 +80,7 @@ public static class BillingRegistration
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();
         services.AddScoped<IBillingOperationRequestStore, BoundedBillingOperationRequestStore>();
         services.AddScoped<IBillingInvoiceOperationStore, BoundedBillingInvoiceOperationStore>();
+        services.AddScoped<IBillingSubscriptionOperationStore, BoundedBillingSubscriptionOperationStore>();
         services.AddScoped<IBillingOperationWorkStore, BillingOperationWorkStore>();
         services.AddScoped<BillingOperationRunner>();
         services.AddScoped<IBillingEventStore, BillingEventStore>();

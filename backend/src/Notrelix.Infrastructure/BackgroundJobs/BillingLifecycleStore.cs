@@ -78,7 +78,7 @@ internal sealed class BillingLifecycleStore(
         var ids = await context.Database
             .SqlQuery<Guid>($"""
                 SELECT id AS "Value" FROM billing.subscriptions
-                 WHERE workspace_id IS NULL AND provider_subscription_id IS NULL AND cancel_at_period_end = false
+                 WHERE workspace_id IS NULL AND provider_subscription_id IS NULL
                    AND status IN ('Trialing', 'Active') AND current_period_end <= {now}
                  ORDER BY current_period_end, id
                  LIMIT {take}
@@ -141,6 +141,14 @@ internal sealed class BillingLifecycleStore(
                     row.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, null,
                     "The paid term ended and nothing renewed it; the account is on Free limits.", now));
                 outcome = BillingLifecycleOutcome.Expired;
+                break;
+
+            case BillingLifecycleAction.Cancel:
+                row.CancelImmediately(null, now);
+                context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                    row.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, null,
+                    "The scheduled cancellation took effect at the end of the period; the account is on Free limits.", now));
+                outcome = BillingLifecycleOutcome.Canceled;
                 break;
 
             default:

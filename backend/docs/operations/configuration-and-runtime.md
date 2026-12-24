@@ -435,6 +435,10 @@ family to a provider price. The provider reports to `POST /api/v1/billing/webhoo
 listed until a payment settles or fails, and without `invoice.voided` or `invoice.marked_uncollectible` it stays payable here. Without the last
 five, a card changed on the provider's own pages is not mirrored. Any other type is stored and ignored.
 
+`Billing:Plans:Grace:PastDueGraceDays` (Application, `BillingPlanGraceOptions`, default 14) is how many whole UTC days after the day of the
+first failed payment an account may still take in new members and guests. 0 stops them at the first failure. It restricts nothing else: an
+overdue account keeps its plan, its data and its members.
+
 `Chat:Calls` (Application, `ChatCallOptions`, validated on start by `ChatCallOptionsValidator`) holds the call settings:
 `Enabled` (default `true`; false answers 503 `chat.calls.unavailable` on every call operation), `SfuUrl`, `TokenTtlSeconds` (60, at most 600),
 `RingSeconds` (45), `EmptyCallSeconds` (60), `Region` (`ap-southeast-1`, copied to `chat.calls.region` by the server; a client never

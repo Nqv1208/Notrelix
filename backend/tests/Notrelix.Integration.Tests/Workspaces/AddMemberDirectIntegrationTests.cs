@@ -58,6 +58,9 @@ public sealed class AddMemberDirectIntegrationTests : IAsyncLifetime
 
         public Task<bool> HasFreeSeatAsync(Guid accountId, Guid workspaceId, bool asGuest, CancellationToken cancellationToken) =>
             Task.FromResult(admit);
+
+        public Task<BillingSeatRefusal> ExplainRefusalAsync(Guid accountId, CancellationToken cancellationToken) =>
+            Task.FromResult(BillingSeatRefusal.NoFreeSeat);
     }
 
     private static void RegisterServices(IServiceCollection services, IBillingSeatGate seatGate)

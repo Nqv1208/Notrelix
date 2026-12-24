@@ -13,6 +13,7 @@ import {
   Tag,
 } from "./billing-parts";
 import type { BillingFormatters } from "./billing-models";
+import type { BillingOverdueDto } from "./billing-past-due-banner";
 
 /** A trial the account may start now. */
 export interface BillingTrialOfferDto {
@@ -25,6 +26,17 @@ export interface BillingTrialOfferDto {
 export interface BillingNextChangeDto {
   readonly kind: string;
   readonly at: string;
+}
+
+/**
+ * How the subscription may end, as the reader may act on it: `canCancel` and `canResume` are true only when the request would be
+ * accepted now. `pendingChange` is a change the payment provider has not reported yet.
+ */
+export interface BillingCancellationDto {
+  readonly canManage: boolean;
+  readonly canCancel: boolean;
+  readonly canResume: boolean;
+  readonly pendingChange: "Cancel" | "Resume" | null;
 }
 
 /** The account's subscription as the backend reports it, in one answer. */
@@ -40,11 +52,20 @@ export interface BillingSubscriptionDto {
   readonly paymentFailing: boolean;
   readonly nextChange: BillingNextChangeDto | null;
   readonly trialOffers: readonly BillingTrialOfferDto[];
+  /** The version a cancellation or its withdrawal is asked against. */
+  readonly version: number;
+  readonly cancellation: BillingCancellationDto;
+  /** Set while a payment is overdue. */
+  readonly overdue: BillingOverdueDto | null;
 }
 
 /** How the last trial start went. `used` and `notEligible` are the two refusals the backend names. */
 export type BillingTrialState =
   "idle" | "starting" | "failed" | "used" | "notEligible";
+
+/** How the last request to cancel or keep the subscription went; the named ends are what the backend refused it with. */
+export type BillingSubscriptionChangeUi =
+  "idle" | "sending" | keyof BillingCopy["subscription"]["end"]["notices"];
 
 export interface BillingSubscriptionSurfaceProps {
   readonly copy: BillingCopy["subscription"];
@@ -54,6 +75,9 @@ export interface BillingSubscriptionSurfaceProps {
   /** The way back from the provider's hosted checkout, when the page was opened from it. */
   readonly checkout?: "success" | "canceled";
   readonly onStartTrial: (planCode: string) => void;
+  readonly change: BillingSubscriptionChangeUi;
+  readonly onCancel: () => void;
+  readonly onKeep: () => void;
   readonly onRetry: () => void;
 }
 
@@ -149,9 +173,133 @@ function TrialOffer({
   );
 }
 
+const NOTE =
+  "m-0 text-crumb leading-[1.55] font-semibold text-foreground outline-none";
+
+/**
+ * Ending the paid subscription when its period ends, and taking that back. The payment provider makes the change, so the page
+ * says that it waits until the provider reported it. Draws nothing for an account with no paid subscription.
+ */
+function EndOfSubscription({
+  copy,
+  data,
+  date,
+  change,
+  onCancel,
+  onKeep,
+}: {
+  copy: BillingCopy["subscription"]["end"];
+  data: BillingSubscriptionDto;
+  date: string;
+  change: BillingSubscriptionChangeUi;
+  onCancel: () => void;
+  onKeep: () => void;
+}) {
+  const { canManage, canCancel, canResume, pendingChange } = data.cancellation;
+  // The confirmation grows in place under the subscription: nothing is swapped or moved away.
+  const [confirming, setConfirming] = React.useState(false);
+  const openRef = React.useRef<HTMLButtonElement>(null);
+  const confirmRef = React.useRef<HTMLButtonElement>(null);
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
+  const wasConfirming = React.useRef(false);
+  // Focus goes to the form that opened, back to its button, or to the words that replaced both.
+  React.useEffect(() => {
+    if (confirming) confirmRef.current?.focus();
+    else if (wasConfirming.current)
+      (openRef.current ?? statusRef.current)?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  const sending = change === "sending";
+  const asked = pendingChange !== null || data.cancelAtPeriodEnd;
+  React.useEffect(() => {
+    if (asked) setConfirming(false);
+  }, [asked]);
+
+  const paid = data.planCode !== "free" && data.status !== "Trialing";
+  if (!paid && !data.cancelAtPeriodEnd) return null;
+  const values = { plan: data.planName, date };
+  const notice =
+    change === "idle" || change === "sending" ? null : copy.notices[change];
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+      {data.cancelAtPeriodEnd ? (
+        <p ref={statusRef} tabIndex={-1} role="status" className={NOTE}>
+          {formatCopy(copy.scheduled, values)}
+        </p>
+      ) : null}
+      {pendingChange !== null ? (
+        <p
+          ref={data.cancelAtPeriodEnd ? undefined : statusRef}
+          tabIndex={-1}
+          role="status"
+          className={NOTE}
+        >
+          {pendingChange === "Cancel" ? copy.waitingCancel : copy.waitingResume}
+        </p>
+      ) : canResume ? (
+        <button
+          type="button"
+          disabled={sending}
+          onClick={onKeep}
+          className={cn(BILLING_BTN_PRIMARY, "self-start")}
+        >
+          {sending ? copy.sending : formatCopy(copy.keep, values)}
+        </button>
+      ) : canCancel && confirming ? (
+        <div role="group" aria-label={formatCopy(copy.title, values)}>
+          <p className="m-0 text-compact leading-[1.45] font-semibold text-foreground">
+            {formatCopy(copy.title, values)}
+          </p>
+          <p className={cn(BOX_TEXT, "mt-1")}>
+            {formatCopy(copy.body, values)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              ref={confirmRef}
+              type="button"
+              disabled={sending}
+              onClick={onCancel}
+              className={BILLING_BTN_PRIMARY}
+            >
+              {sending ? copy.sending : copy.confirm}
+            </button>
+            <button
+              type="button"
+              disabled={sending}
+              onClick={() => setConfirming(false)}
+              className={BILLING_BTN}
+            >
+              {copy.back}
+            </button>
+          </div>
+        </div>
+      ) : canCancel ? (
+        <button
+          ref={openRef}
+          type="button"
+          onClick={() => setConfirming(true)}
+          className={cn(BILLING_BTN, "self-start")}
+        >
+          {copy.action}
+        </button>
+      ) : !canManage ? (
+        <p className={BOX_TEXT}>{copy.askOwner}</p>
+      ) : data.nextChange?.kind === "Ends" ? (
+        <p className={BOX_TEXT}>{copy.arranged}</p>
+      ) : null}
+      {notice && pendingChange === null ? (
+        <p role="alert" className={NOTE}>
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The account's subscription: the plan, its status, the current period, the next change the subscription makes by itself,
- * and a trial the account may start. Everything shown comes from one backend answer; a Free account with no stored
+ * a cancellation at the period end, and a trial the account may start. Everything shown comes from one backend answer; a Free account with no stored
  * subscription shows the plan and no period.
  */
 export function BillingSubscriptionSurface({
@@ -161,6 +309,9 @@ export function BillingSubscriptionSurface({
   trial,
   checkout,
   onStartTrial,
+  change,
+  onCancel,
+  onKeep,
   onRetry,
 }: BillingSubscriptionSurfaceProps) {
   if (state.status === "loading") {
@@ -225,6 +376,14 @@ export function BillingSubscriptionSurface({
             </>
           ) : null}
         </dl>
+        <EndOfSubscription
+          copy={copy.end}
+          data={data}
+          date={data.periodEnd ? day(data.periodEnd) : ""}
+          change={change}
+          onCancel={onCancel}
+          onKeep={onKeep}
+        />
       </div>
       {checkout === "canceled" ? (
         <InfoNote>{copy.checkoutCanceled}</InfoNote>
@@ -247,7 +406,6 @@ export function BillingSubscriptionSurface({
       {data.status === "Expired" || data.status === "Canceled" ? (
         <InfoNote>{copy.endedBanner}</InfoNote>
       ) : null}
-      {data.paymentFailing ? <InfoNote>{copy.pastDueBanner}</InfoNote> : null}
       {data.trialOffers.map((offer) => (
         <TrialOffer
           key={offer.planCode}

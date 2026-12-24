@@ -6,6 +6,7 @@ public enum BillingLifecycleOutcome
     TrialEnded,
     Renewed,
     Expired,
+    Canceled,
 
     /// <summary>The row is no longer due, or the worker's decision was None: nothing changed.</summary>
     Unchanged,
@@ -30,9 +31,9 @@ public interface IBillingLifecycleStore
     Task<BillingLifecycleOutcome?> ApplyAsync(Guid subscriptionId, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
-public sealed record BillingLifecycleRunSummary(int Created, int TrialsEnded, int Renewed, int Expired, int Failed)
+public sealed record BillingLifecycleRunSummary(int Created, int TrialsEnded, int Renewed, int Expired, int Failed, int Canceled = 0)
 {
-    public int Total => Created + TrialsEnded + Renewed + Expired + Failed;
+    public int Total => Created + TrialsEnded + Renewed + Expired + Failed + Canceled;
 }
 
 /// <summary>
@@ -47,7 +48,7 @@ public sealed class BillingLifecycleRunner(IBillingLifecycleStore store, IDateTi
         var now = clock.UtcNow;
         var created = await store.EnsureDefaultSubscriptionsAsync(now, batchSize, cancellationToken);
         var ids = await store.ListDueAsync(now, batchSize, cancellationToken);
-        var ended = 0; var renewed = 0; var expired = 0; var failed = 0;
+        var ended = 0; var renewed = 0; var expired = 0; var canceled = 0; var failed = 0;
 
         foreach (var id in ids)
         {
@@ -59,6 +60,7 @@ public sealed class BillingLifecycleRunner(IBillingLifecycleStore store, IDateTi
                     case BillingLifecycleOutcome.TrialEnded: ended++; break;
                     case BillingLifecycleOutcome.Renewed: renewed++; break;
                     case BillingLifecycleOutcome.Expired: expired++; break;
+                    case BillingLifecycleOutcome.Canceled: canceled++; break;
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -72,6 +74,6 @@ public sealed class BillingLifecycleRunner(IBillingLifecycleStore store, IDateTi
             }
         }
 
-        return new BillingLifecycleRunSummary(created, ended, renewed, expired, failed);
+        return new BillingLifecycleRunSummary(created, ended, renewed, expired, failed, canceled);
     }
 }

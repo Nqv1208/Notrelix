@@ -504,18 +504,20 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
         repeated.PastDueSince.Should().Be(T0.AddHours(1), "a repeated failure does not restart the grace");
         (await ReceiptAsync("evt_pd_fail_2")).Status.Should().Be("Processed");
 
-        // The paid plan keeps its place inside the grace and is dropped once the grace has run out.
+        // The paid plan holds inside the grace and after it, while its period lasts: an overdue payment stops new members only.
         (await ReadPlanAsync(factory, _a)).CurrentPlan.Code.Should().Be("pro", "inside the grace the paid plan holds");
-        clock.UtcNow = T0.AddDays(8);
-        var expired = await ReadPlanAsync(factory, _a);
-        expired.CurrentPlan.Code.Should().Be("free", "after the seven-day grace the account is on the default plan");
-        expired.Subscription.Should().BeNull("a PastDue subscription past its grace is not the current subscription");
+        clock.UtcNow = T0.AddDays(20);
+        var overdue = await ReadPlanAsync(factory, _a);
+        overdue.CurrentPlan.Code.Should().Be("pro", "after the grace the account keeps what it has");
+        overdue.Subscription!.PaymentFailing.Should().BeTrue();
+        clock.UtcNow = T0.AddDays(60);
+        (await ReadPlanAsync(factory, _a)).CurrentPlan.Code.Should().Be("free", "the period was never paid for beyond its end");
 
-        clock.UtcNow = T0.AddDays(9);
+        clock.UtcNow = T0.AddDays(21);
         await RecordReceiptAsync(
             "evt_pd_paid", "invoice.paid", BillingEventType.InvoicePaid,
-            InvoiceEvent("evt_pd_paid", "invoice.paid", T0.AddDays(9), "sub_pd_1"),
-            "in_evt_pd_paid", T0.AddDays(9), T0.AddDays(9));
+            InvoiceEvent("evt_pd_paid", "invoice.paid", T0.AddDays(21), "sub_pd_1"),
+            "in_evt_pd_paid", T0.AddDays(21), T0.AddDays(21));
         (await RunPassAsync(factory)).Applied.Should().Be(1);
 
         var paid = await SubscriptionAsync(_a.AccountId);

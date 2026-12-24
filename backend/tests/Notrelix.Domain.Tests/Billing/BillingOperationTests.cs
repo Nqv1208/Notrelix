@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Notrelix.Domain.Billing.Operations;
+using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Domain.Tests.Billing;
 
@@ -185,5 +186,54 @@ public class BillingOperationTests
         page.AwaitsSettlement(null, T0.AddMinutes(1)).Should().BeFalse();
 
         OfInvoice(BillingOperationKind.InvoiceDocument).AwaitsSettlement(null, T0).Should().BeFalse();
+    }
+
+    private static Subscription Billed(bool ending = false)
+    {
+        var subscription = Subscription.Create(Guid.NewGuid(), Guid.NewGuid(), SubscriptionTier.Pro, T0.AddDays(-1), T0.AddDays(29), null, T0.AddDays(-1));
+        if (ending) subscription.ApplyProviderState(SubscriptionStatus.Active, null, true, null, T0.AddHours(-2));
+        return subscription;
+    }
+
+    private static BillingOperation Change(BillingOperationKind kind, Subscription subscription) => BillingOperation.Create(
+        Guid.NewGuid(), subscription.AccountId, Guid.NewGuid(), Guid.NewGuid(), kind, null, null, T0, subscriptionId: subscription.Id);
+
+    [Theory]
+    [InlineData(BillingOperationKind.SubscriptionCancel, false)]
+    [InlineData(BillingOperationKind.SubscriptionResume, true)]
+    public void AChangeOfTheSubscription_AwaitsTheProvidersReport_AndEndsWithIt(BillingOperationKind kind, bool ending)
+    {
+        var subscription = Billed(ending);
+        var change = Change(kind, subscription);
+        change.AwaitsCancellationChange(subscription, T0.AddDays(1)).Should().BeTrue("a request not sent yet is always pending");
+
+        change.MarkSucceeded(null, T0.AddSeconds(5));
+        change.AwaitsCancellationChange(subscription, T0.AddMinutes(10)).Should().BeTrue("the provider took it and has not reported it");
+        change.AwaitsCancellationChange(subscription, T0 + BillingOperation.SettlementWait).Should().BeFalse("nobody waits for ever");
+
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, !ending, null, T0.AddMinutes(1));
+        change.AwaitsCancellationChange(subscription, T0.AddMinutes(10)).Should().BeFalse();
+
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, ending, null, T0.AddMinutes(2));
+        change.AwaitsCancellationChange(subscription, T0.AddMinutes(10)).Should().BeFalse("a later change does not reopen an answered request");
+    }
+
+    [Fact]
+    public void ARefusedChange_OrOneOfAnotherSubscription_IsNotAwaited()
+    {
+        var subscription = Billed();
+        var refused = Change(BillingOperationKind.SubscriptionCancel, subscription);
+        refused.MarkFailed("billing.provider.rejected", T0);
+        refused.AwaitsCancellationChange(subscription, T0).Should().BeFalse();
+
+        var unknown = Change(BillingOperationKind.SubscriptionCancel, subscription);
+        unknown.MarkUnknown(T0);
+        unknown.AwaitsCancellationChange(subscription, T0.AddMinutes(1)).Should().BeTrue("the provider may have taken it");
+
+        Change(BillingOperationKind.SubscriptionCancel, Billed()).AwaitsCancellationChange(subscription, T0).Should().BeFalse();
+        OfInvoice(BillingOperationKind.InvoicePayment).AwaitsCancellationChange(subscription, T0).Should().BeFalse();
+        var unnamed = () => BillingOperation.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BillingOperationKind.SubscriptionResume, null, null, T0);
+        unnamed.Should().Throw<Exception>();
     }
 }

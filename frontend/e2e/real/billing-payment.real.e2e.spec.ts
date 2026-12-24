@@ -4,8 +4,8 @@ import {
   deliver,
   invoiceObject,
   linkProviderCustomer,
-  PRO_PRICE,
   providerId,
+  subscriptionObject,
 } from "./support/payment-provider";
 import {
   apiRead,
@@ -35,16 +35,12 @@ test("the account moves to Pro only once the provider's signed message arrives, 
   const now = Math.floor(Date.now() / 1000);
   const activated = {
     type: "customer.subscription.created",
-    object: {
-      object: "subscription",
+    object: subscriptionObject({
       id: subscription,
       customer,
-      status: "active",
-      cancel_at_period_end: false,
-      items: { data: [{ price: { id: PRO_PRICE } }] },
-      current_period_start: now,
-      current_period_end: now + 30 * 86_400,
-    },
+      periodStart: now,
+      periodEnd: now + 30 * 86_400,
+    }),
   };
 
   // Back from the provider's page: the return address alone changes nothing, and the page says it waits.

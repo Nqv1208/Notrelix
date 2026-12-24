@@ -243,7 +243,9 @@ billing.subscription-activated|1|Notrelix.Domain.Billing.Subscriptions.Events.Su
 billing.subscription-activated|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionActivatedDomainEvent|Account|SubscriptionId|System.Guid|False
 billing.subscription-canceled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCanceledDomainEvent|Account|SubscriptionId|System.Guid|False
 billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|SubscriptionId|System.Guid|False
-billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|UpdatedBy|System.Guid|False
+billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|UpdatedBy|System.Guid|True
+billing.subscription-cancellation-withdrawn|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationWithdrawnDomainEvent|Account|SubscriptionId|System.Guid|False
+billing.subscription-cancellation-withdrawn|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationWithdrawnDomainEvent|Account|UpdatedBy|System.Guid|True
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|NewPlanId|System.Guid|False
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|OldPlanId|System.Guid|False
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|SubscriptionId|System.Guid|False

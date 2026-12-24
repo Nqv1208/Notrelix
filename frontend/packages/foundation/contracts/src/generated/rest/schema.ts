@@ -1503,6 +1503,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the subscription to end when its period ends and return the operation to poll; it shows as ending when the provider reports it */
+        post: operations["Billing.Subscription.Cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a scheduled end of the subscription before its period is over and return the operation to poll */
+        post: operations["Billing.Subscription.Resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/trial": {
         parameters: {
             query?: never;
@@ -13000,6 +13034,46 @@ export interface components {
             requestedAt?: string;
             alreadyRequested?: boolean;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto": {
+            canManage?: boolean;
+            canCancel?: boolean;
+            canResume?: boolean;
+            /** Format: date-time */
+            scheduledAt?: string | null;
+            pendingChange?: string | null;
+            /** Format: uuid */
+            pendingOperationId?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto": {
+            brand?: string | null;
+            last4?: string | null;
+            declined?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto": {
+            /** Format: date-time */
+            since?: string | null;
+            /** Format: date-time */
+            restrictedFrom?: string | null;
+            newMembersRefused?: boolean;
+            invoice?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto"];
+            card?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto"];
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueInvoiceDto": {
+            /** Format: uuid */
+            id?: string;
+            number?: string | null;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: date-time */
+            lastPaymentFailedAt?: string | null;
+            /** Format: double */
+            total?: number;
+            currency?: string | null;
+            paymentPending?: boolean;
+            canPay?: boolean;
+        };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
             kind?: string | null;
             /** Format: date-time */
@@ -13020,12 +13094,26 @@ export interface components {
             paymentFailing?: boolean;
             nextChange?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto"];
             trialOffers?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto"][] | null;
+            /** Format: int64 */
+            version?: number;
+            cancellation?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto"];
+            overdue?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"];
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto": {
             planCode?: string | null;
             planName?: string | null;
             /** Format: int32 */
             days?: number;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody": {
+            /** Format: uuid */
+            operationId?: string;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto": {
+            alreadyInPlace?: boolean;
+            operation?: components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
         };
         "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.BillingTrialDto": {
             planCode?: string | null;
@@ -19277,6 +19365,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
                 };
             };
         };

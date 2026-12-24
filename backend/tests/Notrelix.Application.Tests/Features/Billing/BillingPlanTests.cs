@@ -4,6 +4,7 @@ using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan;
 using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Governance.Permissions;
@@ -41,6 +42,9 @@ public class BillingPlanTests
     private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog(), Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
 
     private readonly List<SalesRequest> _salesRequests = [];
+
+    private BillingOverdueReader Overdue() =>
+        new(_context.Object, _clock.Object, Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
 
     private GetWorkspaceBillingPlanQueryHandler QueryHandler() =>
         new(Resolver(), Catalog(), _requestContext.Object, _context.Object, _clock.Object);
@@ -134,14 +138,92 @@ public class BillingPlanTests
     }
 
     [Fact]
-    public async Task A_past_due_subscription_loses_the_paid_plan_after_the_grace()
+    public async Task A_past_due_subscription_keeps_its_plan_after_the_grace_until_its_period_ends()
     {
-        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
-        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-8));
+        // Owner decision 46: an overdue payment stops new members only. The rest of the plan stays while its term lasts.
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-60));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-50));
         _subscriptions.Add(subscription);
 
+        Assert.Equal("enterprise", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+
+        _clock.Setup(c => c.UtcNow).Returns(subscription.CurrentPeriodEnd);
         Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
         Assert.Null(await Resolver().ResolveSubscriptionAsync(AccountId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_failure_reported_before_the_new_period_does_not_cut_the_grace_short()
+    {
+        // The provider's event with the new period arrived after the failure and is out of order, so the row still has the old one.
+        var subscription = Subscription.Create(
+            AccountId, TestBaselinePlans.Enterprise.Id, SubscriptionTier.Enterprise, Now.AddMonths(-1), Now.AddHours(1), null, Now.AddMonths(-1));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, (Now, Now.AddMonths(1)), false, null, Now);
+        _subscriptions.Add(subscription);
+        _clock.Setup(c => c.UtcNow).Returns(Now.AddDays(3));
+
+        Assert.Equal("enterprise", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+
+        _clock.Setup(c => c.UtcNow).Returns(subscription.PastDueGraceEnd(14)!.Value);
+        Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+    }
+
+    private BillingSeatGate GateOf(Subscription subscription, bool freeSeat = true)
+    {
+        _subscriptions.Add(subscription);
+        var facts = new Mock<IBillingCapabilityFacts>();
+        facts.Setup(f => f.GetCapabilityAsync(AccountId, WorkspaceId, It.IsAny<string>(), 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new BillingCapabilityFact(freeSeat, null, 3, null));
+        return new BillingSeatGate(facts.Object, _reader.Object, Overdue());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Past_the_grace_nobody_new_is_admitted_even_with_unlimited_seats(bool asGuest)
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-60));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        var gate = GateOf(subscription);
+
+        Assert.True(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None));
+
+        _clock.Setup(c => c.UtcNow).Returns(subscription.PastDueGraceEnd(14)!.Value);
+        Assert.False(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None));
+        Assert.False(await gate.HasFreeSeatAsync(AccountId, WorkspaceId, asGuest, CancellationToken.None));
+        Assert.Equal(BillingSeatRefusal.PaymentOverdue, await gate.ExplainRefusalAsync(AccountId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Past_the_grace_a_person_who_already_has_a_seat_still_joins_another_workspace()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-60));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-50));
+        _reader.Setup(r => r.HasSeatAsync(AccountId, WorkspaceId, UserId, false, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        Assert.True(await GateOf(subscription).CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Once_the_payment_settles_new_members_are_admitted_again()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-60));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-50));
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, Now);
+        var gate = GateOf(subscription);
+
+        Assert.True(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
+        Assert.Equal(BillingSeatRefusal.NoFreeSeat, await gate.ExplainRefusalAsync(AccountId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_account_that_never_paid_the_ended_term_does_not_get_its_seats_back_by_waiting()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Pro, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        _clock.Setup(c => c.UtcNow).Returns(subscription.CurrentPeriodEnd.AddDays(30));
+
+        Assert.False(await GateOf(subscription).CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
     }
 
     [Fact]
@@ -149,13 +231,13 @@ public class BillingPlanTests
     {
         var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
         var end = subscription.CurrentPeriodEnd;
-        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-8));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-15));
         subscription.ApplyProviderState(SubscriptionStatus.PastDue, (Now, Now.AddYears(1)), false, null, Now);
         _subscriptions.Add(subscription);
 
-        Assert.Equal(Now.AddDays(-8), subscription.PastDueSince);
+        Assert.Equal(Now.AddDays(-15), subscription.PastDueSince);
         Assert.Equal(end, subscription.CurrentPeriodEnd);
-        Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+        Assert.True(await Overdue().RefusesNewSeatsAsync(AccountId, CancellationToken.None));
     }
 
     [Fact]
@@ -221,7 +303,7 @@ public class BillingPlanTests
         _reader.Setup(r => r.HasSeatAsync(AccountId, WorkspaceId, UserId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(alreadySeated);
 
-        var gate = new BillingSeatGate(facts.Object, _reader.Object);
+        var gate = new BillingSeatGate(facts.Object, _reader.Object, Overdue());
 
         Assert.Equal(expected, await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
     }
@@ -234,7 +316,7 @@ public class BillingPlanTests
                 AccountId, WorkspaceId, BillingCapabilityCode.GuestSeat, 1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingCapabilityFact(false, 5, 5, 0));
 
-        var gate = new BillingSeatGate(facts.Object, _reader.Object);
+        var gate = new BillingSeatGate(facts.Object, _reader.Object, Overdue());
 
         Assert.False(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: true, CancellationToken.None));
     }
