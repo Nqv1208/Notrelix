@@ -582,6 +582,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/documents-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many pages were created and edited in each of the last weeks, across the pages the caller can read
+         * @description Weeks start on Monday 00:00 UTC. A page counts once a week as edited, in the week its history got an entry. Pages the caller cannot read and pages in the trash are not counted.
+         */
+        get: operations["Analytics.Reports.GetDocumentsActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/collaboration-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many comments and mentions each of the last weeks had, on the pages and board items the caller can read
+         * @description Weeks start on Monday 00:00 UTC. Counts only, no text, author or place. Deleted comments and anything on a page or board the caller cannot read are not counted.
+         */
+        get: operations["Analytics.Reports.GetCollaborationActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integration-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many syncs of each connection finished and failed over the last weeks, and when one last succeeded
+         * @description Owner and Admin (ManageIntegrations). Counts only, no token, secret, address, error text or payload. syncs and failures are null for a calendar connection, which keeps no count. Optionally for one connection.
+         */
+        get: operations["Analytics.Reports.GetIntegrationSyncReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -12339,6 +12399,61 @@ export interface components {
             failureRatePercent?: number | null;
             failuresByCategory?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto"][] | null;
         };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            boardCount?: number;
+            /** Format: int32 */
+            pageCount?: number;
+            perWeek?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            comments?: number;
+            /** Format: int32 */
+            mentions?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            pageCount?: number;
+            perWeek?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            created?: number;
+            /** Format: int32 */
+            edited?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto": {
+            /** Format: uuid */
+            connectionId?: string;
+            provider?: string | null;
+            syncHealth?: string | null;
+            /** Format: int32 */
+            syncs?: number | null;
+            /** Format: int32 */
+            failures?: number | null;
+            /** Format: date-time */
+            lastSuccessAt?: string | null;
+            /** Format: int32 */
+            daysSinceLastSuccess?: number | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            weeks?: number;
+            connections?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"][] | null;
+        };
         "Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto": {
             /** Format: uuid */
             userId?: string | null;
@@ -16944,6 +17059,133 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetDocumentsActivityReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetCollaborationActivityReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetIntegrationSyncReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+                connectionId?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"];
                 };
             };
             /** @description Bad Request */
