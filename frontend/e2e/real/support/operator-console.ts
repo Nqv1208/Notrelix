@@ -33,3 +33,21 @@ export async function openTenantInConsole(
   await page.getByRole("link", { name: "Notrelix", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Notrelix" })).toBeVisible();
 }
+
+/** Grants one Account its own limit for a capability, on the tenant page that `openTenantInConsole` opened. */
+export async function grantOverride(
+  operatorPage: Page,
+  feature: string,
+  limit: number,
+  reason: string,
+) {
+  await operatorPage.getByLabel("Feature").selectOption(feature);
+  await operatorPage.getByLabel("Limit", { exact: true }).fill(`${limit}`);
+  await operatorPage
+    .getByLabel("Reason (kept in the audit trail)")
+    .fill(reason);
+  await operatorPage.getByRole("button", { name: "Grant override" }).click();
+  await expect(
+    operatorPage.getByText("No override. The plan limits apply."),
+  ).toBeHidden();
+}
