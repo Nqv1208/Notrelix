@@ -22,7 +22,7 @@ import {
   type MainTableSurfaceProps,
 } from "./main-table-surface";
 
-const meta = {
+const meta: Meta = {
   title: "Work Management/Table/Main Table",
   parameters: { layout: "fullscreen" },
   // The phone layout reads its copy from the locale.
@@ -33,7 +33,7 @@ const meta = {
       </I18nProvider>
     ),
   ],
-} satisfies Meta;
+};
 export default meta;
 type Story = StoryObj;
 
