@@ -58,3 +58,28 @@ export async function setAccountLimit(
     await context.close();
   }
 }
+
+/** An operator moves one Account to a plan revision, named as the console lists it (for example "Pro r1"). */
+export async function moveAccountToPlan(
+  browser: Browser,
+  accountId: string,
+  revision: string,
+) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await openTenantInConsole(page, { accountId });
+    await page
+      .getByLabel("Move to plan revision")
+      .selectOption({ label: revision });
+    await page
+      .getByRole("button", { name: "Change plan", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/Reason/).fill("real e2e plan change");
+    await dialog.getByRole("button", { name: "Change plan" }).click();
+    await expect(dialog).toBeHidden();
+  } finally {
+    await context.close();
+  }
+}
