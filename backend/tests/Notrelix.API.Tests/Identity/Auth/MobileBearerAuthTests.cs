@@ -209,11 +209,14 @@ public class MobileBearerAuthTests
     {
         using var factory = new BearerFactory();
         var revoked = Guid.NewGuid();
-        factory.RevokeSession(revoked, DateTimeOffset.UtcNow);
+        // The first connect starts the host, which can take longer than a token is old. Both instants are fixed
+        // here, so the revocation always falls after the issue time.
+        var issuedAt = DateTime.UtcNow.AddMinutes(-1);
+        factory.RevokeSession(revoked, issuedAt.AddSeconds(30));
 
         var none = () => ConnectAsync(factory, bearer: null);
         var expired = () => ConnectAsync(factory, Token(expires: DateTime.UtcNow.AddMinutes(-5), issuedAt: DateTime.UtcNow.AddHours(-1)));
-        var revokedSession = () => ConnectAsync(factory, Token(revoked));
+        var revokedSession = () => ConnectAsync(factory, Token(revoked, issuedAt));
 
         await none.Should().ThrowAsync<Exception>("no credential, no upgrade");
         await expired.Should().ThrowAsync<Exception>("an expired access token is not a realtime credential");
