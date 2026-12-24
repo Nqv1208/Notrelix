@@ -2,8 +2,10 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   confirmEmailsOf,
   freshMember,
+  provisionedWorkspace,
   registerPerson,
 } from "./support/fresh-person";
+import { grantOverride, openTenantInConsole } from "./support/operator-console";
 import { apiRead, apiWrite } from "./support/real-session";
 import {
   createOwnedWorkspace,
@@ -15,7 +17,7 @@ import {
  * The one real plan limit of release 0.1.0 (UC-BIL-F01): a new account is on the Free plan, which holds ten member
  * seats. The owner and nine invited people take them; the eleventh person who accepts is refused with the seat
  * message in the pending-invitations menu and nothing is added; a person who already holds a seat in the account is
- * admitted to a second workspace at the limit; a repeated accept takes no second seat. The people are registered
+ * admitted to a second workspace (which an operator has to allow) at the limit; a repeated accept takes no second seat. The people are registered
  * through the public API of the stack, the same way each spec makes its own.
  */
 test.setTimeout(600_000);
@@ -89,7 +91,7 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
 
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
-    await createOwnedWorkspace(eleventhPage, "seateleven");
+    await provisionedWorkspace(eleventhPage);
     const refusedInvitation = await invite(page, workspaceId, eleventh.email);
 
     await eleventhPage.goto("/");
@@ -181,6 +183,24 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     const { accountId } = await apiRead<{ accountId: string }>(
       page,
       "/auth/bootstrap",
+    );
+    // The Free plan holds one workspace: the second is the same kind of refusal until an operator allows it.
+    const capped = await apiWrite<{ errorCode?: string; planReason?: string }>(
+      page,
+      "POST",
+      `/accounts/${accountId}/workspaces`,
+      { name: "Second", slug: `second-${Date.now()}`, language: "en" },
+    );
+    expect(capped.status, "a second workspace on Free").toBe(422);
+    expect(capped.data).toMatchObject({ planReason: "limit_reached" });
+    const operatorPage = await (await browser.newContext()).newPage();
+    cleanup.push(() => operatorPage.context().close());
+    await openTenantInConsole(operatorPage, { accountId });
+    await grantOverride(
+      operatorPage,
+      "WORKSPACE_COUNT",
+      2,
+      "real e2e second workspace",
     );
     const second = await createOwnedWorkspace(page, "SeatSecond");
     expect(second.accountId).toBe(accountId);
