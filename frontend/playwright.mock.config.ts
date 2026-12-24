@@ -57,6 +57,7 @@ export default defineConfig({
   testIgnore: process.env.CI
     ? /design-fidelity-.*\.mock\.e2e\.spec\.ts$/
     : undefined,
+  globalSetup: "./e2e/mock/support/warm-dev-server.ts",
   fullyParallel: false,
   workers: 1,
   reporter: [
