@@ -1,7 +1,13 @@
 using System.Text.RegularExpressions;
 using Npgsql;
+using Notrelix.Domain.SharedKernel;
+using Notrelix.Domain.SharedKernel.Ordering;
+using Notrelix.Domain.WorkManagement.BoardGroups;
+using Notrelix.Domain.WorkManagement.Fields;
+using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Integration.Tests.Containers;
+using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Integration.Tests.Rls;
 
@@ -54,6 +60,16 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
 
     private static readonly string[] All = [.. ClassA, .. ExtraArm];
 
+    /// <summary>
+    /// Tables without a workspace column whose read policy takes the rule from the parent row, with the query that gives each
+    /// row's parent pair. 054_item_value_read_fast_path.sql gives their read policy the same first arm.
+    /// </summary>
+    private static readonly Dictionary<string, string> ParentScoped = new()
+    {
+        ["work.board_item_values"] = "SELECT i.account_id, i.workspace_id FROM work.board_item_values v JOIN work.board_items i ON i.id = v.item_id",
+        ["work.field_options"] = "SELECT f.account_id, f.workspace_id FROM work.field_options o JOIN work.board_fields f ON f.id = o.field_id",
+    };
+
     /// <summary>Columns whose generic value breaks a check constraint or a unique index, per table.</summary>
     private static readonly Dictionary<string, Dictionary<string, string>> Overrides = new()
     {
@@ -97,6 +113,24 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
+
+    /// <summary>An item with a status value in the tenant's Workspace: real rows, because the policy joins the parents.</summary>
+    private async Task SeedItemValueAsync(AppRoleTenant tenant)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var group = BoardGroup.Create(tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, "Todo", Color.Create("#808080"), FractionalIndex.Create("a0"), tenant.User.Id, now);
+        var status = BoardField.Create(
+            tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, "Status", FieldType.Status, FieldSettings.Create(JsonValue.Create("{}")),
+            FractionalIndex.Create("a0"), tenant.User.Id, now, isSystem: true);
+        status.AddDefaultStatusOptions(tenant.User.Id, now);
+        var item = BoardItem.CreateRoot(tenant.AccountId, tenant.WorkspaceId, tenant.BoardId, group.Id, "Task", FractionalIndex.Create("a0"), tenant.User.Id, now);
+        item.UpdateFieldValue(status, FieldValue.Create(JsonValue.Create($"\"{status.Options.First().Id}\"")), tenant.User.Id, now);
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.AddRange(group, status, item);
+        await owner.SaveChangesAsync();
+    }
 
     /// <summary>
     /// One row of the table in the tenant's Workspace, written as the owner with foreign keys not enforced (the
@@ -259,11 +293,14 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
     }
 
     /// <summary>The (account, workspace) pair of every row of the table, read as the owner (which no policy binds).</summary>
-    private async Task<(Guid?[] Accounts, Guid?[] Workspaces)> PairsAsync(string table)
+    private Task<(Guid?[] Accounts, Guid?[] Workspaces)> PairsAsync(string table) =>
+        PairsOfAsync($"SELECT account_id, workspace_id FROM {table}");
+
+    private async Task<(Guid?[] Accounts, Guid?[] Workspaces)> PairsOfAsync(string sql)
     {
         await using var owner = new NpgsqlConnection(_fixture.OwnerConnectionString);
         await owner.OpenAsync();
-        await using var q = new NpgsqlCommand($"SELECT account_id, workspace_id FROM {table}", owner);
+        await using var q = new NpgsqlCommand(sql, owner);
         await using var r = await q.ExecuteReaderAsync();
         var accounts = new List<Guid?>();
         var workspaces = new List<Guid?>();
@@ -288,7 +325,8 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
         await using (var r = await q.ExecuteReaderAsync())
             while (await r.ReadAsync()) withFastPath.Add(r.GetString(0));
 
-        withFastPath.Should().BeEquivalentTo(All, "031 touches exactly the plain-rule tables, and every one of them was rewritten");
+        withFastPath.Should().BeEquivalentTo(
+            [.. All, .. ParentScoped.Keys], "031 touches exactly the plain-rule tables and 054 exactly the two parent-scoped ones, and every one of them was rewritten");
 
         // Every application policy of a class A table is the fast rule in full: no policy was left half rewritten.
         await using var halves = new NpgsqlCommand(
@@ -366,6 +404,48 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
 
         failures.Should().BeEmpty();
         positiveControls.Should().BeGreaterThan(All.Length - 1, "the positive controls ran for the members and the invitee on every table");
+    }
+
+    [Fact]
+    public async Task TheReadPolicyOfAParentScopedTableAgreesWithTheOriginalFunctionOnTheParentRowForRow()
+    {
+        await SeedItemValueAsync(_a);
+        await SeedItemValueAsync(_b);
+        var failures = new List<string>();
+        var readers = 0;
+
+        foreach (var (table, parents) in ParentScoped)
+        {
+            var (accounts, workspaces) = await PairsOfAsync(parents);
+            var inA = workspaces.Count(w => w == _a.WorkspaceId);
+            var inB = workspaces.Count(w => w == _b.WorkspaceId);
+            (inA > 0 && inB > 0).Should().BeTrue($"{table} must hold a row in both workspaces");
+
+            foreach (var caller in Callers())
+            {
+                var (c, tx) = await OpenAsync(caller);
+                await using var _ = c;
+                await using var __ = tx;
+                var seen = await CountAsync(c, tx, $"SELECT count(*) FROM {table}");
+                var accepted = await CountAsync(c, tx,
+                    "SELECT count(*) FROM unnest(@a::uuid[], @w::uuid[]) v(a, w) WHERE ops.has_workspace_access(v.a, v.w)",
+                    ("a", accounts), ("w", workspaces));
+                var expected = caller.Name switch
+                {
+                    "active member of A" or "owner of A" or "invitee scope" => inA,
+                    "owner of B" => inB,
+                    "worker login" => inA + inB,
+                    "member of another workspace (A's owner in B)" => accepted,
+                    _ => 0,
+                };
+                if (seen != accepted || seen != expected)
+                    failures.Add($"{table} as {caller.Name}: policy shows {seen}, function accepts {accepted}, expected {expected}");
+                if (seen > 0) readers++;
+            }
+        }
+
+        failures.Should().BeEmpty();
+        readers.Should().BeGreaterThanOrEqualTo(ParentScoped.Count * 5, "the callers with access read the rows of both tables");
     }
 
     private const string RevertToPlain = """

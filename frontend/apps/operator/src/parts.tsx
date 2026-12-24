@@ -136,6 +136,9 @@ const STATUS_VARIANT: Record<
   Canceled: "outline",
   Disabled: "outline",
   Expired: "outline",
+  Current: "secondary",
+  Stalled: "destructive",
+  Drifted: "destructive",
 };
 
 /** A status is always a word, never a color alone. */

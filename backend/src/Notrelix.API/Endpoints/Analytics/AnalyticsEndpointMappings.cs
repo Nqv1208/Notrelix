@@ -39,6 +39,7 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapListWorkspacePlacements()
+            .MapGetPlacementDrift()
             .MapRebuildWorkspacePlacements();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards")

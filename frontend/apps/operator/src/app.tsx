@@ -4,6 +4,7 @@ import { onSessionEnded, setToken, type Session } from "./api";
 import { Audit } from "./screens/audit";
 import { DeadLetters } from "./screens/dead-letters";
 import { Plans } from "./screens/plans";
+import { Projections } from "./screens/projections";
 import { SignIn } from "./screens/sign-in";
 import { TenantDetail } from "./screens/tenant-detail";
 import { Tenants } from "./screens/tenants";
@@ -13,6 +14,7 @@ const NAV = [
   { path: "/", label: "Tenants" },
   { path: "/plans", label: "Plan catalog" },
   { path: "/dead-letters", label: "Dead letters" },
+  { path: "/projections", label: "Projections" },
   { path: "/audit", label: "Audit trail" },
 ] as const;
 
@@ -71,6 +73,8 @@ export function App() {
           <Plans />
         ) : route === "/dead-letters" ? (
           <DeadLetters />
+        ) : route === "/projections" ? (
+          <Projections />
         ) : route === "/audit" ? (
           <Audit />
         ) : (
