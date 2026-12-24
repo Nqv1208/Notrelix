@@ -82,10 +82,10 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
 5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
-6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
+6. **Storage is not enforced.** It is displayed but nothing stops an upload (UC-BIL-F03). Seats are asked on every way of joining (UC-BIL-F01, F04).
 7. **Entitlements are not derived.** Limits are read from the plan constant; no entitlement rows, no lineage, no version, so caches and propagation cannot exist (UC-BIL-D01, U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
-9. **Denials carry no reason.** `BillingCapabilityFact` has no reason, so the UI cannot tell not entitled from limit reached (UC-BIL-E04, T03).
+9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). Billing managers do not exist yet, so the words name an account owner (UC-BIL-J05).
 10. **Plan-change safety.** Account-level plan change has no expected version, no idempotency key, and no uniqueness guard for one active subscription (see 1.4).
 
 ## 1.4 Defects in shipped code
@@ -143,12 +143,12 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
 | UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | HARDENING | Seat and storage usage is computed per call (up to three reads) |
 | UC-BIL-E02 | See what billing grants, with limit and use | E | Workspace Owner and Admin | Yes | Real | tong-quan | feature-availability, billing-plan | HARDENING | Four capabilities read one by one (bounded) |
-| UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Part | No | No | No | DEFINED | No fault-injection test |
-| UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | No | No | No | No | DEFINED | Fact record is `IsAvailable/Limit/Used/Remaining` only |
+| UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Yes | Part | No | No | DONE | A failing read cannot be produced on the real stack; proven by fault injection |
+| UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | HARDENING | A stored file gets its reason with UC-BIL-F03 |
 | UC-BIL-F01 | Admit a member or guest seat when an invitation is accepted | F | Invited person (server-side gate in Workspaces) | Yes | Mock | het-cho | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | IMPLEMENTING | No product request uses the marker today |
 | UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Part | No | No | No | DEFINED | Storage is displayed but never enforced |
-| UC-BIL-F04 | Count seats the same way on every way of joining | F | System | No | No | No | No | DEFINED | Direct-add and other join paths are unchecked (only invitation acceptance calls the gate) |
+| UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | HARDENING | Restoring a workspace is never refused, by decision |
 | UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Dom | No | No | No | DEFINED | Metering is not enabled |
 | UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | No | No | No | No | DEFINED | Depends on UC-BIL-G01 |
 | UC-BIL-H01 | Read current-period usage | H | Billing managers | No | Mock | tong-quan | No | DEFINED | Backend has no metered periods |
@@ -210,7 +210,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | No trial yet (UC-BIL-B03) |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | No | Mock | het-cho | No | IMPLEMENTING | Mock-only seat summary |
-| UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | No | Mock | het-cho | No | IMPLEMENTING | Owner question: which codes and copy for the seat limit (see the use case) |
+| UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
 | UC-BIL-T04 | Say plainly what is not available yet | T | Workspace Owner, Admin | Yes | Real | No | feature-availability | HARDENING | Remove when extra seats are real |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | No | No | No | No | DEFINED | No cache exists |
@@ -500,8 +500,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Error, retry.
 - Rules: Product §89 BIL-030, §90; spec BILREQ032, BILREQ128.
 - Acceptance: Given a failing usage read, when a seat is requested, then the request is refused, not admitted.
-- Evidence: BE partial: null fact gives zero ceiling in `Capacity/BillingCapacityActions.cs`; `BillingSeatGate` treats null as no seat · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs` · Real e2e none
-- State: DEFINED — No fault-injection test; `AcceptInvitation` receives the seat gate as optional, so a missing registration skips the check (fail open).
+- Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingAvailability.cs` (any fault while deciding becomes `billing.unavailable`, 503 with Retry-After), `BillingUsageReader` (a usage count the caller may not read is an error, before it was zeros), `BillingDecision` (a missing answer is no admission) · FE `create-workspace-dialog.tsx`, `pending-invitations.copy.ts` (says that nothing changed and to try again) · Design none · Tests Application `BillingDecisionFailureTests` (each of the reads broken in turn, no plan in the catalog, no answer at all, a cancelled request stays a cancellation), `UpdateMemberRoleSeatTests`, `BillingCapacityActionsTests`; API `PlanRefusalProblemTests`; Integration `BillingUsagePolicyTests` · Real e2e none (a fault cannot be injected through the product)
+- State: DONE — Built: the seat, the capability read, the workspace limit and the automation capacity refuse when a read fails, and the write they guard does not happen. A second defect was closed with it: the account usage function answered 0 seats, 0 guests and 0 bytes to a caller without access, which a limit check reads as free space; it answers nothing now and the reader refuses. The seat gate is a required constructor argument everywhere. Line 4: no real-stack journey, because a failing read cannot be produced from outside; the fault-injection tests are the proof, with the precedent of UC-BIL-B05 (a System row without a screen).
 
 ### UC-BIL-E04 Give a stable reason for every denial
 - Capability: E. BIL-005 Entitlement evaluation
@@ -514,8 +514,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Not entitled, limit reached, permission denied.
 - Rules: Product §101; spec BILREQ033, BILREQ056, BILREQ099.
 - Acceptance: Given limit reached, when creation is refused, then the error code is the limit code, not a generic 403.
-- Evidence: BE none (`BillingCapabilityFact` has no reason field) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Fact record is `IsAvailable/Limit/Used/Remaining` only.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Public/BillingRefusal.cs` (one vocabulary: `not_included`, `limit_reached`, `on_hold`, `unavailable`), `ProblemDetailsMapper` (the `planReason` member next to the rule code), `MemberSeatRefusal`, `BillingCapacityActions`, `CreateWorkspace` · FE `frontend/packages/foundation/contracts/src/client/plan-refusal.ts` · Design none · Tests Application `BillingDecisionFailureTests`, `BillingCapacityActionsTests`, `CreateWorkspaceCommandHandlerTests`, `AcceptInvitationCommandHandlerTests`; API `PlanRefusalProblemTests`; Integration `BillingSeatPathsRealRoleTests` (the code and the reason over HTTP on every way of joining) · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` (extended for this, not run yet)
+- State: HARDENING — Built: seats, custom roles, workspaces and automation rules say why in `planReason`; the code of the rule that refused stays what it was. Accepting an invitation answered a refused seat as a validation error with a sentence; it answers the same coded refusal as the other ways now. `on_hold` never says that money is owed. A stored file over the plan gets its reason with UC-BIL-F03.
 
 ## F. BIL-006 Product entitlement contract
 
@@ -525,7 +525,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Preconditions: Invitation is valid; workspace has a plan.
 - Input: Account, workspace, user, member or guest.
 - Output: Seat admitted, or refused with a seat-limit error.
-- Main flow: 1. Workspaces asks `IBillingSeatGate.CanAdmitAsync`. 2. A person who already holds that kind of seat in the account is admitted. 3. Otherwise a free seat must exist.
+- Main flow: 1. Workspaces asks `IBillingSeatGate.AdmitAsync`. 2. A person who already holds that kind of seat in the account is admitted. 3. Otherwise a free seat must exist.
 - No-op / rejection / concurrency / retry: At the limit: refused, nothing is added. A retry of an accepted invitation does not take a second seat. Past-due blocking is UC-BIL-S02.
 - UI states: Seat-limit dialog (UC-BIL-T02), error.
 - Rules: Product §81, §84, §91; owner decision 46; spec BILREQ090, BILREQ035.
@@ -572,8 +572,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Seat-limit error.
 - Rules: Product §77, §84; spec BILREQ090; cross-team: [cross-team-dependencies](../cross-team-dependencies.md) section 16.
 - Acceptance: Given the seat limit reached, when a member is added directly, then it is refused.
-- Evidence: BE none beyond UC-BIL-F01 · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Direct-add and other join paths are unchecked (only invitation acceptance calls the gate).
+- Evidence: BE `UpdateMemberRole` (Guest to or from any other role), `CreateWorkspace` (the creator), `AddMember`, `ActivateMember`, `InvitationAcceptanceService`, `AssignCustomRoleCommand`, all through `IBillingSeatGate.AdmitAsync`; `backend/src/Notrelix.Infrastructure/Data/Rls/RlsSqlScripts/018_billing_usage.sql` (one definition of who takes which seat, used by the count and by the check) · FE `workspace-members.copy.ts`, `pending-invitations-menu.tsx`, `create-workspace-dialog.tsx` name the reason and who can change it · Design none (existing dialogs and rows) · Tests Integration `BillingSeatPathsRealRoleTests` (over HTTP on the application role: each way of joining at the limit and with one seat free, guest seats apart, two ways at once for the last seat, workspaces created at once, an account over its limit, a restored workspace, a custom role), `SsoSignInAppRoleTests` (a sign-in through SSO makes no workspace member); Application `UpdateMemberRoleSeatTests` · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` (extended for this, not run yet)
+- State: HARDENING — Built: two ways passed the limit before and do not now: raising a Guest to a member role, and the creator of a workspace; workspaces created at once could also pass the workspace limit. Never asked, on purpose: signing in through SSO or a verified domain (an Account member, in no workspace), the first workspace of a new account, restoring a workspace (its people were admitted once; nobody new gets in while the account is over).
 
 ## G. BIL-007 Usage event/record contract
 
@@ -1368,7 +1368,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Banner, seat-limit dialog.
 - Rules: Owner decision 46 (overdue blocks new members only, never data); product §30 BIL-011, §91.
 - Acceptance: Given an overdue account, when an invitation is accepted, then refused; when a board is edited, then allowed.
-- Evidence: BE `BillingSeatGate`, `BillingOverdueReader`, `IBillingSeatGate.ExplainRefusalAsync`; every way to take a seat asks it: accepting an invitation, adding or reactivating a member, a role that moves a guest to a member seat · FE banner, `members.tsx` and the role dialogs name the reason · Design `Final-Billing.dc.html` `qua-han` · Tests Application `BillingPlanTests`, `ActivateMemberCommandHandlerTests`, `AcceptInvitationCommandHandlerTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnOverduePayment_AfterItsGrace_...`), `BillingSeatAdmissionIntegrationTests`, component `members-suspend-activate.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- Evidence: BE `BillingSeatGate`, `BillingOverdueReader`, `IBillingSeatGate.AdmitAsync`; every way to take a seat asks it: accepting an invitation, adding or reactivating a member, a role that moves a guest to a member seat · FE banner, `members.tsx` and the role dialogs name the reason · Design `Final-Billing.dc.html` `qua-han` · Tests Application `BillingPlanTests`, `ActivateMemberCommandHandlerTests`, `AcceptInvitationCommandHandlerTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnOverduePayment_AfterItsGrace_...`), `BillingSeatAdmissionIntegrationTests`, component `members-suspend-activate.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
 - State: DONE — Built: 14 whole days after the first failure nobody new gets a seat; members, reads, edits, limits and the paid plan stay. A person who is invited is told that the workspace takes nobody now and not that money is owed; the invitation stays pending and works after the payment. Sending an invitation is not refused, as for the seat limit. An Unpaid subscription refuses new members too. The paid plan of an account that never pays ends with the later of its period and its grace.
 
 ### UC-BIL-S03 Recover from past due when payment settles
@@ -1468,8 +1468,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Permission denied, limit reached.
 - Rules: Product §101; spec BILREQ098, BILREQ099; `DESIGN.md` section 25.
 - Acceptance: Given a limit reached, then the prompt names billing managers; given a permission gap, then it names workspace admins.
-- Evidence: BE none (needs UC-BIL-E04) · FE partial: seat dialog copy only · Design `Final-Billing.dc.html` `het-cho` · Tests none · Real e2e none
-- State: IMPLEMENTING — Owner question: the codes the backend already sends are `plan.feature_not_enabled` (custom roles, `ForbiddenException.Code`), `forbidden` (plain permission denial), `account.suspended` and the rule code `Workspaces_Member_SeatUnavailable` (AddMember). The seat limit in invitation acceptance returns a plain failure string with no code, so the UI cannot tell it apart. Should the limit get its own code (`plan.limit_reached`) and a changed accept response? The copy also needs names: the product says billing managers, which UC-BIL-J05 does not provide yet, so should the account owner be named until then? Not built: no frontend copy for these codes in en or vi.
+- Evidence: BE UC-BIL-E04 · FE `frontend/packages/features/workspace/src/core/model/errors.ts` (a plan refusal is never shown as a missing permission), `pending-invitations.copy.ts`, `workspace-shell.copy.ts`, `workspace-members.copy.ts` (en and vi), `create-workspace-dialog.tsx` (upgrade offered only for the plan) · Design `Final-Billing.dc.html` `het-cho` · Tests unit `plan-refusal.unit.test.ts`, `workspace-pages-model.unit.test.ts`; component `create-workspace-dialog.forbidden.component.test.tsx`, `pending-invitations-menu.interaction.component.test.tsx`, `members-suspend-activate.component.test.tsx`; API `PlanRefusalProblemTests.AMissingPermission_IsNeverAPlanRefusal` · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` (extended for this, not run yet)
+- State: HARDENING — Decided 2026-12-24: the codes stay and `planReason` says why, so no new code per limit was needed; the account owner is named until billing managers exist (UC-BIL-J05). Built: a plan refusal names the account owner and may offer the plan page, a missing permission names who can grant access and never offers an upgrade.
 
 ### UC-BIL-T04 Say plainly what is not available yet
 - Capability: T. BIL-020 Billing frontend
