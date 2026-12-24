@@ -562,6 +562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automation-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how many automation runs succeeded, failed or were cancelled over the last weeks, and why the failed ones failed
+         * @description Owner and Admin (ManageAutomation). Counts only, no payload or error text. failureRatePercent is failed against succeeded plus failed, null when no run finished. Optionally for one rule.
+         */
+        get: operations["Analytics.Reports.GetAutomationRunReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -12293,6 +12313,32 @@ export interface components {
             generatedAt?: string;
             report?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkReportDto"];
         };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto": {
+            category?: string | null;
+            /** Format: int32 */
+            runs?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            weeks?: number;
+            /** Format: uuid */
+            ruleId?: string | null;
+            /** Format: int32 */
+            runs?: number;
+            /** Format: int32 */
+            succeeded?: number;
+            /** Format: int32 */
+            failed?: number;
+            /** Format: int32 */
+            cancelled?: number;
+            /** Format: int32 */
+            failureRatePercent?: number | null;
+            failuresByCategory?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto"][] | null;
+        };
         "Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto": {
             /** Format: uuid */
             userId?: string | null;
@@ -16873,6 +16919,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.BoardReportDto"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetAutomationRunReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+                ruleId?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };

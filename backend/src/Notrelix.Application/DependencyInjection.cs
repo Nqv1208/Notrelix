@@ -303,6 +303,8 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Billing.Invoices.InvoicePaymentReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Provider.BillingCustomerProvisioner>();
         services.AddScoped<Notrelix.Application.Features.Billing.Webhooks.BillingWebhookReceiptRecorder>();
+        services.AddScoped<Notrelix.Application.Features.Automation.Public.RunOutcomes.IAutomationRunFacts,
+            Notrelix.Application.Features.Automation.Executions.Services.AutomationRunFactsService>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Public.Reports.IWorkReportFacts,
             Notrelix.Application.Features.WorkManagement.BoardItems.Services.WorkReportFactsService>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.SpaceSubtree.ISpaceSubtreeFacts,

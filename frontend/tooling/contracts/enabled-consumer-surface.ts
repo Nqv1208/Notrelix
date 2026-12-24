@@ -4504,6 +4504,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkReportApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
+    capability: "Analytics.Reports.GetAutomationRunReport",
+    operationId: "Analytics.Reports.GetAutomationRunReport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkReportApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
     capability: "Analytics.Reports.GetWorkspaceReport",
     operationId: "Analytics.Reports.GetWorkspaceReport",
     mutation: false,
