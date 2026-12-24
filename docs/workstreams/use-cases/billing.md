@@ -83,7 +83,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
 5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
-7. **Entitlements are not derived.** Limits are read from the plan constant; no entitlement rows, no lineage, no version, so caches and propagation cannot exist (UC-BIL-D01, U02).
+7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
 9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). Billing managers do not exist yet, so the words name an account owner (UC-BIL-J05).
 10. **Plan-change safety.** Account-level plan change has no expected version, no idempotency key, and no uniqueness guard for one active subscription (see 1.4).
@@ -137,7 +137,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-B06 | Expire a subscription | B | System | Yes | Real | No | No | DONE | Worker expires platform-managed paid terms; provider-owned rows and scheduled cancellations are not its |
 | UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | HARDENING | Provider events and requests go through the closed table. Owner question: may Incomplete recover to Active, or only cancel or expire? |
 | UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Part | Real | No | billing-overdue-and-cancel | IMPLEMENTING | Cancellation is applied; the scheduled downgrade is not built (R03 to R05) |
-| UC-BIL-D01 | Derive entitlements from a subscription | D | System | Dom | No | No | No | DEFINED | No derivation |
+| UC-BIL-D01 | Derive entitlements from a subscription | D | System | Yes | No | No | billing-plan | HARDENING | Worked out on each read; no lineage or version |
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
 | UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | HARDENING | Seat and storage usage is computed per call (up to three reads) |
@@ -427,8 +427,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None directly.
 - Rules: Product §36, §37 BIL-013, §40; spec BILREQ024, BILREQ026-028, BILREQ106.
 - Acceptance: Given a plan change, when reconcile runs twice, then entitlements match the new plan once.
-- Evidence: BE none: limits are read straight from `BillingPlanCatalog`; `Entitlement` entity exists · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapabilityFactsProviderTests.cs` (explicit rows only) · Real e2e none
-- State: DEFINED — No derivation; no lineage; only manual-style rows are read.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingLimitResolver.cs` (an active grant first, the plan of the subscription otherwise), `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanResolver.cs` (which revision applies in each subscription state) · FE none · Design none · Tests Application `BillingCapabilityFactsProviderTests`, `BillingPlanTests` (a kept revision, an archived one, past due, canceled, a plan the catalog no longer holds) · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (limits follow a plan change)
+- State: HARDENING — Decided 2026-12-24: a limit is worked out from the subscription each time it is read, so a plan change needs no reconcile and there is no second record that can disagree. Rows with source Subscription are not made. Not built: lineage and a version, which UC-BIL-U02 needs before anything may cache a limit.
 
 ### UC-BIL-D02 Grant a manual entitlement override
 - Capability: D. BIL-004 Entitlement model
