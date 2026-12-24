@@ -11,7 +11,7 @@ namespace Notrelix.Infrastructure.Data.Ops;
 /// </summary>
 internal sealed class BoardTransferJobs(ApplicationDbContext context) : IBoardTransferJobs
 {
-    private const string JobType = "board-items";
+    internal const string JobType = "board-items";
     private const string BoardKind = "work-management.board";
 
     public void Add(TransferJob job)
