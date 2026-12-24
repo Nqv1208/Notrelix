@@ -1,11 +1,5 @@
 namespace Notrelix.Domain.Analytics.Metrics;
 
-/// <summary>The context whose public facts a Metric counts.</summary>
-public enum MetricSource
-{
-    WorkManagement
-}
-
 /// <summary>How a figure is produced: live from the source, or from a projection that can lag.</summary>
 public enum MetricFreshness
 {
@@ -19,6 +13,7 @@ public enum MetricFreshness
 /// </summary>
 /// <param name="Id">Kebab-case id, for example <c>work-item-count</c>.</param>
 /// <param name="Owner">The single team that owns the meaning of this id.</param>
+/// <param name="Source">The id of the admitted source the figure is counted from (<see cref="Sources.AnalyticalSourceCatalog"/>).</param>
 /// <param name="Unit"><c>count</c>, <c>percent</c> or <c>seconds</c>.</param>
 /// <param name="Aggregation">What is computed over the source rows, for example <c>count by status category</c>.</param>
 /// <param name="Filters">The filters the figure accepts.</param>
@@ -33,7 +28,7 @@ public sealed record MetricDefinition(
     string Name,
     string Meaning,
     string Unit,
-    MetricSource Source,
+    string Source,
     string Scope,
     string Aggregation,
     IReadOnlyList<string> Filters,

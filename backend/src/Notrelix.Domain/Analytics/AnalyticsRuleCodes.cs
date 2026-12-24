@@ -30,4 +30,5 @@ public static class AnalyticsRuleCodes
     public const string Analytics_Snapshot_CapturedAtDefault = "Analytics_Snapshot_CapturedAtDefault";
     public const string Analytics_Snapshot_SchemaVersionMustBePositive = "Analytics_Snapshot_SchemaVersionMustBePositive";
     public const string Analytics_Snapshot_LineageInvalid = "Analytics_Snapshot_LineageInvalid";
+    public const string Analytics_Snapshot_UnknownSchema = "Analytics_Snapshot_UnknownSchema";
 }

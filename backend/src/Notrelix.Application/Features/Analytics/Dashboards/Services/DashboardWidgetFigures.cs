@@ -196,7 +196,8 @@ public sealed class DashboardWidgetFigures
     private static WidgetFiguresDto ReadyFigures(int boardCount, bool someHidden, DateTimeOffset now) =>
         new(DashboardWidgetFigures.Ready, someHidden, boardCount, now, null, null, null, null, null, null, null);
 
-    private async Task<(IReadOnlyList<Guid> Boards, bool SomeHidden)> CoveredBoardsAsync(
+    /// <summary>The boards a widget counts for the viewer, and whether its scope names one the viewer cannot read.</summary>
+    public async Task<(IReadOnlyList<Guid> Boards, bool SomeHidden)> CoveredBoardsAsync(
         DashboardWidgetScope scope,
         Guid workspaceId,
         IReadOnlyCollection<Guid> visibleBoardIds,
