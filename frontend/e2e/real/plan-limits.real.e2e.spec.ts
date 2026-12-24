@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { freshMember } from "./support/fresh-person";
-import { grantOverride, openTenantInConsole } from "./support/operator-console";
+import { setAccountLimit } from "./support/operator-console";
 import { apiRead, apiWrite } from "./support/real-session";
 import { storeBytesInDatabase } from "./support/stored-bytes";
 
@@ -43,23 +43,6 @@ async function newBoard(page: Page, label: string) {
   const boardId = idOf(made.data);
   const { lists } = await apiRead<FullBoard>(page, `/boards/${boardId}/full`);
   return { workspaceId, accountId, boardId, groups: lists.map((l) => l.id) };
-}
-
-/** The operator gives the account its own limit for one capability. */
-async function setLimit(
-  browser: Browser,
-  accountId: string,
-  feature: string,
-  limit: number,
-) {
-  const context = await browser.newContext();
-  try {
-    const operatorPage = await context.newPage();
-    await openTenantInConsole(operatorPage, { accountId });
-    await grantOverride(operatorPage, feature, limit, "real e2e plan limits");
-  } finally {
-    await context.close();
-  }
 }
 
 test("a file the plan has no storage for is refused and names who can change it, the stored files stay usable, and Retry stores it once there is room", async ({
@@ -115,7 +98,7 @@ test("a file the plan has no storage for is refused and names who can change it,
   expect(content.status(), "a stored file still opens").toBe(200);
 
   // Room again: the same row goes through on Retry.
-  await setLimit(browser, accountId, "STORAGE_GB", 3);
+  await setAccountLimit(browser, accountId, "STORAGE_GB", 3);
   await page.getByRole("button", { name: "Retry" }).first().click();
   await expect
     .poll(async () => (await files()).map((f) => f.filename).sort())
@@ -181,7 +164,7 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
   expect(first.answer.status, "the first rule").toBeLessThan(300);
   expect((await ruleOn("Two")).answer.status, "the second").toBeLessThan(300);
 
-  await setLimit(browser, accountId, "AUTOMATION_RULE", 1);
+  await setAccountLimit(browser, accountId, "AUTOMATION_RULE", 1);
 
   const third = await ruleOn("Three");
   expect(third.answer.status, "the third rule").toBe(400);
