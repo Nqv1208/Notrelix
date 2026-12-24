@@ -1,5 +1,4 @@
 using Notrelix.Application.Common.Models;
-using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Analytics.Placements.Services;
 
 namespace Notrelix.Application.Features.Analytics.Placements.Commands.RebuildWorkspacePlacements;
@@ -11,10 +10,8 @@ public static class AnalyticsAuditActions
 }
 
 /// <summary>
-/// Analytics-owned rebuild use case: fetches the producer-owned placement
-/// snapshot through the Analytics source/rebuild Port (delegated by
-/// Infrastructure to the WorkManagement Public projection-source contract)
-/// and reconciles the local projection for one Workspace. Not an outbox
+/// Analytics-owned rebuild use case: makes the placement projection of one
+/// Workspace equal to the producer's current placements. Not an outbox
 /// replay; no Work DbContext access.
 /// </summary>
 public record RebuildWorkspacePlacementsCommand(Guid WorkspaceId)
@@ -28,18 +25,15 @@ public record RebuildWorkspacePlacementsCommand(Guid WorkspaceId)
 public class RebuildWorkspacePlacementsCommandHandler
     : IRequestHandler<RebuildWorkspacePlacementsCommand, Result<int>>
 {
-    private readonly IWorkItemProjectionSourceAdapter _projectionSource;
     private readonly WorkspaceWorkItemPlacementService _service;
     private readonly IAuditService _audit;
     private readonly ICurrentRequestContext _requestContext;
 
     public RebuildWorkspacePlacementsCommandHandler(
-        IWorkItemProjectionSourceAdapter projectionSource,
         WorkspaceWorkItemPlacementService service,
         IAuditService audit,
         ICurrentRequestContext requestContext)
     {
-        _projectionSource = projectionSource;
         _service = service;
         _audit = audit;
         _requestContext = requestContext;
@@ -49,18 +43,15 @@ public class RebuildWorkspacePlacementsCommandHandler
         RebuildWorkspacePlacementsCommand request,
         CancellationToken cancellationToken)
     {
-        var snapshot = await _projectionSource.GetWorkspacePlacementsAsync(
-            request.WorkspaceId, cancellationToken);
-
-        await _service.RebuildWorkspaceAsync(request.WorkspaceId, snapshot, cancellationToken);
+        var rows = await _service.RebuildWorkspaceAsync(request.WorkspaceId, cancellationToken);
 
         // The rebuild changes derived rows for a whole workspace, so who ran it and how many rows it covered is recorded.
         await _audit.RecordAsync(
             request.WorkspaceId, _requestContext.UserId, AnalyticsAuditActions.PlacementsRebuilt,
             request.Resource, AuditMetadata.Create(), AuditSeverity.Info,
             cancellationToken: cancellationToken,
-            change: new AuditChange(null, null, null, new { rows = snapshot.Count }));
+            change: new AuditChange(null, null, null, new { rows }));
 
-        return Result<int>.Success(snapshot.Count);
+        return Result<int>.Success(rows);
     }
 }

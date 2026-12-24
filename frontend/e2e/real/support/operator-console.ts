@@ -8,18 +8,20 @@ const operator = {
     process.env.REAL_E2E_OPERATOR_PASSWORD ?? "real-e2e-operator-password",
 };
 
-/**
- * The operator console is a separate origin with its own sign-in; no tenant session is involved. Without a tenant it opens the
- * seeded one.
- */
-export async function openTenantInConsole(
-  page: Page,
-  tenant?: { accountId: string },
-) {
+/** The operator console is a separate origin with its own sign-in; no tenant session is involved. */
+export async function signInToConsole(page: Page) {
   await page.goto(operatorUrl);
   await page.getByLabel("Email").fill(operator.email);
   await page.getByLabel("Password").fill(operator.password);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Signs in and opens a tenant; without one it opens the seeded one. */
+export async function openTenantInConsole(
+  page: Page,
+  tenant?: { accountId: string },
+) {
+  await signInToConsole(page);
   if (tenant) {
     await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
     await page.goto(`${operatorUrl}/#/tenants/${tenant.accountId}`);

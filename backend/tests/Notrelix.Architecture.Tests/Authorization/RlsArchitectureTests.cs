@@ -69,6 +69,7 @@ public class RlsArchitectureTests
             "messaging.stream_sequences",
             "messaging.consumer_stream_cursors",
             "messaging.parked_events",
+            "analytics.projection_checks",
             "notifications.email_outbox",
             "notifications.email_delivery_attempts",
             "audit.audit_logs",

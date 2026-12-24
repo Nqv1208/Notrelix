@@ -2,6 +2,7 @@ using Notrelix.API.Contracts.Operator;
 using Notrelix.API.RateLimiting;
 using Notrelix.API.Security;
 using Notrelix.Application.Features.Accounts.Operator;
+using Notrelix.Application.Features.Analytics.Operator;
 using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
@@ -132,6 +133,13 @@ public static class OperatorEndpointMappings
                 Results.Ok(await deadLetters.DiscardAsync(id, request.Reason, ct)))
             .WithName("Operator.Outbox.DeadLetters.Discard").WithSummary("Settle a dead letter without delivering it; the row stays as evidence")
             .Produces<OperatorDeadLetterDto>();
+
+        // ── Analytics projections ───────────────────────────
+        group.MapOperatorGet("/analytics/projections", async (IOperatorProjectionHealth projections, CancellationToken ct) =>
+                Results.Ok(await projections.ListAsync(ct)))
+            .WithName("Operator.Analytics.Projections.List")
+            .WithSummary("Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)")
+            .Produces<IReadOnlyList<ProjectionHealthDto>>();
 
         // ── Audit ───────────────────────────────────────────
         group.MapOperatorGet("/audit", async (Guid? accountId, int? take, OperatorAuditReader audit, CancellationToken ct) =>
