@@ -6,7 +6,7 @@ namespace Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacemen
 
 /// <param name="Kind"><c>Missing</c> (the board has the item, the projection does not), <c>Extra</c> (the projection
 /// still has an item that is deleted) or <c>Stale</c> (counted in another board, group or archive state).</param>
-public sealed record PlacementDriftRowDto(Guid ItemId, Guid BoardId, PlacementDriftKind Kind);
+public sealed record PlacementDriftRowDto(Guid ItemId, Guid BoardId, string Kind);
 
 /// <param name="InSync">True when no settled row differs.</param>
 /// <param name="Settling">Rows that differ but changed in the last minutes, so their fact may still be on its way.</param>
@@ -71,7 +71,7 @@ public sealed class GetPlacementDriftQueryHandler : IRequestHandler<GetPlacement
             rows = found.Drift.Where(d => readable.Contains(d.BoardId))
                 .OrderBy(d => d.Kind).ThenBy(d => d.ItemId)
                 .Take(GetPlacementDriftQuery.MaxRows)
-                .Select(d => new PlacementDriftRowDto(d.ItemId, d.BoardId, d.Kind))
+                .Select(d => new PlacementDriftRowDto(d.ItemId, d.BoardId, d.Kind.ToString()))
                 .ToList();
         }
 

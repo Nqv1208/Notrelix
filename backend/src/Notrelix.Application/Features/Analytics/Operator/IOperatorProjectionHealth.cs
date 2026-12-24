@@ -45,11 +45,12 @@ public sealed record ProjectionCheckDto(
     int Failed,
     int Repaired);
 
+/// <param name="State">A <see cref="ProjectionHealthState"/> by name.</param>
 /// <param name="LagSeconds">The age of the oldest fact that has not reached the projection; 0 when there is none.</param>
 /// <param name="LastCheck">Null when the projection has no reconcile, or none has finished yet.</param>
 public sealed record ProjectionHealthDto(
     string Name,
-    ProjectionHealthState State,
+    string State,
     long LagSeconds,
     IReadOnlyList<ProjectionFactHealthDto> Facts,
     ProjectionCheckDto? LastCheck);

@@ -46,25 +46,27 @@ internal sealed class OperatorProjectionHealth : IOperatorProjectionHealth
 
         return AnalyticsProjection.All
             .Select(p => Health(p, facts.Where(f => f.Projection == p.Name).ToList(), checks.GetValueOrDefault(p.Name), now))
-            .OrderBy(h => h.State).ThenBy(h => h.Name, StringComparer.Ordinal)
+            .OrderBy(h => h.State).ThenBy(h => h.Health.Name, StringComparer.Ordinal)
+            .Select(h => h.Health)
             .ToList();
     }
 
-    private static ProjectionHealthDto Health(AnalyticsProjection projection, List<FactRow> facts, CheckRow? check, DateTimeOffset now)
+    private static (ProjectionHealthState State, ProjectionHealthDto Health) Health(AnalyticsProjection projection, List<FactRow> facts, CheckRow? check, DateTimeOffset now)
     {
         var oldest = facts.Min(f => f.OldestAt);
         var lag = oldest is { } at && at < now ? now - at : TimeSpan.Zero;
         var lastCheck = check is null ? null : new ProjectionCheckDto(
             check.CheckedAt, check.Workspaces, check.Drifted, check.MissingRows, check.ExtraRows, check.StaleRows, check.Failed, check.Repaired);
 
-        return new ProjectionHealthDto(
+        var state = ProjectionHealthPolicy.StateOf(lag, facts.Sum(f => f.DeadLettered), lastCheck);
+        return (state, new ProjectionHealthDto(
             projection.Name,
-            ProjectionHealthPolicy.StateOf(lag, facts.Sum(f => f.DeadLettered), lastCheck),
+            state.ToString(),
             (long)lag.TotalSeconds,
             facts.OrderBy(f => f.MessageName, StringComparer.Ordinal)
                 .Select(f => new ProjectionFactHealthDto(f.MessageName, f.Waiting, f.DeadLettered, f.NotApplied, f.Discarded, f.OldestAt, f.LastAppliedAt))
                 .ToList(),
-            lastCheck);
+            lastCheck));
     }
 
     private sealed class FactRow

@@ -10145,6 +10145,174 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+        #[serde(
+            rename = "checkedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub checked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub drifted: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub extra: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub failed: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub missing: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repaired: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub stale: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub workspaces: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+        #[serde(
+            rename = "deadLettered",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub dead_lettered: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub discarded: ::std::option::Option<i32>,
+        #[serde(
+            rename = "lastAppliedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_applied_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "messageName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "notApplied",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub not_applied: ::std::option::Option<i32>,
+        #[serde(
+            rename = "oldestAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub oldest_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub waiting: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub facts: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+            >,
+        >,
+        #[serde(
+            rename = "lagSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub lag_seconds: ::std::option::Option<i64>,
+        #[serde(
+            rename = "lastCheck",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_check: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+        #[serde(
+            rename = "checkedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub checked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub extra: ::std::option::Option<i32>,
+        #[serde(
+            rename = "inSync",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub in_sync: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub missing: ::std::option::Option<i32>,
+        #[serde(
+            rename = "projectedRows",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub projected_rows: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub rows: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub settling: ::std::option::Option<i32>,
+        #[serde(
+            rename = "sourceRows",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub source_rows: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub stale: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "itemId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetWorkspacePlacementsWorkItemPlacementDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -62280,6 +62448,822 @@ pub mod types {
                     unit: Ok(value.unit),
                     version: Ok(value.version),
                     zero_rule: Ok(value.zero_rule),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            checked_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            drifted: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            extra: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            failed: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            missing: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            repaired: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            stale: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            workspaces: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            fn default() -> Self {
+                Self {
+                    checked_at: Ok(Default::default()),
+                    drifted: Ok(Default::default()),
+                    extra: Ok(Default::default()),
+                    failed: Ok(Default::default()),
+                    missing: Ok(Default::default()),
+                    repaired: Ok(Default::default()),
+                    stale: Ok(Default::default()),
+                    workspaces: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            pub fn checked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.checked_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for checked_at: {e}")
+                    });
+                self
+            }
+            pub fn drifted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.drifted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for drifted: {e}")
+                    });
+                self
+            }
+            pub fn extra<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.extra = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for extra: {e}")
+                    });
+                self
+            }
+            pub fn failed<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failed = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failed: {e}")
+                    });
+                self
+            }
+            pub fn missing<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.missing = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for missing: {e}")
+                    });
+                self
+            }
+            pub fn repaired<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repaired = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for repaired: {e}")
+                    });
+                self
+            }
+            pub fn stale<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stale = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for stale: {e}")
+                    });
+                self
+            }
+            pub fn workspaces<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspaces = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspaces: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    checked_at: value.checked_at?,
+                    drifted: value.drifted?,
+                    extra: value.extra?,
+                    failed: value.failed?,
+                    missing: value.missing?,
+                    repaired: value.repaired?,
+                    stale: value.stale?,
+                    workspaces: value.workspaces?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+        > for NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+            ) -> Self {
+                Self {
+                    checked_at: Ok(value.checked_at),
+                    drifted: Ok(value.drifted),
+                    extra: Ok(value.extra),
+                    failed: Ok(value.failed),
+                    missing: Ok(value.missing),
+                    repaired: Ok(value.repaired),
+                    stale: Ok(value.stale),
+                    workspaces: Ok(value.workspaces),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            dead_lettered: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            discarded: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            last_applied_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            message_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            not_applied: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            oldest_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            waiting: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            fn default() -> Self {
+                Self {
+                    dead_lettered: Ok(Default::default()),
+                    discarded: Ok(Default::default()),
+                    last_applied_at: Ok(Default::default()),
+                    message_name: Ok(Default::default()),
+                    not_applied: Ok(Default::default()),
+                    oldest_at: Ok(Default::default()),
+                    waiting: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            pub fn dead_lettered<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.dead_lettered = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for dead_lettered: {e}")
+                    });
+                self
+            }
+            pub fn discarded<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.discarded = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for discarded: {e}")
+                    });
+                self
+            }
+            pub fn last_applied_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_applied_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for last_applied_at: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn message_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_name: {e}")
+                    });
+                self
+            }
+            pub fn not_applied<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.not_applied = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for not_applied: {e}")
+                    });
+                self
+            }
+            pub fn oldest_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.oldest_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for oldest_at: {e}")
+                    });
+                self
+            }
+            pub fn waiting<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.waiting = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for waiting: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    dead_lettered: value.dead_lettered?,
+                    discarded: value.discarded?,
+                    last_applied_at: value.last_applied_at?,
+                    message_name: value.message_name?,
+                    not_applied: value.not_applied?,
+                    oldest_at: value.oldest_at?,
+                    waiting: value.waiting?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+        > for NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+            ) -> Self {
+                Self {
+                    dead_lettered: Ok(value.dead_lettered),
+                    discarded: Ok(value.discarded),
+                    last_applied_at: Ok(value.last_applied_at),
+                    message_name: Ok(value.message_name),
+                    not_applied: Ok(value.not_applied),
+                    oldest_at: Ok(value.oldest_at),
+                    waiting: Ok(value.waiting),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            facts: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            lag_seconds: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            last_check: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+                >,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            fn default() -> Self {
+                Self {
+                    facts: Ok(Default::default()),
+                    lag_seconds: Ok(Default::default()),
+                    last_check: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    state: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            pub fn facts<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionFactHealthDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.facts = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for facts: {e}")
+                    });
+                self
+            }
+            pub fn lag_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.lag_seconds = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for lag_seconds: {e}")
+                    });
+                self
+            }
+            pub fn last_check<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionCheckDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_check = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for last_check: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for state: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    facts: value.facts?,
+                    lag_seconds: value.lag_seconds?,
+                    last_check: value.last_check?,
+                    name: value.name?,
+                    state: value.state?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto,
+        > for NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto,
+            ) -> Self {
+                Self {
+                    facts: Ok(value.facts),
+                    lag_seconds: Ok(value.lag_seconds),
+                    last_check: Ok(value.last_check),
+                    name: Ok(value.name),
+                    state: Ok(value.state),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            checked_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            extra: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            in_sync: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            missing: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            projected_rows: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            rows: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            settling: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            source_rows: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            stale: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            fn default() -> Self {
+                Self {
+                    checked_at: Ok(Default::default()),
+                    extra: Ok(Default::default()),
+                    in_sync: Ok(Default::default()),
+                    missing: Ok(Default::default()),
+                    projected_rows: Ok(Default::default()),
+                    rows: Ok(Default::default()),
+                    settling: Ok(Default::default()),
+                    source_rows: Ok(Default::default()),
+                    stale: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            pub fn checked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.checked_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for checked_at: {e}")
+                    });
+                self
+            }
+            pub fn extra<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.extra = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for extra: {e}")
+                    });
+                self
+            }
+            pub fn in_sync<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.in_sync = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for in_sync: {e}")
+                    });
+                self
+            }
+            pub fn missing<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.missing = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for missing: {e}")
+                    });
+                self
+            }
+            pub fn projected_rows<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.projected_rows = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for projected_rows: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn rows<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rows = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rows: {e}")
+                    });
+                self
+            }
+            pub fn settling<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.settling = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for settling: {e}")
+                    });
+                self
+            }
+            pub fn source_rows<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source_rows = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for source_rows: {e}")
+                    });
+                self
+            }
+            pub fn stale<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stale = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for stale: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    checked_at: value.checked_at?,
+                    extra: value.extra?,
+                    in_sync: value.in_sync?,
+                    missing: value.missing?,
+                    projected_rows: value.projected_rows?,
+                    rows: value.rows?,
+                    settling: value.settling?,
+                    source_rows: value.source_rows?,
+                    stale: value.stale?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto,
+            ) -> Self {
+                Self {
+                    checked_at: Ok(value.checked_at),
+                    extra: Ok(value.extra),
+                    in_sync: Ok(value.in_sync),
+                    missing: Ok(value.missing),
+                    projected_rows: Ok(value.projected_rows),
+                    rows: Ok(value.rows),
+                    settling: Ok(value.settling),
+                    source_rows: Ok(value.source_rows),
+                    stale: Ok(value.stale),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            item_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                    item_id: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn item_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_id: {e}")
+                    });
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_id: value.board_id?,
+                    item_id: value.item_id?,
+                    kind: value.kind?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftRowDto,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
+                    item_id: Ok(value.item_id),
+                    kind: Ok(value.kind),
                 }
             }
         }
@@ -128527,6 +129511,23 @@ let response = client.analytics_placements_list_workspace_placements()
     ) -> builder::AnalyticsPlacementsListWorkspacePlacements<'_> {
         builder::AnalyticsPlacementsListWorkspacePlacements::new(self)
     }
+    /**Compare the work placement projection of this workspace with its boards and name what differs
+
+Needs ManageWorkspaceSettings. Changes nothing. The counts cover every row; at most 100 differing rows are named, and only on Boards the caller may read. Rebuild the projection to repair it.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/work-placements/drift`
+
+```ignore
+let response = client.analytics_placements_get_placement_drift()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn analytics_placements_get_placement_drift(
+        &self,
+    ) -> builder::AnalyticsPlacementsGetPlacementDrift<'_> {
+        builder::AnalyticsPlacementsGetPlacementDrift::new(self)
+    }
     /**Rebuild the work placement projection of this workspace from the producer's snapshot
 
 Needs ManageWorkspaceSettings. Idempotent; a newer live fact is never overwritten and other workspaces are untouched. An unavailable producer fails without changing anything, and a retry completes. Audited.
@@ -128726,6 +129727,20 @@ let response = client.operator_account_suspend()
 ```*/
     pub fn operator_account_suspend(&self) -> builder::OperatorAccountSuspend<'_> {
         builder::OperatorAccountSuspend::new(self)
+    }
+    /**Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)
+
+Sends a `GET` request to `/operator/v1/analytics/projections`
+
+```ignore
+let response = client.operator_analytics_projections_list()
+    .send()
+    .await;
+```*/
+    pub fn operator_analytics_projections_list(
+        &self,
+    ) -> builder::OperatorAnalyticsProjectionsList<'_> {
+        builder::OperatorAnalyticsProjectionsList::new(self)
     }
     /**What operators changed, newest first
 
@@ -194702,6 +195717,78 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::analytics_placements_get_placement_drift`]
+
+[`Client::analytics_placements_get_placement_drift`]: super::Client::analytics_placements_get_placement_drift*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsPlacementsGetPlacementDrift<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AnalyticsPlacementsGetPlacementDrift<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/work-placements/drift`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/work-placements/drift", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_placements_get_placement_drift",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::analytics_placements_rebuild_workspace_placements`]
 
 [`Client::analytics_placements_rebuild_workspace_placements`]: super::Client::analytics_placements_rebuild_workspace_placements*/
@@ -195862,6 +196949,61 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_account_suspend",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_analytics_projections_list`]
+
+[`Client::operator_analytics_projections_list`]: super::Client::operator_analytics_projections_list*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorAnalyticsProjectionsList<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> OperatorAnalyticsProjectionsList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/operator/v1/analytics/projections`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesAnalyticsOperatorProjectionHealthDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client } = self;
+            let url = format!("{}/operator/v1/analytics/projections", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_analytics_projections_list",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

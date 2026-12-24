@@ -23,6 +23,9 @@ const TITLES: Record<string, string> = {
   "daily-usage": "Daily usage",
 };
 
+const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 /** The lag in the largest unit that says something: an operator compares it with minutes and hours, not seconds. */
 function age(seconds: number): string {
   if (seconds < 60) return "under a minute";
@@ -32,8 +35,7 @@ function age(seconds: number): string {
     [60, "minute"],
   ];
   const [size, unit] = units.find(([s]) => seconds >= s)!;
-  const count = Math.floor(seconds / size);
-  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+  return plural(Math.floor(seconds / size), unit);
 }
 
 function lagText(projection: Projection): string {
@@ -51,11 +53,13 @@ function checkText(check: ProjectionCheck | null): string {
   const found =
     check.drifted === 0
       ? "no difference"
-      : `${check.missing} missing, ${check.extra} extra and ${check.stale} misplaced rows in ${check.drifted} workspaces`;
+      : `${check.missing} missing, ${check.extra} extra and ${check.stale} misplaced rows in ${plural(check.drifted, "workspace")}`;
   const repaired = check.repaired > 0 ? `, ${check.repaired} repaired` : "";
   const failed =
-    check.failed > 0 ? `. ${check.failed} workspaces could not be compared` : "";
-  return `Compared with the boards of ${check.workspaces} workspaces on ${dateTime(check.checkedAt)}: ${found}${repaired}${failed}.`;
+    check.failed > 0
+      ? `. ${plural(check.failed, "workspace")} could not be compared`
+      : "";
+  return `Compared with the boards of ${plural(check.workspaces, "workspace")} on ${dateTime(check.checkedAt)}: ${found}${repaired}${failed}.`;
 }
 
 /**
@@ -94,7 +98,11 @@ export function Projections() {
               {checkText(projection.lastCheck)}
             </p>
           ) : null}
-          <Table>
+          {/* Focusable, so the keyboard can scroll the table where it is wider than the panel. */}
+          <Table
+            tabIndex={0}
+            aria-label={`Facts of ${TITLES[projection.name] ?? projection.name}`}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>Fact</TableHead>
@@ -109,7 +117,9 @@ export function Projections() {
             <TableBody>
               {projection.facts.map((fact) => (
                 <TableRow key={fact.messageName}>
-                  <TableCell>{fact.messageName}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {fact.messageName}
+                  </TableCell>
                   <TableCell>{fact.waiting}</TableCell>
                   <TableCell>
                     {fact.deadLettered > 0 ? (
