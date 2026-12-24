@@ -77,15 +77,16 @@ public sealed class BillingUsagePolicyTests : IAsyncLifetime
         return await work(connection, transaction);
     }
 
-    private static async Task<(int Members, int Guests, long Bytes)> UsageAsync(
-        NpgsqlConnection c, NpgsqlTransaction t, Guid account, Guid workspace)
+    /// <summary>The counts, or null when the function returns no row.</summary>
+    private static async Task<(int Members, int Guests, long Bytes)?> UsageAsync(
+        NpgsqlConnection c, NpgsqlTransaction t, Guid account, Guid? workspace)
     {
         await using var command = new NpgsqlCommand(
             "SELECT member_seats, guest_seats, storage_bytes FROM ops.billing_account_usage(@a, @w)", c, t);
         command.Parameters.AddWithValue("a", account);
-        command.Parameters.AddWithValue("w", workspace);
+        command.Parameters.Add(new NpgsqlParameter("w", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)workspace ?? DBNull.Value });
         await using var reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        if (!await reader.ReadAsync()) return null;
         return (reader.GetInt32(0), reader.GetInt32(1), reader.GetInt64(2));
     }
 
@@ -112,19 +113,31 @@ public sealed class BillingUsagePolicyTests : IAsyncLifetime
 
             var usage = await UsageAsync(c, t, _a.AccountId, _a.WorkspaceId);
 
-            usage.Members.Should().Be(2, "the owner of the first workspace plus the colleague of the second");
-            usage.Guests.Should().Be(1);
+            usage!.Value.Members.Should().Be(2, "the owner of the first workspace plus the colleague of the second");
+            usage.Value.Guests.Should().Be(1);
             return 0;
         });
     }
 
     [Fact]
-    public async Task Usage_IsZeroForAWorkspaceTheCallerDoesNotHold()
+    public async Task Usage_AnswersNothingForAWorkspaceTheCallerDoesNotHold_NeverAZero()
     {
         await AsCallerOfAAsync(async (c, t) =>
         {
-            (await UsageAsync(c, t, _b.AccountId, _b.WorkspaceId)).Should().Be((0, 0, 0L), "another tenant's workspace");
-            (await UsageAsync(c, t, _a.AccountId, _secondWorkspaceId)).Should().Be((0, 0, 0L), "a workspace of the account the caller does not hold");
+            (await UsageAsync(c, t, _b.AccountId, _b.WorkspaceId)).Should().BeNull("another tenant's workspace, and a zero would read as free seats");
+            (await UsageAsync(c, t, _a.AccountId, _secondWorkspaceId)).Should().BeNull("a workspace of the account the caller does not hold");
+            (await UsageAsync(c, t, _b.AccountId, null)).Should().BeNull("another tenant's account");
+            return 0;
+        });
+    }
+
+    [Fact]
+    public async Task Usage_WithNoWorkspaceNamed_AnswersWhoHoldsTheAccount_TheSameCounts()
+    {
+        await AsCallerOfAAsync(async (c, t) =>
+        {
+            var named = await UsageAsync(c, t, _a.AccountId, _a.WorkspaceId);
+            (await UsageAsync(c, t, _a.AccountId, null)).Should().Be(named);
             return 0;
         });
     }

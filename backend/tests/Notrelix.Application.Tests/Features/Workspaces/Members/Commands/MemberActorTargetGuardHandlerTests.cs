@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Workspaces.Members.Commands.ActivateMember;
 using Notrelix.Application.Features.Workspaces.Members.Commands.RemoveMember;
 using Notrelix.Application.Features.Workspaces.Members.Commands.SuspendMember;
@@ -49,7 +50,7 @@ public class MemberActorTargetGuardHandlerTests : WorkspaceHandlerTestBase
     private ActivateMemberCommandHandler Activate() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object,
         Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g =>
-            g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)),
+            g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(BillingDecision.Allowed)),
         new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Theory]

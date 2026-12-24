@@ -5,6 +5,7 @@ using AppNotFoundException = Notrelix.Application.Common.Exceptions.NotFoundExce
 using AppValidationException = Notrelix.Application.Common.Exceptions.ValidationException;
 
 using Notrelix.API.Middleware;
+using Notrelix.Application.Features.Billing.Public;
 
 namespace Notrelix.API.ErrorHandling;
 
@@ -399,6 +400,25 @@ public static class ProblemDetailsMapper
             {
                 problemDetails.Extensions[key] = value;
             }
+        }
+
+        if (exception is Notrelix.Application.Common.Exceptions.UnprocessableException { Extensions.Count: > 0 } refused)
+        {
+            foreach (var (key, value) in refused.Extensions)
+            {
+                problemDetails.Extensions[key] = value;
+            }
+        }
+
+        // Why the account's plan refused, in one word that is the same on every route. "Your plan does not include this" is never
+        // answered like "you are not allowed": a plain permission denial carries no planReason.
+        if (exception is AppForbiddenException { Code: Notrelix.Application.Common.Security.AccessDenialCodes.FeatureNotEnabled })
+        {
+            problemDetails.Extensions[BillingRefusalReasons.Member] = BillingRefusalReasons.NotIncluded;
+        }
+        else if (exception is Notrelix.Application.Common.Exceptions.BillingUnavailableException)
+        {
+            problemDetails.Extensions[BillingRefusalReasons.Member] = BillingRefusalReasons.Unavailable;
         }
 
         if (exception is AppNotFoundException { Extensions.Count: > 0 } known)

@@ -391,7 +391,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
         await using var context = CreateContext(tenant);
         var handler = new CreateWorkspaceCommandHandler(
             context, RequestOf(creator, accountId).Object, Clock().Object,
-            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
+            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts(), SeatGates.AlwaysAdmit);
         var created = await handler.Handle(new CreateWorkspaceCommand(name, null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
@@ -406,7 +406,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
         var handler = new AddMemberCommandHandler(
             context, RequestOf(actor, accountId).Object, Clock().Object,
             new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
-            Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(Notrelix.Application.Features.Billing.Public.BillingDecision.Allowed)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         (await handler.Handle(new AddMemberCommand(workspaceId, userId, role), default)).Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
     }

@@ -5,6 +5,7 @@ using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Features.Workspaces.Invitations.Commands.AcceptInvitation;
+using Notrelix.Application.Features.Workspaces.Members;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 
 namespace Notrelix.Application.Features.Workspaces.Invitations.Services;
@@ -117,24 +118,13 @@ public sealed class InvitationAcceptanceService
         // Billing owns the seat decision: a new membership, or a removed member returning, takes a Member or
         // Guest seat of the account's plan unless the person already holds that seat in another workspace.
         // The gate is required, never optional: an acceptance that cannot ask Billing must not admit (LD-08).
-        if ((existingMember is null || existingMember.Status == WorkspaceMemberStatus.Removed)
-            && !await _seatGate.CanAdmitAsync(
-                workspace.AccountId, invitation.WorkspaceId, userId, invitation.Role == WorkspaceRole.Guest, ct))
+        // The refusal is thrown, like every other seat refusal: nothing is written and the invitation stays Pending.
+        if (existingMember is null || existingMember.Status == WorkspaceMemberStatus.Removed)
         {
-            // An invited person learns that joining has to wait, not that the account owes money. The invitation stays Pending.
-            var onHold = await _seatGate.ExplainRefusalAsync(workspace.AccountId, ct) == BillingSeatRefusal.PaymentOverdue;
-            var message = onHold
-                ? "This workspace is not taking new people right now. Your invitation stays valid until it expires: ask the person who invited you when to try again."
-                : invitation.Role == WorkspaceRole.Guest
-                ? "The guest limit of this account's plan has been reached. Ask an account owner to upgrade the plan."
-                : "The member limit of this account's plan has been reached. Ask an account owner to upgrade the plan.";
-            if (existingMember is not null)
-                throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                    onHold
-                        ? Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatsOnHold
-                        : Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable,
-                    message);
-            return Result<AcceptInvitationResultDto>.Failure(message);
+            var asGuest = invitation.Role == WorkspaceRole.Guest;
+            var seat = await _seatGate.AdmitAsync(workspace.AccountId, invitation.WorkspaceId, userId, asGuest, ct);
+            if (!seat.IsAllowed)
+                throw MemberSeatRefusal.OfInvitation(seat, asGuest);
         }
 
         if (invitation.InitialEntries.Count > 0

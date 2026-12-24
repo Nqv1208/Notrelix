@@ -217,6 +217,7 @@ public class BillingCapacityActionsTests
             .Should().ThrowAsync<BusinessRuleException>();
 
         ex.Which.RuleCode.Should().Be(BillingRuleCodes.Billing_Usage_FeatureLimitExceeded);
+        ex.Which.Details["planReason"].Should().Be("not_included", "a plan without the capability is not a used-up limit");
         var usage = _addedUsage.Single();
         usage.HardLimit.Should().Be(0, "an unavailable grant fails closed to a zero ceiling");
         _addedLedger.Should().BeEmpty();
@@ -250,6 +251,7 @@ public class BillingCapacityActionsTests
             .Should().ThrowAsync<BusinessRuleException>();
 
         ex.Which.RuleCode.Should().Be(BillingRuleCodes.Billing_Usage_FeatureLimitExceeded);
+        ex.Which.Details["planReason"].Should().Be("limit_reached");
         _addedLedger.Should().BeEmpty();
     }
 
