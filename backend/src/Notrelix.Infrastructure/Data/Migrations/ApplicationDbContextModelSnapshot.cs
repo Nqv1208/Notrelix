@@ -11381,6 +11381,55 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("feature_usage_daily", "analytics");
                 });
 
+            modelBuilder.Entity("Notrelix.Infrastructure.Data.Analytics.ProjectionCheck", b =>
+                {
+                    b.Property<string>("ProjectionName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("projection_name");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<int>("Drifted")
+                        .HasColumnType("integer")
+                        .HasColumnName("drifted");
+
+                    b.Property<int>("ExtraRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("extra_rows");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<int>("MissingRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("missing_rows");
+
+                    b.Property<int>("Repaired")
+                        .HasColumnType("integer")
+                        .HasColumnName("repaired");
+
+                    b.Property<int>("StaleRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("stale_rows");
+
+                    b.Property<DateTimeOffset?>("VerifiedThrough")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_through");
+
+                    b.Property<int>("Workspaces")
+                        .HasColumnType("integer")
+                        .HasColumnName("workspaces");
+
+                    b.HasKey("ProjectionName")
+                        .HasName("pk_projection_checks");
+
+                    b.ToTable("projection_checks", "analytics");
+                });
+
             modelBuilder.Entity("Notrelix.Infrastructure.Data.Analytics.WorkspaceUsageDaily", b =>
                 {
                     b.Property<Guid>("WorkspaceId")

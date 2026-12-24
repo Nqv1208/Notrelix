@@ -76,6 +76,7 @@ public sealed class AddMemberDirectIntegrationTests : IAsyncLifetime
             .ReturnsAsync(Array.Empty<WorkItemPlacementSnapshot>());
         services.AddSingleton(source.Object);
         services.AddScoped<Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService>();
+        services.AddScoped<IPlacementProjectionLock, Notrelix.Infrastructure.Data.Analytics.PostgresPlacementProjectionLock>();
 
         services.AddScoped<IIntegrationEventCollector, IntegrationEventCollector>();
         services.AddSingleton(seatGate);
