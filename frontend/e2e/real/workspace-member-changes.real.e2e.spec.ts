@@ -87,14 +87,29 @@ test("an Owner changes a member's role from the roster; a stale write, a Member 
   // The new Admin sees what an Admin sees: roles are text, because only an Owner changes them.
   const other = await rowOf(page, workspace.id, second.me.userId);
   await first.page.goto(`/workspaces/${workspace.id}/members`);
+  const otherRow = first.page.getByRole("row", {
+    name: new RegExp(other.name),
+  });
   await expect(
-    first.page
-      .getByRole("row", { name: new RegExp(other.name) })
-      .getByText("Only an owner can change roles."),
+    otherRow.getByRole("cell", { name: "Member", exact: true }),
+  ).toBeVisible();
+  await expect(
+    otherRow.getByText("Only an owner can change roles."),
   ).toBeVisible();
   await expect(
     first.page.getByRole("combobox", { name: /^Role for / }),
   ).toHaveCount(0);
+  const byAdmin = await apiWrite(
+    first.page,
+    "PATCH",
+    `/workspaces/${workspace.id}/members/${second.me.userId}`,
+    { role: "Guest", expectedVersion: other.version },
+  );
+  expect(byAdmin.status).toBe(403);
+  expect(await rowOf(page, workspace.id, second.me.userId)).toMatchObject({
+    role: "Member",
+    version: other.version,
+  });
 
   // Lowering asks first; a confirmed lowering is written.
   await roleSelect.click();
