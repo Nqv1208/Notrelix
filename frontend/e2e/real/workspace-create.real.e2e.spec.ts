@@ -6,6 +6,8 @@ import {
   realUsers,
   signIn,
 } from "./support/real-session";
+import { freshMember } from "./support/fresh-person";
+import { moveAccountToPlan } from "./support/operator-console";
 import { createOwnedWorkspace } from "./support/real-workspace";
 
 test.setTimeout(120_000);
@@ -124,4 +126,37 @@ test("an Admin renames the workspace in settings: the version steps once, the sa
   const stale = await patch("Stale name", "", before.version);
   expect(stale.status).toBeGreaterThanOrEqual(409);
   expect((await read()).name).toBe(renamed);
+});
+
+test("a Pro account holds five workspaces: the sixth is refused with the plan's reason and nothing is created", async ({
+  browser,
+  page,
+}) => {
+  await freshMember(page, "five");
+  const { accountId } = await apiRead<{ accountId: string }>(
+    page,
+    "/auth/bootstrap",
+  );
+  const held = async () =>
+    (await apiRead<readonly { id: string }[]>(page, "/workspaces")).length;
+  await moveAccountToPlan(browser, accountId, "Pro r1");
+
+  // Signing up made the first one.
+  expect(await held()).toBe(1);
+  for (let count = 2; count <= 5; count += 1)
+    await createOwnedWorkspace(page, `Pro ${count}`);
+
+  const stamp = Date.now();
+  const sixth = await apiWrite<{ errorCode?: string; planReason?: string }>(
+    page,
+    "POST",
+    `/accounts/${accountId}/workspaces`,
+    { name: `Sixth ${stamp}`, slug: `sixth-${stamp}`, language: "en" },
+  );
+  expect(sixth.status).toBe(422);
+  expect(sixth.data).toMatchObject({
+    errorCode: "workspaces.workspace.plan-limit",
+    planReason: "limit_reached",
+  });
+  expect(await held()).toBe(5);
 });
