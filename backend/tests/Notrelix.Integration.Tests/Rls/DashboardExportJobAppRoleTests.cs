@@ -35,7 +35,12 @@ public sealed class DashboardExportJobAppRoleTests : IAsyncLifetime
 
     public DashboardExportJobAppRoleTests(AppRoleTestContainer fixture) => _fixture = fixture;
 
-    private WebApplicationFactory<Program> Factory => _factory ??= AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+    /// <summary>
+    /// The API process alone, as it is deployed. These tests decide when a job is built: the export worker of a host with every role
+    /// takes a queued job within two seconds, builds it before "not built yet" is read, and removes the file <see cref="CompleteAsync"/> left.
+    /// </summary>
+    private WebApplicationFactory<Program> Factory => _factory ??= AppRoleHost.CreateFactory(
+        _fixture, _fixture.AppConnectionString, new Dictionary<string, string?> { ["Runtime:Roles"] = "api" });
 
     public async Task InitializeAsync()
     {
