@@ -4,7 +4,8 @@ namespace Notrelix.Infrastructure.Data.Migrations
 {
     /// <summary>
     /// The activity reports count the comments, the mentions and the page history entries of one workspace over at most 26 weeks.
-    /// Without these indexes a report reads every such row the workspace ever wrote.
+    /// Comments and mentions had no index by workspace at all, so a report scanned the rows of every workspace; page history had
+    /// one without the time, so a report read the workspace's whole history.
     /// Additive; nothing to backfill or contract. Built CONCURRENTLY (outside the migration transaction) so commenting and page
     /// saves are not blocked while the tables are indexed.
     /// </summary>
