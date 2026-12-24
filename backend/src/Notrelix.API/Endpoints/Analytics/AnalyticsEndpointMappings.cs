@@ -24,6 +24,21 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetAutomationRunReport();
 
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/documents-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetDocumentsActivityReport();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/collaboration-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetCollaborationActivityReport();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/integration-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetIntegrationSyncReport();
+
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-report")
             .WithTags("Analytics")
             .WithOpenApi()

@@ -16,6 +16,7 @@ import { workManagementOperations } from "../contexts/work-management";
 import { documentsOperations } from "../contexts/documents";
 import { dashboardsOperations } from "../contexts/analytics/dashboards.handlers";
 import { metricsOperations } from "../contexts/analytics/metrics.handlers";
+import { activityReportOperations } from "../contexts/analytics/activity-report.handlers";
 import { workReportOperations } from "../contexts/analytics/work-report.handlers";
 import { billingOperations } from "../contexts/billing/billing.handlers";
 import { integrationsOperations } from "../contexts/integrations/integrations.handlers";
@@ -42,6 +43,7 @@ export function buildOperationRegistry(): MockOperationRegistry {
     ...workFeedOperations,
     // Analytics: the read-only work reports the producer serves
     ...workReportOperations,
+    ...activityReportOperations,
     // Analytics: the released Metric catalog the producer serves
     ...metricsOperations,
     // Analytics: the dashboards the producer serves
