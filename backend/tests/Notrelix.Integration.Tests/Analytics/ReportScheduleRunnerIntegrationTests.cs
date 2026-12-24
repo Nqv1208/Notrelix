@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.Common.Storage;
 using Notrelix.Application.Features.Analytics.Abstractions;
@@ -11,6 +10,7 @@ using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Workspaces.OrgTree;
+using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Integration.Tests.Analytics;
 
@@ -26,34 +26,6 @@ public sealed class ReportScheduleRunnerIntegrationTests
     private readonly OrgTreeTestHost _host;
 
     public ReportScheduleRunnerIntegrationTests(PostgresTestContainer db) => _host = new OrgTreeTestHost(db);
-
-    private sealed class MemoryStorage : IStorageService
-    {
-        public ConcurrentDictionary<string, byte[]> Files { get; } = new();
-
-        public async Task WriteAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
-        {
-            using var copy = new MemoryStream();
-            await content.CopyToAsync(copy, cancellationToken);
-            Files[key] = copy.ToArray();
-        }
-
-        public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) =>
-            Task.FromResult<Stream?>(Files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
-
-        public async IAsyncEnumerable<StorageObjectInfo> ListAsync(string prefix, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
-        {
-            foreach (var key in Files.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)))
-                yield return new StorageObjectInfo(key, DateTimeOffset.UtcNow);
-            await Task.CompletedTask;
-        }
-
-        public Task DeleteAsync(string key, CancellationToken cancellationToken)
-        {
-            Files.TryRemove(key, out _);
-            return Task.CompletedTask;
-        }
-    }
 
     private async Task<(OrgStack Stack, Guid ScheduleId, Guid DashboardId, Guid Other)> SeedAsync(DashboardVisibility visibility = DashboardVisibility.Workspace)
     {
@@ -72,7 +44,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
         return (stack, schedule.Id, dashboard.Id, other);
     }
 
-    private ServiceProvider Provider(OrgStack stack, MemoryStorage storage, Guid? removedMember = null) =>
+    private ServiceProvider Provider(OrgStack stack, InMemoryStorageService storage, Guid? removedMember = null) =>
         _host.CreateProvider(stack.AccountId, stack.OwnerId, services =>
         {
             services.AddScoped<IReportingDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
@@ -89,7 +61,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
         });
 
     /// <summary>The files of this workspace: the database is shared, so a drain may also build another test's queued job.</summary>
-    private static IReadOnlyList<string> FilesOf(MemoryStorage storage, OrgStack stack) =>
+    private static IReadOnlyList<string> FilesOf(InMemoryStorageService storage, OrgStack stack) =>
         storage.Files.Keys.Where(k => k.StartsWith($"{stack.AccountId:N}/{stack.WorkspaceId:N}/", StringComparison.Ordinal)).ToList();
 
     private static async Task<int> QueueAsync(ServiceProvider provider)
@@ -111,7 +83,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
     public async Task ADueScheduleQueuesOneFilePerRecipientOnce_AndMovesToTheNextMonday()
     {
         var (stack, scheduleId, dashboardId, other) = await SeedAsync();
-        using var provider = Provider(stack, new MemoryStorage());
+        using var provider = Provider(stack, new InMemoryStorageService());
         var slot = (await _host.ReadAsync(c => c.ReportSchedules.AsNoTracking().SingleAsync(s => s.Id == scheduleId))).NextRunAt;
 
         (await QueueAsync(provider)).Should().Be(2);
@@ -140,7 +112,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
     public async Task ABuiltFileEndsWithOneInboxNoticeForItsRecipient()
     {
         var (stack, _, dashboardId, other) = await SeedAsync();
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage);
 
         await QueueAsync(provider);
@@ -158,7 +130,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
     public async Task ARecipientWhoLeftTheWorkspaceIsSkipped_WithNoFileAndNoNotice_WhileTheOthersStillGetTheirs()
     {
         var (stack, _, dashboardId, other) = await SeedAsync();
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage, removedMember: other);
 
         await QueueAsync(provider);
@@ -177,7 +149,7 @@ public sealed class ReportScheduleRunnerIntegrationTests
     public async Task ADashboardThatBecamePrivateOpensForItsOwnerOnly_SoTheOtherRecipientIsSkippedAtSendTime()
     {
         var (stack, _, dashboardId, other) = await SeedAsync(DashboardVisibility.Private);
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage);
 
         await QueueAsync(provider);
