@@ -91,10 +91,11 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
 
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
-    await provisionedWorkspace(eleventhPage);
+    const { id: ownWorkspaceId } = await provisionedWorkspace(eleventhPage);
     const refusedInvitation = await invite(page, workspaceId, eleventh.email);
 
-    await eleventhPage.goto("/");
+    // The rail and its invitations live in a workspace; "/" opens Home, which has none.
+    await eleventhPage.goto(`/workspaces/${ownWorkspaceId}`);
     await eleventhPage
       .getByRole("button", { name: /open the Notrelix system rail/ })
       .click();
