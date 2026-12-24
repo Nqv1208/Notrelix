@@ -52,7 +52,7 @@ async function invite(owner: Page, workspaceId: string, email: string) {
   return pending!.id;
 }
 
-test("the Free plan holds ten member seats: the eleventh person is refused with the seat message and nothing is added, a person already seated in the account is admitted at the limit, and a repeated accept takes no second seat", async ({
+test("the Free plan holds ten member seats: the eleventh person is refused with the seat message and nothing is added, a guest cannot be raised past the limit, a person already seated in the account is admitted at the limit, and a repeated accept takes no second seat", async ({
   browser,
   page,
 }) => {
@@ -104,8 +104,8 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     });
     await accept.click();
     await expect(
-      eleventhPage.getByRole("alert").filter({ hasText: /member limit/ }),
-    ).toContainText("member limit of this account's plan has been reached");
+      eleventhPage.getByRole("alert").filter({ hasText: /no free place/ }),
+    ).toContainText("ask an account owner to upgrade the plan or free a place");
     // The invitation stays, so it can be accepted once a seat is free; no membership was made.
     await expect(accept).toBeVisible();
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
@@ -116,14 +116,66 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     ).toBe("Pending");
 
     // The same refusal on a retry through the API: a 4xx, never a 5xx, and still ten members.
-    const retried = await apiWrite(
+    const retried = await apiWrite<{ ruleCode?: string; planReason?: string }>(
       eleventhPage,
       "POST",
       `/invitations/${refusedInvitation}/accept`,
     );
     expect(retried.status).toBeGreaterThanOrEqual(400);
     expect(retried.status).toBeLessThan(500);
+    expect(retried.data).toMatchObject({
+      ruleCode: "Workspaces_Member_SeatUnavailable",
+      planReason: "limit_reached",
+    });
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
+
+    // The same person joins on a free guest seat, and raising them to Member is the same refusal: no way around the limit.
+    const settings = await apiRead<Record<string, unknown>>(
+      page,
+      `/workspaces/${workspaceId}/settings`,
+    );
+    const { version } = (
+      await apiRead<{ id: string; version: number }[]>(page, "/workspaces")
+    ).find((row) => row.id === workspaceId)!;
+    const opened = await apiWrite(
+      page,
+      "PUT",
+      `/workspaces/${workspaceId}/settings`,
+      { ...settings, allowGuestInvites: true, expectedVersion: version },
+    );
+    expect(opened.status, "allow guests").toBeLessThan(300);
+    const waiting = (await invitationsOf(page, workspaceId)).find(
+      (row) => row.id === refusedInvitation,
+    )!;
+    const asGuest = await apiWrite(
+      page,
+      "PATCH",
+      `/workspaces/${workspaceId}/invitations/${refusedInvitation}/role`,
+      { newRole: "Guest", expectedVersion: waiting.version },
+    );
+    expect(asGuest.status, "offer a guest seat").toBeLessThan(300);
+    const joined = await apiWrite(
+      eleventhPage,
+      "POST",
+      `/invitations/${refusedInvitation}/accept`,
+    );
+    expect(joined.status, "a guest seat is free").toBeLessThan(300);
+    const guest = (await membersOf(page, workspaceId)).find(
+      (row) => row.role === "Guest",
+    )!;
+    await page.goto(`/workspaces/${workspaceId}/members`);
+    await page
+      .getByRole("combobox", { name: `Role for ${guest.name}` })
+      .click();
+    await page.getByRole("option", { name: /^Member/ }).click();
+    await expect(
+      page.getByText(/No seat of this plan is free for this role/),
+    ).toBeVisible();
+    expect(
+      (await membersOf(page, workspaceId)).find(
+        (row) => row.userId === guest.userId,
+      )?.role,
+    ).toBe("Guest");
 
     // A person who already holds a seat in the account joins a second workspace of it at the limit.
     const { accountId } = await apiRead<{ accountId: string }>(
@@ -153,7 +205,9 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     );
     expect(again.status).toBeLessThan(500);
     expect(await membersOf(page, second.id)).toHaveLength(2);
-    expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
+    expect(
+      (await membersOf(page, workspaceId)).filter((m) => m.role !== "Guest"),
+    ).toHaveLength(MEMBER_SEATS);
   } finally {
     for (const close of cleanup) await close();
   }

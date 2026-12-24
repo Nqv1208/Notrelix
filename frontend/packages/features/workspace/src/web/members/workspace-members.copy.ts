@@ -417,7 +417,8 @@ export const en = {
     suspendFailed: "{{name}}'s access wasn't suspended.",
     activated: "{{name}}'s access is active again.",
     activateFailed: "{{name}}'s access wasn't reactivated.",
-    seatUnavailable: "No seat of this plan is free for this role.",
+    seatUnavailable:
+      "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone.",
     seatsOnHold:
       "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing.",
     invited: "Invitation sent to {{email}}.",
@@ -863,7 +864,8 @@ export const vi: WorkspaceMembersCopy = {
     suspendFailed: "Chưa tạm ngưng được truy cập của {{name}}.",
     activated: "Đã kích hoạt lại truy cập của {{name}}.",
     activateFailed: "Chưa kích hoạt lại được truy cập của {{name}}.",
-    seatUnavailable: "Gói này không còn chỗ trống cho vai trò đó.",
+    seatUnavailable:
+      "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người.",
     seatsOnHold:
       "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán.",
     invited: "Đã gửi lời mời tới {{email}}.",

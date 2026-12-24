@@ -6,6 +6,8 @@ import {
 import {
   BILLING_UNAVAILABLE_CODE,
   describeWorkspaceFailure,
+  SEAT_UNAVAILABLE_RULE,
+  SEATS_ON_HOLD_RULE,
   WORKSPACE_PLAN_LIMIT_CODE,
   type WorkspaceSummary,
 } from "@notrelix/features-workspace/core";
@@ -39,10 +41,30 @@ function failureText(error: unknown, copy: WorkspaceShellCopy): string {
   return copy.createWorkspace.error;
 }
 
-function isPlanLimit(error: unknown): boolean {
-  return (
-    describeWorkspaceFailure(error).errorCode === WORKSPACE_PLAN_LIMIT_CODE
-  );
+/** What the plan refuses, in words that say who can change it; null when the plan is not the reason. */
+function planStop(
+  error: unknown,
+  copy: WorkspaceShellCopy,
+): { title: string; description: string } | null {
+  const failure = describeWorkspaceFailure(error);
+  const words = copy.createWorkspace;
+  if (failure.errorCode === WORKSPACE_PLAN_LIMIT_CODE)
+    return {
+      title: words.planLimitTitle,
+      description: words.planLimitDescription,
+    };
+  // The creator is the first member of the new workspace, so a create can also run out of seats.
+  if (failure.ruleCode === SEAT_UNAVAILABLE_RULE)
+    return {
+      title: words.seatLimitTitle,
+      description: words.seatLimitDescription,
+    };
+  if (failure.ruleCode === SEATS_ON_HOLD_RULE)
+    return {
+      title: words.seatsOnHoldTitle,
+      description: words.seatsOnHoldDescription,
+    };
+  return null;
 }
 
 /** The one create-workspace dialog (replaces the two switcher copies). */
@@ -74,8 +96,9 @@ export function CreateWorkspaceDialog({
   const inputId = useId();
   const errorId = useId();
   const trimmed = name.trim();
-  const planLimited =
-    createWorkspace.isError && isPlanLimit(createWorkspace.error);
+  const stop = createWorkspace.isError
+    ? planStop(createWorkspace.error, copy)
+    : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -126,7 +149,7 @@ export function CreateWorkspaceDialog({
               maxLength={NAME_MAX}
               className="max-md:h-touch"
             />
-            {planLimited ? (
+            {stop ? (
               <div
                 id={errorId}
                 role="alert"
@@ -137,12 +160,8 @@ export function CreateWorkspaceDialog({
                   className="mt-0.5 size-4 shrink-0"
                 />
                 <div className="grid gap-1">
-                  <p className="font-semibold">
-                    {copy.createWorkspace.planLimitTitle}
-                  </p>
-                  <p className="text-metadata">
-                    {copy.createWorkspace.planLimitDescription}
-                  </p>
+                  <p className="font-semibold">{stop.title}</p>
+                  <p className="text-metadata">{stop.description}</p>
                   {onOpenBilling ? (
                     <Button
                       type="button"
@@ -177,8 +196,8 @@ export function CreateWorkspaceDialog({
             </Button>
             <Button
               type="submit"
-              disabled={!trimmed || createWorkspace.isPending || planLimited}
-              aria-describedby={planLimited ? errorId : undefined}
+              disabled={!trimmed || createWorkspace.isPending || stop !== null}
+              aria-describedby={stop ? errorId : undefined}
               className="max-md:h-touch!"
             >
               {createWorkspace.isPending
