@@ -412,7 +412,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Pending change shown until applied.
 - Rules: Product §31, §32, §33; spec BILREQ015, BILREQ022, BILREQ023.
 - Acceptance: Given a downgrade scheduled for 2027-01-01, when the worker runs after that time twice, then the plan is lower once.
-- Evidence: BE `BillingEventStore` (`customer.subscription.deleted`), `BillingLifecycleDecider` (`LifecycleActionKind.Cancel`), `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` (the pending end and its date) · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AScheduledEndNoProviderKnows_...`, `AnEndIsAskedAtTheProvider_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
+- Evidence: BE `BillingEventStore` (`customer.subscription.deleted`), `BillingLifecycleDecider` (`BillingLifecycleAction.Cancel`), `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` (the pending end and its date) · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AScheduledEndNoProviderKnows_...`, `AnEndIsAskedAtTheProvider_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
 - State: IMPLEMENTING — Built: a scheduled cancellation is applied once at the boundary, by the provider's report or, for a subscription no provider bills, by the lifecycle worker; a second or concurrent run changes nothing. Not built: a scheduled downgrade (UC-BIL-R03 to R05). Its place is a new action of `BillingLifecycleDecider` next to Cancel.
 
 ## D. BIL-004 Entitlement model
