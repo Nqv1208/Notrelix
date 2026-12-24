@@ -1092,6 +1092,12 @@ Billing does not own Page/Block state.
 
 Member/guest/notification/storage limits may involve Billing facts, while Collaboration/Workspaces remain source owners.
 
+Storage is counted for the whole Account, in bytes: every file stored on an item, a page or a chat message, in every Workspace. A plan's gigabyte is 1024³ bytes. A link holds no bytes. Profile pictures, board-import files and exports are not counted.
+
+A file that would take the Account past the limit is refused before it is attached, and the object that was written for it is erased. Files that arrive at the same time cannot share the last bytes. An upload sent straight to the object store is checked when it is announced and again, on its real size, when it is committed; until then it is not counted.
+
+A deleted file counts until its object is erased, which happens after the retention time (`Collaboration:Attachments:Retention:DeletedFileRetention`, 30 days by default). An overdue payment does not stop uploads; the limit of the plan that applies does.
+
 ---
 
 # 85. Analytics relation

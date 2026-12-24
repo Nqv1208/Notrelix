@@ -82,7 +82,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
 5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
-6. **Storage is not enforced.** It is displayed but nothing stops an upload (UC-BIL-F03). Seats are asked on every way of joining (UC-BIL-F01, F04).
+6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are not derived.** Limits are read from the plan constant; no entitlement rows, no lineage, no version, so caches and propagation cannot exist (UC-BIL-D01, U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
 9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). Billing managers do not exist yet, so the words name an account owner (UC-BIL-J05).
@@ -92,7 +92,6 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 | Defect | Where |
 |---|---|
-| Storage limit is read and shown but no producer enforces it. | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingCapabilityFactsProvider.cs` (no caller outside Billing) |
 | Capability list reads four capabilities one by one, each re-reading account usage (bounded at four, but three reads for seats and storage). | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Queries/GetWorkspaceBillingCapabilities/GetWorkspaceBillingCapabilities.cs` |
 | The catalog is read from the plan revisions (section A). `PlanPrice` and `billing.plan_prices` are unused legacy: the price lives on the revision. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalogReader.cs`; `backend/src/Notrelix.Domain/Billing/Plans/PlanPrice.cs` |
 | Dead frontend code: `@notrelix/features-billing` exports a hard-coded three-tier page and unused `Subscription`, `Invoice`, `Entitlement` types; the web route does not use it. | `frontend/packages/features/billing/src/` |
@@ -147,7 +146,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | HARDENING | A stored file gets its reason with UC-BIL-F03 |
 | UC-BIL-F01 | Admit a member or guest seat when an invitation is accepted | F | Invited person (server-side gate in Workspaces) | Yes | Mock | het-cho | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | IMPLEMENTING | No product request uses the marker today |
-| UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Part | No | No | No | DEFINED | Storage is displayed but never enforced |
+| UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Yes | Real | No | plan-limits | HARDENING | A deleted file counts until it is erased (30 days) |
 | UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | HARDENING | Restoring a workspace is never refused, by decision |
 | UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Dom | No | No | No | DEFINED | Metering is not enabled |
 | UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | No | No | No | No | DEFINED | Depends on UC-BIL-G01 |
@@ -558,8 +557,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Limit reached, not entitled.
 - Rules: Product §83, §91; spec BILREQ051.
 - Acceptance: Given 2 GB used on Free, when a file is uploaded, then it is refused.
-- Evidence: BE partial: `STORAGE_GB` is read and shown; no storage producer calls the gate (grep of `backend/src` outside Billing finds none) · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``GetWorkspaceBillingCapabilitiesTests.cs` · Real e2e none
-- State: DEFINED — Storage is displayed but never enforced.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingStorageGate.cs` (exact bytes against the plan, the account locked for the last check), `backend/src/Notrelix.Application/Features/Collaboration/Attachments/Services/AttachmentStorageQuota.cs` (one check for items, pages and chat, streamed or sent straight to the store), `ops.billing_storage_used` in `backend/src/Notrelix.Infrastructure/Data/Rls/RlsSqlScripts/018_billing_usage.sql`, index `ix_attachments_account_stored_bytes` · FE `item-page.copy.ts`, `doc-page.copy.ts`, `chat.copy.ts` (en and vi) name the reason and an account owner; Retry stays on items and pages · Design none (existing upload rows) · Tests Integration `BillingStorageLimitRealRoleTests` (over HTTP on the application role: the last byte, one byte too many, six uploads at once, an account over its limit, a link), `BillingUsagePolicyTests` (what is counted, who may read it, the query plan); Application `BillingStorageGateTests`, `UploadBoardItemAttachmentTests`, `PageAttachmentTests`, `ChatMessageAttachmentTransfersTests`; unit `item-file-upload.unit.test.ts`, `attachment-uploads.unit.test.ts`, `attachment-model.unit.test.ts` · Real e2e `frontend/e2e/real/plan-limits.real.e2e.spec.ts` (written for this, not run yet)
+- State: HARDENING — Built: a file on an item, a page or a chat message is refused with `attachment.storage_limit_reached` when the account has no room; the row is not made and the object is erased. Stored files stay readable and deletable. Decided 2026-12-24: an overdue payment does not stop uploads; the message names no numbers, because the person may not see billing; a deleted file counts until it is erased.
 
 ### UC-BIL-F04 Count seats the same way on every way of joining
 - Capability: F. BIL-006 Product entitlement contract
