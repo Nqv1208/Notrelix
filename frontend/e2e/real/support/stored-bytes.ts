@@ -22,7 +22,7 @@ export function storeBytesInDatabase(
     "-v",
     "ON_ERROR_STOP=1",
     "-c",
-    `INSERT INTO collab.attachments (id, account_id, workspace_id, type, resource_type, resource_id, file_name, file_size, storage_key, created_at)
-     VALUES (gen_random_uuid(), '${accountId}', '${workspaceId}', 'Document', 'documents.page', gen_random_uuid(), 'archive.zip', ${Math.trunc(bytes)}, 'real-e2e/' || gen_random_uuid(), now())`,
+    `INSERT INTO collab.attachments (id, account_id, workspace_id, type, resource_type, resource_id, file_name, file_size, mime_type, storage_key, created_at)
+     VALUES (gen_random_uuid(), '${accountId}', '${workspaceId}', 'Document', 'documents.page', gen_random_uuid(), 'archive.zip', ${Math.trunc(bytes)}, 'application/zip', 'real-e2e/' || gen_random_uuid(), now())`,
   ]);
 }

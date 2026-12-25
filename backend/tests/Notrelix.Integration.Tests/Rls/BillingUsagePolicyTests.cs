@@ -168,8 +168,8 @@ public sealed class BillingUsagePolicyTests : IAsyncLifetime
             $"""
              SET session_replication_role = replica;
              INSERT INTO collab.attachments
-                 (id, account_id, workspace_id, type, resource_type, resource_id, file_name, file_size, storage_key, created_at, deleted_at, purged_at)
-             SELECT gen_random_uuid(), {account}, '{_secondWorkspaceId}', 'Document', 'documents.page', gen_random_uuid(), 'f', {bytes}, {key},
+                 (id, account_id, workspace_id, type, resource_type, resource_id, file_name, file_size, mime_type, storage_key, created_at, deleted_at, purged_at)
+             SELECT gen_random_uuid(), {account}, '{_secondWorkspaceId}', 'Document', 'documents.page', gen_random_uuid(), 'f', {bytes}, 'application/zip', {key},
                     now(), {purgedAt}, {purgedAt}
                FROM generate_series(1, {count}) AS n;
              """);
