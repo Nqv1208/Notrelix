@@ -48,12 +48,13 @@ internal static class CrossContextAdapterBindings
         services.TryAddScoped<Notrelix.Application.Features.WorkManagement.BoardItems.Services.IBoardItemPageReader,
             Notrelix.Infrastructure.Data.WorkManagement.PostgresBoardItemPageReader>();
 
-        // What the public Billing ports (capabilities and the seat gate) decide on: the plan and the real usage counts.
+        // What the public Billing ports (capabilities, the seat and storage gates) decide on: the plan and the real usage counts.
         services.TryAddScoped<Notrelix.Application.Features.Billing.Abstractions.IBillingUsageReader,
             Notrelix.Infrastructure.Billing.BillingUsageReader>();
         services.TryAddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader>();
         services.TryAddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
         services.TryAddScoped<Notrelix.Application.Features.Billing.Plans.BillingOverdueReader>();
+        services.TryAddScoped<Notrelix.Application.Features.Billing.Entitlements.Services.BillingLimitResolver>();
 
         return services;
 

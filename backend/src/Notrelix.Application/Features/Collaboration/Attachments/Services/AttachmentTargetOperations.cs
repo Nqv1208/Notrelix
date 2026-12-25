@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using global::Notrelix.Application.Common.Storage;
+using global::Notrelix.Application.Features.Billing.Public.Storage;
 using global::Notrelix.Application.Features.Collaboration.Abstractions;
 using global::Notrelix.Application.Features.Collaboration.Attachments.DTOs;
 using Notrelix.Domain.Collaboration.Rules;
@@ -132,6 +133,7 @@ internal static class AttachmentTargetOperations
         IStorageService storage,
         IRequestRollbackCompensations compensations,
         IAttachmentTargetLock targetLock,
+        IBillingStorageGate storageGate,
         AttachmentUploadOptions options,
         ResourceKind kind,
         Guid targetId,
@@ -140,7 +142,7 @@ internal static class AttachmentTargetOperations
         CancellationToken ct)
     {
         var uploaded = await UploadStoredFileAsync(
-            context, requestContext, dateTimeProvider, storage, compensations, targetLock, options, kind, targetId, rawFileName, body, null, ct);
+            context, requestContext, dateTimeProvider, storage, compensations, targetLock, storageGate, options, kind, targetId, rawFileName, body, null, ct);
         return Result<AttachmentDto>.Success(uploaded.Attachment);
     }
 
@@ -155,6 +157,7 @@ internal static class AttachmentTargetOperations
         IStorageService storage,
         IRequestRollbackCompensations compensations,
         IAttachmentTargetLock targetLock,
+        IBillingStorageGate storageGate,
         AttachmentUploadOptions options,
         ResourceKind kind,
         Guid targetId,
@@ -179,6 +182,9 @@ internal static class AttachmentTargetOperations
         var currentCount = await context.Attachments
             .CountAsync(a => a.Target.Kind == kind && a.Target.ResourceId == targetId, ct);
         AttachmentRules.EnsureMaxAttachments(currentCount, maxAttachments);
+
+        // The size of a streamed body is not known yet: a full account is refused here, a file too big for what is left below.
+        await AttachmentStorageQuota.RequireRoomAsync(storageGate, accountId, workspaceId, bytes: 1, ct);
 
         var head = new byte[AttachmentContentClassifier.SniffLength];
         var headLength = await body.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, ct);
@@ -251,6 +257,9 @@ internal static class AttachmentTargetOperations
             durationMs,
             waveform);
 
+        // Last, on the bytes that really arrived: the account's storage is serialised from here to the end of the request
+        // transaction. A refusal deletes the object through the compensation above and leaves no row.
+        await AttachmentStorageQuota.TakeAsync(storageGate, accountId, workspaceId, limited.BytesRead, ct);
         context.Attachments.Add(attachment);
 
         return new UploadedFile(AttachmentDto.From(attachment), durationMs, verifiedDuration, waveform);

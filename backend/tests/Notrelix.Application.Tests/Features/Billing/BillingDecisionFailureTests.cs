@@ -35,9 +35,11 @@ public class BillingDecisionFailureTests
             .ReturnsAsync(new BillingAccountUsage(1, 0, 0));
     }
 
-    private BillingCapabilityFactsProvider Facts() => new(
-        _context.Object, _clock.Object, _usage.Object,
+    private BillingLimitResolver Limits() => new(
+        _context.Object, _clock.Object,
         new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object)));
+
+    private BillingCapabilityFactsProvider Facts() => new(_context.Object, _usage.Object, Limits());
 
     private BillingSeatGate Gate(IBillingCapabilityFacts? facts = null) => new(
         facts ?? Facts(), _usage.Object,

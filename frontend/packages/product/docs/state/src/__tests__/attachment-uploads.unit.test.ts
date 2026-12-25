@@ -196,6 +196,19 @@ describe("upload failures", () => {
     expect(
       classifyUploadFailure({ status: 409, code: "attachment.limit_exceeded" }),
     ).toBe("limitReached");
+    expect(
+      classifyUploadFailure({
+        status: 422,
+        code: "attachment.storage_limit_reached",
+        details: { planReason: "limit_reached" },
+      }),
+    ).toBe("storageFull");
+    expect(
+      classifyUploadFailure({
+        status: 503,
+        details: { planReason: "unavailable" },
+      }),
+    ).toBe("failed");
     expect(classifyUploadFailure({ status: 403 })).toBe("forbidden");
     expect(classifyUploadFailure({ status: 404 })).toBe("notFound");
     expect(classifyUploadFailure(new Error("x"))).toBe("failed");
@@ -210,6 +223,7 @@ describe("upload failures", () => {
   it("retries only what another attempt can change", () => {
     expect(canRetryUpload("failed")).toBe(true);
     expect(canRetryUpload("limitReached")).toBe(true);
+    expect(canRetryUpload("storageFull")).toBe(true);
     expect(canRetryUpload("serverTooLarge")).toBe(false);
     expect(canRetryUpload(null)).toBe(false);
   });
