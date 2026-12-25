@@ -114,7 +114,7 @@ describe("the Files tab of the side panel", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("asks before deleting and deletes only on confirm", async () => {
+  it("FUI[docs.page.side-panel:files] asks before deleting and deletes only on confirm", async () => {
     const onDelete = vi.fn(async () => undefined);
     show(files({ onDelete }));
     fireEvent.click(

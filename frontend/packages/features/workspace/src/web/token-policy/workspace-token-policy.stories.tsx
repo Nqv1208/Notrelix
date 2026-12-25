@@ -12,7 +12,7 @@ import {
 import { WorkspaceTokenPolicySurface } from "./workspace-token-policy-surface";
 
 const meta: Meta = {
-  title: "Workspace/TokenPolicy",
+  title: "Workspace/Token policy",
   parameters: { layout: "fullscreen" },
 };
 
@@ -23,33 +23,29 @@ const noop = () => undefined;
 const surface = (scenario: TokenPolicyScenario) => (
   <WorkspaceTokenPolicySurface {...scenario} onChange={noop} onRetry={noop} />
 );
-const tags = (state: string) => [
-  "fui-surface--workspace.token-policy",
-  `fui-state--${state}`,
-];
 
 export const Default: Story = {
   render: () => surface(tokenPolicyDefaultScenario()),
-  tags: tags("Default"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--Default"],
 };
 export const Loading: Story = {
   render: () => surface(tokenPolicyLoadingScenario()),
-  tags: tags("Loading"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--Loading"],
 };
 export const ErrorState: Story = {
   name: "Error",
   render: () => surface(tokenPolicyErrorScenario()),
-  tags: tags("Error"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--Error"],
 };
 export const AdminReadOnly: Story = {
   render: () => surface(tokenPolicyAdminScenario()),
-  tags: tags("ReadOnly"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--ReadOnly"],
 };
 export const Conflict: Story = {
   render: () => surface(tokenPolicyConflictScenario()),
-  tags: tags("Error"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--Error"],
 };
 export const Saving: Story = {
   render: () => surface(tokenPolicySavingScenario()),
-  tags: tags("Default"),
+  tags: ["fui-surface--workspace.token-policy", "fui-state--Default"],
 };

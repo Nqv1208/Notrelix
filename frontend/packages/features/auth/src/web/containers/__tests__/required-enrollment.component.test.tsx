@@ -84,7 +84,7 @@ const typeCode = async (code: string) => {
 };
 
 describe("required enrolment at sign-in", () => {
-  it("shows the key and QR in place, then the recovery codes once, then continues into the app", async () => {
+  it("FUI[auth.sign-in:enroll] shows the key and QR in place, then the recovery codes once, then continues into the app", async () => {
     const service = {
       startRequiredEnrollment: vi.fn(async () => enrollment),
       completeRequiredEnrollment: vi.fn(async () => ({
