@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_AUTH } from "../../packages/dev/mock-backend/src/state/mock-auth-directory";
+import { startSignedOut } from "../support/sign-in-form";
 
 /**
  * The pre-login pages of the Auth mockup on the mock world: sign in with an
@@ -12,6 +13,7 @@ const scenario = process.env.VITE_MOCK_STATE ?? "default";
 const faults = process.env.VITE_MOCK_FAULTS ?? "";
 
 async function open(page: Page, path: string) {
+  await startSignedOut(page);
   await page.addInitScript(() => {
     try {
       window.localStorage.setItem("notrelix-locale", "vi");

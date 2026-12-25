@@ -61,7 +61,9 @@ async function pickUp(page: Page, title: string) {
 test.describe("Kanban drag", () => {
   test("a click still opens the card and starts no drag", async ({ page }) => {
     await openBoard(page);
-    await card(page, ERP_149).getByRole("button", { name: ERP_149 }).click();
+    await card(page, ERP_149)
+      .getByRole("button", { name: ERP_149, exact: true })
+      .click();
     await expect(page).toHaveURL(/item=/);
     await expect(page.locator("[data-kanban-drag-overlay]")).toHaveCount(0);
   });
@@ -319,7 +321,8 @@ test.describe("Kanban lanes", () => {
     const last = await box(lane(page, "Hoàn thành"));
     const slotBox = await box(slot);
     // As wide as a lane, one gap (12) after the last lane, top aligned.
-    expect(Math.round(slotBox.width)).toBe(256);
+    expect(Math.round(last.width)).toBe(266);
+    expect(Math.round(slotBox.width)).toBe(266);
     expect(
       Math.abs(slotBox.x - (last.x + last.width + 12)),
     ).toBeLessThanOrEqual(1);
