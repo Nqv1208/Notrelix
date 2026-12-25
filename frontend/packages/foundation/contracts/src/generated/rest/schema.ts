@@ -33659,7 +33659,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/json": components["schemas"]["Notrelix.Application.Features.WorkManagement.Common.DTOs.BoardItemVersionDto"];
                 };
             };
             /** @description Idempotency key reused with a different payload */
