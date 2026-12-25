@@ -142,6 +142,7 @@ pub const QA_DUE_TOMORROW: &str = "Ngày mai";
 pub const QA_DUE_END_OF_WEEK: &str = "Cuối tuần";
 pub const QA_DUE_NEXT_WEEK: &str = "Tuần sau";
 pub const QA_LOADING_BOARD: &str = "Đang tải board…";
+pub const QA_LOAD_FAILED: &str = "Không tải được board. Chưa có gì thay đổi, hãy thử lại.";
 pub const QA_NAME_MISSING: &str = "Nhập tên việc để tạo.";
 pub const QA_NO_BOARD: &str = "Chọn board để tạo việc.";
 pub const QA_NO_LIST: &str = "Board này chưa có danh sách nào để thêm việc.";
