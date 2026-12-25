@@ -58,6 +58,7 @@ public class WorkspaceFeatureUsage : AggregateRoot, IWorkspaceScoped
             ResetPeriod = resetPeriod
         };
 
+        usage.SetAuditOnCreate(null, createdAt);
         usage.RaiseDomainEvent(new WorkspaceFeatureUsageInitializedDomainEvent(
             accountId, workspaceId, feature, currentUsage, hardLimit, softLimit, createdAt));
         return usage;
