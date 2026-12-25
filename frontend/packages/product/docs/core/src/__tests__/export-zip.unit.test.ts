@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { buildPagesZip, safeName, type ZipPage } from "../transfer/export-zip";
+import { growsWithInput } from "./growth";
 
 const page = (id: string, title: string, parentId: string | null): ZipPage => ({
   id,
@@ -109,15 +110,20 @@ describe("buildPagesZip", () => {
     expect(safeName("x".repeat(200))).toHaveLength(80);
   });
 
-  it("trims edge dots, keeps inner dots and stays fast on a long run of dots", () => {
+  it("trims edge dots, keeps inner dots and reads a long run of dots once", () => {
     expect(safeName("..a.b..")).toBe("a.b");
     // One pass, as before: a dot that a space shielded from the edge stays.
     expect(safeName(". ..a. .")).toBe("..a.");
     expect(safeName("...")).toBe("Untitled");
-    const started = performance.now();
-    expect(safeName(`${".".repeat(100_000)}a`)).toBe("a");
-    expect(safeName(`a${".".repeat(100_000)}a`)).toHaveLength(80);
-    expect(performance.now() - started).toBeLessThan(50);
+    // A pattern such as /\.+$/ starts again at every inner dot.
+    const inner = (dots: number) => `a${".".repeat(dots)}a`;
+    const leading = (dots: number) => `${".".repeat(dots)}a`;
+    for (const dots of [inner, leading])
+      expect(
+        growsWithInput(safeName, dots, { size: 1000, rounds: 15 }),
+      ).toMatchObject({ linear: true });
+    expect(safeName(inner(100_000))).toHaveLength(80);
+    expect(safeName(leading(100_000))).toBe("a");
   });
 
   it("reports progress and stops when cancelled", async () => {

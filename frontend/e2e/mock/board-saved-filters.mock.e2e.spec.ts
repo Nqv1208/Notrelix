@@ -121,6 +121,10 @@ test.describe("Board saved filters (owner)", () => {
     await expect(
       page.getByText("Đã khôi phục bộ lọc Khẩn tuần này"),
     ).toBeVisible();
+    // The press on the notice closed the menu; the bar names the filter again.
+    await page
+      .getByRole("button", { name: "Khẩn tuần này", exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: "Áp dụng bộ lọc Khẩn tuần này" }),
     ).toBeVisible();

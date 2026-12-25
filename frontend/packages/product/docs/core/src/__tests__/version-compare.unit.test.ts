@@ -7,6 +7,7 @@ import {
   type BlockProperties,
   type BlockType,
 } from "../index";
+import { growsWithInput } from "./growth";
 
 function block(
   id: string,
@@ -146,21 +147,27 @@ describe("compareVersions (UC-DCT-J07)", () => {
     expect(result).toMatchObject({ added: 0, removed: 0, changed: 0 });
   });
 
-  it("compares a 5 000-block page quickly", () => {
-    const many = Array.from({ length: 5000 }, (_, index) =>
-      block(`b${index}`, "paragraph", `Đoạn số ${index}`, index),
-    );
-    const edited = many.map((entry, index) =>
-      index % 500 === 0
-        ? block(entry.id, "paragraph", `Đoạn số ${index} đã sửa`, index)
-        : entry,
-    );
-    const started = performance.now();
-    const result = compareVersions(
-      { title: "T", blocks: many },
-      { title: "T", blocks: edited },
-    );
-    expect(result.changed).toBe(10);
-    expect(performance.now() - started).toBeLessThan(500);
+  it("compares a long page in one pass over its blocks", () => {
+    const versions = (blocks: number) => {
+      const many = Array.from({ length: blocks }, (_, index) =>
+        block(`b${index}`, "paragraph", `Đoạn số ${index}`, index),
+      );
+      const edited = many.map((entry, index) =>
+        index % 500 === 0
+          ? block(entry.id, "paragraph", `Đoạn số ${index} đã sửa`, index)
+          : entry,
+      );
+      return [
+        { title: "T", blocks: many },
+        { title: "T", blocks: edited },
+      ] as const;
+    };
+    expect(compareVersions(...versions(5000)).changed).toBe(10);
+    expect(
+      growsWithInput((pair) => compareVersions(...pair), versions, {
+        size: 1000,
+        rounds: 2,
+      }),
+    ).toMatchObject({ linear: true });
   });
 });
