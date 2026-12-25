@@ -44,6 +44,9 @@ public class OutboxDiagnosticsContractTests
     [InlineData("password: hunter2 rejected", "password: [redacted] rejected")]
     [InlineData("client_secret=abc123;next", "client_secret=[redacted];next")]
     [InlineData("api-key = K-1 and apikey=K-2", "api-key = [redacted] and apikey=[redacted]")]
+    [InlineData("Authorization: Bearer abc.def", "Authorization: [redacted] [redacted]")]
+    [InlineData("secret: secret: x", "secret: [redacted] [redacted]")]
+    [InlineData("password=token= abc", "password=[redacted] [redacted]")]
     public void ForOperator_MasksTheSecretsAProducerPutIntoTheFailureText(string stored, string shown)
     {
         OutboxErrorText.ForOperator(stored).Should().Be(shown);
@@ -55,6 +58,17 @@ public class OutboxDiagnosticsContractTests
         OutboxErrorText.ForOperator("Consumer timed out after 30 s").Should().Be("Consumer timed out after 30 s");
         OutboxErrorText.ForOperator(null).Should().BeNull();
         OutboxErrorText.ForOperator("").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ForOperator_AnswersForATextWithALongRunOfSpaces()
+    {
+        // The time to mask must grow with the text only: a time limit here once failed the whole page.
+        var stored = "password: hunter2" + new string(' ', 200_000) + "token=abc";
+
+        var shown = OutboxErrorText.ForOperator(stored)!;
+
+        shown.Should().StartWith("password: [redacted] ").And.NotContain("hunter2");
     }
 
     [Fact]

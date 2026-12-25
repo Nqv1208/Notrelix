@@ -68,16 +68,42 @@ public static class OutboxErrorText
     public const int MaxLength = 500;
     public const string Mask = "[redacted]";
 
-    private static readonly System.Text.RegularExpressions.Regex Secrets = new(
-        @"(?<=\bBearer\s)[A-Za-z0-9._~+/=-]+|(?<=\b(?:token|access_token|refresh_token|secret|client_secret|password|passwd|pwd|api[_-]?key|apikey|signature|sig|authorization)\s*[=:]\s*)[^\s&;,""']+",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled,
-        TimeSpan.FromMilliseconds(200));
+    /// <summary>
+    /// What stands before a secret. Non-backtracking, so the time grows with the length of the text and never faster:
+    /// there is no time limit that a slow machine or a long run of spaces could go over. It cannot look behind, so it
+    /// finds the name and <see cref="Mask"/> replaces the value that follows.
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex Names = new(
+        @"\b(?:Bearer\s+|(?:token|access_token|refresh_token|secret|client_secret|password|passwd|pwd|api[_-]?key|signature|sig|authorization)\s*[=:]\s*)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.NonBacktracking,
+        System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
 
     public static string? ForOperator(string? error)
     {
         if (string.IsNullOrEmpty(error)) return error;
         // Mask first, then cut: a secret that straddles the cut must not survive as a prefix.
-        var text = Secrets.Replace(error, Mask);
+        var text = MaskSecrets(error);
         return text.Length > MaxLength ? text[..MaxLength] + "…" : text;
     }
+
+    private static string MaskSecrets(string error)
+    {
+        var shown = new System.Text.StringBuilder(error.Length);
+        var done = 0;
+        foreach (var name in Names.EnumerateMatches(error))
+        {
+            // A value can itself hold a name ("Authorization: Bearer ..."), so the next name may end inside the last value.
+            var start = Math.Max(done, name.Index + name.Length);
+            var end = start;
+            while (end < error.Length && !EndsValue(error[end])) end++;
+            if (end == start) continue;
+
+            shown.Append(error, done, start - done).Append(Mask);
+            done = end;
+        }
+
+        return shown.Append(error, done, error.Length - done).ToString();
+    }
+
+    private static bool EndsValue(char c) => char.IsWhiteSpace(c) || c is '&' or ';' or ',' or '"' or '\'';
 }
