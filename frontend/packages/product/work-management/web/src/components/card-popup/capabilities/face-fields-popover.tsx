@@ -1,7 +1,11 @@
 import { useState, type DragEvent, type KeyboardEvent } from "react";
 import { SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { PopoverTrigger, cn } from "@notrelix/ui-web";
-import type { Card, FieldDefinition } from "@notrelix/work-management-core";
+import {
+  resolveKanbanSettings,
+  type Card,
+  type FieldDefinition,
+} from "@notrelix/work-management-core";
 import { useCardPopupCopy } from "../use-card-popup-copy";
 import { PanelPopover, SmallBtn } from "../popup-ui";
 import { Caption, Hint, PickerHead } from "../pickers/picker-bits";
@@ -16,6 +20,20 @@ import { useCapabilitiesCopy } from "./use-capabilities-copy";
 export interface FaceFieldsSetting {
   cardFieldIds: string[];
   cardHideEmpty: string[];
+}
+
+/** A step from the newest setting to the next one. */
+export type FaceFieldsChange = (
+  current: FaceFieldsSetting,
+) => FaceFieldsSetting;
+
+/** The card face setting of a view's config; a view that never set it shows no field. */
+export function faceFieldsSettingOf(
+  config: Parameters<typeof resolveKanbanSettings>[0],
+): FaceFieldsSetting {
+  const { cardFieldIds = [], cardHideEmpty = [] } =
+    resolveKanbanSettings(config);
+  return { cardFieldIds: [...cardFieldIds], cardHideEmpty: [...cardHideEmpty] };
 }
 
 /** `.swt`: the 36 x 20 switch of a row. */
@@ -39,7 +57,7 @@ function Switch({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "relative h-5 w-9 flex-none rounded-[10px] border-0 p-0 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgb(0_0_0/0.3)] after:transition-[left] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:after:transition-none",
+        "relative h-5 w-9 flex-none max-md:before:absolute max-md:before:-inset-3 max-md:before:content-[''] rounded-[10px] border-0 p-0 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgb(0_0_0/0.3)] after:transition-[left] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:after:transition-none",
         on ? "bg-primary after:left-[18px]" : "bg-line-strong",
       )}
     />
@@ -88,7 +106,8 @@ export function FaceFieldsPopover({
   fields: readonly FieldDefinition[];
   value: FaceFieldsSetting;
   canEdit: boolean;
-  onChange: (next: FaceFieldsSetting) => void;
+  /** One change to the newest setting; it may run again on newer settings, so it says the result, not a toggle. */
+  onChange: (change: FaceFieldsChange) => void;
   trigger?: React.ReactNode;
   /** The card whose face the preview draws; without one the preview shows a sample title and the field names. */
   sampleCard?: Card;
@@ -109,24 +128,37 @@ export function FaceFieldsPopover({
     (field) => !value.cardFieldIds.includes(field.id),
   );
 
-  const set = (ids: string[], hide = value.cardHideEmpty) =>
-    onChange({
-      cardFieldIds: ids,
-      cardHideEmpty: hide.filter((id) => ids.includes(id)),
+  // Each change works on the newest setting, not on the rows as drawn: a second one made before the popover
+  // is drawn again keeps the first.
+  const show = (id: string, on: boolean) =>
+    onChange((current) => {
+      const others = (ids: readonly string[]) =>
+        ids.filter((existing) => existing !== id);
+      return {
+        cardFieldIds: on
+          ? [...others(current.cardFieldIds), id]
+          : others(current.cardFieldIds),
+        cardHideEmpty: others(current.cardHideEmpty),
+      };
     });
   const moveTo = (from: number, to: number) => {
-    const ids = shown.map((field) => field.id);
-    if (to < 0 || to >= ids.length || to === from) return;
-    const [moved] = ids.splice(from, 1);
-    ids.splice(to, 0, moved!);
-    set(ids);
+    const moved = shown[from]?.id;
+    const target = shown[to]?.id;
+    if (!moved || !target || moved === target) return;
+    onChange((current) => {
+      const ids = current.cardFieldIds.filter((id) => id !== moved);
+      const at = ids.indexOf(target);
+      if (at < 0 || ids.length === current.cardFieldIds.length) return current;
+      ids.splice(to > from ? at + 1 : at, 0, moved);
+      return { ...current, cardFieldIds: ids };
+    });
   };
   const toggleHide = (id: string, on: boolean) =>
-    onChange({
-      cardFieldIds: value.cardFieldIds,
-      cardHideEmpty: on
-        ? [...value.cardHideEmpty, id]
-        : value.cardHideEmpty.filter((existing) => existing !== id),
+    onChange((current) => {
+      const others = current.cardHideEmpty.filter(
+        (existing) => existing !== id,
+      );
+      return { ...current, cardHideEmpty: on ? [...others, id] : others };
     });
   const onHandleKey = (event: KeyboardEvent, index: number) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -197,9 +229,7 @@ export function FaceFieldsPopover({
                 label={fillCapabilityCopy(copy.face.remove, {
                   name: field.name,
                 })}
-                onToggle={() =>
-                  set(value.cardFieldIds.filter((id) => id !== field.id))
-                }
+                onToggle={() => show(field.id, false)}
               />
               <FieldText name={field.name} type={nameOf(field)} />
               <label className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted-foreground">
@@ -237,7 +267,7 @@ export function FaceFieldsPopover({
                   label={fillCapabilityCopy(copy.face.show, {
                     name: field.name,
                   })}
-                  onToggle={() => set([...value.cardFieldIds, field.id])}
+                  onToggle={() => show(field.id, true)}
                 />
                 <FieldText name={field.name} type={nameOf(field)} />
                 <span aria-hidden="true" />

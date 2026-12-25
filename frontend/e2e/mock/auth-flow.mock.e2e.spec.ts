@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_AUTH } from "../../packages/dev/mock-backend/src/state/mock-auth-directory";
+import { startSignedOut } from "../support/sign-in-form";
 
 /**
  * The pre-login pages of the Auth mockup on the mock world: sign in with an
@@ -12,6 +13,7 @@ const scenario = process.env.VITE_MOCK_STATE ?? "default";
 const faults = process.env.VITE_MOCK_FAULTS ?? "";
 
 async function open(page: Page, path: string) {
+  await startSignedOut(page);
   await page.addInitScript(() => {
     try {
       window.localStorage.setItem("notrelix-locale", "vi");
@@ -140,7 +142,7 @@ test.describe("Sign-in pages (owner)", () => {
     await page.getByLabel("Email").fill(`thuha.nguyen@${MOCK_AUTH.ssoDomain}`);
     await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Minh An Group dùng đăng nhập một lần qua Microsoft Entra",
+      "Minh An Group dùng đăng nhập một lần qua OpenID Connect",
     );
     await expect(page.getByText("Bạn vẫn có thể dùng mật khẩu.")).toBeVisible();
     await page
@@ -213,7 +215,7 @@ test.describe("Sign-in pages (owner)", () => {
   }) => {
     await open(page, "/sign-in");
     await page
-      .getByRole("button", { name: "Tiếp tục với Microsoft", exact: true })
+      .getByRole("button", { name: "Tiếp tục với GitHub", exact: true })
       .click();
     await expect(page).toHaveURL(/\/sign-in\?step=mfa/);
     expect(page.url()).not.toContain("challenge");
@@ -234,7 +236,7 @@ test.describe("Sign-in pages (owner)", () => {
       "/sign-in?redirect=%2Fworkspaces%2Fmock-workspace-primary%2Fboards%2Fmock-board-erp",
     );
     await page
-      .getByRole("button", { name: "Tiếp tục với Microsoft", exact: true })
+      .getByRole("button", { name: "Tiếp tục với GitHub", exact: true })
       .click();
     await expect(page).toHaveURL(/\/sign-in\?step=mfa&returnTo=/);
     for (const [index, digit] of MOCK_AUTH.otpCode.split("").entries())

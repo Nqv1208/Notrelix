@@ -47,6 +47,9 @@ export interface UseViewStateOptions {
 
 const SAVE_DELAY_MS = 400;
 
+type ViewStateChange = (current: ViewState) => ViewState;
+type CriteriaChange = (saved: SavedFilterCriteria) => SavedFilterCriteria;
+
 /**
  * The member's own state of the open view: the compound filter, up to three
  * sort levels, the grouping and the swimlane field.
@@ -57,6 +60,9 @@ const SAVE_DELAY_MS = 400;
  * route parameters and saves the criteria after a short pause; a failed save
  * leaves the screen as it is and offers "Thử lại". "Về view chung" clears all
  * of it, including the saved criteria. The shared view is never written.
+ *
+ * A change made before the saved state was read shows at once and is laid over
+ * the saved state when that arrives: a sort picked early keeps the saved filter.
  */
 export function useViewState(options: UseViewStateOptions): ViewStateControl {
   const {
@@ -69,14 +75,21 @@ export function useViewState(options: UseViewStateOptions): ViewStateControl {
     fieldDefinitions,
     filterChoices,
   } = options;
-  const { viewId } = useBoardView(boardId, workspaceId);
+  const { viewId, isLoading: viewsLoading } = useBoardView(
+    boardId,
+    workspaceId,
+  );
   const preference = useBoardPreference(boardId, workspaceId, viewId);
   const personal = useMemo(
     () =>
       preference.criteria ? viewStateFromCriteria(preference.criteria) : null,
     [preference.criteria],
   );
-  const loaded = !preference.isLoading;
+  const loaded = !viewsLoading && !preference.isLoading;
+  // Read, or nothing to read. Not the same as `loaded`: a read that failed leaves the saved state unknown.
+  const known =
+    !viewsLoading &&
+    (!preference.persistent || preference.criteria !== undefined);
 
   // The route filter as a compound filter (an older facet string is converted).
   const routeCompound = useMemo<CompoundFilter | null>(() => {
@@ -91,27 +104,41 @@ export function useViewState(options: UseViewStateOptions): ViewStateControl {
     );
   }, [routeFilter, fieldDefinitions, filterChoices]);
 
-  const [local, setLocal] = useState<ViewState | null>(null);
+  /** The saved state with what the route says laid over it. */
+  const withRoute = useCallback(
+    (base: ViewState): ViewState => {
+      const group = routeGroupBy
+        ? {
+            fieldId: routeGroupBy,
+            ...(base.group?.fieldId === routeGroupBy && base.group.bucket
+              ? { bucket: base.group.bucket }
+              : {}),
+          }
+        : base.group;
+      return {
+        filter:
+          routeCompound ?? (routeFilter ? emptyCompoundFilter() : base.filter),
+        sorts: base.sorts,
+        ...(group ? { group } : {}),
+        ...(base.lane ? { lane: base.lane } : {}),
+      };
+    },
+    [routeCompound, routeFilter, routeGroupBy],
+  );
 
-  const state = useMemo<ViewState>(() => {
-    if (local) return local;
-    const base = personal ?? emptyViewState();
-    const group = routeGroupBy
-      ? {
-          fieldId: routeGroupBy,
-          ...(base.group?.fieldId === routeGroupBy && base.group.bucket
-            ? { bucket: base.group.bucket }
-            : {}),
-        }
-      : base.group;
-    return {
-      filter:
-        routeCompound ?? (routeFilter ? emptyCompoundFilter() : base.filter),
-      sorts: base.sorts,
-      ...(group ? { group } : {}),
-      ...(base.lane ? { lane: base.lane } : {}),
-    };
-  }, [local, personal, routeCompound, routeFilter, routeGroupBy]);
+  const [local, setLocal] = useState<ViewState | null>(null);
+  // What the member changed before the saved state was known, in order.
+  const [early, setEarly] = useState<readonly ViewStateChange[]>([]);
+
+  const state = useMemo<ViewState>(
+    () =>
+      local ??
+      early.reduce(
+        (current, change) => change(current),
+        withRoute(personal ?? emptyViewState()),
+      ),
+    [early, local, personal, withRoute],
+  );
 
   // An older facet string in the route is rewritten once to its compound form.
   useEffect(() => {
@@ -123,51 +150,75 @@ export function useViewState(options: UseViewStateOptions): ViewStateControl {
   }, [routeFilter, routeCompound, onRouteFilterChange]);
 
   const timer = useRef<number | null>(null);
-  const pending = useRef<ViewState | null>(null);
-  const { save } = preference;
+  const pending = useRef<CriteriaChange | null>(null);
+  const { changeCriteria } = preference;
   const flush = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
+    // Which view the change belongs to is not known yet: it is sent once the views were read.
+    if (viewsLoading) return;
     const next = pending.current;
     pending.current = null;
-    if (next) save(viewStateToCriteria(next, { withSort: true }));
-  }, [save]);
-  useEffect(() => flush, [flush]);
+    if (next) changeCriteria(next);
+  }, [changeCriteria, viewsLoading]);
+  useEffect(() => {
+    if (pending.current && timer.current === null) flush();
+    return flush;
+  }, [flush]);
 
   const commit = useCallback(
-    (next: ViewState) => {
-      setLocal(next);
+    (change: ViewStateChange) => {
+      const next = change(state);
       onRouteFilterChange(serializeCompoundFilter(next.filter) || undefined);
       if (onRouteGroupByChange && next.group?.fieldId !== state.group?.fieldId)
         onRouteGroupByChange(next.group?.fieldId ?? "");
-      pending.current = next;
+      if (known || local) {
+        setLocal(next);
+        pending.current = () => viewStateToCriteria(next, { withSort: true });
+      } else {
+        setEarly((changes) => [...changes, change]);
+        const before = pending.current;
+        pending.current = (saved) =>
+          viewStateToCriteria(
+            change(
+              before
+                ? viewStateFromCriteria(before(saved))
+                : withRoute(viewStateFromCriteria(saved)),
+            ),
+            { withSort: true },
+          );
+      }
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(flush, SAVE_DELAY_MS);
     },
-    [flush, onRouteFilterChange, onRouteGroupByChange, state.group?.fieldId],
+    [
+      flush,
+      known,
+      local,
+      onRouteFilterChange,
+      onRouteGroupByChange,
+      state,
+      withRoute,
+    ],
   );
 
   const setFilter = useCallback(
-    (filter: CompoundFilter) => commit({ ...state, filter }),
-    [commit, state],
+    (filter: CompoundFilter) => commit((current) => ({ ...current, filter })),
+    [commit],
   );
   const setSorts = useCallback(
-    (sorts: SortLevel[]) => commit({ ...state, sorts }),
-    [commit, state],
+    (sorts: SortLevel[]) => commit((current) => ({ ...current, sorts })),
+    [commit],
   );
   const setGroup = useCallback(
-    (group: FieldRef | undefined) => {
-      const { group: _old, ...rest } = state;
-      commit(group ? { ...rest, group } : rest);
-    },
-    [commit, state],
+    (group: FieldRef | undefined) =>
+      commit(({ group: _old, ...rest }) => (group ? { ...rest, group } : rest)),
+    [commit],
   );
   const setLane = useCallback(
-    (lane: FieldRef | undefined) => {
-      const { lane: _old, ...rest } = state;
-      commit(lane ? { ...rest, lane } : rest);
-    },
-    [commit, state],
+    (lane: FieldRef | undefined) =>
+      commit(({ lane: _old, ...rest }) => (lane ? { ...rest, lane } : rest)),
+    [commit],
   );
   /** Puts a saved filter on the bar: its filter, grouping and swimlane; the member's own sort stays. */
   const applyCriteria = useCallback(
@@ -182,17 +233,17 @@ export function useViewState(options: UseViewStateOptions): ViewStateControl {
               )
             : emptyCompoundFilter()
           : next.filter;
-      commit({
+      commit((current) => ({
         filter: legacy,
-        sorts: state.sorts,
+        sorts: current.sorts,
         ...(next.group ? { group: next.group } : {}),
         ...(next.lane ? { lane: next.lane } : {}),
-      });
+      }));
     },
-    [commit, fieldDefinitions, state.sorts],
+    [commit, fieldDefinitions],
   );
   const reset = useCallback(() => {
-    commit(emptyViewState());
+    commit(emptyViewState);
     flush();
   }, [commit, flush]);
 
@@ -213,6 +264,7 @@ export function useViewState(options: UseViewStateOptions): ViewStateControl {
     restored:
       loaded &&
       local === null &&
+      early.length === 0 &&
       routeFilter === undefined &&
       personal !== null &&
       !isViewStateEmpty(personal),

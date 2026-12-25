@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Notrelix.API.ErrorHandling;
 using Notrelix.API.Middleware;
@@ -30,14 +31,15 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<OutboxHealthCheckOptions>, OutboxHealthCheckOptionsValidator>();
 
         // Every role reaches the database (RLS, requests, subscription authorization) and Redis (cache, fan-out).
-        // The outbox backlog and the broker are the worker's dependencies, so only a worker probes them.
+        // The outbox backlog and the broker are the worker's dependencies, so only a worker probes them. A backlog is an
+        // alert and not a missing dependency: taking the worker out would make it worse, so it is not part of readiness.
         var health = services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [RuntimeHealthTags.Ready, .. RuntimeHealthTags.ForRoles(runtime)])
             .AddCheck<RedisHealthCheck>("redis", tags: [RuntimeHealthTags.Ready, .. RuntimeHealthTags.ForRoles(runtime)]);
 
         if (runtime.RunsWorker)
         {
-            health.AddCheck<OutboxHealthCheck>("outbox", tags: [RuntimeHealthTags.Ready, RuntimeHealthTags.For(RuntimeRole.Worker)]);
+            health.AddCheck<OutboxHealthCheck>("outbox", tags: [RuntimeHealthTags.For(RuntimeRole.Worker)]);
 
             if (string.Equals(configuration["Messaging:Transport"], "RabbitMQ", StringComparison.OrdinalIgnoreCase))
             {
@@ -48,6 +50,8 @@ public static class DependencyInjection
                     tags: [RuntimeHealthTags.Ready, RuntimeHealthTags.For(RuntimeRole.Worker)]);
             }
         }
+
+        services.AddSingleton<IHealthCheckPublisher, HealthStatusLog>();
 
         services.AddApiProblemDetails();
         services.AddApiCors(configuration, environment);

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { shortTapAreas } from "../support/tap-area";
 
 /**
  * The four Work Management form surfaces in the states the design canvas does not draw, at 1440, 1024 and
@@ -57,37 +58,9 @@ const seriousViolations = async (page: Page) =>
     ["serious", "critical"].includes(violation.impact ?? ""),
   );
 
-/** The visible controls under `scope` that are smaller than a 44 px target at a phone width. */
-async function smallTargets(page: Page, scope: string): Promise<string[]> {
-  return page.evaluate((selector) => {
-    const root = document.querySelector(selector);
-    if (!root) return ["no scope " + selector];
-    const small: string[] = [];
-    const controls = root.querySelectorAll(
-      "button, input:not([type=hidden]), select, textarea, [role=tab], [role=option], [role=radio], [role=checkbox], [role=switch]",
-    );
-    for (const control of controls) {
-      const element = control as HTMLElement;
-      if (element.closest("[aria-hidden=true]")) continue;
-      const rect = element.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) continue;
-      const style = getComputedStyle(element);
-      if (style.visibility === "hidden" || style.display === "none") continue;
-      // A checkbox or radio inside a label is hit through its label: the label's box is the target.
-      const label =
-        element instanceof HTMLInputElement &&
-        ["checkbox", "radio"].includes(element.type)
-          ? element.closest("label")
-          : null;
-      const height = (label ?? element).getBoundingClientRect().height;
-      if (height < 43.5)
-        small.push(
-          `${element.tagName.toLowerCase()} "${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)}" ${height.toFixed(1)}px`,
-        );
-    }
-    return small;
-  }, scope);
-}
+/** What a finger can press on a form surface. */
+const CONTROLS =
+  "button, input:not([type=hidden]), select, textarea, [role=tab], [role=option], [role=radio], [role=checkbox], [role=switch]";
 
 interface Surface {
   readonly name: string;
@@ -213,11 +186,13 @@ for (const surface of SURFACES) {
             path: `${shots}/forms-${surface.name}-${width}-${mode}.png`,
           });
         expect(await seriousViolations(page)).toEqual([]);
-        if (width < 768)
+        if (width < 768) {
+          await expect(page.locator(surface.scope).first()).toBeVisible();
           expect(
-            await smallTargets(page, surface.scope),
+            await shortTapAreas(page, `${surface.scope} :is(${CONTROLS})`),
             "targets under 44 px",
           ).toEqual([]);
+        }
       });
     }
   }
