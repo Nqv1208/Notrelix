@@ -9,12 +9,18 @@ import {
   cn,
 } from "@notrelix/ui-web";
 import {
+  useBoardTimeZone,
   useCreateItemWithDetails,
   useRetryItemDetails,
   type CreateItemDetail,
   type ItemDetailRemainder,
 } from "@notrelix/work-management-state";
-import type { Board, BoardGroup } from "@notrelix/work-management-core";
+import {
+  dueOnDay,
+  startOnDay,
+  type Board,
+  type BoardGroup,
+} from "@notrelix/work-management-core";
 import type { TaskDetailCapabilities } from "../../card-detail/task-detail-types";
 import { CardPopupSurface } from "../card-popup-surface";
 import { fillPopupCopy } from "../card-popup.copy";
@@ -38,9 +44,6 @@ const FULL: TaskDetailCapabilities = {
   canEditFields: true,
   canComment: true,
 };
-
-/** `YYYY-MM-DD` as the instant that day starts in UTC (the backend keeps UTC days). */
-const dayInstant = (day?: string) => (day ? `${day}T00:00:00.000Z` : null);
 
 /** The item exists but some of its details did not save: what is still missing, and the version to chain from. */
 interface PartialCreate {
@@ -141,6 +144,7 @@ function CreateBody({
   const create = useCreateItemWithDetails(board.id, workspaceId);
   const retry = useRetryItemDetails(board.id, workspaceId);
   const [partial, setPartial] = useState<PartialCreate | null>(null);
+  const timeZone = useBoardTimeZone(workspaceId);
   const [defaults] = useState<CardDraftDefaults>(() => ({
     title: defaultTitle,
     descriptionMd: defaultDescription,
@@ -148,8 +152,8 @@ function CreateBody({
     statusOptionId:
       defaultStatusId ?? findItemFields(board).status?.options[0]?.id ?? null,
     priorityOptionId: defaultPriorityId ?? null,
-    startDate: dayInstant(defaultStartDay),
-    dueDate: dayInstant(defaultDueDay),
+    startDate: defaultStartDay ? startOnDay(defaultStartDay, timeZone) : null,
+    dueDate: defaultDueDay ? dueOnDay(defaultDueDay, timeZone) : null,
     assigneeIds: defaultAssigneeIds ?? [],
     fieldValues: defaultFieldValues,
   }));
@@ -193,6 +197,7 @@ function CreateBody({
     actions: d.actions,
     groups: groupsForSheet,
     now: new Date(),
+    timeZone,
     readOnly: pending ? "creating" : undefined,
     slots: {
       coverBanner:

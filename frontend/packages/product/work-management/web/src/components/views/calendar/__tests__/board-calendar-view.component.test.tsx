@@ -444,7 +444,8 @@ describe("BoardCalendarView on the ERP board", () => {
     await waitFor(() => expect(cards.createCard).toHaveBeenCalledTimes(1));
     expect(cards.createCard.mock.calls[0]?.[1]).toMatchObject({
       title: "Chốt lịch tuần",
-      dueDate: "2026-10-12T00:00:00.000Z",
+      // 17:00 of the shown day in the workspace's zone, as every day picked for a due.
+      dueDate: "2026-10-12T10:00:00.000Z",
     });
   });
 

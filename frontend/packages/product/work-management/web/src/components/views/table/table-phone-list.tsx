@@ -316,6 +316,7 @@ export function TablePhoneList({
         <div className="px-4 pb-2">
           <TableDuePicker
             copy={copy}
+            timeZone={editors.timeZone}
             dueAt={row.dueAt}
             onPick={(day, time) => {
               setDueRefused(false);

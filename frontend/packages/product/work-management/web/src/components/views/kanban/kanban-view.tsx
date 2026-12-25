@@ -60,10 +60,13 @@ import {
   useRestoreDeletedItem,
 } from "@notrelix/work-management-state";
 import {
+  dueOnDay,
   generatePosition,
   groupCardsByField,
   groupableFields,
+  momentOnDay,
   resolveKanbanSettings,
+  spanOnDays,
   withReservedFieldValues,
   serializeCompoundFilter,
   type FilterField,
@@ -1181,7 +1184,14 @@ export function KanbanView({
           void updateCardDetails
             .mutateAsync({
               cardId: card.id,
-              patch: { dueDate: day === null ? null : `${day}T00:00:00.000Z` },
+              patch: {
+                dueDate: momentOnDay(
+                  day,
+                  card.dueAt ?? card.dueDate,
+                  dueOnDay,
+                  timeZone,
+                ),
+              },
             })
             .catch(() =>
               toast.error(
@@ -1231,12 +1241,11 @@ export function KanbanView({
             void updateCardDetails
               .mutateAsync({
                 cardId: card.id,
-                patch: {
-                  startDate: dates.start
-                    ? `${dates.start}T00:00:00.000Z`
-                    : null,
-                  dueDate: dates.due ? `${dates.due}T00:00:00.000Z` : null,
-                },
+                patch: spanOnDays(
+                  dates,
+                  { start: card.startDate, due: card.dueAt ?? card.dueDate },
+                  timeZone,
+                ),
               })
               .catch(() =>
                 toast.error(
@@ -1538,6 +1547,7 @@ export function KanbanView({
             selectedIds={picking.selectedIds}
             onClear={picking.clear}
             onPendingArchiveChange={setArchivingIds}
+            timeZone={timeZone}
           />
         ) : null}
 
