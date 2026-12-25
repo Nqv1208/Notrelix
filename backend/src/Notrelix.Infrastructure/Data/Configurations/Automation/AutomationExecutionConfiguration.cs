@@ -59,6 +59,8 @@ public class AutomationExecutionConfiguration : IEntityTypeConfiguration<Automat
         builder.HasIndex(x => x.RuleId).HasDatabaseName("idx_automation_executions_rule_id");
         builder.HasIndex(x => x.RerunOfExecutionId).HasDatabaseName("idx_automation_executions_rerun_of").HasFilter("rerun_of_execution_id IS NOT NULL");
         builder.HasIndex(x => x.Status).HasDatabaseName("idx_automation_executions_status");
+        // UC-AUT-N01: the operator counts what finished in the last day among 400 days of kept history.
+        builder.HasIndex(x => x.FinishedAt).HasDatabaseName("idx_automation_executions_finished_at");
 
         // Duplicate-trigger identity: one execution per
         // (rule, source trigger) pair for event-driven triggers.
