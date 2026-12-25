@@ -168,7 +168,7 @@ export function CreateWorkspaceDialog({
                       size="sm"
                       variant="outline"
                       onClick={onOpenBilling}
-                      className="mt-1.5 w-fit"
+                      className="mt-1.5 w-fit max-md:h-touch!"
                     >
                       {copy.createWorkspace.planLimitAction}
                     </Button>

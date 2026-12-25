@@ -355,9 +355,12 @@ export function CustomRoleChangeDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={working}>{c.cancel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={working} className="max-md:h-touch">
+            {c.cancel}
+          </AlertDialogCancel>
           <Button
             variant={removing ? "destructive" : "default"}
+            className="max-md:h-touch"
             disabled={working || (seat && (full || !seatTicked))}
             onClick={() => void submit()}
           >
@@ -437,7 +440,12 @@ function SeatPanel({
             </span>
           ) : null}
           <span>
-            <Button size="sm" variant="outline" onClick={onRecheck}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="max-md:h-touch"
+              onClick={onRecheck}
+            >
               {c.recheck}
             </Button>
           </span>
