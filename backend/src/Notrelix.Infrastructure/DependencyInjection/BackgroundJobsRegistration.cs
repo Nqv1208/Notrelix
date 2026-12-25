@@ -93,6 +93,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ReportingSnapshotRetentionSweeper>();
         AddWorker<ReportingSnapshotRetentionService>();
 
+        // Analytics: compare the placement projection with the boards once a day; repair is off unless the operator turns it on.
+        services.AddOptions<PlacementReconciliationOptions>()
+            .Bind(configuration.GetSection(PlacementReconciliationOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PlacementReconciliationOptions>, PlacementReconciliationOptionsValidator>();
+        services.AddScoped<PlacementReconciler>();
+        AddWorker<PlacementReconciliationService>();
+
         // Automation run history: finished runs of a live rule after 400 days, of a deleted rule after 90 days.
         services.AddOptions<AutomationHistoryRetentionOptions>()
             .Bind(configuration.GetSection(AutomationHistoryRetentionOptions.SectionName))

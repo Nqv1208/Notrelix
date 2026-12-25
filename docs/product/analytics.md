@@ -679,6 +679,10 @@ Projection consumers assume duplicate/replay.
 
 Updates must be idempotent/version-aware.
 
+A fact of another context says that a resource changed; it rarely carries the whole derived row. A projection that mirrors a current state (work item placement) therefore reads the source's current state through its published contract when a fact arrives, under a lock per item, and never applies a partial payload. Any order, repeat or late delivery then ends at the same row, and the next fact repairs a missed one. A projection that counts facts (daily usage) adds once per event identity, on the day the fact happened.
+
+Whether a projection is current is visible to the platform operator: the facts it has not applied, and what the last comparison with the source found. A comparison reports and changes nothing; a rebuild is a separate, explicit step.
+
 ---
 
 # 51. ANA-019 — Projection rebuild is a supported correctness path

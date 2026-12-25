@@ -1915,6 +1915,48 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/work-placements/drift": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Compare the work placement projection of this workspace with its boards and name what differs",
+        "description": "Needs ManageWorkspaceSettings. Changes nothing. The counts cover every row; at most 100 differing rows are named, and only on Boards the caller may read. Rebuild the projection to repair it.",
+        "operationId": "Analytics.Placements.GetPlacementDrift",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/work-placements/rebuild": {
       "post": {
         "tags": [
@@ -25945,6 +25987,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/operator/v1/analytics/projections": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)",
+        "operationId": "Operator.Analytics.Projections.List",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto"
+                  }
                 }
               }
             }
@@ -52274,6 +52348,170 @@
             "nullable": true
           },
           "zeroRule": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "drifted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "extra": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repaired": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto": {
+        "type": "object",
+        "properties": {
+          "messageName": {
+            "type": "string",
+            "nullable": true
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deadLettered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notApplied": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discarded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oldestAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastAppliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "lagSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto"
+            },
+            "nullable": true
+          },
+          "lastCheck": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inSync": {
+            "type": "boolean"
+          },
+          "sourceRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectedRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "extra": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stale": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settling": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftRowDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftRowDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
             "type": "string",
             "nullable": true
           }

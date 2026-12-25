@@ -31,9 +31,9 @@ public class RuntimeRolesRegistrationTests
     [Fact]
     public void WithWorkerRole_EveryBackgroundJobIsRegistered()
     {
-        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest. The 23rd is the automation run history retention sweep; the 24th is the account invitation expiry sweep. The 25th is the scheduled rule sweep. The 26th is the webhook retry sweep that sends again the deliveries whose Retry-After wait ended. The 28th is the billing event processor; the 29th is the billing lifecycle worker. The 30th makes the provider calls of checkout and portal operations. The 31st dead-letters ordered-delivery events whose gap never closed. The 32nd runs the dashboard export jobs. The 33rd prunes old reporting snapshots. The 34th is the payment method notice worker.
-        WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(34);
-        WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(34);
+        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest. The 23rd is the automation run history retention sweep; the 24th is the account invitation expiry sweep. The 25th is the scheduled rule sweep. The 26th is the webhook retry sweep that sends again the deliveries whose Retry-After wait ended. The 28th is the billing event processor; the 29th is the billing lifecycle worker. The 30th makes the provider calls of checkout and portal operations. The 31st dead-letters ordered-delivery events whose gap never closed. The 32nd runs the dashboard export jobs. The 33rd prunes old reporting snapshots. The 34th is the payment method notice worker. The 35th compares the work item placements with the boards once a day.
+        WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(35);
+        WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(35);
     }
 
     [Fact]
@@ -42,6 +42,6 @@ public class RuntimeRolesRegistrationTests
         var services = new ServiceCollection();
         services.AddBackgroundJobs(EmptyConfig());
 
-        services.Count(d => d.ServiceType == typeof(IHostedService)).Should().Be(34);
+        services.Count(d => d.ServiceType == typeof(IHostedService)).Should().Be(35);
     }
 }

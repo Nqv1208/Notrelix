@@ -305,6 +305,8 @@ public partial class ApplicationDbContext
     public DbSet<Notrelix.Domain.Analytics.Schedules.ReportSchedule> ReportSchedules => Set<Notrelix.Domain.Analytics.Schedules.ReportSchedule>();
     public DbSet<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection> WorkspaceWorkItemPlacements => Set<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection>();
 
+    public DbSet<Analytics.ProjectionCheck> ProjectionChecks => Set<Analytics.ProjectionCheck>();
+
     // Enterprise event store
     public DbSet<DomainEventLog> DomainEventLogs => Set<DomainEventLog>();
 
