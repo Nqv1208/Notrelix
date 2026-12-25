@@ -57,7 +57,7 @@ function Switch({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "relative h-5 w-9 flex-none rounded-[10px] border-0 p-0 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgb(0_0_0/0.3)] after:transition-[left] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:after:transition-none",
+        "relative h-5 w-9 flex-none max-md:before:absolute max-md:before:-inset-3 max-md:before:content-[''] rounded-[10px] border-0 p-0 transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgb(0_0_0/0.3)] after:transition-[left] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:after:transition-none",
         on ? "bg-primary after:left-[18px]" : "bg-line-strong",
       )}
     />
