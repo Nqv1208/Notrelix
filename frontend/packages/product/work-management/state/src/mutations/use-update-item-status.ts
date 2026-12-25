@@ -91,9 +91,9 @@ export function runItemStatusCommand(
   variables: UpdateItemStatusVariables,
 ): Promise<void> {
   // The write names the version the person saw (the cache the screen renders from).
-  let expectedVersion: number;
+  let seenVersion: number;
   try {
-    expectedVersion = requireSeenItemVersion(queryClient, variables);
+    seenVersion = requireSeenItemVersion(queryClient, variables);
   } catch (error) {
     return Promise.reject(error);
   }
@@ -107,20 +107,20 @@ export function runItemStatusCommand(
     boardId: variables.boardId,
     cardId: variables.cardId,
     kind: "item-status",
+    seenVersion,
     applyBoard: (board) =>
       applyItemStatus(board, variables.cardId, variables.statusOptionId) ??
       board,
     applyDetail: (detail) =>
       applyItemDetailStatus(detail, fields, variables.statusOptionId) ?? detail,
-    send: async (context) => {
-      await cards.updateStatus(
+    send: (context, { expectedVersion }): Promise<unknown> =>
+      cards.updateStatus(
         variables.cardId,
         variables.statusOptionId,
         expectedVersion,
         context,
-      );
-    },
-  });
+      ),
+  }).then(() => undefined);
 }
 
 /**

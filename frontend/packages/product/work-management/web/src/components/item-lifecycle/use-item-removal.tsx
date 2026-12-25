@@ -9,10 +9,10 @@ import {
   useSeenItemVersion,
   useBoardTrash,
   isVersionConflict,
-  UnknownItemVersionError,
   useDeleteCard,
   useDuplicateCard,
   useFullBoard,
+  useItemLineWrite,
   useItemLinks,
   useMoveItemToBoard,
   useRefreshItem,
@@ -147,6 +147,7 @@ export function useItemRemoval({
   const [remindedAt, setRemindedAt] = useState<string | null>(null);
   const archiveCard = useArchiveCard(boardId, workspaceId);
   const seenVersion = useSeenItemVersion(boardId, workspaceId);
+  const inItemLine = useItemLineWrite(boardId, workspaceId);
   const archiveLinks = useItemLinks(archiving?.id ?? "", workspaceId, boardId);
   const deleteLinks = useItemLinks(deleting?.id ?? "", workspaceId, boardId);
   const moveLinks = useItemLinks(moving?.id ?? "", workspaceId, boardId);
@@ -432,11 +433,11 @@ export function useItemRemoval({
     );
   };
 
-  /** Restores an archived item with the version the person saw; none known is refused. */
+  // Refused when the item shows no version.
   const restore = (itemId: string, version: number | undefined) =>
-    version === undefined
-      ? Promise.reject(new UnknownItemVersionError(itemId))
-      : itemExtras.restoreItem(itemId, version);
+    inItemLine(itemId, version, (named) =>
+      itemExtras.restoreItem(itemId, named),
+    );
 
   const quick = (
     itemId: string,
@@ -616,9 +617,9 @@ export function useItemRemoval({
       quick(
         itemId,
         () =>
-          version === undefined
-            ? Promise.reject(new UnknownItemVersionError(itemId))
-            : itemExtras.completeItem(itemId, version),
+          inItemLine(itemId, version, (named) =>
+            itemExtras.completeItem(itemId, named),
+          ),
         actions.completed,
         actions.completeFailed,
       );
@@ -628,9 +629,9 @@ export function useItemRemoval({
       quick(
         itemId,
         () =>
-          version === undefined
-            ? Promise.reject(new UnknownItemVersionError(itemId))
-            : itemExtras.reopenItem(itemId, version),
+          inItemLine(itemId, version, (named) =>
+            itemExtras.reopenItem(itemId, named),
+          ),
         actions.reopened,
         actions.completeFailed,
       );

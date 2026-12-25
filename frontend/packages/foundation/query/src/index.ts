@@ -28,6 +28,7 @@ export {
   assertAccountId,
 } from "./query-key-scope";
 export { onSessionReset, runSessionReset } from "./session-reset";
+export { takeWriteTurn, type WriteTurn } from "./write-line";
 export {
   AccountScopeProvider,
   AccountSwitchProvider,

@@ -22,7 +22,7 @@ interface CardUpdater {
     cardId: string,
     patch: UpdateCardInput,
     options?: ApiRequestOptions & { readonly expectedVersion?: number },
-  ): Promise<void>;
+  ): Promise<{ version?: number } | void>;
 }
 
 /** An edit sent without an answer: a repeat of it must send the same key and version. */
@@ -111,8 +111,10 @@ export function runUpdateCardCommand(
   const unknown = unknownOutcomes(queryClient);
   const kept = unknown.get(cardId);
   // The write is based on the item version the member last read.
-  const expectedVersion =
-    kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS
+  const repeats =
+    kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS;
+  const seenVersion =
+    kept && repeats
       ? kept.expectedVersion
       : (
           findBoardCard(
@@ -125,7 +127,7 @@ export function runUpdateCardCommand(
             wmQueryKeys.cardDetail(workspaceId, cardId),
           )
         )?.version;
-  if (!expectedVersion || expectedVersion <= 0) {
+  if (!seenVersion || seenVersion <= 0) {
     return Promise.reject(new UnknownItemVersionError(cardId));
   }
   return runCardCommand({
@@ -134,16 +136,16 @@ export function runUpdateCardCommand(
     boardId,
     cardId,
     kind: "update-item",
+    seenVersion,
+    repeats,
     applyBoard: (current) =>
       updateCardInFullBoard(current, cardId, (card) =>
         applyCardPatch(card, patch),
       ) ?? current,
     applyDetail: (detail) => applyCardPatch(detail, patch),
-    send: (context) => {
+    send: (context, { expectedVersion }) => {
       const idempotencyKey =
-        kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS
-          ? kept.idempotencyKey
-          : context.idempotencyKey;
+        kept && repeats ? kept.idempotencyKey : context.idempotencyKey;
       return cards
         .updateCard(cardId, patch, {
           ...context,
@@ -151,8 +153,9 @@ export function runUpdateCardCommand(
           expectedVersion,
         })
         .then(
-          () => {
+          (written) => {
             unknown.delete(cardId);
+            return written;
           },
           (error: unknown) => {
             if (outcomeUnknown(error))
@@ -167,7 +170,7 @@ export function runUpdateCardCommand(
           },
         );
     },
-  });
+  }).then(() => undefined);
 }
 
 export function useUpdateCard(boardId: string, workspaceId?: string) {

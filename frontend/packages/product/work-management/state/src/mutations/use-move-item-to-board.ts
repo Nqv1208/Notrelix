@@ -34,7 +34,7 @@ export function useMoveItemToBoard(
   return useMutation({
     mutationFn: (variables: MoveItemToBoardVariables) => {
       // The version the person saw, taken before the card leaves the board read.
-      const expectedVersion = requireSeenItemVersion(queryClient, {
+      const seenVersion = requireSeenItemVersion(queryClient, {
         workspaceId,
         boardId,
         cardId: variables.cardId,
@@ -45,9 +45,10 @@ export function useMoveItemToBoard(
         boardId,
         cardId: variables.cardId,
         kind: "move-to-board",
+        seenVersion,
         applyBoard: (board) =>
           restoreBoardCard(board, variables.cardId, undefined) ?? board,
-        send: () =>
+        send: (_context, { expectedVersion }) =>
           itemExtras.moveToBoard(
             variables.cardId,
             variables.targetBoardId,
