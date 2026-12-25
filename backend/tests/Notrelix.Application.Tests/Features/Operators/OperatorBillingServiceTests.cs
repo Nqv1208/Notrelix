@@ -337,8 +337,10 @@ public class OperatorBillingServiceTests
         usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(3, 0, 0));
         var facts = new Notrelix.Application.Features.Billing.Entitlements.Services.BillingCapabilityFactsProvider(
-            _context.Object, _clock.Object, usage.Object,
-            new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object)));
+            _context.Object, usage.Object,
+            new Notrelix.Application.Features.Billing.Entitlements.Services.BillingLimitResolver(
+                _context.Object, _clock.Object,
+                new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object))));
         return (await facts.GetCapabilityAsync(
             AccountId, Guid.CreateVersion7(), BillingCapabilityCode.MemberSeat, 1, CancellationToken.None))!;
     }
