@@ -11977,6 +11977,11 @@ pub mod types {
         pub current_period_end: ::std::option::Option<
             ::chrono::DateTime<::chrono::offset::Utc>,
         >,
+        #[serde(
+            rename = "endsEarly",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub ends_early: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(
@@ -71124,6 +71129,10 @@ pub mod types {
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
             >,
+            ends_early: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -71150,6 +71159,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     current_period_end: Ok(Default::default()),
+                    ends_early: Ok(Default::default()),
                     id: Ok(Default::default()),
                     plan_id: Ok(Default::default()),
                     status: Ok(Default::default()),
@@ -71172,6 +71182,18 @@ pub mod types {
                         format!(
                             "error converting supplied value for current_period_end: {e}"
                         )
+                    });
+                self
+            }
+            pub fn ends_early<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ends_early = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for ends_early: {e}")
                     });
                 self
             }
@@ -71243,6 +71265,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     current_period_end: value.current_period_end?,
+                    ends_early: value.ends_early?,
                     id: value.id?,
                     plan_id: value.plan_id?,
                     status: value.status?,
@@ -71259,6 +71282,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     current_period_end: Ok(value.current_period_end),
+                    ends_early: Ok(value.ends_early),
                     id: Ok(value.id),
                     plan_id: Ok(value.plan_id),
                     status: Ok(value.status),

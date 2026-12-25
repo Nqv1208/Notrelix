@@ -54384,6 +54384,9 @@
           "currentPeriodEnd": {
             "type": "string",
             "format": "date-time"
+          },
+          "endsEarly": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
