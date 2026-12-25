@@ -10,6 +10,10 @@ import {
   createChatService,
 } from "@notrelix/features-chat";
 import { createInboxRealtimeAdapter } from "../realtime/inbox-realtime-adapter";
+import {
+  integrationsRealtimeAdapter,
+  integrationsRoot,
+} from "../realtime/integrations-realtime-adapter";
 import { ModuleAdapterRegistry } from "../realtime/module-adapter-registry";
 import { getActiveWorkspaceIdFromPathname } from "../realtime/active-workspace";
 import { getActiveBoardIdFromPathname } from "../realtime/active-board";
@@ -47,6 +51,8 @@ export function RealtimeLifecycle({ children }: { children: React.ReactNode }) {
     next.register(chatAdapter);
     // The per-user stream also says when the person's Inbox changed (UC-COL-E02).
     next.register(createInboxRealtimeAdapter(accountId));
+    // ... and, for an Owner or Admin, that the integrations changed (UC-INT-K04).
+    next.register(integrationsRealtimeAdapter);
     return next;
   }, [chatAdapter, accountId]);
 
@@ -112,6 +118,9 @@ export function RealtimeLifecycle({ children }: { children: React.ReactNode }) {
       // Chat streams recover on their own: the channel backfills after its last
       // known sequence and the counters are read again (UC-CHT-C04, C05).
       if (signal.scope.kind === "channel" || signal.scope.kind === "user") {
+        // A frame about the integrations may be among the lost ones (UC-INT-K04).
+        if (signal.scope.kind === "user")
+          void invalidateQueries([integrationsRoot(workspaceId)]);
         void chatAdapter.recover(signal).catch((error) => {
           runtime.telemetry.reportError(error, {
             context: "realtime.chat_recovery",

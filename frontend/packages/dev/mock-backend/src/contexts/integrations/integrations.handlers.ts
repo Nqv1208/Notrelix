@@ -94,6 +94,7 @@ export const integrationsOperations = [
       return ok({
         connection: dto(connection),
         scopes: connection.scopes,
+        missingPermissions: [],
       });
     },
   }),

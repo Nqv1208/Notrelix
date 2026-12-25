@@ -231,7 +231,7 @@ public sealed class CalendarSyncUseCase(
         CalendarIntegration integration, Guid runId, string code, DateTimeOffset? retryAfter, CancellationToken cancellationToken)
     {
         // What was reconciled before the failure is kept and its position saved; the next run continues from there.
-        integration.FailSync(runId, code, retryAfter);
+        integration.FailSync(runId, code, retryAfter, clock.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
         return CalendarSyncOutcome.Failed;
     }

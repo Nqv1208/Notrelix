@@ -189,6 +189,10 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ScheduledRuleSweeper>();
         AddWorker<ScheduledRuleService>();
 
+        // Automation: settle the provider runs that stopped before their outcome was kept.
+        services.AddScoped<AutomationDispatchReconciler>();
+        AddWorker<AutomationDispatchReconciliationService>();
+
         // Integrations: renew the OAuth access tokens that expire within the window, before the provider stops accepting them.
         services.AddOptions<IntegrationTokenRefreshOptions>()
             .Bind(configuration.GetSection(IntegrationTokenRefreshOptions.SectionName))

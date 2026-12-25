@@ -41,6 +41,7 @@ public sealed class GetIntegrationConnectionQueryHandler
 
         return Result<IntegrationConnectionDetailDto>.Success(new IntegrationConnectionDetailDto(
             IntegrationConnectionMapper.ToDto(connection),
-            scopes));
+            scopes,
+            IntegrationPermissions.Missing(connection.Provider, scopes)));
     }
 }

@@ -68,7 +68,7 @@ public sealed class IntegrationSyncReportAppRoleTests : IAsyncLifetime
         var failing = Binding(calendar);
         var failedRun = Guid.NewGuid();
         failing.TryBeginSync(failedRun, Now.AddMinutes(-5), TimeSpan.FromMinutes(10));
-        failing.FailSync(failedRun, "provider_unavailable", null);
+        failing.FailSync(failedRun, "provider_unavailable", null, DateTimeOffset.UtcNow);
 
         var system = new FakeCurrentTenantContext();
         system.SetSystem();

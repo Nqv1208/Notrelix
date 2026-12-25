@@ -16831,6 +16831,13 @@ pub mod types {
         pub connection: ::std::option::Option<
             NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
         >,
+        #[serde(
+            rename = "missingPermissions",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub missing_permissions: ::std::option::Option<
+            ::std::vec::Vec<::std::string::String>,
+        >,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub scopes: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
     }
@@ -92552,6 +92559,10 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            missing_permissions: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
             scopes: ::std::result::Result<
                 ::std::option::Option<::std::vec::Vec<::std::string::String>>,
                 ::std::string::String,
@@ -92562,6 +92573,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     connection: Ok(Default::default()),
+                    missing_permissions: Ok(Default::default()),
                     scopes: Ok(Default::default()),
                 }
             }
@@ -92580,6 +92592,22 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for connection: {e}")
+                    });
+                self
+            }
+            pub fn missing_permissions<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.missing_permissions = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for missing_permissions: {e}"
+                        )
                     });
                 self
             }
@@ -92608,6 +92636,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     connection: value.connection?,
+                    missing_permissions: value.missing_permissions?,
                     scopes: value.scopes?,
                 })
             }
@@ -92621,6 +92650,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     connection: Ok(value.connection),
+                    missing_permissions: Ok(value.missing_permissions),
                     scopes: Ok(value.scopes),
                 }
             }
