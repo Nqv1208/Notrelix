@@ -62,6 +62,7 @@ export function itemServer() {
   const changedBy = new Map<string, string>();
   const writes: ItemWrite[] = [];
   const failures: unknown[] = [];
+  let unanswered: "request" | "answer" | undefined;
   let answer: Promise<unknown> = Promise.resolve();
 
   const change = (id: string, next: Partial<Card>, by: string, bumps = 1) => {
@@ -79,6 +80,9 @@ export function itemServer() {
     next: (item: Card) => Partial<Card>,
     bumps = 1,
   ) => {
+    const lost = unanswered;
+    unanswered = undefined;
+    if (lost === "request") return new Promise<never>(() => undefined);
     writes.push({ itemId, what, value, named });
     const failure = failures.shift();
     const release = answer;
@@ -91,6 +95,7 @@ export function itemServer() {
       });
     if (!refusal) change(itemId, next(items.get(itemId)!), "me", bumps);
     const version = items.get(itemId)!.version;
+    if (lost) return new Promise<never>(() => undefined);
     await release;
     if (refusal) throw refusal;
     return { version };
@@ -188,6 +193,8 @@ export function itemServer() {
     assignees: (id: string) => memberIds(items.get(id)!),
     /** The next write is refused with this error and changes nothing. */
     refuseNext: (error: unknown) => void failures.push(error),
+    /** The next write gets no answer and no error: its request is lost on the way, or only the answer is. */
+    loseNext: (what: "request" | "answer") => void (unanswered = what),
     /** The server takes the writes, and its answers wait until the returned function runs. */
     holdAnswers: () => {
       let release: () => void = () => undefined;

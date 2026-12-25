@@ -423,3 +423,64 @@ describe("a change that waits", () => {
     expect(board.screen().conflict.conflict).toBe(false);
   });
 });
+
+describe("a change with no answer and no error", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Three quick changes of which the first gets no answer, up to just before the 30 seconds are over. */
+  async function changeWithoutAnswer(lost: "request" | "answer") {
+    const server = itemServer();
+    const [id] = server.itemIds as [string];
+    const board = openBoard(server);
+    await board.ready();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    server.loseNext(lost);
+    await act(async () => board.screen().setTags(id, ["a"]));
+    await act(async () => board.screen().setItem(id, { title: "Của tôi" }));
+    await act(async () => board.screen().setStatus(id, "status-done"));
+    const reached = lost === "answer" ? [[TAGS_FIELD, ["a"], 3]] : [];
+    await act(() => vi.advanceTimersByTimeAsync(29_999));
+    expect(named(server)).toEqual(reached);
+    expect(board.failed).not.toHaveBeenCalled();
+    // The last millisecond, and a moment for the answers and the screen.
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    return { server, id, board, reached };
+  }
+
+  it("is told and taken back, and the next ones go out without waiting for it again", async () => {
+    const { server, id, board } = await changeWithoutAnswer("request");
+
+    // Both went out then: the third waited only for the answer to the second.
+    expect(named(server)).toEqual([
+      ["title", "Của tôi", 3],
+      ["status", "status-done", 5],
+    ]);
+    expect(board.failed).toHaveBeenCalledTimes(1);
+    expect(board.failed.mock.calls[0]![0]).toMatchObject({
+      name: "WriteUnansweredError",
+    });
+    expect(board.card(id)).toMatchObject({
+      title: "Của tôi",
+      statusOptionId: "status-done",
+      version: 6,
+    });
+    expect(board.card(id).fieldValues[TAGS_FIELD]).toBeUndefined();
+  });
+
+  it("is on the item after all: the next ones are refused, each is told, and the item is read again", async () => {
+    const { server, id, board, reached } = await changeWithoutAnswer("answer");
+
+    expect(named(server)).toEqual([
+      ...reached,
+      ["title", "Của tôi", 3],
+      ["status", "status-done", 3],
+    ]);
+    expect(board.failed).toHaveBeenCalledTimes(3);
+    expect(board.card(id)).toEqual(server.item(id));
+    expect(board.card(id).fieldValues[TAGS_FIELD]).toEqual(["a"]);
+
+    await act(async () => board.screen().setItem(id, { title: "Lần nữa" }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(server.item(id).title).toBe("Lần nữa");
+  });
+});

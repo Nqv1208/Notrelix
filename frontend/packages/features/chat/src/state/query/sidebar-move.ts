@@ -106,12 +106,14 @@ export async function runSidebarMove<TRow extends SidebarRow, TResult>(
       rows.map((row) => [row.id, turn.versionOf(lineOf(row.id), row.seen)]),
     );
     const answered = new Set<string>();
-    const result = await send(
-      (id) => named.get(id)!,
-      (id, version) => {
-        answered.add(id);
-        turn.left(lineOf(id), version);
-      },
+    const result = await turn.answer(
+      send(
+        (id) => named.get(id)!,
+        (id, version) => {
+          answered.add(id);
+          turn.left(lineOf(id), version);
+        },
+      ),
     );
     for (const [id, version] of named)
       if (!answered.has(id))

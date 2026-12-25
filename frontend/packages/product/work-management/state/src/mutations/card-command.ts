@@ -179,7 +179,9 @@ export async function sendInItemLine<T>(
   const turn = takeWriteTurn(queryClient, [row]);
   try {
     await turn.ready;
-    const result = await send(turn.versionOf(row, item.seenVersion));
+    const result = await turn.answer(
+      send(turn.versionOf(row, item.seenVersion)),
+    );
     const version = versionIn(result);
     if (version !== undefined) {
       turn.left(row, version);
@@ -200,7 +202,8 @@ export async function sendInItemLine<T>(
  * someone else had made the first. When someone else did change the item, the
  * waiting writes still name the old version and are refused too: each one is
  * reported, none is sent over the other person's change. Writes to different
- * items do not wait for each other.
+ * items do not wait for each other. A write with no answer in time fails like
+ * one that lost its connection (`WriteUnansweredError`), and the next one goes.
  *
  * A failure takes only this change off the card, keeps the person's later ones
  * and other cards' in-flight changes, and rethrows. The item detail and the
@@ -274,9 +277,11 @@ export async function runCardCommand<T>({
     const expectedVersion = repeats ? seen : turn.versionOf(row, seen);
     if (repeats) turn.left(row, seen);
     const id = cardCommandId(kind, cardId);
-    const result = await send(
-      { correlationId: id, idempotencyKey: id },
-      { expectedVersion, wrote: (version) => turn.left(row, version) },
+    const result = await turn.answer(
+      send(
+        { correlationId: id, idempotencyKey: id },
+        { expectedVersion, wrote: (version) => turn.left(row, version) },
+      ),
     );
     const version = versionIn(result);
     if (version !== undefined) {

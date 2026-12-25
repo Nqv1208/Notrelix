@@ -1,9 +1,37 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+/**
+ * How long the line waits for the answer to a write. The client sets no limit
+ * on a request, so on a connection that is lost without an error the answer may
+ * take minutes or never come.
+ */
+export const WRITE_ANSWER_LIMIT_MS = 30_000;
+
+/** A write had no answer within the limit. The server may have made it or not. */
+export class WriteUnansweredError extends Error {
+  /** To the person this is a lost connection, as the API client names one. */
+  readonly kind = "network";
+  constructor() {
+    super("The server did not answer the write in time.");
+    this.name = "WriteUnansweredError";
+  }
+}
+
 /** One place in the lines of the rows a write changes. */
 export interface WriteTurn {
-  /** Settles when every earlier write to one of these rows is answered. */
+  /**
+   * Settles when every earlier write to one of these rows is answered, or has
+   * been out for `WRITE_ANSWER_LIMIT_MS` without an answer. The version to name
+   * is then still the old one: when the earlier write arrived after all, the
+   * server refuses this one, and the other way round.
+   */
   readonly ready: Promise<void>;
+  /**
+   * The answer to this write's request; rejects with `WriteUnansweredError` when
+   * the line stops waiting for it, so that a write the person made is never left
+   * on the screen as saved without a word.
+   */
+  answer<T>(request: Promise<T>): Promise<T>;
   /**
    * The version to name for a row that the screen showed as `seen`. When an
    * earlier write to the row was still waiting as this one was made, it is the
@@ -18,7 +46,8 @@ export interface WriteTurn {
 }
 
 interface Place {
-  readonly ended: Promise<void>;
+  /** Settles when the write ended or ran out of time. */
+  readonly passed: Promise<void>;
   readonly versions: Map<string, number>;
 }
 
@@ -40,9 +69,9 @@ export function takeWriteTurn(
 ): WriteTurn {
   const lines = linesByClient.get(queryClient) ?? new Map<string, Place>();
   linesByClient.set(queryClient, lines);
-  let release: () => void = () => undefined;
+  let pass: () => void = () => undefined;
   const mine: Place = {
-    ended: new Promise((resolve) => (release = resolve)),
+    passed: new Promise((resolve) => (pass = resolve)),
     versions: new Map(),
   };
   const earlier = new Map<string, Place>();
@@ -51,10 +80,26 @@ export function takeWriteTurn(
     if (before) earlier.set(row, before);
     lines.set(row, mine);
   }
+  const ready = Promise.all(
+    [...earlier.values()].map((place) => place.passed),
+  ).then(() => undefined);
+  // The time counts from when this write may go, not from when it was made: a
+  // write that waited has its own time, and the one after it waits only for it.
+  let ended = false;
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  let giveUp: (error: WriteUnansweredError) => void = () => undefined;
+  const unanswered = new Promise<never>((_, reject) => (giveUp = reject));
+  unanswered.catch(() => undefined);
+  void ready.then(() => {
+    if (ended) return;
+    limit = setTimeout(() => {
+      giveUp(new WriteUnansweredError());
+      pass();
+    }, WRITE_ANSWER_LIMIT_MS);
+  });
   return {
-    ready: Promise.all([...earlier.values()].map((place) => place.ended)).then(
-      () => undefined,
-    ),
+    ready,
+    answer: (request) => Promise.race([request, unanswered]),
     versionOf: (row, seen) => {
       const version = earlier.get(row)?.versions.get(row) ?? seen;
       // What the row keeps when this write is refused or fails.
@@ -63,8 +108,10 @@ export function takeWriteTurn(
     },
     left: (row, version) => void mine.versions.set(row, version),
     end: () => {
+      ended = true;
+      clearTimeout(limit);
       for (const row of rows) if (lines.get(row) === mine) lines.delete(row);
-      release();
+      pass();
     },
   };
 }

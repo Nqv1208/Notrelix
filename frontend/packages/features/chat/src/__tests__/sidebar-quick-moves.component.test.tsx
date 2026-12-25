@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@notrelix/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createNotrelixClient } from "@notrelix/contracts";
 import {
   MockStore,
@@ -113,6 +113,8 @@ async function openSidebar() {
         release();
       };
     },
+    /** The answers held back never come; the later ones do. */
+    loseHeldAnswers: () => void (answer = Promise.resolve()),
     refuseNext: (status: number) => (refusal = new Response("{}", { status })),
   };
 }
@@ -148,6 +150,37 @@ function showTab(state: "visible" | "hidden") {
   window.dispatchEvent(new Event("visibilitychange"));
 }
 afterEach(() => showTab("visible"));
+
+describe("a move with no answer and no error", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is told after 30 seconds, and the next one is refused and told when the first arrived after all", async () => {
+    const sidebar = await openSidebar();
+    const [id] = sidebar.movable as [string];
+    const { version } = sidebar.channel(id);
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    sidebar.holdAnswers();
+    const first = await drag(sidebar, id, 5000);
+    const second = await drag(sidebar, id, 6000);
+    const third = await drag(sidebar, id, 7000);
+    expect(versionsSent(sidebar)).toEqual([version]);
+    // From here on the server answers at once; only the first answer is lost.
+    sidebar.loseHeldAnswers();
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(await first.outcome).toBe("network");
+    expect(await second.outcome).toBe("stale");
+    expect(await third.outcome).toBe("stale");
+    expect(versionsSent(sidebar)).toEqual([version, version, version]);
+    await waitFor(() =>
+      expect(sidebar.channel(id)).toMatchObject({
+        position: 5000,
+        version: version + 1,
+      }),
+    );
+  });
+});
 
 describe("two quick moves of one channel (UC-CHT-A04)", () => {
   it("sends the second after the first is answered, with the version the first left", async () => {
