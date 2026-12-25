@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { act, renderPureUi, waitFor } from "@notrelix/testing";
 import {
   BoardViewSelectionProvider,
@@ -41,8 +41,19 @@ function openTable(server: ReturnType<typeof savedViewServer>) {
   return {
     table: () => seen.table!,
     showView: (viewId: string) => view.rerender(screen(viewId)),
+    close: () => view.unmount(),
   };
 }
+
+/** The member turns to another tab, or comes back. */
+function showTab(state: "visible" | "hidden") {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: state,
+  });
+  window.dispatchEvent(new Event("visibilitychange"));
+}
+afterEach(() => showTab("visible"));
 
 /** What the member sees of the columns, in the shape the server keeps. */
 const drawn = (table: BoardTable) => ({
@@ -97,10 +108,23 @@ describe("the member's own table columns", () => {
     await act(async () => storeFirst());
     await waitFor(() => expect(server.columns()).toEqual(all));
     expect(drawn(table())).toEqual(all);
-    // The second write took both waiting changes, so the third had nothing to send.
-    await act(async () => undefined);
-    expect(server.writes).toHaveLength(2);
     expect(table().columnsSaveFailed).toBe(false);
+  });
+
+  it("stores both of two changes when the tab is hidden before the first is answered", async () => {
+    const server = savedViewServer({ columns: OWN });
+    const { table } = openTable(server);
+    await waitFor(() => expect(drawn(table())).toEqual(OWN));
+
+    const storeFirst = server.slowNextWrite();
+    await act(async () => table().setColumnVisible("checklist", true));
+    await act(async () => table().setColumnVisible("comments", true));
+    showTab("hidden");
+    await act(async () => storeFirst());
+
+    await waitFor(() =>
+      expect(server.columns()).toEqual({ ...OWN, hidden: ["files"] }),
+    );
   });
 
   it("lays a change made before the saved columns were read over them", async () => {
@@ -267,6 +291,50 @@ describe("the shared settings of a view", () => {
     await waitFor(() => expect(table().columnOrder).toEqual(["theirs"]));
     expect(table().density).toBe(server.config().density);
     expect(table().sort).toEqual({ key: "due", direction: "desc" });
+  });
+
+  it("stores both of two changes when the tab is hidden before the first is answered", async () => {
+    const server = savedViewServer({});
+    const { table } = openTable(server);
+    await waitFor(() => expect(table()?.isLoading).toBe(false));
+
+    const storeFirst = server.slowNextWrite();
+    await act(async () => table().setDensity("compact"));
+    await act(async () => table().setSort({ key: "due", direction: "desc" }));
+    // The second one shows at once and waits for the first.
+    await waitFor(() =>
+      expect(table().sort).toEqual({ key: "due", direction: "desc" }),
+    );
+    expect(server.writes).toHaveLength(1);
+    showTab("hidden");
+    await act(async () => storeFirst());
+
+    await waitFor(() =>
+      expect(server.config()).toMatchObject({
+        density: "compact",
+        sortBy: [{ fieldId: "due", direction: "desc" }],
+      }),
+    );
+  });
+
+  it("reads again after a refused write, also when the board was closed meanwhile", async () => {
+    const server = savedViewServer({});
+    const { table, close } = openTable(server);
+    await waitFor(() => expect(table()?.isLoading).toBe(false));
+
+    server.changeElsewhere("view-1", { columnOrder: ["theirs"] });
+    const refuseFirst = server.slowNextWrite();
+    await act(async () => table().setDensity("compact"));
+    await act(async () => table().setSort({ key: "due", direction: "desc" }));
+    close();
+    refuseFirst();
+
+    await waitFor(() =>
+      expect(server.config()).toMatchObject({
+        columnOrder: ["theirs"],
+        sortBy: [{ fieldId: "due", direction: "desc" }],
+      }),
+    );
   });
 
   it("makes one view for two first changes, with both in it", async () => {

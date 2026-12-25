@@ -12,6 +12,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { wmQueryKeys } from "../queries/keys";
 import { defaultTableViewConfig } from "../api/board.api";
@@ -83,9 +84,37 @@ export class UnknownViewVersionError extends Error {
 export type ViewConfigChange =
   Partial<ViewConfig> | ((current: ViewConfig) => Partial<ViewConfig>);
 
-interface ViewConfigWrite {
+interface ViewConfigInput {
   readonly viewId: string;
   readonly change: ViewConfigChange;
+}
+
+interface ViewConfigWrite extends ViewConfigInput {
+  readonly turn: Turn;
+}
+
+/** A place in the line of a board's settings writes. */
+interface Turn {
+  /** Resolves when every write before this one has ended. */
+  readonly ready: Promise<void>;
+  /** Lets the next write go. */
+  readonly end: () => void;
+}
+
+/** The end of each board's line; every screen of one client stands in the same line. */
+const configLines = new WeakMap<QueryClient, Map<string, Promise<void>>>();
+
+/**
+ * Not a mutation `scope`: a write that waits in a scope goes on only while the tab is visible, so a change made
+ * just before the tab was hidden would be lost when it is closed.
+ */
+function takeTurn(client: QueryClient, line: string): Turn {
+  const lines = configLines.get(client) ?? new Map<string, Promise<void>>();
+  configLines.set(client, lines);
+  const ready = lines.get(line) ?? Promise.resolve();
+  let end: () => void = () => undefined;
+  lines.set(line, new Promise((resolve) => (end = resolve)));
+  return { ready, end };
 }
 
 const applyViewConfigChange = (
@@ -219,6 +248,7 @@ export function useSavedViews(
   // One write of a view's settings at a time, in the order they were made: each names the version the one
   // before it made, and carries its change on the newest settings, never the settings as last drawn.
   const configKey = [...queryKey, "config"];
+  const configLine = hashKey(configKey);
   const setConfig = (viewId: string, change: ViewConfigChange) =>
     queryClient.setQueryData<SavedBoardView[]>(queryKey, (views) =>
       views?.map((view) =>
@@ -230,10 +260,10 @@ export function useSavedViews(
           : view,
       ),
     );
-  const saveConfig = useMutation({
+  const { mutateAsync: writeConfig, isPending: configPending } = useMutation({
     mutationKey: configKey,
-    scope: { id: hashKey(configKey) },
-    mutationFn: (input: ViewConfigWrite) => {
+    mutationFn: async (input: ViewConfigWrite) => {
+      await input.turn.ready;
       // Again on what is newest: the write before this one may have failed and been read again.
       setConfig(input.viewId, input.change);
       const config = queryClient
@@ -266,13 +296,32 @@ export function useSavedViews(
     onError: (_error, _input, context) => {
       queryClient.setQueryData(queryKey, context?.previous);
     },
-    // A failed write is read again before the next one goes out. After a good one the read waits for the
-    // last write, or it would draw the settings without the changes still on their way.
-    onSettled: (_written, error) =>
-      error || queryClient.isMutating({ mutationKey: configKey }) <= 1
-        ? refresh()
-        : undefined,
+    // The next write goes out only after this. A failed write is read again first, and by a plain read: a
+    // refetch waits while the tab is hidden and does nothing once the board is closed. After a good one the
+    // read waits for the last write, or it would draw the settings without the changes still on their way.
+    onSettled: async (_written, error, { turn }) => {
+      try {
+        if (error) {
+          await queryClient.cancelQueries({ queryKey, exact: true });
+          queryClient.setQueryData(
+            queryKey,
+            await boards.listSavedViews(boardId),
+          );
+        } else if (queryClient.isMutating({ mutationKey: configKey }) <= 1)
+          await refresh();
+      } catch {
+        // Not readable now: the refetch tries again and says so.
+        void refresh();
+      } finally {
+        turn.end();
+      }
+    },
   });
+  const saveConfig = useCallback(
+    (input: ViewConfigInput) =>
+      writeConfig({ ...input, turn: takeTurn(queryClient, configLine) }),
+    [configLine, queryClient, writeConfig],
+  );
 
   return {
     views: query.data ?? [],
@@ -288,8 +337,8 @@ export function useSavedViews(
     archive: archive.mutateAsync,
     unarchive: unarchive.mutateAsync,
     archivedViews: archivedQuery.data ?? [],
-    saveConfig: saveConfig.mutateAsync,
-    isSaving: saveConfig.isPending || create.isPending,
+    saveConfig,
+    isSaving: configPending || create.isPending,
   };
 }
 

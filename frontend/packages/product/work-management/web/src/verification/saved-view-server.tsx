@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
 import {
   WorkManagementTestScope,
+  createBoardPreferenceApi,
   defaultTableViewConfig,
   type WorkManagementServices,
 } from "@notrelix/work-management-state";
-import type {
-  SavedBoardView,
-  SavedFilterCriteria,
-  TableColumnPreference,
-  ViewConfig,
-  ViewMode,
+import {
+  parseSavedFilterCriteria,
+  parseTableColumnPreference,
+  serializeSavedFilterCriteria,
+  serializeTableColumnPreference,
+  type SavedBoardView,
+  type SavedFilterCriteria,
+  type TableColumnPreference,
+  type ViewConfig,
+  type ViewMode,
 } from "@notrelix/work-management-core";
 import {
   erpBoardScenario,
@@ -25,7 +30,8 @@ export interface SavedWrite {
 /**
  * A server that holds one member's view settings: it answers a read with what
  * it holds, takes a write only when the test lets it, and refuses a shared
- * write that names an old version, as the real one does.
+ * write that names an old version, as the real one does. The member's own
+ * settings reach it through the real API client, which queues their writes.
  */
 export function savedViewServer(start: {
   columns?: TableColumnPreference;
@@ -73,6 +79,32 @@ export function savedViewServer(start: {
   };
   const viewOf = (viewId: string) => views.find((view) => view.id === viewId)!;
 
+  const viewIn = (url: string) => url.split("/").at(-1)!;
+  const preferenceTransport = {
+    api: {
+      get: async (url: string) => {
+        const held = preferenceOf(viewIn(url));
+        const failure = readFailure;
+        await readAnswer;
+        if (failure) throw failure;
+        return {
+          criteria: serializeSavedFilterCriteria(held.criteria),
+          columns: serializeTableColumnPreference(held.columns),
+        };
+      },
+      put: (url: string, body: { criteria?: string; columns?: string }) => {
+        const viewId = viewIn(url);
+        const change =
+          body.columns === undefined
+            ? { criteria: parseSavedFilterCriteria(body.criteria) }
+            : { columns: parseTableColumnPreference(body.columns) };
+        return take(viewId, change.columns ?? change.criteria, () => {
+          preferences[viewId] = { ...preferenceOf(viewId), ...change };
+        });
+      },
+    },
+  } as unknown as Parameters<typeof createBoardPreferenceApi>[0];
+
   const services = {
     boards: {
       getFullBoard: async () => scenario,
@@ -106,27 +138,7 @@ export function savedViewServer(start: {
         }),
     },
     access: { getBoardAccess: async () => erpOwnerAccess() },
-    boardPreferences: {
-      get: async (_board: string, viewId: string) => {
-        const held = { ...preferenceOf(viewId) };
-        const failure = readFailure;
-        await readAnswer;
-        if (failure) throw failure;
-        return held;
-      },
-      saveColumns: (_board: string, viewId: string, json: string) => {
-        const { v: _version, ...columns } = JSON.parse(json || "{}");
-        return take(viewId, columns, () => {
-          preferences[viewId] = { ...preferenceOf(viewId), columns };
-        });
-      },
-      saveCriteria: (_board: string, viewId: string, json: string) => {
-        const { v: _version, ...criteria } = JSON.parse(json || "{}");
-        return take(viewId, criteria, () => {
-          preferences[viewId] = { ...preferenceOf(viewId), criteria };
-        });
-      },
-    },
+    boardPreferences: createBoardPreferenceApi(preferenceTransport),
   } as unknown as WorkManagementServices;
 
   const hold = (set: (until: Promise<unknown>) => void) => {
@@ -145,7 +157,7 @@ export function savedViewServer(start: {
     /** Keeps the answers back until the returned function runs. */
     holdReads: () => hold((until) => (readAnswer = until)),
     holdWrites: () => hold((until) => (writeAnswer = until)),
-    /** Only the next write is stored late; one that arrives after it may be stored before it. */
+    /** Only the next write is stored late; one that arrives after it would be stored before it. */
     slowNextWrite: () => hold((until) => void slow.push(until)),
     failReads: (error: unknown) => void (readFailure = error),
     /** Someone else saves the shared view. */
