@@ -37,9 +37,11 @@ public class BillingCapabilityFactsProviderTests
             .ReturnsAsync(new BillingAccountUsage(0, 0, 0));
         _sut = new BillingCapabilityFactsProvider(
             _contextMock.Object,
-            _clockMock.Object,
             _usageReader.Object,
-            new BillingPlanResolver(_contextMock.Object, _clockMock.Object, new BillingPlanCatalogReader(_contextMock.Object)));
+            new BillingLimitResolver(
+                _contextMock.Object,
+                _clockMock.Object,
+                new BillingPlanResolver(_contextMock.Object, _clockMock.Object, new BillingPlanCatalogReader(_contextMock.Object))));
     }
 
     private void SetupEntitlements(params Entitlement[] entitlements)

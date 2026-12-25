@@ -34,6 +34,7 @@ public class ChatMessageAttachmentTransfersTests
     private readonly Mock<ICollaborationDbContext> _db = new();
     private readonly MemoryObjectStorage _storage = new();
     private readonly RequestRollbackCompensations _compensations = new(NullLogger<RequestRollbackCompensations>.Instance);
+    private readonly FakeBillingStorageGate _storageGate = new();
 
     public ChatMessageAttachmentTransfersTests()
     {
@@ -58,6 +59,7 @@ public class ChatMessageAttachmentTransfersTests
             presigned,
             _compensations,
             new InMemoryAttachmentTargetLock(),
+            _storageGate,
             Options.Create(policy ?? new AttachmentUploadOptions()),
             Options.Create(new PresignedUrlOptions()));
     }
@@ -132,6 +134,51 @@ public class ChatMessageAttachmentTransfersTests
         result.Attachment.SizeBytes.Should().Be(Png.Length);
         _rows.Should().ContainSingle(a => a.Id == result.Attachment.Id && a.Metadata.StorageKey == _pending[0].StorageKey);
         _pending[0].IsCommitted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Create_refuses_a_declared_size_the_plan_has_no_room_for()
+    {
+        _storageGate.FreeBytes = 11;
+
+        var act = () => CreateAsync(size: 12);
+
+        var refused = (await act.Should().ThrowAsync<UnprocessableException>()).Which;
+        refused.ErrorCode.Should().Be("attachment.storage_limit_reached");
+        refused.Extensions["planReason"].Should().Be("limit_reached");
+        _storageGate.Previewed.Should().Equal(12);
+        _pending.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Commit_refuses_a_file_when_the_room_was_taken_meanwhile_and_the_object_is_deleted()
+    {
+        var uploadId = await CreateAsync(size: Png.Length);
+        ClientUploads(uploadId, Png);
+        _storageGate.FreeBytes = Png.Length - 1;
+
+        var act = () => Transfers().CommitUploadAsync(_messageId, uploadId, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableException>()).Which.ErrorCode.Should().Be("attachment.storage_limit_reached");
+        _storageGate.Reserved.Should().Equal(Png.Length);
+        _rows.Should().BeEmpty();
+        _pending[0].IsCommitted.Should().BeFalse();
+        await _compensations.RunAsync(CancellationToken.None);
+        _storage.Objects.Should().NotContainKey(_pending[0].StorageKey);
+    }
+
+    [Fact]
+    public async Task A_repeated_commit_of_a_finished_upload_takes_no_storage_again()
+    {
+        var uploadId = await CreateAsync(size: Png.Length);
+        ClientUploads(uploadId, Png);
+        await Transfers().CommitUploadAsync(_messageId, uploadId, CancellationToken.None);
+        _storageGate.FreeBytes = 0;
+
+        var again = await Transfers().CommitUploadAsync(_messageId, uploadId, CancellationToken.None);
+
+        again.Replayed.Should().BeTrue();
+        _storageGate.Reserved.Should().ContainSingle();
     }
 
     [Fact]

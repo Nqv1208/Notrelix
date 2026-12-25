@@ -139,6 +139,15 @@ describe("classifyItemFileUploadError", () => {
       "unsupportedType",
     ],
     [{ status: 409, code: "attachment.limit_exceeded" }, "limitReached"],
+    [
+      {
+        status: 422,
+        code: "attachment.storage_limit_reached",
+        details: { planReason: "limit_reached" },
+      },
+      "storageFull",
+    ],
+    [{ status: 503, details: { planReason: "unavailable" } }, "failed"],
     [{ status: 409, code: "other" }, "failed"],
     [{ status: 403 }, "forbidden"],
     [{ status: 404 }, "notFound"],
@@ -163,6 +172,7 @@ describe("canRetryItemFileUpload", () => {
   it("retries a broken transfer and a full item, not a refused file", () => {
     expect(canRetryItemFileUpload(row("failed"))).toBe(true);
     expect(canRetryItemFileUpload(row("limitReached"))).toBe(true);
+    expect(canRetryItemFileUpload(row("storageFull"))).toBe(true);
     for (const error of [
       "tooBig",
       "blockedType",

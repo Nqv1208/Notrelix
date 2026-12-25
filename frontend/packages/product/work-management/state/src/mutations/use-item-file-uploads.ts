@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { planRefusalOf } from "@notrelix/contracts";
 import { refuseItemFile } from "@notrelix/work-management-core";
 import { wmQueryKeys } from "../queries/keys";
 import { useWorkManagementServices } from "../services";
@@ -16,6 +17,8 @@ export type ItemFileUploadError =
   | "unsupportedType"
   /** The server answered 409 `attachment.limit_exceeded`. */
   | "limitReached"
+  /** The account's plan has no room for the file. */
+  | "storageFull"
   | "forbidden"
   | "notFound"
   /** The network or the server broke the transfer: retryable. */
@@ -52,6 +55,8 @@ export function classifyItemFileUploadError(
     return "unsupportedType";
   if (status === 409 && code === "attachment.limit_exceeded")
     return "limitReached";
+  const plan = planRefusalOf(error);
+  if (plan && plan !== "unavailable") return "storageFull";
   if (status === 403) return "forbidden";
   if (status === 404) return "notFound";
   return "failed";
@@ -61,6 +66,7 @@ export function classifyItemFileUploadError(
 const RETRYABLE: ReadonlySet<ItemFileUploadError> = new Set([
   "failed",
   "limitReached",
+  "storageFull",
 ]);
 
 export function canRetryItemFileUpload(upload: ItemFileUpload): boolean {

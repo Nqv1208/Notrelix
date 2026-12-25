@@ -9,6 +9,7 @@ import {
   type PendingUpload,
   type UploadFailure,
 } from "@notrelix/docs-core";
+import { planRefusalOf } from "@notrelix/contracts";
 import type { DocsUploadOptions } from "../api/page.api";
 
 /** Maps what the API answered (an `AppError`) to the reason shown to the member. */
@@ -26,6 +27,8 @@ export function classifyUploadFailure(error: unknown): UploadFailure {
   if (status === 409 && code === "attachment.limit_exceeded") {
     return "limitReached";
   }
+  const plan = planRefusalOf(error);
+  if (plan && plan !== "unavailable") return "storageFull";
   if (status === 403) return "forbidden";
   if (status === 404) return "notFound";
   return "failed";

@@ -397,7 +397,7 @@ public sealed class AttachmentObjectLifecycleIntegrationTests : IAsyncLifetime
         {
             var compensations = (IRequestRollbackCompensations)request.Items["comp"];
             var handler = new UploadBoardItemAttachmentCommandHandler(
-                context, request, new FixedClock(), NewStorage(), compensations, targetLock,
+                context, request, new FixedClock(), NewStorage(), compensations, targetLock, new FakeBillingStorageGate(),
                 Options.Create(new AttachmentUploadOptions { MaxAttachmentsPerItem = cap }));
             await handler.Handle(new UploadBoardItemAttachmentCommand(itemId, fileName, body), ct);
         });

@@ -128,7 +128,7 @@ public class SeedDataInitialiserTests : IAsyncLifetime
         var account = await context.Accounts.SingleAsync();
         var clock = new SystemClock();
         var plans = new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context));
-        var facts = new BillingCapabilityFactsProvider(context, clock, new BillingUsageReader(context), plans);
+        var facts = new BillingCapabilityFactsProvider(context, new BillingUsageReader(context), new BillingLimitResolver(context, clock, plans));
 
         (await plans.ResolveAsync(account.Id, CancellationToken.None)).Name.Should().Be("Pro");
         var fact = await facts.GetCapabilityAsync(account.Id, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, CancellationToken.None);

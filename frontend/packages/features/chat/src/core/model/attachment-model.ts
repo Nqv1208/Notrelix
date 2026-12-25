@@ -3,6 +3,7 @@
  * server gives for a refused file, the glyph of a type and the shape of one file's upload.
  */
 
+import { planRefusalOf } from "@notrelix/contracts";
 import { CHAT_LIMITS, type ChatAttachment } from "../types/chat";
 
 /** What the web shows inline as a preview; everything else is a file card (the server serves only these inline). */
@@ -130,6 +131,8 @@ export type UploadFailureReason =
   | "blocked"
   /** 409 attachment.limit_exceeded */
   | "limit"
+  /** The account's plan has no room for the file. */
+  | "storage"
   /** 400: for example an empty file */
   | "invalid"
   /** 409 (archived, deleted or system message), 404 */
@@ -147,6 +150,8 @@ export function uploadFailureOf(error: unknown): UploadFailureReason {
   const status = typeof like.status === "number" ? like.status : undefined;
   const code = typeof like.code === "string" ? like.code : undefined;
   if (code === "attachment.limit_exceeded") return "limit";
+  const plan = planRefusalOf(error);
+  if (plan && plan !== "unavailable") return "storage";
   if (status === 413) return "too-large";
   if (status === 415) return "blocked";
   if (status === 403) return "forbidden";
