@@ -57,6 +57,7 @@ export function savedViewServer(start: {
   })) as unknown as SavedBoardView[];
   const writes: SavedWrite[] = [];
   const failures: unknown[] = [];
+  const slow: Promise<unknown>[] = [];
   let readAnswer: Promise<unknown> = Promise.resolve();
   let writeAnswer: Promise<unknown> = Promise.resolve();
   let readFailure: unknown;
@@ -65,6 +66,7 @@ export function savedViewServer(start: {
   const take = async <T,>(to: string, value: unknown, store: () => T) => {
     writes.push({ to, value });
     const failure = failures.shift();
+    await slow.shift();
     await writeAnswer;
     if (failure) throw failure;
     return store();
@@ -143,6 +145,8 @@ export function savedViewServer(start: {
     /** Keeps the answers back until the returned function runs. */
     holdReads: () => hold((until) => (readAnswer = until)),
     holdWrites: () => hold((until) => (writeAnswer = until)),
+    /** Only the next write is stored late; one that arrives after it may be stored before it. */
+    slowNextWrite: () => hold((until) => void slow.push(until)),
     failReads: (error: unknown) => void (readFailure = error),
     /** Someone else saves the shared view. */
     changeElsewhere: (viewId: string, change: Partial<ViewConfig>) => {

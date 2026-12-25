@@ -40,9 +40,12 @@ interface UnsavedChange<T> {
  * changes both stay, a change made before the saved state was read lands on
  * top of it, and a write after a failed one carries the failed change too.
  * A change leaves the list only when a write that contains it went through.
+ * A waiting write takes the whole list when its turn comes, so the ones behind
+ * it find nothing left to send.
  */
 function usePreferencePart<K extends keyof BoardPreferenceState>(
   part: K,
+  boardId: string,
   target: PreferenceTarget | null,
   localKey: QueryKey,
   write: (
@@ -64,6 +67,9 @@ function usePreferencePart<K extends keyof BoardPreferenceState>(
   };
 
   const mutation = useMutation({
+    // One write at a time: two on their way together could be stored the other way round, and the older one
+    // would win unseen. The scope names the board, not the view: an open tab may change while a write waits.
+    scope: { id: `board-preference:${boardId}:${part}` },
     mutationFn: async (to: PreferenceTarget) => {
       const { queryKey } = to;
       const view = hashKey(queryKey);
@@ -186,6 +192,7 @@ export function useBoardPreference(
 
   const criteria = usePreferencePart(
     "criteria",
+    boardId,
     target,
     queryKey,
     (to, value: SavedFilterCriteria) =>
@@ -199,12 +206,17 @@ export function useBoardPreference(
   );
   // The member's columns: written on their own so a failed column save never
   // shows as a failed filter save.
-  const columns = usePreferencePart("columns", target, queryKey, (to, value) =>
-    boardPreferences.saveColumns(
-      to.boardId,
-      to.viewId,
-      serializeTableColumnPreference(value),
-    ),
+  const columns = usePreferencePart(
+    "columns",
+    boardId,
+    target,
+    queryKey,
+    (to, value) =>
+      boardPreferences.saveColumns(
+        to.boardId,
+        to.viewId,
+        serializeTableColumnPreference(value),
+      ),
   );
 
   const saved = query.data;

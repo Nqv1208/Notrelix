@@ -75,6 +75,34 @@ describe("the member's own table columns", () => {
     expect(table().columnsSaveFailed).toBe(false);
   });
 
+  it("never lets a slow first write be stored over the second one", async () => {
+    const server = savedViewServer({ columns: OWN });
+    const { table } = openTable(server);
+    await waitFor(() => expect(drawn(table())).toEqual(OWN));
+
+    const storeFirst = server.slowNextWrite();
+    await act(async () => table().setColumnVisible("checklist", true));
+    expect(server.writes).toHaveLength(1);
+    // Changes made while a write is on its way show at once.
+    await act(async () => table().setColumnVisible("comments", true));
+    expect(table().hiddenColumnIds).toEqual(["files"]);
+    await act(async () => table().setColumnWidth("title", 412));
+    const all = {
+      hidden: ["files"],
+      order: OWN.order,
+      widths: { status: 300, title: 412 },
+    };
+    expect(drawn(table())).toEqual(all);
+
+    await act(async () => storeFirst());
+    await waitFor(() => expect(server.columns()).toEqual(all));
+    expect(drawn(table())).toEqual(all);
+    // The second write took both waiting changes, so the third had nothing to send.
+    await act(async () => undefined);
+    expect(server.writes).toHaveLength(2);
+    expect(table().columnsSaveFailed).toBe(false);
+  });
+
   it("lays a change made before the saved columns were read over them", async () => {
     const server = savedViewServer({ columns: OWN });
     const answer = server.holdReads();
