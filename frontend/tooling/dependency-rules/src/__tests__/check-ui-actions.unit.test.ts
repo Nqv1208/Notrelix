@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkUiActions } from "../check-ui-actions";
 
@@ -37,6 +38,37 @@ describe("checkUiActions", () => {
         message: expect.stringContaining("<Button>"),
       }),
     );
+  });
+
+  it("accepts a button that gets its action from the trigger or close element it ends up in", () => {
+    const result = checkUiActions(join(fixturesRoot, "valid-composed"));
+
+    expect(result.checkedSources).toBe(2);
+    expect(result.violations).toEqual([]);
+  });
+
+  it("still rejects a composed button that nothing gives an action", () => {
+    const result = checkUiActions(join(fixturesRoot, "dead-composed"));
+    const source = readFileSync(
+      join(
+        fixturesRoot,
+        "dead-composed/packages/product/work-management/web/src/actions.tsx",
+      ),
+      "utf8",
+    ).split("\n");
+    const flagged = result.violations.map((violation) => {
+      const line = Number(/actions\.tsx:(\d+) /.exec(violation.message)?.[1]);
+      return /dead: [^"<]+/.exec(source[line - 1] ?? "")?.[0];
+    });
+
+    expect(flagged).toEqual([
+      "dead: also rendered loose",
+      "dead: no asChild",
+      "dead: self-closing",
+      "dead: wrapper without a callback",
+      "dead: prop in a div",
+      "dead: spreads its own object",
+    ]);
   });
 
   it("reports missing registered sources and invalid manifests", () => {

@@ -68,7 +68,8 @@
       "pureEntry": "src/web/components/auth-sign-in-surface.tsx",
       "coveredSources": [
         "src/web/components/auth-parts.tsx",
-        "src/web/components/auth-shell.tsx"
+        "src/web/components/auth-shell.tsx",
+        "src/web/components/auth-qr-code.tsx"
       ],
       "stories": [
         {
@@ -256,6 +257,10 @@
         {
           "id": "language",
           "testFile": "src/web/components/__tests__/auth-form-surfaces.interaction.component.test.tsx"
+        },
+        {
+          "id": "enroll",
+          "testFile": "src/web/containers/__tests__/required-enrollment.component.test.tsx"
         }
       ]
     },

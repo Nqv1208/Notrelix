@@ -194,10 +194,12 @@ export const operatorApi = {
     ),
 };
 
+/** Every capability the backend's `BillingCapabilityCode.All` holds: a code missing here cannot be put in a plan. */
 export const FEATURE_CODES = [
   "AUTOMATION_RULE",
   "MEMBER_SEAT",
   "GUEST_SEAT",
   "STORAGE_GB",
   "CUSTOM_ROLES",
+  "WORKSPACE_COUNT",
 ] as const;

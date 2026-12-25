@@ -134,7 +134,7 @@ test("an overdue payment names its invoice, stops new people only, and lets them
       );
     const invitation = (await pending())!;
     const accept = () =>
-      apiWrite<{ detail?: string }>(
+      apiWrite<{ detail?: string; planReason?: string }>(
         guest,
         "POST",
         `/invitations/${invitation.id}/accept`,
@@ -144,6 +144,7 @@ test("an overdue payment names its invoice, stops new people only, and lets them
     const words = JSON.stringify(refused.data);
     expect(words).toContain("not taking new people right now");
     expect(words).not.toMatch(/overdue|payment|invoice/i);
+    expect(refused.data?.planReason).toBe("on_hold");
     expect((await pending())!.status).toBe("Pending");
     const board = await apiWrite(
       page,
@@ -161,13 +162,16 @@ test("an overdue payment names its invoice, stops new people only, and lets them
     };
     expect(await deliver(page, paid)).toBe(200);
     expect(await deliver(page, paid)).toBe(200);
+    // The worker applies the event first: a page that is still loading shows no banner either.
+    await expect
+      .poll(async () => (await account.read()).status, { timeout: APPLIED })
+      .toBe("Active");
     await eventually(page, async () => {
       await expect(
         page.getByRole("list", { name: "Capabilities granted by billing" }),
       ).toBeVisible({ timeout: 3_000 });
       await expect(banner).toHaveCount(0);
     });
-    expect((await account.read()).status).toBe("Active");
     expect((await accept()).status).toBeLessThan(300);
   } finally {
     await guest.context().close();

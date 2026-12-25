@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.Tokens;
 using Notrelix.Application.Features.Accounts.Public.Membership;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Identity.Public.Facts;
 using Notrelix.Application.Features.Workspaces.Invitations.Commands.AcceptInvitation;
 using Notrelix.Domain.Workspaces.Invitations;
@@ -413,7 +414,7 @@ public class AcceptInvitationCommandHandlerTests : AcceptInvitationHandlerTestBa
         DbContextMock.Object.WorkspaceInvitations.Single().Status.Should().Be(WorkspaceInvitationStatus.Pending);
         DbContextMock.Object.WorkspaceMembers.Should().BeEmpty();
         SeatGateMock.Verify(
-            g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -432,19 +433,21 @@ public class AcceptInvitationCommandHandlerTests : AcceptInvitationHandlerTestBa
     [Theory]
     [InlineData(WorkspaceRole.Member, "member limit")]
     [InlineData(WorkspaceRole.Guest, "guest limit")]
-    public async Task Handle_WhenThePlanHasNoFreeSeat_FailsWithThePlanLimitMessage_AndAdmitsNobody(WorkspaceRole role, string limit)
+    public async Task Handle_WhenThePlanHasNoFreeSeat_IsRefusedWithTheSeatCodeAndReason_AndAdmitsNobody(WorkspaceRole role, string limit)
     {
         SetupInvitations(CreateInvitation(role: role));
         SetupWorkspaces(CreateWorkspace(id: TestWorkspaceId, guestInvites: true));
         SetupMembers();
         SeatGateMock
-            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .Setup(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.LimitReached));
 
-        var result = await CreateSut().Handle(Command(), CancellationToken.None);
+        var accept = () => CreateSut().Handle(Command(), CancellationToken.None);
 
-        result.Succeeded.Should().BeFalse();
-        result.Errors.Should().ContainSingle().Which.Should().Contain(limit);
+        var refused = (await accept.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which;
+        refused.RuleCode.Should().Be(Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable);
+        refused.Details[BillingRefusalReasons.Member].Should().Be(BillingRefusalReasons.LimitReached);
+        refused.Message.Should().Contain(limit);
         DbContextMock.Object.WorkspaceInvitations.Single().Status.Should().Be(WorkspaceInvitationStatus.Pending, "a refused acceptance leaves the invitation open");
         DbContextMock.Object.WorkspaceMembers.Should().BeEmpty();
         AccountMembershipActionsMock.Verify(
@@ -462,8 +465,8 @@ public class AcceptInvitationCommandHandlerTests : AcceptInvitationHandlerTestBa
         SetupWorkspaces(CreateWorkspace(id: TestWorkspaceId));
         SetupMembers(removed);
         SeatGateMock
-            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .Setup(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.LimitReached));
 
         var accept = () => CreateSut().Handle(Command(), CancellationToken.None);
 
@@ -544,16 +547,15 @@ public class AcceptInvitationCommandHandlerTests : AcceptInvitationHandlerTestBa
         SetupWorkspaces(CreateWorkspace(id: TestWorkspaceId, guestInvites: true));
         SetupMembers();
         SeatGateMock
-            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-        SeatGateMock.Setup(g => g.ExplainRefusalAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Notrelix.Application.Features.Billing.Public.Seats.BillingSeatRefusal.PaymentOverdue);
+            .Setup(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.PaymentOverdue));
 
-        var result = await CreateSut().Handle(Command(), CancellationToken.None);
+        var accept = () => CreateSut().Handle(Command(), CancellationToken.None);
 
-        result.Succeeded.Should().BeFalse();
-        result.Errors.Should().ContainSingle().Which.Should().Contain("not taking new people right now")
-            .And.NotContainAny("payment", "overdue", "plan");
+        var refused = (await accept.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which;
+        refused.RuleCode.Should().Be(Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatsOnHold);
+        refused.Details[BillingRefusalReasons.Member].Should().Be("on_hold", "the invited person never learns that money is owed");
+        refused.Message.Should().Contain("not taking new people right now").And.NotContainAny("payment", "overdue", "plan");
         DbContextMock.Object.WorkspaceInvitations.Single().Status.Should().Be(WorkspaceInvitationStatus.Pending, "the person may accept once it settles");
         DbContextMock.Object.WorkspaceMembers.Should().BeEmpty();
     }

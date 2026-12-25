@@ -451,7 +451,7 @@ describe.each(["vi", "en"] as const)("form builder (%s)", (locale) => {
 });
 
 describe("form builder public link", () => {
-  it("shows the public link section only where the host provides it, private by default", () => {
+  it("FUI[wm.forms.builder:public-link] shows the public link section only where the host provides it, private by default", () => {
     render("en");
     expect(screen.queryByRole("region", { name: "Public link" })).toBeNull();
     document.body.innerHTML = "";

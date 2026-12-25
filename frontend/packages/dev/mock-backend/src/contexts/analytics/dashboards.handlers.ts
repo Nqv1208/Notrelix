@@ -35,7 +35,7 @@ const DAY_MS = 86_400_000;
 const OVERDUE_SHOWN = 20;
 const ITEMS_SHOWN = 50;
 
-type Ids = { workspaceId: string; dashboardId: string };
+export type Ids = { workspaceId: string; dashboardId: string };
 type WidgetIds = Ids & { widgetId: string };
 
 const viewerOf = (store: MockStore) => store.getCurrentUser().id;
@@ -46,7 +46,7 @@ const openableBy = (row: MockDashboard, userId: string) =>
   ownedBy(row, userId) ||
   (row.visibility === "Workspace" && row.status === "Active");
 
-const METRIC_OF_TYPE: Readonly<Record<string, string>> = {
+export const METRIC_OF_TYPE: Readonly<Record<string, string>> = {
   ItemsByStatus: "items-by-status",
   CompletedVsCreated: "completed-vs-created",
   OpenItemsPerAssignee: "open-items-per-assignee",
@@ -131,7 +131,7 @@ function readableBoards(store: MockStore, workspaceId: string) {
 }
 
 /** The boards a widget covers for the viewer: what it names that the viewer may read, and whether some were left out. */
-function coveredOf(
+export function coveredOf(
   store: MockStore,
   workspaceId: string,
   widget: MockDashboardWidget,
@@ -156,7 +156,7 @@ function coveredOf(
 }
 
 /** The widget's figures, counted over the boards the viewer may read. */
-function figuresOf(
+export function figuresOf(
   store: MockStore,
   workspaceId: string,
   widget: MockDashboardWidget,
@@ -302,7 +302,7 @@ function detailOf(store: MockStore, row: MockDashboard) {
 }
 
 /** The dashboard to change: the caller's own; anything else answers like a made-up id. */
-function owned(store: MockStore, ids: Ids): MockDashboard | undefined {
+export function owned(store: MockStore, ids: Ids): MockDashboard | undefined {
   const row = store.dashboards.get(ids.dashboardId);
   return row && ownedBy(row, viewerOf(store)) ? row : undefined;
 }

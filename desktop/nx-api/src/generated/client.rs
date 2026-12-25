@@ -135,6 +135,68 @@ pub mod types {
                 })
         }
     }
+    ///`AnalyticsDashboardsCaptureSnapshotsIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AnalyticsDashboardsCaptureSnapshotsIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AnalyticsDashboardsCaptureSnapshotsIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AnalyticsDashboardsCaptureSnapshotsIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AnalyticsDashboardsCaptureSnapshotsIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AnalyticsDashboardsCaptureSnapshotsIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for AnalyticsDashboardsCaptureSnapshotsIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AnalyticsDashboardsCaptureSnapshotsIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de>
+    for AnalyticsDashboardsCaptureSnapshotsIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AnalyticsDashboardsCreateDashboardIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -8142,6 +8204,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub stored: ::std::option::Option<i32>,
+    }
+    impl NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+        pub fn builder() -> builder::NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -8936,6 +9010,32 @@ pub mod types {
     }
     impl NotrelixApplicationCommonModelsCursorPageOfCommentDto {
         pub fn builder() -> builder::NotrelixApplicationCommonModelsCursorPageOfCommentDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+        #[serde(
+            rename = "hasNextPage",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_next_page: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+            >,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
             Default::default()
         }
     }
@@ -10796,6 +10896,166 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesAnalyticsSchedulesReportScheduleDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsSchedulesReportScheduleDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+        #[serde(
+            rename = "capturedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub captured_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "dashboardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub dashboard_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "deletedBoards",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub deleted_boards: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub figures: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metric: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub notes: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        #[serde(
+            rename = "schemaVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub schema_version: ::std::option::Option<i32>,
+        #[serde(
+            rename = "sourceCutoff",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub source_cutoff: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub title: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "widgetId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub widget_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "widgetType",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub widget_type: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+        #[serde(
+            rename = "boardCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "byAssignee",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub by_assignee: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesAnalyticsReportsReportAssigneeDto>,
+        >,
+        #[serde(
+            rename = "byStatus",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub by_status: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesAnalyticsReportsReportStatusDto>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub done: ::std::option::Option<i32>,
+        #[serde(
+            rename = "overdueTotal",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub overdue_total: ::std::option::Option<i32>,
+        #[serde(
+            rename = "someBoardsHidden",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub some_boards_hidden: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub total: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub weeks: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetWeekDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+        #[serde(
+            rename = "capturedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub captured_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "metricId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub metric_id: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "metricVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub metric_version: ::std::option::Option<i32>,
+        #[serde(
+            rename = "schemaVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub schema_version: ::std::option::Option<i32>,
+        #[serde(
+            rename = "sourceCutoff",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub source_cutoff: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "widgetId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub widget_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
             Default::default()
         }
     }
@@ -54000,6 +54260,56 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            stored: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            fn default() -> Self {
+                Self {
+                    stored: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            pub fn stored<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stored = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for stored: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse,
+        >
+        for super::NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { stored: value.stored? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse,
+        >
+        for NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse {
+            fn from(
+                value: super::NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse,
+            ) -> Self {
+                Self { stored: Ok(value.stored) }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
             rows: ::std::result::Result<
                 ::std::option::Option<i32>,
@@ -57268,6 +57578,107 @@ pub mod types {
         > for NotrelixApplicationCommonModelsCursorPageOfCommentDto {
             fn from(
                 value: super::NotrelixApplicationCommonModelsCursorPageOfCommentDto,
+            ) -> Self {
+                Self {
+                    has_next_page: Ok(value.has_next_page),
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+            has_next_page: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+            fn default() -> Self {
+                Self {
+                    has_next_page: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+            pub fn has_next_page<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_next_page = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_next_page: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto,
+        >
+        for super::NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    has_next_page: value.has_next_page?,
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto,
+        > for NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto {
+            fn from(
+                value: super::NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto,
             ) -> Self {
                 Self {
                     has_next_page: Ok(value.has_next_page),
@@ -65648,6 +66059,701 @@ pub mod types {
                     last_run_at: Ok(value.last_run_at),
                     next_run_at: Ok(value.next_run_at),
                     recipient_user_ids: Ok(value.recipient_user_ids),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            captured_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            dashboard_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            deleted_boards: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            figures: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+                >,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            metric: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+                >,
+                ::std::string::String,
+            >,
+            notes: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+            schema_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            source_cutoff: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            title: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            widget_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            widget_type: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            fn default() -> Self {
+                Self {
+                    captured_at: Ok(Default::default()),
+                    dashboard_id: Ok(Default::default()),
+                    deleted_boards: Ok(Default::default()),
+                    figures: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    metric: Ok(Default::default()),
+                    notes: Ok(Default::default()),
+                    schema_version: Ok(Default::default()),
+                    source_cutoff: Ok(Default::default()),
+                    state: Ok(Default::default()),
+                    title: Ok(Default::default()),
+                    widget_id: Ok(Default::default()),
+                    widget_type: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            pub fn captured_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.captured_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for captured_at: {e}")
+                    });
+                self
+            }
+            pub fn dashboard_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.dashboard_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for dashboard_id: {e}")
+                    });
+                self
+            }
+            pub fn deleted_boards<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted_boards = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for deleted_boards: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn figures<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.figures = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for figures: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn metric<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric: {e}")
+                    });
+                self
+            }
+            pub fn notes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.notes = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for notes: {e}")
+                    });
+                self
+            }
+            pub fn schema_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.schema_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for schema_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn source_cutoff<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source_cutoff = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for source_cutoff: {e}")
+                    });
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for state: {e}")
+                    });
+                self
+            }
+            pub fn title<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.title = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for title: {e}")
+                    });
+                self
+            }
+            pub fn widget_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.widget_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for widget_id: {e}")
+                    });
+                self
+            }
+            pub fn widget_type<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.widget_type = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for widget_type: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    captured_at: value.captured_at?,
+                    dashboard_id: value.dashboard_id?,
+                    deleted_boards: value.deleted_boards?,
+                    figures: value.figures?,
+                    id: value.id?,
+                    metric: value.metric?,
+                    notes: value.notes?,
+                    schema_version: value.schema_version?,
+                    source_cutoff: value.source_cutoff?,
+                    state: value.state?,
+                    title: value.title?,
+                    widget_id: value.widget_id?,
+                    widget_type: value.widget_type?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto,
+            ) -> Self {
+                Self {
+                    captured_at: Ok(value.captured_at),
+                    dashboard_id: Ok(value.dashboard_id),
+                    deleted_boards: Ok(value.deleted_boards),
+                    figures: Ok(value.figures),
+                    id: Ok(value.id),
+                    metric: Ok(value.metric),
+                    notes: Ok(value.notes),
+                    schema_version: Ok(value.schema_version),
+                    source_cutoff: Ok(value.source_cutoff),
+                    state: Ok(value.state),
+                    title: Ok(value.title),
+                    widget_id: Ok(value.widget_id),
+                    widget_type: Ok(value.widget_type),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            board_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            by_assignee: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsReportAssigneeDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            by_status: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsReportStatusDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            done: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            overdue_total: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            some_boards_hidden: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            total: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            weeks: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetWeekDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            fn default() -> Self {
+                Self {
+                    board_count: Ok(Default::default()),
+                    by_assignee: Ok(Default::default()),
+                    by_status: Ok(Default::default()),
+                    done: Ok(Default::default()),
+                    overdue_total: Ok(Default::default()),
+                    some_boards_hidden: Ok(Default::default()),
+                    total: Ok(Default::default()),
+                    weeks: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            pub fn board_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_count: {e}")
+                    });
+                self
+            }
+            pub fn by_assignee<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsReportsReportAssigneeDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.by_assignee = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for by_assignee: {e}")
+                    });
+                self
+            }
+            pub fn by_status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsReportsReportStatusDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.by_status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for by_status: {e}")
+                    });
+                self
+            }
+            pub fn done<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.done = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for done: {e}")
+                    });
+                self
+            }
+            pub fn overdue_total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.overdue_total = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for overdue_total: {e}")
+                    });
+                self
+            }
+            pub fn some_boards_hidden<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.some_boards_hidden = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for some_boards_hidden: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for total: {e}")
+                    });
+                self
+            }
+            pub fn weeks<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetWeekDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.weeks = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for weeks: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_count: value.board_count?,
+                    by_assignee: value.by_assignee?,
+                    by_status: value.by_status?,
+                    done: value.done?,
+                    overdue_total: value.overdue_total?,
+                    some_boards_hidden: value.some_boards_hidden?,
+                    total: value.total?,
+                    weeks: value.weeks?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotSnapshotFiguresDto,
+            ) -> Self {
+                Self {
+                    board_count: Ok(value.board_count),
+                    by_assignee: Ok(value.by_assignee),
+                    by_status: Ok(value.by_status),
+                    done: Ok(value.done),
+                    overdue_total: Ok(value.overdue_total),
+                    some_boards_hidden: Ok(value.some_boards_hidden),
+                    total: Ok(value.total),
+                    weeks: Ok(value.weeks),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+            captured_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            metric_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            metric_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            schema_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            source_cutoff: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            widget_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+            fn default() -> Self {
+                Self {
+                    captured_at: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    metric_id: Ok(Default::default()),
+                    metric_version: Ok(Default::default()),
+                    schema_version: Ok(Default::default()),
+                    source_cutoff: Ok(Default::default()),
+                    widget_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+            pub fn captured_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.captured_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for captured_at: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn metric_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric_id: {e}")
+                    });
+                self
+            }
+            pub fn metric_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for metric_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn schema_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.schema_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for schema_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn source_cutoff<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source_cutoff = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for source_cutoff: {e}")
+                    });
+                self
+            }
+            pub fn widget_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.widget_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for widget_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    captured_at: value.captured_at?,
+                    id: value.id?,
+                    metric_id: value.metric_id?,
+                    metric_version: value.metric_version?,
+                    schema_version: value.schema_version?,
+                    source_cutoff: value.source_cutoff?,
+                    widget_id: value.widget_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesListDashboardSnapshotsDashboardSnapshotEntryDto,
+            ) -> Self {
+                Self {
+                    captured_at: Ok(value.captured_at),
+                    id: Ok(value.id),
+                    metric_id: Ok(value.metric_id),
+                    metric_version: Ok(value.metric_version),
+                    schema_version: Ok(value.schema_version),
+                    source_cutoff: Ok(value.source_cutoff),
+                    widget_id: Ok(value.widget_id),
                 }
             }
         }
@@ -128793,6 +129899,66 @@ let response = client.analytics_dashboards_delete_schedule()
     ) -> builder::AnalyticsDashboardsDeleteSchedule<'_> {
         builder::AnalyticsDashboardsDeleteSchedule::new(self)
     }
+    /**The snapshots of a dashboard the caller owns, newest first
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots`
+
+```ignore
+let response = client.analytics_dashboards_list_snapshots()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .cursor(cursor)
+    .limit(limit)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_list_snapshots(
+        &self,
+    ) -> builder::AnalyticsDashboardsListSnapshots<'_> {
+        builder::AnalyticsDashboardsListSnapshots::new(self)
+    }
+    /**Keep the figures of every widget as they are now
+
+Owner only. Counts each widget for the owner and stores one snapshot per widget and minute; a widget with no readable board is left out. Snapshots are kept by the retention period and never edited.
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots`
+
+Arguments:
+- `workspace_id`
+- `dashboard_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+```ignore
+let response = client.analytics_dashboards_capture_snapshots()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .idempotency_key(idempotency_key)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_capture_snapshots(
+        &self,
+    ) -> builder::AnalyticsDashboardsCaptureSnapshots<'_> {
+        builder::AnalyticsDashboardsCaptureSnapshots::new(self)
+    }
+    /**One snapshot with its recorded figures and what changed since
+
+Owner only. The figures are read with the schema they were stored with and are never counted again. A counted board that was deleted since is named in the notes; a counted board the owner can no longer read hides the figures. A schema this version cannot read is refused (422).
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots/{snapshotId}`
+
+```ignore
+let response = client.analytics_dashboards_get_snapshot()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .snapshot_id(snapshot_id)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_get_snapshot(
+        &self,
+    ) -> builder::AnalyticsDashboardsGetSnapshot<'_> {
+        builder::AnalyticsDashboardsGetSnapshot::new(self)
+    }
     /**Share a dashboard the caller owns with the Workspace, or make it private again
 
 Workspace needs the ManageDashboards action (Owner and Admin by default; 403 otherwise). Private needs only ownership. Public is 400. Viewers always see figures from the boards they may read.
@@ -184973,6 +186139,334 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_list_snapshots`]
+
+[`Client::analytics_dashboards_list_snapshots`]: super::Client::analytics_dashboards_list_snapshots*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsListSnapshots<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+    }
+    impl<'a> AnalyticsDashboardsListSnapshots<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                cursor: Ok(None),
+                limit: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationCommonModelsCursorPageOfDashboardSnapshotEntryDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, dashboard_id, cursor, limit } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/snapshots", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_list_snapshots",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_capture_snapshots`]
+
+[`Client::analytics_dashboards_capture_snapshots`]: super::Client::analytics_dashboards_capture_snapshots*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsCaptureSnapshots<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::AnalyticsDashboardsCaptureSnapshotsIdempotencyKey,
+            String,
+        >,
+    }
+    impl<'a> AnalyticsDashboardsCaptureSnapshots<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::AnalyticsDashboardsCaptureSnapshotsIdempotencyKey,
+            >,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AnalyticsDashboardsCaptureSnapshotsIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApiEndpointsAnalyticsDashboardsSnapshotsDashboardSnapshotsCapturedResponse,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, dashboard_id, idempotency_key } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/snapshots", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_capture_snapshots",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_get_snapshot`]
+
+[`Client::analytics_dashboards_get_snapshot`]: super::Client::analytics_dashboards_get_snapshot*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsGetSnapshot<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        snapshot_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AnalyticsDashboardsGetSnapshot<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                snapshot_id: Err("snapshot_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn snapshot_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.snapshot_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for snapshot_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots/{snapshotId}`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsSnapshotsQueriesGetDashboardSnapshotDashboardSnapshotDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, dashboard_id, snapshot_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let snapshot_id = snapshot_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/snapshots/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()), encode_path(& snapshot_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_get_snapshot",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

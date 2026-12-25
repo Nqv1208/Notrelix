@@ -36,10 +36,13 @@ public sealed class LocalStorageProvider : IStorageService
             throw new IOException("An object already exists at the requested key.");
         }
 
+        // The partial file belongs to the write that creates it, until that write moves or deletes it. A second write to the key fails here
+        // and removes nothing. One that a dead process left behind holds the key until DeleteAsync; no key is ever used for a second object.
+        var file = new FileStream(
+            partialPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920, useAsync: true);
         try
         {
-            await using (var file = new FileStream(
-                partialPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 81920, useAsync: true))
+            await using (file)
             {
                 await content.CopyToAsync(file, 81920, cancellationToken);
                 await file.FlushAsync(cancellationToken);
@@ -49,9 +52,8 @@ public sealed class LocalStorageProvider : IStorageService
         }
         catch
         {
-            // Nothing may remain at the key (nor beside it) after a failed or aborted write.
+            // Nothing of a failed or aborted write may remain. It never reached the key itself: an object there is another writer's.
             TryDelete(partialPath);
-            TryDelete(finalPath);
             throw;
         }
     }

@@ -17,7 +17,7 @@ public sealed class BillingUsageReader : IBillingUsageReader
     public BillingUsageReader(ApplicationDbContext context) => _context = context;
 
     public async Task<BillingAccountUsage> GetAccountUsageAsync(
-        Guid accountId, Guid workspaceId, CancellationToken cancellationToken)
+        Guid accountId, Guid? workspaceId, CancellationToken cancellationToken)
     {
         var rows = await _context.Database
             .SqlQuery<UsageRow>($"""
@@ -26,14 +26,14 @@ public sealed class BillingUsageReader : IBillingUsageReader
                 """)
             .ToListAsync(cancellationToken);
 
-        var row = rows.SingleOrDefault();
-        return row is null
-            ? new BillingAccountUsage(0, 0, 0)
-            : new BillingAccountUsage(row.MemberSeats, row.GuestSeats, row.StorageBytes);
+        // No row means the caller may not ask. Reading that as "nothing is used" would admit everybody.
+        var row = rows.SingleOrDefault()
+            ?? throw new InvalidOperationException("The usage of the account was not returned: the caller holds neither the workspace nor the account.");
+        return new BillingAccountUsage(row.MemberSeats, row.GuestSeats, row.StorageBytes);
     }
 
     public async Task<bool> HasSeatAsync(
-        Guid accountId, Guid workspaceId, Guid userId, bool guest, CancellationToken cancellationToken)
+        Guid accountId, Guid? workspaceId, Guid userId, bool guest, CancellationToken cancellationToken)
     {
         var rows = await _context.Database
             .SqlQuery<bool>($"SELECT ops.billing_has_seat({accountId}, {workspaceId}, {userId}, {guest}) AS \"Value\"")

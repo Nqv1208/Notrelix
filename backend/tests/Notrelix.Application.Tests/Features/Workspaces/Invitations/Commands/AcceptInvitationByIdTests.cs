@@ -1,6 +1,6 @@
 using Notrelix.Application.Common.Auditing;
-using Notrelix.Domain.Common.Auditing;
 using Notrelix.Application.Features.Accounts.Public.Membership;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.Identity.Public.Facts;
 using Notrelix.Application.Features.Workspaces.Invitations.Commands.AcceptInvitation;
@@ -8,6 +8,7 @@ using Notrelix.Application.Features.Workspaces.Invitations.Commands.AcceptInvita
 using Notrelix.Application.Features.Workspaces.Invitations.Services;
 using Notrelix.Application.Features.Workspaces.Spaces.Services;
 using Notrelix.Application.Tests.Features.Workspaces.Invitations.Commands.AcceptInvitation;
+using Notrelix.Domain.Common.Auditing;
 using Notrelix.Domain.Workspaces.Invitations;
 
 namespace Notrelix.Application.Tests.Features.Workspaces.Invitations.Commands;
@@ -231,13 +232,14 @@ public class AcceptInvitationByIdTests : AcceptInvitationHandlerTestBase
         ActiveWorkspace();
         SetupMembers();
         SeatGateMock
-            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .Setup(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.LimitReached));
 
-        var result = await Accept(invitation.Id);
+        var accept = () => Accept(invitation.Id);
 
-        result.Succeeded.Should().BeFalse();
-        result.Errors.Should().ContainMatch("The member limit*");
+        var refused = (await accept.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which;
+        refused.RuleCode.Should().Be(Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable);
+        refused.Details[BillingRefusalReasons.Member].Should().Be(BillingRefusalReasons.LimitReached);
         invitation.Status.Should().Be(WorkspaceInvitationStatus.Pending);
         DbContextMock.Object.WorkspaceMembers.Should().BeEmpty();
     }

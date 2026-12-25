@@ -33,7 +33,7 @@ public class BillingCapabilityFactsProviderTests
         _contextMock.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(new List<Subscription>()).Object);
         _contextMock.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(TestBaselinePlans.All()).Object);
         _usageReader
-            .Setup(r => r.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(0, 0, 0));
         _sut = new BillingCapabilityFactsProvider(
             _contextMock.Object,
