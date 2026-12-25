@@ -95,6 +95,9 @@ public sealed class AutomationMoveItemDispatchConsumerDefinition
 public sealed class N8nDispatchConsumerDefinition
     : ConsumerDefinition<N8nDispatchConsumer>
 {
+    internal const int RetryLimit = 3;
+    internal static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(200);
+
     public N8nDispatchConsumerDefinition()
     {
         EndpointName = N8nDispatchProtocolEndpoints.DispatchEndpointName;
@@ -109,7 +112,7 @@ public sealed class N8nDispatchConsumerDefinition
         endpointConfigurator.PrefetchCount = 8;
         endpointConfigurator.UseMessageRetry(r =>
         {
-            r.Interval(3, TimeSpan.FromMilliseconds(200));
+            r.Interval(RetryLimit, RetryInterval);
             r.Ignore<ArgumentException>();
         });
     }
