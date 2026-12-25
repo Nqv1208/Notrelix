@@ -21,7 +21,7 @@ internal sealed class AutomationDispatchReconciler(
     IOptions<N8nOptions> options,
     ILogger<AutomationDispatchReconciler> logger)
 {
-    private const int BatchSize = 100;
+    internal const int BatchSize = 100;
 
     private static readonly SystemOperationReason Reason =
         new("Automation", "Settle the provider runs that stopped before their outcome was kept");
@@ -34,21 +34,29 @@ internal sealed class AutomationDispatchReconciler(
         await rls.ApplyAsync(cancellationToken);
 
         var before = clock.UtcNow - TimeSpan.FromSeconds(options.Value.ProviderEffectClaimStaleAfterSeconds);
-        var stale = await context.AutomationExecutions
-            .Where(e => e.Status == AutomationExecutionStatus.Running && e.StartedAt < before)
-            .OrderBy(e => e.StartedAt)
-            .Take(BatchSize)
-            .ToListAsync(cancellationToken);
-
         var settled = 0;
-        foreach (var execution in stale)
+        var read = 0;
+        List<AutomationExecution> stale;
+        do
         {
-            // Only a provider call can have an outcome this side does not know.
-            if (!AutomationActionKinds.IsIntegration(AutomationRuleSnapshot.TryDeserialize(execution.ConfigurationSnapshot)?.Actions[0].Type))
-                continue;
-            await dispatch.ReconcileInterruptedAsync(execution, cancellationToken);
-            settled++;
-        }
+            stale = await context.AutomationExecutions
+                .Where(e => e.Status == AutomationExecutionStatus.Running && e.StartedAt < before)
+                .OrderBy(e => e.StartedAt).ThenBy(e => e.Id)
+                .Skip(read)
+                .Take(BatchSize)
+                .ToListAsync(cancellationToken);
+            read += stale.Count;
+
+            foreach (var execution in stale)
+            {
+                // Only a provider call can have an outcome this side does not know. Other runs stay as they are, so the pass
+                // reads on past them; otherwise a full batch of them would hide every provider run behind it.
+                if (!AutomationActionKinds.IsIntegration(AutomationRuleSnapshot.TryDeserialize(execution.ConfigurationSnapshot)?.Actions[0].Type))
+                    continue;
+                await dispatch.ReconcileInterruptedAsync(execution, cancellationToken);
+                settled++;
+            }
+        } while (stale.Count == BatchSize && settled < BatchSize);
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

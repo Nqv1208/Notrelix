@@ -79,6 +79,16 @@ public sealed class AutomationDispatchReconciliationIntegrationTests : IAsyncLif
         (await SweepAsync()).Should().Be(0);
     }
 
+    [Fact]
+    public async Task BoardActionsThatNeverEnded_DoNotHideTheProviderRunsBehindThem()
+    {
+        for (var i = 0; i < AutomationDispatchReconciler.BatchSize; i++)
+            await RunAsync(_a, "NotifyMember", Old + TimeSpan.FromMinutes(5));
+        await RunAsync(_b, Webhook, Old);
+
+        (await SweepAsync()).Should().Be(1);
+    }
+
     private async Task<int> SweepAsync()
     {
         await using var scope = _worker.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
