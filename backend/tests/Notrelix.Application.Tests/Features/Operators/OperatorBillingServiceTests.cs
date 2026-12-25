@@ -300,6 +300,50 @@ public class OperatorBillingServiceTests
     }
 
     [Fact]
+    public async Task Of_two_overrides_for_one_feature_the_one_granted_later_is_listed_first_and_applies()
+    {
+        var set = TestBillingDbSet.Create(_entitlements);
+        set.Setup(s => s.Add(It.IsAny<Entitlement>())).Callback<Entitlement>(_entitlements.Add);
+        _context.Setup(c => c.Entitlements).Returns(set.Object);
+        var later = Now.AddHours(1);
+
+        await Billing().GrantOverrideAsync(
+            AccountId, new OperatorOverrideInput(BillingCapabilityCode.MemberSeat, false, 20, null, "pilot"), CancellationToken.None);
+        _clock.Setup(c => c.UtcNow).Returns(later);
+        var billing = await Billing().GrantOverrideAsync(
+            AccountId, new OperatorOverrideInput(BillingCapabilityCode.MemberSeat, false, 30, null, "more people"), CancellationToken.None);
+
+        Assert.Equal([(30, later), (20, Now)], billing.Overrides.Select(o => (o.Limit, o.CreatedAt)));
+        Assert.Equal(30, (await MemberSeatsAsync()).Limit);
+    }
+
+    [Fact]
+    public async Task Overrides_with_the_same_date_are_listed_by_id()
+    {
+        var pair = Enumerable.Range(1, 2)
+            .Select(limit => Entitlement.Create(AccountId, FeatureCode.Create(BillingCapabilityCode.MemberSeat), limit, EntitlementSource.Manual, Now))
+            .OrderBy(e => e.Id).ToList();
+        _entitlements.AddRange(pair);
+
+        var billing = await Billing().GetAsync(AccountId, CancellationToken.None);
+
+        Assert.Equal([pair[1].Id, pair[0].Id], billing.Overrides.Select(o => o.Id));
+    }
+
+    private async Task<BillingCapabilityFact> MemberSeatsAsync()
+    {
+        _context.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(new List<Notrelix.Domain.Billing.Usage.FeatureUsageLedger>()).Object);
+        var usage = new Mock<IBillingUsageReader>();
+        usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new BillingAccountUsage(3, 0, 0));
+        var facts = new Notrelix.Application.Features.Billing.Entitlements.Services.BillingCapabilityFactsProvider(
+            _context.Object, _clock.Object, usage.Object,
+            new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object)));
+        return (await facts.GetCapabilityAsync(
+            AccountId, Guid.CreateVersion7(), BillingCapabilityCode.MemberSeat, 1, CancellationToken.None))!;
+    }
+
+    [Fact]
     public async Task An_override_with_an_unknown_feature_a_negative_limit_or_a_past_expiry_is_rejected()
     {
         await Assert.ThrowsAsync<ValidationException>(() => Billing().GrantOverrideAsync(

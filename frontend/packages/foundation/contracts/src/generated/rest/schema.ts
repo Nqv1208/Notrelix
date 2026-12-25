@@ -13006,7 +13006,7 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt?: string | null;
         };
         "Notrelix.Application.Features.Billing.Operator.OperatorPlanDto": {
             /** Format: uuid */

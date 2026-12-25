@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  authQueryKeys,
   createAuthFlowService,
   type AuthFlowApiClient,
   type AuthFlowNavigation,
@@ -11,6 +13,7 @@ import { useAppRuntime } from "@notrelix/runtime-web";
 export function useAuthFlowDeps() {
   const { api: runtimeClient, env } = useAppRuntime();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const service = useMemo(
     () =>
       createAuthFlowService(runtimeClient.api as unknown as AuthFlowApiClient),
@@ -31,7 +34,9 @@ export function useAuthFlowDeps() {
           skipAuthRefresh: true,
           skipGlobalErrorToast: true,
         })
-        .then((answer) => {
+        .then(async (answer) => {
+          // The real way back loads the page again, which reads the session first; so does this.
+          await queryClient.resetQueries({ queryKey: authQueryKeys.profile });
           const landing = new URL(
             answer.redirectTo ?? "/auth/callback",
             window.location.origin,
@@ -83,6 +88,6 @@ export function useAuthFlowDeps() {
           });
       },
     };
-  }, [navigate, runtimeClient, env]);
+  }, [navigate, queryClient, runtimeClient, env]);
   return { service, navigation };
 }

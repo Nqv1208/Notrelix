@@ -19,6 +19,24 @@ public class EntitlementTests
     }
 
     [Fact]
+    public void Create_ShouldKeepTheDateItWasGranted()
+    {
+        var granted = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
+
+        var entitlement = Entitlement.Create(Guid.NewGuid(), SampleFeature, 100, EntitlementSource.Manual, granted);
+
+        entitlement.CreatedAt.Should().Be(granted);
+        entitlement.Version.Should().Be(1);
+    }
+
+    [Fact]
+    public void Create_WithoutADate_ShouldThrow()
+    {
+        var act = () => Entitlement.Create(Guid.NewGuid(), SampleFeature, 100, EntitlementSource.Manual, default);
+        act.Should().Throw<BusinessRuleException>().WithMessage("*timestamp*");
+    }
+
+    [Fact]
     public void Create_WithNegativeLimit_ShouldThrow()
     {
         var act = () => Entitlement.Create(Guid.NewGuid(), SampleFeature, -1, EntitlementSource.Subscription, DateTimeOffset.UtcNow);
