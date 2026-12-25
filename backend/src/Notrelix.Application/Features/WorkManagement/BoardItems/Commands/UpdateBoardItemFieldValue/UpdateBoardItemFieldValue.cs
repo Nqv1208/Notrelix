@@ -4,6 +4,8 @@ using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 using Notrelix.Application.Features.WorkManagement.Boards.Services;
 using Notrelix.Application.Features.WorkManagement.RelationTargets;
+using Notrelix.Application.Features.WorkManagement.Common;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 
 namespace Notrelix.Application.Features.WorkManagement.BoardItems.Commands.UpdateBoardItemFieldValue;
 
@@ -28,9 +30,11 @@ public class UpdateBoardItemFieldValueCommandHandler : IRequestHandler<UpdateBoa
     private readonly ICurrentRequestContext? _requestContext;
     private readonly IResourceVisibility? _visibility;
     private readonly IWorkspaceAccessResolver? _workspaceAccess;
+    private readonly IWorkspaceTimeZoneFacts? _timeZones;
 
-    public UpdateBoardItemFieldValueCommandHandler(IWorkManagementDbContext context, ICurrentUser currentUser, IDateTimeProvider timeProvider, IBoardRealtimeNotifier? realtime = null, IActorLookupService? actors = null, ICurrentRequestContext? requestContext = null, IResourceVisibility? visibility = null, IWorkspaceAccessResolver? workspaceAccess = null)
+    public UpdateBoardItemFieldValueCommandHandler(IWorkManagementDbContext context, ICurrentUser currentUser, IDateTimeProvider timeProvider, IBoardRealtimeNotifier? realtime = null, IActorLookupService? actors = null, ICurrentRequestContext? requestContext = null, IResourceVisibility? visibility = null, IWorkspaceAccessResolver? workspaceAccess = null, IWorkspaceTimeZoneFacts? timeZones = null)
     {
+        _timeZones = timeZones;
         _workspaceAccess = workspaceAccess;
         _visibility = visibility;
         _actors = actors;
@@ -110,6 +114,8 @@ public class UpdateBoardItemFieldValueCommandHandler : IRequestHandler<UpdateBoa
         var now = _timeProvider.UtcNow;
         var jsonString = System.Text.Json.JsonSerializer.Serialize(request.Value);
         var fieldValue = FieldValue.Create(JsonValue.Create(jsonString));
+        if (field.IsSystem && field.Type == FieldType.Date)
+            fieldValue = BoardItemFieldWrites.ReadDue(fieldValue, await WorkspaceClock.ReadAsync(_timeZones, item.WorkspaceId, cancellationToken));
 
         BoardFields.StaleFieldGuard.EnsureOptionsExist(field, fieldValue);
         BoardItemFieldWrites.EnsureNotClearingRequired(field, fieldValue);

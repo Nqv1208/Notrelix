@@ -24,6 +24,15 @@ public class TabularReaderTests
         data.Rows.Should().ContainSingle().Which.Cells.Should().Equal("Kho hàng", "12.5", "3", "2026-06-10", "true");
     }
 
+    [Theory]
+    [InlineData("1", "46183", "2026-06-10")]
+    [InlineData("1", "46183.75", "2026-06-10T18:00:00")]
+    [InlineData("2", "46183", "2026-06-10T00:00:00")]
+    [InlineData("3", "46183", "2026-06-10T00:00:00")]
+    public void AMidnight_IsATimeOnlyWhereTheCellShowsTheTime(string style, string serial, string read) =>
+        TabularReader.Read(Workbook("<si><t>Due</t></si>", $"<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row><row r=\"2\"><c r=\"A2\" s=\"{style}\"><v>{serial}</v></c></row>"))
+            .Rows.Single().Cells.Should().Equal(read);
+
     private static byte[] Workbook(string strings, string sheet)
     {
         using var stream = new MemoryStream();

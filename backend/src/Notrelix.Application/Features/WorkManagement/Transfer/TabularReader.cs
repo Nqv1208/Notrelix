@@ -279,10 +279,10 @@ public static class TabularReader
         return list;
     }
 
-    /// <summary>The cell style indexes whose number format shows a date.</summary>
-    private static HashSet<int> ReadDateStyles(ZipArchive zip, Budget budget)
+    /// <summary>The cell style indexes whose number format shows a date, and whether it shows the time too.</summary>
+    private static Dictionary<int, bool> ReadDateStyles(ZipArchive zip, Budget budget)
     {
-        var result = new HashSet<int>();
+        var result = new Dictionary<int, bool>();
         var entry = zip.GetEntry("xl/styles.xml");
         if (entry is null) return result;
         var custom = new Dictionary<int, string>();
@@ -302,9 +302,9 @@ public static class TabularReader
         for (var i = 0; i < xfs.Count; i++)
         {
             var id = xfs[i];
-            var date = id is (>= 14 and <= 22) or (>= 45 and <= 47)
-                || (custom.TryGetValue(id, out var code) && IsDateFormat(code));
-            if (date) result.Add(i);
+            var code = custom.GetValueOrDefault(id, "");
+            if (id is (>= 14 and <= 22) or (>= 45 and <= 47) || IsDateFormat(code))
+                result.Add(i, id is (>= 18 and <= 22) or (>= 45 and <= 47) || ShowsTime(code));
         }
 
         return result;
@@ -312,11 +312,16 @@ public static class TabularReader
 
     private static bool IsDateFormat(string code)
     {
-        var stripped = System.Text.RegularExpressions.Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", "");
+        var stripped = WithoutLiterals(code);
         return stripped.IndexOfAny(['y', 'Y', 'd', 'D', 'h', 'H', 's', 'S']) >= 0 || stripped.Contains('m', StringComparison.OrdinalIgnoreCase) && !stripped.Contains('0');
     }
 
-    private static TabularData ReadSheet(ZipArchive zip, Budget budget, string path, List<string> shared, HashSet<int> dateStyles)
+    private static bool ShowsTime(string code) => WithoutLiterals(code).IndexOfAny(['h', 'H', 's', 'S']) >= 0;
+
+    private static string WithoutLiterals(string code) =>
+        System.Text.RegularExpressions.Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", "");
+
+    private static TabularData ReadSheet(ZipArchive zip, Budget budget, string path, List<string> shared, Dictionary<int, bool> dateStyles)
     {
         var entry = zip.GetEntry(path) ?? throw new TabularFileException(Malformed);
         using var xml = XmlReader.Create(budget.Open(entry), Secure);
@@ -377,7 +382,7 @@ public static class TabularReader
         return type == "inlineStr" ? inline.ToString() : v;
     }
 
-    private static string? Interpret(string? raw, string? type, int style, List<string> shared, HashSet<int> dateStyles)
+    private static string? Interpret(string? raw, string? type, int style, List<string> shared, Dictionary<int, bool> dateStyles)
     {
         if (raw is null) return null;
         switch (type)
@@ -388,10 +393,10 @@ public static class TabularReader
             case "str": case "inlineStr": return Cap(raw);
         }
 
-        if (dateStyles.Contains(style) && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) && serial is > 0 and < 2_958_466)
+        if (dateStyles.TryGetValue(style, out var showsTime) && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) && serial is > 0 and < 2_958_466)
         {
             var date = DateTime.FromOADate(serial);
-            return date.TimeOfDay == TimeSpan.Zero ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+            return date.TimeOfDay == TimeSpan.Zero && !showsTime ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
         }
 
         return Cap(raw);

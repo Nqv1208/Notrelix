@@ -1,5 +1,7 @@
 using Notrelix.Application.Common.Storage;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
+using Notrelix.Application.Features.WorkManagement.Common;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 
 namespace Notrelix.Application.Features.WorkManagement.Transfer;
 
@@ -17,7 +19,7 @@ public record ConfirmBoardImportCommand(Guid BoardId, Guid JobId, IReadOnlyList<
 
 public class ConfirmBoardImportCommandHandler(
     IWorkManagementDbContext context, IBoardTransferJobs jobs, IStorageService storage, ITransferProgress progress, ICurrentRequestContext me,
-    ImportPeopleDirectory directory)
+    ImportPeopleDirectory directory, IWorkspaceTimeZoneFacts timeZones)
     : IRequestHandler<ConfirmBoardImportCommand, ImportJobDto>
 {
     public async Task<ImportJobDto> Handle(ConfirmBoardImportCommand request, CancellationToken ct)
@@ -29,8 +31,9 @@ public class ConfirmBoardImportCommandHandler(
         var data = await ImportJobs.ReadAsync(storage, options, ct);
         var people = await directory.ResolveAsync(me.RequireWorkspaceId(), request.BoardId, me.UserId, data, ct);
         var schema = await ImportJobs.SchemaAsync(context, request.BoardId, ct, people);
+        var clock = WorkspaceClock.Of(await timeZones.GetAsync(me.RequireWorkspaceId(), ct));
         ImportJobs.RequireTitle(request.Mapping, schema);
-        var evaluation = ImportPlanner.Evaluate(data, schema, request.Mapping, collectItems: false);
+        var evaluation = ImportPlanner.Evaluate(data, schema, request.Mapping, clock, collectItems: false);
         if (evaluation.ErrorCount > 0)
             throw new Notrelix.Application.Common.Exceptions.ValidationException([new ValidationFailure("file", "has-errors")]);
         // A file that would take the board over its active-item limit is refused before it is queued (D78.8); the

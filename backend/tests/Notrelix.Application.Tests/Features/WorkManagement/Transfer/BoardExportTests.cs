@@ -35,7 +35,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
         summaries.Setup(b => b.BuildAsync(It.IsAny<IReadOnlyList<BoardField>>(), It.IsAny<IReadOnlyList<BoardItem>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<BoardField> _, IReadOnlyList<BoardItem> items, CancellationToken _) =>
                 items.Select(i => Summary(i, "ERP-1", values?.Invoke())).ToList());
-        return (new BoardExportBuilder(DbContextMock.Object, pages.Object, summaries.Object, Mock.Of<IActorLookupService>()), seen, item);
+        return (new BoardExportBuilder(DbContextMock.Object, pages.Object, summaries.Object, Mock.Of<IActorLookupService>(), new FixedTimeZone("Asia/Ho_Chi_Minh")), seen, item);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
     {
         var (builder, seen, item) = Arrange();
 
-        await builder.BuildAsync(item.BoardId, BoardExportBuilder.ScopeView, ViewFilter, null, "en", null, CancellationToken.None);
+        await builder.BuildAsync(item.WorkspaceId, item.BoardId, BoardExportBuilder.ScopeView, ViewFilter, null, "en", null, CancellationToken.None);
 
         seen.Should().NotBeEmpty().And.OnlyContain(c => c.HasFilter && c.Conditions.Single().FieldId == "$title");
     }
@@ -53,7 +53,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
     {
         var (builder, seen, item) = Arrange();
 
-        await builder.BuildAsync(item.BoardId, BoardExportBuilder.ScopeAll, ViewFilter, null, "en", null, CancellationToken.None);
+        await builder.BuildAsync(item.WorkspaceId, item.BoardId, BoardExportBuilder.ScopeAll, ViewFilter, null, "en", null, CancellationToken.None);
 
         seen.Should().NotBeEmpty().And.OnlyContain(c => c == BoardItemCriteria.None);
     }
@@ -67,7 +67,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
             BoardField.Create(TestAccountId, TestWorkspaceId, boardId, "Votes", FieldType.Vote, FieldSettings.Empty(), FractionalIndex.Create("a1"), TestUserId, TestNow),
         ]);
 
-        var table = await builder.BuildAsync(item.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
+        var table = await builder.BuildAsync(item.WorkspaceId, item.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
 
         table.Headers.Should().Contain("Effort").And.NotContain("Votes");
         table.Headers.ToList().IndexOf("Effort").Should().Be(11, "the eleven built-in columns come first");
@@ -85,7 +85,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
             boardId => [signed = BoardField.Create(TestAccountId, TestWorkspaceId, boardId, "Signed", FieldType.Date, FieldSettings.Empty(), FractionalIndex.Create("a0"), TestUserId, TestNow)],
             () => new() { [signed!.Id.ToString()] = JsonSerializer.SerializeToElement(stored) });
 
-        var table = await builder.BuildAsync(item.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
+        var table = await builder.BuildAsync(item.WorkspaceId, item.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
 
         WriteCsv(table.Headers, table.Rows).Split("\r\n")[1].Split(',')[table.Headers.ToList().IndexOf("Signed")].Should().Be(day);
     }
@@ -108,7 +108,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
     {
         using var stream = new MemoryStream();
         TabularWriter.Write(TabularWriter.Csv, ["Title", "Effort", "Due"],
-            [["Kho, tháng 9", -2.5m, new DateTimeOffset(2026, 10, 16, 0, 0, 0, TimeSpan.Zero)]], stream);
+            [["Kho, tháng 9", -2.5m, new DateOnly(2026, 10, 16)]], stream);
         var bytes = stream.ToArray();
 
         bytes.Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
