@@ -63,6 +63,8 @@ export interface CardCreatePopupProps {
   /** `YYYY-MM-DD` prefilled in the dates (Calendar and Timeline). */
   readonly defaultStartDay?: string;
   readonly defaultDueDay?: string;
+  /** Custom field values prefilled by field id. */
+  readonly defaultFieldValues?: Readonly<Record<string, unknown>>;
   readonly defaultTitle?: string;
   /** A form response prefills these. */
   readonly defaultDescription?: string;
@@ -119,6 +121,7 @@ function CreateBody({
   defaultStatusId,
   defaultStartDay,
   defaultDueDay,
+  defaultFieldValues,
   defaultTitle,
   defaultDescription,
   defaultPriorityId,
@@ -148,6 +151,7 @@ function CreateBody({
     startDate: dayInstant(defaultStartDay),
     dueDate: dayInstant(defaultDueDay),
     assigneeIds: defaultAssigneeIds ?? [],
+    fieldValues: defaultFieldValues,
   }));
   const d = useCardDraft({
     board,

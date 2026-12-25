@@ -315,6 +315,8 @@ public static class DependencyInjection
             Notrelix.Application.Features.WorkManagement.BoardItems.Services.WorkReportFactsService>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.SpaceSubtree.ISpaceSubtreeFacts,
             Notrelix.Application.Features.Workspaces.Spaces.Services.SpaceSubtreeFacts>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Settings.IWorkspaceTimeZoneFacts,
+            Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts>();
         services.AddScoped<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate, BillingSeatGate>();
 
         // Producer-owned public capacity action (Billing hard-quota consume/release)

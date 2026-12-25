@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  findDueField,
   findStatusField,
   hasTableColumnPreference,
   serializeSorts,
@@ -43,7 +44,7 @@ function serverSortOf(
       return status ? level(status.id) : null;
     }
     case "due": {
-      const due = fields.find((field) => field.fieldType === "date");
+      const due = findDueField(fields);
       return due ? level(due.id) : null;
     }
     default:

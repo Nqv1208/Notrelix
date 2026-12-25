@@ -4,6 +4,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import {
+  fieldWireValue,
+  findDueField,
   findPriorityField,
   findStatusField,
   priorityFromOptionName,
@@ -71,11 +73,10 @@ export function applyFieldValue<T extends Card>(
   const priorityField = findPriorityField(fields);
   const isStatus = field !== undefined && field.id === statusField?.id;
   const isPriority = field !== undefined && field.id === priorityField?.id;
-  // Only the item's own Due (first Date field) and Assignee (first Person field)
+  // Only the item's own Due and Assignee (first Person field)
   // move its due date and members; a custom Date or Person field is a plain value.
   const isDue =
-    (field !== undefined &&
-      field.id === fields.find((entry) => entry.fieldType === "date")?.id) ||
+    (field !== undefined && field.id === findDueField(fields)?.id) ||
     payload.fieldDefinitionId.endsWith("field-due-date");
   const memberIds =
     field !== undefined &&
@@ -182,13 +183,7 @@ export function runFieldValueCommand(
           .setAssignees(payload.cardId, next, current, expectedVersion)
           .then(() => undefined);
       }
-      // The server keeps a date field as an instant; the editors pick a day.
-      const value =
-        field?.fieldType === "date" &&
-        typeof payload.value === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(payload.value)
-          ? `${payload.value}T00:00:00.000Z`
-          : payload.value;
+      const value = fieldWireValue(field, payload.value);
       return cards
         .updateFieldValue(
           { ...payload, value },

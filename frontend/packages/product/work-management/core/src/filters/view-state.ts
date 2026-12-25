@@ -8,6 +8,7 @@ import type { Card } from "../types/item-types";
 import type { FieldDefinition, FieldType } from "../types/field-types";
 import type { KanbanStatusLane } from "../types/kanban-types";
 import type { SavedFilterCriteria } from "../types/saved-filter-types";
+import { findDueField, showsItemDue, writtenDay } from "../utils/calendar-days";
 import {
   findPriorityField,
   findStatusField,
@@ -138,7 +139,7 @@ export function buildFilterFields(input: FilterFieldInput): FilterField[] {
   const status = findStatusField(input.fieldDefinitions);
   const priority = findPriorityField(input.fieldDefinitions);
   const person = input.fieldDefinitions.find((f) => f.fieldType === "person");
-  const due = input.fieldDefinitions.find((f) => f.fieldType === "date");
+  const due = findDueField(input.fieldDefinitions);
   const own = input.fieldDefinitions
     // The system Title is the pseudo title field below; listing it too offered "Title" twice.
     .filter(
@@ -162,8 +163,15 @@ export function buildFilterFields(input: FilterFieldInput): FilterField[] {
             ? stored
             : card.members.map((member) => member.userId);
         }
-        if (field.id === due?.id)
+        if (showsItemDue(field))
           return card.fieldValues[field.id] ?? card.dueAt ?? card.dueDate;
+        // A Date field holds a day, the same in every time zone; the item's due, which stands in for the Date
+        // field of a board without its own Due field, is a moment and falls on the day of the workspace's zone.
+        if (field.fieldType === "date")
+          return (
+            writtenDay(card.fieldValues[field.id]) ??
+            (field.id === due?.id ? (card.dueAt ?? card.dueDate) : undefined)
+          );
         const { value } = cellValueFor(field, card);
         return value;
       },
