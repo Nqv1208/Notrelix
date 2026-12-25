@@ -97,9 +97,14 @@ test("a file the plan has no storage for is refused and names who can change it,
   );
   expect(content.status(), "a stored file still opens").toBe(200);
 
-  // Room again: the same row goes through on Retry.
+  // Room again: the same row goes through on Retry, in the attach panel that is still open.
   await setAccountLimit(browser, accountId, "STORAGE_GB", 3);
-  await page.getByRole("button", { name: "Retry" }).first().click();
+  await page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("button", { name: "Choose file" }) })
+    .getByRole("button", { name: "Retry" })
+    .first()
+    .click();
   await expect
     .poll(async () => (await files()).map((f) => f.filename).sort())
     .toEqual(["first.txt", "second.txt"]);
@@ -125,6 +130,19 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
     "shrink",
   );
   const rules = `/workspaces/${workspaceId}/automations`;
+  // A rule is switched with the version that was read.
+  const setEnabled = async (id: string, isEnabled: boolean) => {
+    const { version } = await apiRead<{ version: number }>(
+      page,
+      `${rules}/${id}?boardId=${boardId}`,
+    );
+    return await apiWrite<{ planReason?: string; ruleCode?: string }>(
+      page,
+      "PATCH",
+      `${rules}/${id}/enabled`,
+      { isEnabled, boardId, expectedVersion: version },
+    );
+  };
   const ruleOn = async (name: string) => {
     const made = await apiWrite<string>(page, "POST", rules, {
       name,
@@ -141,12 +159,7 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
     expect(made.status, `create ${name}`).toBeLessThan(300);
     return {
       id: made.data as string,
-      answer: await apiWrite<{ planReason?: string; ruleCode?: string }>(
-        page,
-        "PATCH",
-        `${rules}/${made.data}/enabled`,
-        { isEnabled: true, boardId },
-      ),
+      answer: await setEnabled(made.data as string, true),
     };
   };
   const enabled = async () =>
@@ -175,10 +188,7 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
   expect(await enabled()).toEqual(["One", "Two"]);
 
   // What is over the limit can always be turned off.
-  const off = await apiWrite(page, "PATCH", `${rules}/${first.id}/enabled`, {
-    isEnabled: false,
-    boardId,
-  });
+  const off = await setEnabled(first.id, false);
   expect(off.status, "turn a rule off").toBeLessThan(300);
   expect(await enabled()).toEqual(["Two"]);
 });
