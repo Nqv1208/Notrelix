@@ -27,7 +27,8 @@ AS $$
 $$;
 
 -- The bytes of every file the account stores: attachments of items, pages and chat messages whose object is not erased yet.
--- NULL without access. Read on every upload, so it is served by the covering index ix_attachments_account_stored_bytes alone.
+-- NULL without access. Read on every upload, so it goes through the covering index ix_attachments_account_stored_bytes: only
+-- the account's own entries, and no table page either once the table is vacuumed.
 CREATE OR REPLACE FUNCTION ops.billing_storage_used(p_account uuid, p_workspace uuid)
 RETURNS bigint
 LANGUAGE plpgsql
@@ -60,7 +61,11 @@ BEGIN
 
     RETURN QUERY
     WITH seats AS (
-        SELECT m.user_id, ops.billing_takes_guest_seat(m.account_id, m.workspace_id, m.user_id, m.role) AS guest
+        -- The role is tested first: the function is not inlined, and this count runs while the account's lock is held.
+        SELECT m.user_id,
+               CASE WHEN m.role = 'Guest'
+                    THEN ops.billing_takes_guest_seat(m.account_id, m.workspace_id, m.user_id, m.role)
+                    ELSE false END AS guest
           FROM workspace.workspace_members m
           JOIN workspace.workspaces w ON w.id = m.workspace_id
          WHERE m.account_id = p_account AND w.deleted_at IS NULL AND m.status = 'Active')
