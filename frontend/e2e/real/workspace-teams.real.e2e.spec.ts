@@ -98,12 +98,13 @@ test("an Admin creates a Team with a lead and a person, renames and describes it
   await expect(
     page.getByRole("heading", { level: 2, name: renamed }),
   ).toBeVisible();
+  // The name and the description are two writes, one after the other: the description is the last to arrive.
   await expect
-    .poll(async () => (await teamOf(page, workspace.id, teamId)).version)
-    .toBeGreaterThan(before);
+    .poll(async () => (await teamOf(page, workspace.id, teamId)).description)
+    .toBe("Runs the shared platform");
   team = await teamOf(page, workspace.id, teamId);
   expect(team.name).toBe(renamed);
-  expect(team.description).toBe("Runs the shared platform");
+  expect(team.version).toBeGreaterThan(before);
 
   // L04 no-op: the same name again is accepted and bumps no version.
   const noop = await apiWrite(

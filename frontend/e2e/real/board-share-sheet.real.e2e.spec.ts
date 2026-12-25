@@ -87,7 +87,7 @@ test("a manager adds a member by picking them in the sheet and takes the add bac
     await expect(member.page.locator('[data-f="dlg"]')).toBeVisible();
     await expect(
       member.page.locator('[data-f="dlg"]').getByRole("combobox"),
-    ).toHaveAttribute("aria-disabled", "true");
+    ).toBeDisabled();
   } finally {
     await member.context.close();
   }

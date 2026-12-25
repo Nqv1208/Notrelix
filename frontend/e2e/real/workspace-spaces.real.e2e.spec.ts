@@ -59,6 +59,8 @@ test("an Admin creates a Department from the tree; a clash, a different body und
   await nav.getByRole("button", { name: "Create space" }).click();
   const create = page.getByRole("dialog", { name: "New Space" });
   await create.getByLabel("Name").fill("IT");
+  await create.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Department" }).click();
   await expect(create.getByRole("radio", { name: /Private/ })).toBeChecked();
   await create.getByRole("button", { name: "Create Space" }).click();
   await expect(
