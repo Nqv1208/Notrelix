@@ -31,7 +31,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<OutboxHealthCheckOptions>, OutboxHealthCheckOptionsValidator>();
 
         // Every role reaches the database (RLS, requests, subscription authorization) and Redis (cache, fan-out).
-        // The outbox backlog and the broker are the worker's dependencies, so only a worker probes them. A backlog is an
+        // The backlogs and the broker belong to the worker, so only a worker probes them. A backlog is an
         // alert and not a missing dependency: taking the worker out would make it worse, so it is not part of readiness.
         var health = services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: [RuntimeHealthTags.Ready, .. RuntimeHealthTags.ForRoles(runtime)])
@@ -40,6 +40,7 @@ public static class DependencyInjection
         if (runtime.RunsWorker)
         {
             health.AddCheck<OutboxHealthCheck>("outbox", tags: [RuntimeHealthTags.For(RuntimeRole.Worker)]);
+            health.AddCheck<AutomationHealthCheck>("automation", tags: [RuntimeHealthTags.For(RuntimeRole.Worker)]);
 
             if (string.Equals(configuration["Messaging:Transport"], "RabbitMQ", StringComparison.OrdinalIgnoreCase))
             {
