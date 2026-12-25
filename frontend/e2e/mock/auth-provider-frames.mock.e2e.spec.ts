@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { shortTapAreas } from "../support/tap-area";
 
 /**
  * Frame review of the provider sign-in states no artboard draws (UC-IDN-F01, F02, K06) at 1440, 1024
@@ -39,20 +40,9 @@ async function frame(page: Page, label: string, width: number) {
     `${label}: page scrolls sideways`,
   ).toBeLessThanOrEqual(0);
   if (width <= 390) {
-    const small = await page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll<HTMLElement>(
-          "main button:not([disabled]), main input:not([disabled]):not([type=hidden])",
-        ),
-      )
-        .filter((el) => el.offsetParent !== null && !el.closest("[inert]"))
-        .map((el) => ({
-          name: (el.getAttribute("aria-label") ?? el.textContent ?? el.id)
-            .trim()
-            .slice(0, 40),
-          height: Math.round(el.getBoundingClientRect().height),
-        }))
-        .filter((el) => el.height < 44),
+    const small = await shortTapAreas(
+      page,
+      "main button:not([disabled]), main input:not([disabled]):not([type=hidden])",
     );
     expect(small, `${label}: targets under 44 px`).toEqual([]);
   }

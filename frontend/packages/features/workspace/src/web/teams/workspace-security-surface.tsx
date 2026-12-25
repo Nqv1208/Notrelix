@@ -175,7 +175,7 @@ export function WorkspaceSecuritySurface(props: WorkspaceSecuritySurfaceProps) {
                         : undefined
                     }
                     className={cn(
-                      "relative h-5 w-[34px] shrink-0 rounded-full border-0 p-0 transition-colors",
+                      "relative h-5 w-[34px] shrink-0 rounded-full border-0 p-0 transition-colors max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']",
                       view.data.linksOn ? "bg-primary" : "bg-line-strong",
                       props.canManage
                         ? "cursor-pointer"

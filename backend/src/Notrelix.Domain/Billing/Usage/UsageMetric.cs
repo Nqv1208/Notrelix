@@ -33,6 +33,7 @@ public class UsageMetric : AggregateRoot, IWorkspaceScoped
             CurrentPeriod = period
         };
 
+        metric.SetAuditOnCreate(null, createdAt);
         metric.RaiseDomainEvent(new UsageMetricCreatedDomainEvent(accountId, workspaceId, key, createdAt));
         return metric;
     }

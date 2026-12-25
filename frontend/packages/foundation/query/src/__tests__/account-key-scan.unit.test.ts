@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -17,11 +17,12 @@ const HELPER = "query-key-scope.ts";
 
 function productionSources(dir: string): string[] {
   const found: string[] = [];
-  for (const entry of readdirSync(dir)) {
+  for (const file of readdirSync(dir, { withFileTypes: true })) {
+    const entry = file.name;
     if (entry === "node_modules" || entry === "dist" || entry === "__tests__")
       continue;
     const path = join(dir, entry);
-    if (statSync(path).isDirectory()) {
+    if (file.isDirectory()) {
       found.push(...productionSources(path));
       continue;
     }
@@ -33,19 +34,22 @@ function productionSources(dir: string): string[] {
   return found;
 }
 
+const relative = (file: string) => file.slice(FRONTEND_ROOT.length);
+
+// Read once, while this file loads and outside the time limit of a test: how long it takes to read every source
+// depends on how busy the disk is and says nothing about the rule.
+const sources = SCAN_ROOTS.flatMap(productionSources);
+const offenders = sources.filter((file) =>
+  RAW_ACCOUNT_TUPLE.test(readFileSync(file, "utf8")),
+);
+
 describe("account-scoped query keys (UC-ACC-G01)", () => {
   it("no production source builds an account-scoped key outside the helper", () => {
-    const offenders = SCAN_ROOTS.flatMap(productionSources)
-      .filter((file) => RAW_ACCOUNT_TUPLE.test(readFileSync(file, "utf8")))
-      .map((file) => file.slice(FRONTEND_ROOT.length));
-
-    expect(offenders).toEqual([]);
+    expect(offenders.map(relative)).toEqual([]);
   });
 
   it("the scan reaches the packages that own account-scoped keys", () => {
-    const files = SCAN_ROOTS.flatMap(productionSources).map((file) =>
-      file.slice(FRONTEND_ROOT.length),
-    );
+    const files = sources.map(relative);
 
     expect(files).toContain("packages/features/account/src/query/keys.ts");
     expect(files).toContain("packages/features/workspace/src/query/keys.ts");

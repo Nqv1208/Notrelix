@@ -77,20 +77,7 @@ public class BillingCapabilityFactsProviderTests
             AccountId, workspaceId, BillingCapabilityCode.AutomationRule,
             delta, Guid.CreateVersion7(), null, null, TestNow);
 
-    /// <summary>
-    /// Entitlement.Create does not maintain audit timestamps, so precedence
-    /// tests set CreatedAt explicitly to prove ordering that is independent
-    /// of identity.
-    /// </summary>
-    private static Entitlement WithCreatedAt(Entitlement entitlement, DateTimeOffset createdAt)
-    {
-        typeof(AuditableEntity)
-            .GetProperty(nameof(AuditableEntity.CreatedAt))!
-            .GetSetMethod(true)!
-            .Invoke(entitlement, [createdAt]);
-        return entitlement;
-    }
-
+    /// <summary>Identities follow the clock, so a test that separates the date from the identity sets the identity.</summary>
     private static Entitlement WithId(Entitlement entitlement, Guid id)
     {
         typeof(Entity)
@@ -276,12 +263,12 @@ public class BillingCapabilityFactsProviderTests
         // TAC-BI-001 precedence: a workspace-targeted grant wins solely by
         // scope, not by age. The account-scoped grant is newer yet loses.
         SetupEntitlements(
-            WithCreatedAt(ActiveEntitlement(limit: 5), TestNow),
-            WithCreatedAt(ActiveEntitlement(
+            ActiveEntitlement(limit: 5),
+            ActiveEntitlement(
                 limit: 10,
                 createdAt: TestNow.AddDays(-2),
                 targetScope: EntitlementTargetScope.Workspace,
-                targetWorkspaceId: WorkspaceId), TestNow.AddDays(-2)));
+                targetWorkspaceId: WorkspaceId));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(
@@ -295,10 +282,11 @@ public class BillingCapabilityFactsProviderTests
     [Fact]
     public async Task GetCapability_NewestGrant_Wins_WithinSameScope()
     {
-        // TAC-BI-001 precedence: within one scope the newest grant applies.
+        // TAC-BI-001 precedence: within one scope the newest grant applies, also
+        // when the older one has the larger identity.
         SetupEntitlements(
-            WithCreatedAt(ActiveEntitlement(limit: 5), TestNow.AddDays(-3)),
-            WithCreatedAt(ActiveEntitlement(limit: 10), TestNow.AddDays(-1)));
+            WithId(ActiveEntitlement(limit: 5, createdAt: TestNow.AddDays(-3)), Guid.Parse("00000000-0000-0000-0000-000000000003")),
+            WithId(ActiveEntitlement(limit: 10, createdAt: TestNow.AddDays(-1)), Guid.Parse("00000000-0000-0000-0000-000000000001")));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(
@@ -314,8 +302,8 @@ public class BillingCapabilityFactsProviderTests
         // larger identity wins so the choice stays deterministic and never an
         // arbitrary first row.
         SetupEntitlements(
-            WithId(WithCreatedAt(ActiveEntitlement(limit: 5, createdAt: TestNow), TestNow), Guid.Parse("00000000-0000-0000-0000-000000000001")),
-            WithId(WithCreatedAt(ActiveEntitlement(limit: 10, createdAt: TestNow), TestNow), Guid.Parse("00000000-0000-0000-0000-000000000003")));
+            WithId(ActiveEntitlement(limit: 5, createdAt: TestNow), Guid.Parse("00000000-0000-0000-0000-000000000001")),
+            WithId(ActiveEntitlement(limit: 10, createdAt: TestNow), Guid.Parse("00000000-0000-0000-0000-000000000003")));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(

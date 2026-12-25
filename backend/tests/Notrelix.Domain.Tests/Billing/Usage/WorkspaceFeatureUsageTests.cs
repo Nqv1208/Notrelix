@@ -11,8 +11,11 @@ public class WorkspaceFeatureUsageTests
     [Fact]
     public void Create_ShouldSucceed_AndRaiseEvent()
     {
-        var usage = WorkspaceFeatureUsage.Create(Guid.NewGuid(), Guid.NewGuid(), SampleFeature, 0, 100, 80, DateTimeOffset.UtcNow);
+        var createdAt = DateTimeOffset.UtcNow;
 
+        var usage = WorkspaceFeatureUsage.Create(Guid.NewGuid(), Guid.NewGuid(), SampleFeature, 0, 100, 80, createdAt);
+
+        usage.CreatedAt.Should().Be(createdAt);
         usage.CurrentUsage.Should().Be(0);
         usage.HardLimit.Should().Be(100);
         usage.SoftLimit.Should().Be(80);
