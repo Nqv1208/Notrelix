@@ -99,7 +99,7 @@ export async function confirmEmailsOf(
  * The workspace a new person owns. Signing up provisions it in the background,
  * and the Free plan allows no second one.
  */
-async function provisionedWorkspace(page: Page) {
+export async function provisionedWorkspace(page: Page) {
   let own: { id: string } | undefined;
   await expect(async () => {
     [own] = await apiRead<readonly { id: string }[]>(page, "/workspaces");

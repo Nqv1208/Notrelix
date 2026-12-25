@@ -80,6 +80,38 @@ describe("PendingInvitationsMenu answers", () => {
     expect(screen.getByText("Acme")).toBeTruthy();
   });
 
+  it.each([
+    ["limit_reached", "Workspaces_Member_SeatUnavailable", "no free place"],
+    ["on_hold", "Workspaces_Member_SeatsOnHold", "not taking new people"],
+  ])(
+    "FUI[workspace.pending-invitations:plan-refused] says in the person's language what the plan answers (%s) and keeps the invitation",
+    async (planReason, ruleCode, words) => {
+      mount(() =>
+        Promise.reject(
+          Object.assign(new Error("Business rule violation"), {
+            status: 400,
+            kind: "validation",
+            details: {
+              errorCode: "business_rule.violation",
+              ruleCode,
+              planReason,
+              detail: "The producer's own English text.",
+            },
+          }),
+        ),
+      );
+      await open();
+
+      fireEvent.click(accept());
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toContain(words);
+      expect(alert.textContent).not.toContain("producer");
+      expect(alert.textContent).not.toMatch(/overdue|payment/i);
+      expect(screen.getByText("Acme")).toBeTruthy();
+    },
+  );
+
   it("FUI[workspace.pending-invitations:gone] says an answered invitation is gone and reads the list again", async () => {
     const gone = Object.assign(new Error("not found"), { status: 404 });
     const { get } = mount(() => Promise.reject(gone));

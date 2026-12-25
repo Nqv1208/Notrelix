@@ -59,9 +59,10 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, Result>
                 "This person is not a member of this account. Invite them instead.");
 
         // Billing owns the seat decision; a Guest takes a guest seat, every other role a member seat.
-        if (!await _seatGate.CanAdmitAsync(
-                workspace.AccountId, request.WorkspaceId, request.UserId, WorkspaceMemberRules.TakesGuestSeat(request.Role), ct))
-            throw MemberSeatRefusal.Of(await _seatGate.ExplainRefusalAsync(workspace.AccountId, ct));
+        var asGuest = WorkspaceMemberRules.TakesGuestSeat(request.Role);
+        var seat = await _seatGate.AdmitAsync(workspace.AccountId, request.WorkspaceId, request.UserId, asGuest, ct);
+        if (!seat.IsAllowed)
+            throw MemberSeatRefusal.Of(seat, asGuest);
 
         var existingMember = await _context.WorkspaceMembers
             .FirstOrDefaultAsync(m => m.WorkspaceId == request.WorkspaceId && m.UserId == request.UserId, ct);

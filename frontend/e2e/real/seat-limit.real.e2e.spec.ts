@@ -2,8 +2,10 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   confirmEmailsOf,
   freshMember,
+  provisionedWorkspace,
   registerPerson,
 } from "./support/fresh-person";
+import { setAccountLimit } from "./support/operator-console";
 import { apiRead, apiWrite } from "./support/real-session";
 import {
   createOwnedWorkspace,
@@ -15,7 +17,7 @@ import {
  * The one real plan limit of release 0.1.0 (UC-BIL-F01): a new account is on the Free plan, which holds ten member
  * seats. The owner and nine invited people take them; the eleventh person who accepts is refused with the seat
  * message in the pending-invitations menu and nothing is added; a person who already holds a seat in the account is
- * admitted to a second workspace at the limit; a repeated accept takes no second seat. The people are registered
+ * admitted to a second workspace (which an operator has to allow) at the limit; a repeated accept takes no second seat. The people are registered
  * through the public API of the stack, the same way each spec makes its own.
  */
 test.setTimeout(600_000);
@@ -52,7 +54,7 @@ async function invite(owner: Page, workspaceId: string, email: string) {
   return pending!.id;
 }
 
-test("the Free plan holds ten member seats: the eleventh person is refused with the seat message and nothing is added, a person already seated in the account is admitted at the limit, and a repeated accept takes no second seat", async ({
+test("the Free plan holds ten member seats: the eleventh person is refused with the seat message and nothing is added, a guest cannot be raised past the limit, a person already seated in the account is admitted at the limit, and a repeated accept takes no second seat", async ({
   browser,
   page,
 }) => {
@@ -89,10 +91,11 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
 
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
-    await createOwnedWorkspace(eleventhPage, "seateleven");
+    const { id: ownWorkspaceId } = await provisionedWorkspace(eleventhPage);
     const refusedInvitation = await invite(page, workspaceId, eleventh.email);
 
-    await eleventhPage.goto("/");
+    // The rail and its invitations live in a workspace; "/" opens Home, which has none.
+    await eleventhPage.goto(`/workspaces/${ownWorkspaceId}`);
     await eleventhPage
       .getByRole("button", { name: /open the Notrelix system rail/ })
       .click();
@@ -104,8 +107,8 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     });
     await accept.click();
     await expect(
-      eleventhPage.getByRole("alert").filter({ hasText: /member limit/ }),
-    ).toContainText("member limit of this account's plan has been reached");
+      eleventhPage.getByRole("alert").filter({ hasText: /no free place/ }),
+    ).toContainText("ask an account owner to upgrade the plan or free a place");
     // The invitation stays, so it can be accepted once a seat is free; no membership was made.
     await expect(accept).toBeVisible();
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
@@ -116,20 +119,82 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     ).toBe("Pending");
 
     // The same refusal on a retry through the API: a 4xx, never a 5xx, and still ten members.
-    const retried = await apiWrite(
+    const retried = await apiWrite<{ ruleCode?: string; planReason?: string }>(
       eleventhPage,
       "POST",
       `/invitations/${refusedInvitation}/accept`,
     );
     expect(retried.status).toBeGreaterThanOrEqual(400);
     expect(retried.status).toBeLessThan(500);
+    expect(retried.data).toMatchObject({
+      ruleCode: "Workspaces_Member_SeatUnavailable",
+      planReason: "limit_reached",
+    });
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
+
+    // The same person joins on a free guest seat, and raising them to Member is the same refusal: no way around the limit.
+    const settings = await apiRead<Record<string, unknown>>(
+      page,
+      `/workspaces/${workspaceId}/settings`,
+    );
+    const { version } = (
+      await apiRead<{ id: string; version: number }[]>(page, "/workspaces")
+    ).find((row) => row.id === workspaceId)!;
+    const opened = await apiWrite(
+      page,
+      "PUT",
+      `/workspaces/${workspaceId}/settings`,
+      { ...settings, allowGuestInvites: true, expectedVersion: version },
+    );
+    expect(opened.status, "allow guests").toBeLessThan(300);
+    const waiting = (await invitationsOf(page, workspaceId)).find(
+      (row) => row.id === refusedInvitation,
+    )!;
+    const asGuest = await apiWrite(
+      page,
+      "PATCH",
+      `/workspaces/${workspaceId}/invitations/${refusedInvitation}/role`,
+      { newRole: "Guest", expectedVersion: waiting.version },
+    );
+    expect(asGuest.status, "offer a guest seat").toBeLessThan(300);
+    const joined = await apiWrite(
+      eleventhPage,
+      "POST",
+      `/invitations/${refusedInvitation}/accept`,
+    );
+    expect(joined.status, "a guest seat is free").toBeLessThan(300);
+    const guest = (await membersOf(page, workspaceId)).find(
+      (row) => row.role === "Guest",
+    )!;
+    await page.goto(`/workspaces/${workspaceId}/members`);
+    await page
+      .getByRole("combobox", { name: `Role for ${guest.name}` })
+      .click();
+    await page.getByRole("option", { name: /^Member/ }).click();
+    await expect(
+      page.getByText(/No seat of this plan is free for this role/),
+    ).toBeVisible();
+    expect(
+      (await membersOf(page, workspaceId)).find(
+        (row) => row.userId === guest.userId,
+      )?.role,
+    ).toBe("Guest");
 
     // A person who already holds a seat in the account joins a second workspace of it at the limit.
     const { accountId } = await apiRead<{ accountId: string }>(
       page,
       "/auth/bootstrap",
     );
+    // The Free plan holds one workspace: the second is the same kind of refusal until an operator allows it.
+    const capped = await apiWrite<{ errorCode?: string; planReason?: string }>(
+      page,
+      "POST",
+      `/accounts/${accountId}/workspaces`,
+      { name: "Second", slug: `second-${Date.now()}`, language: "en" },
+    );
+    expect(capped.status, "a second workspace on Free").toBe(422);
+    expect(capped.data).toMatchObject({ planReason: "limit_reached" });
+    await setAccountLimit(browser, accountId, "WORKSPACE_COUNT", 2);
     const second = await createOwnedWorkspace(page, "SeatSecond");
     expect(second.accountId).toBe(accountId);
     const veteran = seated[0]!;
@@ -153,7 +218,9 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     );
     expect(again.status).toBeLessThan(500);
     expect(await membersOf(page, second.id)).toHaveLength(2);
-    expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
+    expect(
+      (await membersOf(page, workspaceId)).filter((m) => m.role !== "Guest"),
+    ).toHaveLength(MEMBER_SEATS);
   } finally {
     for (const close of cleanup) await close();
   }

@@ -1,3 +1,5 @@
+import { planRefusalOf, type PlanRefusal } from "@notrelix/contracts";
+
 /**
  * Workspace request failures, normalized for presentation (FE-AGENTS §27).
  *
@@ -54,6 +56,8 @@ export interface WorkspaceFailure {
   readonly errorCode: string | null;
   /** The stable rule that refused the request (`ruleCode` extension), when the producer sent one. */
   readonly ruleCode: string | null;
+  /** Why the account's plan refused, or null when the refusal is not about the plan. */
+  readonly planRefusal: PlanRefusal | null;
   /** The producer's human-readable `detail`, when present. */
   readonly detail: string | null;
   /** Field errors from a validation failure (`errors` extension). */
@@ -100,8 +104,15 @@ export function describeWorkspaceFailure(error: unknown): WorkspaceFailure {
   const status = typeof candidate.status === "number" ? candidate.status : 0;
   const clientKind = typeof candidate.kind === "string" ? candidate.kind : "";
 
+  const planRefusal = planRefusalOf(error);
+
   let kind: WorkspaceFailureKind;
-  if (errorCode === "business_rule.violation") kind = "rule";
+  // What the plan refuses is a rule with its own words, whatever the status: never "you are not allowed".
+  if (
+    errorCode === "business_rule.violation" ||
+    (planRefusal && planRefusal !== "unavailable")
+  )
+    kind = "rule";
   else if (errorCode === "validation.failed" || clientKind === "validation")
     kind = "validation";
   else if (
@@ -126,7 +137,15 @@ export function describeWorkspaceFailure(error: unknown): WorkspaceFailure {
           ? "account-suspended"
           : null;
 
-  return { kind, reason, errorCode, ruleCode, detail, fieldErrors };
+  return {
+    kind,
+    reason,
+    errorCode,
+    ruleCode,
+    planRefusal,
+    detail,
+    fieldErrors,
+  };
 }
 
 /** The producer's stable code for deleting a Team that Spaces still list (LD-16). */

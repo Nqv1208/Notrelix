@@ -350,7 +350,7 @@ public class OperatorBillingServiceTests
         _entitlements.Add(entitlement);
         _context.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(new List<Notrelix.Domain.Billing.Usage.FeatureUsageLedger>()).Object);
         var usage = new Mock<IBillingUsageReader>();
-        usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(3, 0, 0));
         var facts = new Notrelix.Application.Features.Billing.Entitlements.Services.BillingCapabilityFactsProvider(
             _context.Object, _clock.Object, usage.Object,
@@ -368,7 +368,7 @@ public class OperatorBillingServiceTests
         _entitlements.Add(entitlement);
         _context.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(new List<Notrelix.Domain.Billing.Usage.FeatureUsageLedger>()).Object);
         var usage = new Mock<IBillingUsageReader>();
-        usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+        usage.Setup(u => u.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(3, 0, 0));
         var facts = new Notrelix.Application.Features.Billing.Entitlements.Services.BillingCapabilityFactsProvider(
             _context.Object, _clock.Object, usage.Object,

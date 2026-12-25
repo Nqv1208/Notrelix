@@ -6,6 +6,7 @@ import {
   tableCustomFields,
   tableSortFromConfig,
   type FieldDefinition,
+  type TableColumnPreference,
   type TableDensity,
   type TableSort,
 } from "@notrelix/work-management-core";
@@ -51,6 +52,20 @@ function serverSortOf(
   }
 }
 
+/** The member's columns without what the shared view now says; a change made while the view was being saved stays theirs. */
+function withoutSharedColumns(
+  own: TableColumnPreference,
+  shared: Required<TableColumnPreference>,
+): TableColumnPreference {
+  const same = (key: keyof TableColumnPreference) =>
+    JSON.stringify(own[key]) === JSON.stringify(shared[key]);
+  return {
+    ...(own.hidden && !same("hidden") ? { hidden: own.hidden } : {}),
+    ...(own.order && !same("order") ? { order: own.order } : {}),
+    ...(own.widths && !same("widths") ? { widths: own.widths } : {}),
+  };
+}
+
 /**
  * The table of a board. It reads the board the same way the Kanban does
  * (status or Select lanes with the route filter and search applied, and the
@@ -79,7 +94,7 @@ export function useBoardTable(
   } = useBoardView(boardId, workspaceId);
   const preference = useBoardPreference(boardId, workspaceId, viewId);
   const personal = preference.columns;
-  const { saveColumns } = preference;
+  const { changeColumns } = preference;
 
   // Custom fields shown as columns; the view config's hide, order, width and sort apply to them by field id.
   const customFields = useMemo(
@@ -125,22 +140,29 @@ export function useBoardTable(
     [updateViewConfig],
   );
 
-  const hiddenColumnIds = personal.hidden ?? viewConfig.hiddenFields;
+  // Every change is a step from the member's newest columns, not from the ones
+  // drawn: a second change before the table is drawn again keeps the first.
+  const { hiddenFields: sharedHidden, columnWidths: sharedWidths } = viewConfig;
+  const hiddenColumnIds = personal.hidden ?? sharedHidden;
   const setColumnVisible = useCallback(
-    (columnId: string, visible: boolean) => {
-      const without = hiddenColumnIds.filter((id) => id !== columnId);
-      saveColumns({
-        ...personal,
-        hidden: visible ? without : [...without, columnId],
-      });
-    },
-    [saveColumns, personal, hiddenColumnIds],
+    (columnId: string, visible: boolean) =>
+      changeColumns((current) => {
+        const without = (current.hidden ?? sharedHidden).filter(
+          (id) => id !== columnId,
+        );
+        return {
+          ...current,
+          hidden: visible ? without : [...without, columnId],
+        };
+      }),
+    [changeColumns, sharedHidden],
   );
 
   const columnOrder = personal.order ?? viewConfig.columnOrder;
   const setColumnOrder = useCallback(
-    (next: string[]) => saveColumns({ ...personal, order: next }),
-    [saveColumns, personal],
+    (next: string[]) =>
+      changeColumns((current) => ({ ...current, order: next })),
+    [changeColumns],
   );
 
   const density: TableDensity = viewConfig.density;
@@ -151,28 +173,36 @@ export function useBoardTable(
 
   // The member's widths replace the shared ones as a whole, so a reset to the
   // design width stays a reset even when the shared view names a width.
-  const columnWidths = personal.widths ?? viewConfig.columnWidths;
+  const columnWidths = personal.widths ?? sharedWidths;
   const setColumnWidth = useCallback(
     (columnId: string, width: number) =>
-      saveColumns({
-        ...personal,
-        widths: { ...columnWidths, [columnId]: Math.round(width) },
-      }),
-    [saveColumns, personal, columnWidths],
+      changeColumns((current) => ({
+        ...current,
+        widths: {
+          ...(current.widths ?? sharedWidths),
+          [columnId]: Math.round(width),
+        },
+      })),
+    [changeColumns, sharedWidths],
   );
   const resetColumnWidth = useCallback(
     (columnId: string) =>
-      saveColumns({
-        ...personal,
+      changeColumns((current) => ({
+        ...current,
         widths: Object.fromEntries(
-          Object.entries(columnWidths).filter(([id]) => id !== columnId),
+          Object.entries(current.widths ?? sharedWidths).filter(
+            ([id]) => id !== columnId,
+          ),
         ),
-      }),
-    [saveColumns, personal, columnWidths],
+      })),
+    [changeColumns, sharedWidths],
   );
 
   const columnsPersonal = hasTableColumnPreference(personal);
-  const resetColumns = useCallback(() => saveColumns({}), [saveColumns]);
+  const resetColumns = useCallback(
+    () => changeColumns(() => ({})),
+    [changeColumns],
+  );
   const [savingToView, setSavingToView] = useState(false);
   const [saveToViewFailed, setSaveToViewFailed] = useState(false);
   // Someone else saved the shared view first: saving again overwrites their change.
@@ -203,7 +233,13 @@ export function useBoardTable(
         onSuccess: () => {
           setSavingToView(false);
           setSavedToView(true);
-          saveColumns({});
+          changeColumns((current) =>
+            withoutSharedColumns(current, {
+              hidden: hiddenColumnIds,
+              order: columnOrder,
+              widths: columnWidths,
+            }),
+          );
         },
         onError: (error) => {
           setSavingToView(false);
@@ -215,7 +251,7 @@ export function useBoardTable(
     );
   }, [
     updateViewConfig,
-    saveColumns,
+    changeColumns,
     hiddenColumnIds,
     columnOrder,
     columnWidths,

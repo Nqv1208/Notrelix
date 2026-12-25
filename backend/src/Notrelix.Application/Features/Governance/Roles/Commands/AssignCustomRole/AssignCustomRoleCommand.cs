@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Governance.Abstractions;
@@ -87,14 +88,22 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
         }
 
         // A Guest given a Member-or-higher base takes a member seat.
-        if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest
-            && !await _seats.CanAdmitAsync(accountId, command.WorkspaceId, command.UserId, asGuest: false, cancellationToken))
+        if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest)
         {
-            throw await _seats.ExplainRefusalAsync(accountId, cancellationToken) == BillingSeatRefusal.PaymentOverdue
-                ? new DomainBusinessRuleException(
-                    GovernanceRuleCodes.Governance_Role_SeatsOnHold,
-                    "New member seats are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing.")
-                : new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_NoSeat, "No member seat is free for this role.");
+            var seat = await _seats.AdmitAsync(accountId, command.WorkspaceId, command.UserId, asGuest: false, cancellationToken);
+            if (!seat.IsAllowed)
+            {
+                var reason = seat.Refusal!.Value;
+                throw reason == BillingRefusal.PaymentOverdue
+                    ? new DomainBusinessRuleException(
+                        GovernanceRuleCodes.Governance_Role_SeatsOnHold,
+                        "New member seats are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing.",
+                        BillingRefusalReasons.Details(reason))
+                    : new DomainBusinessRuleException(
+                        GovernanceRuleCodes.Governance_Role_NoSeat,
+                        "No member seat is free for this role.",
+                        BillingRefusalReasons.Details(reason));
+            }
         }
 
         if (current is null)

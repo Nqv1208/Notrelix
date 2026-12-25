@@ -1,6 +1,7 @@
 import { unsentCommentOf } from "../../card-detail/update-composer";
 import {
   FaceFieldsPopover,
+  faceFieldsSettingOf,
   KanbanFaceProvider,
 } from "../../card-popup/capabilities";
 import { threadRefusalMessage } from "../../item-page/collaboration-refusal";
@@ -601,12 +602,11 @@ export function KanbanView({
       endActions={
         <FaceFieldsPopover
           fields={faceFieldDefinitions}
-          value={{
-            cardFieldIds: kanbanSettings.cardFieldIds ?? [],
-            cardHideEmpty: kanbanSettings.cardHideEmpty ?? [],
-          }}
+          value={faceFieldsSettingOf(kanbanSettings)}
           canEdit={capabilities.canEditFields}
-          onChange={(next) => updateViewConfig(next)}
+          onChange={(change) =>
+            updateViewConfig((current) => change(faceFieldsSettingOf(current)))
+          }
         />
       }
       searchQuery={kanban.search.query}
@@ -999,12 +999,15 @@ export function KanbanView({
     lane: KanbanStatusLane,
     limit: number | null,
   ) => {
-    if (!lane.optionId) return;
-    const next = { ...kanbanSettings.wipLimits };
-    if (limit === null) delete next[lane.optionId];
-    else next[lane.optionId] = limit;
+    const { optionId } = lane;
+    if (!optionId) return;
     updateViewConfig(
-      { wipLimits: next },
+      (current) => {
+        const wipLimits = { ...resolveKanbanSettings(current).wipLimits };
+        if (limit === null) delete wipLimits[optionId];
+        else wipLimits[optionId] = limit;
+        return { wipLimits };
+      },
       {
         onError: () =>
           toast.error(

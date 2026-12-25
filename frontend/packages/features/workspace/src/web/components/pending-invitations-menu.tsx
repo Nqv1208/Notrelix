@@ -9,6 +9,7 @@ import type {
   InvitationsEndpoints,
   PendingInvitation,
   WorkspaceApiClient,
+  WorkspaceFailure,
 } from "../../core";
 import { formatCopy } from "../shell/shell-models";
 import { PendingInvitationsMenuSurface } from "./workspace-pending-invitations-surface";
@@ -22,17 +23,24 @@ interface PendingInvitationsMenuProps {
 }
 
 /**
- * What a refused answer carries: the HTTP status and the producer's reason. A refusal such as a full plan
- * arrives as a 400 whose `detail` is the generic validation title and whose reason is in the field errors.
+ * What a refused answer carries: the HTTP status, the plan's reason when the plan refused, and the producer's own line. A
+ * plain refusal arrives as a 400 whose `detail` is the generic validation title and whose reason is in the field errors; a
+ * broken rule carries its line in `detail`.
  */
-function refusalOf(error: unknown): { status?: number; message: string } {
+function refusalOf(error: unknown): {
+  status?: number;
+  message: string;
+  plan: WorkspaceFailure["planRefusal"];
+} {
   const e = error as { status?: number; message?: unknown } | null;
-  const reason = Object.values(
-    describeWorkspaceFailure(error).fieldErrors,
-  ).flat()[0];
+  const failure = describeWorkspaceFailure(error);
+  const reason =
+    Object.values(failure.fieldErrors).flat()[0] ??
+    (failure.kind === "rule" ? failure.detail : null);
   return {
     status: e?.status,
     message: reason ?? (typeof e?.message === "string" ? e.message : ""),
+    plan: failure.planRefusal,
   };
 }
 
@@ -75,8 +83,9 @@ export function PendingInvitationsMenu({
 
   const refused = useCallback(
     (error: unknown, accepting: boolean) => {
-      const { status, message } = refusalOf(error);
+      const { status, message, plan } = refusalOf(error);
       if (status === 404) setFeedback(copy.errors.gone);
+      else if (accepting && plan) setFeedback(copy.errors.plan[plan]);
       else if (accepting && status === 400 && message)
         setFeedback(formatCopy(copy.errors.refused, { reason: message }));
       else setFeedback(copy.errors.failed);

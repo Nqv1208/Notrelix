@@ -54,6 +54,13 @@ type DashboardSchedule = NonNullable<
   OperationResponse<"Analytics.Dashboards.ListSchedules">
 >[number];
 
+/** The figures of a dashboard kept as they were (the screen for them waits for a drawn board). */
+export type DashboardSnapshotEntry = NonNullable<
+  NonNullable<OperationResponse<"Analytics.Dashboards.ListSnapshots">>["items"]
+>[number];
+export type DashboardSnapshot =
+  OperationResponse<"Analytics.Dashboards.GetSnapshot">;
+
 /** A recurring delivery of one dashboard, as the owner reads it (the screen for it waits for a drawn board). */
 export interface ReportScheduleDto {
   id: string;
@@ -829,6 +836,41 @@ export function createDashboardsApi(
     ): Promise<void> {
       await api.delete<void>(
         `${dashboardPath(workspaceId, id)}/schedules/${encodeURIComponent(scheduleId)}`,
+        QUIET,
+      );
+    },
+    /** The owner keeps the figures of every widget as they are now; a repeat in the same minute stores nothing new. */
+    async captureSnapshots(workspaceId: string, id: string): Promise<number> {
+      const answer = await api.post<
+        OperationResponse<"Analytics.Dashboards.CaptureSnapshots">
+      >(`${dashboardPath(workspaceId, id)}/snapshots`, undefined, QUIET);
+      return answer.stored ?? 0;
+    },
+    /** One page of the snapshots, newest first; `nextCursor` is null on the last page. */
+    async listSnapshots(
+      workspaceId: string,
+      id: string,
+      cursor?: string,
+    ): Promise<{
+      items: DashboardSnapshotEntry[];
+      nextCursor: string | null;
+    }> {
+      const page = await api.get<
+        OperationResponse<"Analytics.Dashboards.ListSnapshots">
+      >(
+        `${dashboardPath(workspaceId, id)}/snapshots${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+        QUIET,
+      );
+      return { items: page.items ?? [], nextCursor: page.nextCursor ?? null };
+    },
+    /** One snapshot with its recorded figures and, in `notes`, what changed since. */
+    getSnapshot(
+      workspaceId: string,
+      id: string,
+      snapshotId: string,
+    ): Promise<DashboardSnapshot> {
+      return api.get<DashboardSnapshot>(
+        `${dashboardPath(workspaceId, id)}/snapshots/${encodeURIComponent(snapshotId)}`,
         QUIET,
       );
     },
