@@ -62,6 +62,13 @@ describe("uploadFailureOf", () => {
     expect(uploadFailureOf({ status: 409, code: "channel-archived" })).toBe(
       "unavailable",
     );
+    expect(
+      uploadFailureOf({
+        status: 422,
+        code: "attachment.storage_limit_reached",
+        details: { planReason: "limit_reached" },
+      }),
+    ).toBe("storage");
     expect(uploadFailureOf({ status: 403 })).toBe("forbidden");
     expect(uploadFailureOf({ status: 400 })).toBe("invalid");
   });
@@ -69,6 +76,9 @@ describe("uploadFailureOf", () => {
   it("treats no answer, 429 and 5xx as worth another try, and a refusal as final", () => {
     expect(uploadFailureOf({ kind: "network" })).toBe("retryable");
     expect(uploadFailureOf({ status: 503 })).toBe("retryable");
+    expect(
+      uploadFailureOf({ status: 503, details: { planReason: "unavailable" } }),
+    ).toBe("retryable");
     expect(uploadFailureOf(new Error("x"))).toBe("retryable");
     expect(isRetryableUpload("retryable")).toBe(true);
     expect(isRetryableUpload("blocked")).toBe(false);
