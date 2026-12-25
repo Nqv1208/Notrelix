@@ -28,6 +28,9 @@ services:
   rabbitmq:
     container_name: notrelix-fe-real-e2e-rabbitmq
     restart: "no"
+    # A check that runs as root before the server is up creates the cookie file that the server then may not read.
+    healthcheck:
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "ping"]
     ports: !override
       - "127.0.0.1:55672:5672"
 
