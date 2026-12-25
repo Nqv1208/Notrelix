@@ -8,6 +8,7 @@ using Notrelix.API;
 using Notrelix.API.Endpoints.Health;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
+using Notrelix.Domain.Automation.RulesEngine;
 using Notrelix.Domain.Operators;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Rls;

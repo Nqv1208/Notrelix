@@ -25984,6 +25984,35 @@
         ]
       }
     },
+    "/operator/v1/automation/health": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only)",
+        "operationId": "Operator.Automation.Health",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.Operator.AutomationHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/operator/v1/audit": {
       "get": {
         "tags": [
@@ -53196,6 +53225,68 @@
           },
           "reason": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Automation.Operator.AutomationCountDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Automation.Operator.AutomationHealthDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queuedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "running": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runningSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "succeeded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.Operator.AutomationCountDto"
+            },
+            "nullable": true
+          },
+          "stoppedRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.Operator.AutomationCountDto"
+            },
             "nullable": true
           }
         },

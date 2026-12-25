@@ -2182,6 +2182,7 @@ Checks and the roles that need them (tags `role:api`, `role:realtime`, `role:wor
 | `database` | `ready`, every role | always | `ApplicationDbContext` cannot reach PostgreSQL |
 | `redis` | `ready`, every role | always | Redis ping fails |
 | `outbox` | `role:worker` | the worker role runs | the outbox backlog passes `HealthChecks:Outbox` thresholds. An alert, not a dependency: it shows on `/health` only |
+| `automation` | `role:worker` | the worker role runs | Degraded when an Automation run waits, or stays unfinished, for 5 minutes; Unhealthy after 1 hour. An alert like `outbox` |
 | `broker` | `ready`, `role:worker` | the worker role runs and `Messaging:Transport=RabbitMQ` | a TCP connect to `Messaging:RabbitMQ:Host`:`Port` fails within 2 s (reachability only; MassTransit reconnects by itself) |
 | `masstransit-bus` | `ready`, every role | always; MassTransit registers it itself | the bus is not started or has lost its transport |
 
@@ -2189,7 +2190,7 @@ Readiness is role-aware on purpose, and it holds dependencies only: the database
 
 Alerts: every process runs its own checks each 30 seconds and writes one log line when a check changes state (`Health check outbox went from Healthy to Unhealthy: Dead-letter count: 3`; Warning for Degraded, Error for Unhealthy, Information for a recovery; logger `HealthStatusLog`). A check that stays bad is not repeated. The repository ships no alert receiver: watching this line and sending it to somebody belongs to the monitoring of the installation. `/health` and `/health/ready` ask for the `InternalService` role, and the only credential that carries it is accepted under `/internal/collab` only, so today no caller reads either path and the log line is the signal.
 
-An `outbox` alert for dead letters clears when an operator requeues or discards them on the Dead letters screen of the operator console.
+An `outbox` alert for dead letters clears when an operator requeues or discards them on the Dead letters screen of the operator console. The Automation screen shows what the `automation` alert is about; a run that never finishes is settled with the "Stuck provider claim" procedure above.
 
 `/health/startup` is the deploy proof of the database role setup (UC-PLT-D01, D02): in Enforce mode a guard that finds an owner, superuser, BYPASSRLS or worker-fallback login stops the host, so a process that answers 200 has had its application, background and operator logins read back and constrained; the same step logs their role names once (`Runtime database roles are constrained by row-level security`). A startup probe gives a slow start time before the liveness probe may restart it.
 

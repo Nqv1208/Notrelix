@@ -6132,6 +6132,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/automation/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only) */
+        get: operations["Operator.Automation.Health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/audit": {
         parameters: {
             query?: never;
@@ -12748,6 +12765,28 @@ export interface components {
             executionId?: string;
             status?: string | null;
             reason?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.Operator.AutomationCountDto": {
+            code?: string | null;
+            /** Format: int32 */
+            count?: number;
+        };
+        "Notrelix.Application.Features.Automation.Operator.AutomationHealthDto": {
+            state?: string | null;
+            /** Format: int32 */
+            queued?: number;
+            /** Format: int64 */
+            queuedSeconds?: number;
+            /** Format: int32 */
+            running?: number;
+            /** Format: int64 */
+            runningSeconds?: number;
+            /** Format: int32 */
+            succeeded?: number;
+            /** Format: int32 */
+            failed?: number;
+            failures?: components["schemas"]["Notrelix.Application.Features.Automation.Operator.AutomationCountDto"][] | null;
+            stoppedRules?: components["schemas"]["Notrelix.Application.Features.Automation.Operator.AutomationCountDto"][] | null;
         };
         "Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto": {
             paused?: boolean;
@@ -31675,6 +31714,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto"][];
+                };
+            };
+        };
+    };
+    "Operator.Automation.Health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Operator.AutomationHealthDto"];
                 };
             };
         };
