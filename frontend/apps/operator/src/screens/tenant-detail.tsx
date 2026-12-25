@@ -29,7 +29,7 @@ import {
   useLoad,
 } from "../parts";
 
-type Action = "suspend" | "lift" | "plan" | "terminate" | null;
+type Action = "suspend" | "lift" | "plan" | "keep" | "terminate" | null;
 
 export function TenantDetail({ accountId }: { accountId: string }) {
   const account = useLoad(() => operatorApi.account(accountId), accountId);
@@ -39,6 +39,8 @@ export function TenantDetail({ accountId }: { accountId: string }) {
   const [action, setAction] = useState<Action>(null);
   const [revoking, setRevoking] = useState<OverrideDto | null>(null);
   const [targetPlan, setTargetPlan] = useState("");
+  // The end of the full term, once the operator has given it to the plan the tenant is on.
+  const [keptUntil, setKeptUntil] = useState<string | null>(null);
 
   const refresh = async () => {
     await Promise.all([account.reload(), billing.reload(), audit.reload()]);
@@ -63,7 +65,21 @@ export function TenantDetail({ accountId }: { accountId: string }) {
   const b = billing.data;
   const sellable = (plans.data ?? []).filter((p) => p.status === "Active");
   const chosen = targetPlan || b.currentPlan.planId;
+  // The plan would end by itself: assigning it again gives it the full term, also when the revision is no longer sold.
+  const keepsPlan =
+    chosen === b.currentPlan.planId && (b.subscription?.endsEarly ?? false);
   const suspended = a.status === "Suspended";
+  const assignPlan = async (reason: string) => {
+    const changed = await operatorApi.changePlan(
+      accountId,
+      chosen,
+      reason,
+      b.subscription?.version ?? null,
+    );
+    setTargetPlan("");
+    await refresh();
+    return changed;
+  };
 
   return (
     <Page
@@ -101,6 +117,18 @@ export function TenantDetail({ accountId }: { accountId: string }) {
             ? `, subscription ${b.subscription.status}, period ends ${dateTime(b.subscription.currentPeriodEnd)}`
             : ", no subscription"}
         </p>
+        {b.subscription?.endsEarly ? (
+          <p className="m-0 text-body">
+            Nothing renews this plan. It ends on{" "}
+            {dateTime(b.subscription.currentPeriodEnd)}, and the tenant then has
+            the limits of the Free plan. Keep the plan to give it the full term.
+          </p>
+        ) : null}
+        <p role="status" className="m-0 text-body empty:hidden">
+          {keptUntil && keptUntil === b.subscription?.currentPeriodEnd
+            ? `Done. The plan stays, and its term now runs until ${dateTime(keptUntil)}.`
+            : null}
+        </p>
         <div className="flex max-w-[520px] items-end gap-2">
           <div className="flex-1">
             <Field label="Move to plan revision" htmlFor="operator-plan">
@@ -124,10 +152,10 @@ export function TenantDetail({ accountId }: { accountId: string }) {
             </Field>
           </div>
           <Button
-            disabled={chosen === b.currentPlan.planId}
-            onClick={() => setAction("plan")}
+            disabled={chosen === b.currentPlan.planId && !keepsPlan}
+            onClick={() => setAction(keepsPlan ? "keep" : "plan")}
           >
-            Change plan
+            {keepsPlan ? "Keep this plan" : "Change plan"}
           </Button>
         </div>
         {b.subscription &&
@@ -205,14 +233,18 @@ export function TenantDetail({ accountId }: { accountId: string }) {
         confirmLabel="Change plan"
         onClose={() => setAction(null)}
         onConfirm={async (reason) => {
-          await operatorApi.changePlan(
-            accountId,
-            chosen,
-            reason,
-            b.subscription?.version ?? null,
-          );
-          setTargetPlan("");
-          await refresh();
+          await assignPlan(reason);
+        }}
+      />
+      <ReasonDialog
+        open={action === "keep"}
+        title="Keep this plan"
+        description="The plan gets the full term and no longer ends by itself. The limits stay as they are."
+        confirmLabel="Keep this plan"
+        onClose={() => setAction(null)}
+        onConfirm={async (reason) => {
+          const kept = await assignPlan(reason);
+          setKeptUntil(kept.subscription?.currentPeriodEnd ?? null);
         }}
       />
       <ReasonDialog
