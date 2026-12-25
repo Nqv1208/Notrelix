@@ -60,6 +60,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.052_billing_subscription_operations.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.053_analytics_projection_health.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.054_item_value_read_fast_path.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.056_automation_health.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

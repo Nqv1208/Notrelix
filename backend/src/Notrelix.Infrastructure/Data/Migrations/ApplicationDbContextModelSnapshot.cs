@@ -1516,6 +1516,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_automation_executions");
 
+                    b.HasIndex("FinishedAt")
+                        .HasDatabaseName("idx_automation_executions_finished_at");
+
                     b.HasIndex("RerunOfExecutionId")
                         .HasDatabaseName("idx_automation_executions_rerun_of")
                         .HasFilter("rerun_of_execution_id IS NOT NULL");

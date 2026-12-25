@@ -16,6 +16,9 @@ public sealed class AutomationRuleStanding
     /// <summary>The rule's board can no longer be reached by its runner (removed, or not visible to the runner).</summary>
     public const string BoardNoLongerReachableReason = "The rule's board can no longer be reached by its executor.";
 
+    /// <summary>This number of the items, groups or boards the rule names are gone.</summary>
+    internal static string TargetsGoneReason(string targets) => $"The rule cannot be enabled: {targets} target(s) it names are archived or deleted.";
+
     private readonly AutomationExecutorAuthority _authority;
     private readonly AutomationRunnerAccess _runnerAccess;
 
@@ -45,7 +48,7 @@ public sealed class AutomationRuleStanding
 
             return broken.Count == 0
                 ? null
-                : $"The rule cannot be enabled: {broken.Count} target(s) it names are archived or deleted.";
+                : TargetsGoneReason($"{broken.Count}");
         }
         catch (ForbiddenException)
         {

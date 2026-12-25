@@ -99,6 +99,8 @@ export type AuditEntry = Out<"Operator.Audit.List">[number];
 export type DeadLetter = Out<"Operator.Outbox.DeadLetters.List">[number];
 export type Projection = Out<"Operator.Analytics.Projections.List">[number];
 export type ProjectionCheck = NonNullable<Projection["lastCheck"]>;
+export type AutomationHealth = Out<"Operator.Automation.Health">;
+export type AutomationCount = AutomationHealth["failures"][number];
 export type AccountPlan = Out<"Operator.Billing.AccountPlans">[number];
 export type NewRevision = In<"Operator.Billing.Plans.CreateRevision">;
 export type NewOverride = In<"Operator.Billing.GrantOverride">;
@@ -174,6 +176,7 @@ export const operatorApi = {
       expectedVersion,
     }),
   projections: () => call<Projection[]>("GET", "/analytics/projections"),
+  automationHealth: () => call<AutomationHealth>("GET", "/automation/health"),
   deadLetters: (take: number) =>
     call<DeadLetter[]>("GET", `/outbox/dead-letters?take=${take}`),
   requeueDeadLetter: (id: string, reason: string) =>
