@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
+import { networkInterfaces } from "node:os";
 import { expect, test } from "@playwright/test";
 import {
   apiRead,
@@ -17,6 +18,14 @@ interface Received {
   readonly body: string;
 }
 
+/**
+ * Where the receiver listens: only on the address `host.docker.internal` leads to, so nothing else on the network
+ * reaches it. That is Docker's own bridge on Linux; Docker Desktop has none here and forwards to the loopback.
+ */
+const receiverHost =
+  networkInterfaces().docker0?.find((entry) => entry.family === "IPv4")
+    ?.address ?? "127.0.0.1";
+
 /** A receiver on this machine: the backend (in Docker) reaches it as host.docker.internal. */
 async function startReceiver() {
   const received: Received[] = [];
@@ -31,7 +40,7 @@ async function startReceiver() {
       response.writeHead(204).end();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
+  await new Promise<void>((resolve) => server.listen(0, receiverHost, resolve));
   const { port } = server.address() as AddressInfo;
   return {
     received,
