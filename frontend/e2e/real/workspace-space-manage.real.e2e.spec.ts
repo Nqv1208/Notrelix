@@ -51,7 +51,7 @@ const makeSpace = async (
   return made.data as string;
 };
 
-test("an Admin renames and describes a department, switches its visibility, archives and unarchives it; stale writes, repeats and outsiders change nothing", async ({
+test("an Admin renames and describes a space, switches its visibility, archives and unarchives it; stale writes, repeats and outsiders change nothing", async ({
   browser,
   page,
 }) => {
@@ -76,9 +76,7 @@ test("an Admin renames and describes a department, switches its visibility, arch
   // Rename and description: the settings tab saves both, the version moves once per changed field.
   const first = await spaceOf(page, workspace.id, ops);
   await page.goto(`${url(ops)}?tab=settings`);
-  await page
-    .getByRole("textbox", { name: "Department name" })
-    .fill("Operations");
+  await page.getByRole("textbox", { name: "Space name" }).fill("Operations");
   await page
     .getByRole("textbox", { name: "Description" })
     .fill("Runs the floor");
@@ -178,7 +176,7 @@ test("an Admin renames and describes a department, switches its visibility, arch
     404,
   );
 
-  // Archive: a department with a Board in it is refused with the reason; an empty one asks first.
+  // Archive: a space with a Board in it is refused with the reason; an empty one asks first.
   const board = await apiWrite<string>(
     page,
     "POST",
@@ -259,7 +257,7 @@ test("an Admin renames and describes a department, switches its visibility, arch
   await stranger.close();
 });
 
-test("an Admin adds a person and a Team to a department, changes a role and removes them; the last admin, a foreign id, stale writes and repeats change nothing", async ({
+test("an Admin adds a person and a Team to a space, changes a role and removes them; the last admin, a foreign id, stale writes and repeats change nothing", async ({
   browser,
   page,
 }) => {
@@ -464,9 +462,7 @@ test("an Admin adds a person and a Team to a department, changes a role and remo
   await row(other.name)
     .getByRole("button", { name: /^Actions for/ })
     .click();
-  await page
-    .getByRole("menuitem", { name: /Remove from the department/ })
-    .click();
+  await page.getByRole("menuitem", { name: /Remove from the space/ }).click();
   const remove = page.getByRole("dialog", {
     name: new RegExp(`^Remove ${other.name}`),
   });

@@ -60,7 +60,5 @@ test("a new member confirms the email from the link and then creates the workspa
   await page.goto("/onboarding");
   await page.getByLabel("Company name").fill(`Confirm ${suffix}`);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Departments" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spaces" })).toBeVisible();
 });

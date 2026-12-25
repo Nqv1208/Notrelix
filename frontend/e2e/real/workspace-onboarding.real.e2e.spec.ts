@@ -48,7 +48,7 @@ const slugCheck = (page: Page, accountId: string, slug: string) =>
     `/accounts/${accountId}/workspaces/slug-check?slug=${encodeURIComponent(slug)}`,
   );
 
-test("a new company is set up in four steps: a taken or reserved address is refused, the draft resumes after Save and exit, the workspace, departments, invitation and board exist, and the card on Home is dismissed for this person only", async ({
+test("a new company is set up in four steps: a taken or reserved address is refused, the draft resumes after Save and exit, the workspace, spaces, invitation and board exist, and the card on Home is dismissed for this person only", async ({
   browser,
   page,
 }) => {
@@ -110,7 +110,7 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your departments" }),
+    page.getByRole("heading", { level: 1, name: "Your spaces" }),
   ).toBeVisible();
   const workspaces = await apiRead<WorkspaceRow[]>(page, "/workspaces");
   const made = workspaces.find((row) => row.slug === address);
@@ -127,11 +127,11 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   });
   await page.goto("/onboarding");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your departments" }),
+    page.getByRole("heading", { level: 1, name: "Your spaces" }),
   ).toBeVisible();
 
-  // Step 2: the suggested departments are created once, Private.
-  await page.getByRole("button", { name: /^Create \d+ departments?$/ }).click();
+  // Step 2: the suggested spaces are created once, Private.
+  await page.getByRole("button", { name: /^Create \d+ spaces?$/ }).click();
   const invitee = uniqueEmail("onb-invitee");
   await expect(
     page.getByRole("textbox", { name: /^Email \d/ }).first(),

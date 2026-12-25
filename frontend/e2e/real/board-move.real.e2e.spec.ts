@@ -6,9 +6,9 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 test.setTimeout(240_000);
 
 /**
- * Moving a board between departments on the real stack, in a workspace made for the journey: the manager opens
- * the board's settings, picks the other department in the card list, reads who gains and loses access and moves
- * the board; the place sticks after a reload. The current department cannot be picked, a member's write is
+ * Moving a board between spaces on the real stack, in a workspace made for the journey: the manager opens
+ * the board's settings, picks the other space in the card list, reads who gains and loses access and moves
+ * the board; the place sticks after a reload. The current space cannot be picked, a member's write is
  * refused and a stale version changes nothing.
  */
 
@@ -23,7 +23,7 @@ const placeOf = async (page: Page, workspaceId: string, boardId: string) =>
     (row) => row.id === boardId,
   )!;
 
-test("a manager moves a board to another department from the card list; the same place, a member and a stale version change nothing", async ({
+test("a manager moves a board to another space from the card list; the same place, a member and a stale version change nothing", async ({
   browser,
   page,
 }) => {
@@ -61,15 +61,13 @@ test("a manager moves a board to another department from the card list; the same
     await page.goto(
       `/workspaces/${workspace.id}/boards/${boardId}/settings?section=general`,
     );
-    await page
-      .getByRole("button", { name: "Move to another department" })
-      .click();
+    await page.getByRole("button", { name: "Move to another space" }).click();
     const dialog = page.getByRole("dialog", {
-      name: "Move board to a department",
+      name: "Move board to a space",
     });
     await expect(dialog).toBeVisible();
 
-    // The department the board sits in is listed and cannot be picked; nothing is picked, nothing moves.
+    // The space the board sits in is listed and cannot be picked; nothing is picked, nothing moves.
     const here = dialog.getByRole("radio", { name: /Engineering/ });
     await expect(here).toHaveAttribute("aria-disabled", "true");
     await expect(dialog.getByText("Here", { exact: true })).toBeVisible();
@@ -78,7 +76,7 @@ test("a manager moves a board to another department from the card list; the same
     ).toHaveAttribute("aria-disabled", "true");
     expect((await placeOf(page, workspace.id, boardId)).spaceId).toBe(from);
 
-    // Picking the other department reads who gains and loses access, then the move goes through.
+    // Picking the other space reads who gains and loses access, then the move goes through.
     const impact = page.waitForResponse(
       (response) =>
         response.request().method() === "GET" &&
@@ -100,12 +98,10 @@ test("a manager moves a board to another department from the card list; the same
 
     // The place sticks after a reload: the dialog now marks Accounting as the current place.
     await page.reload();
-    await page
-      .getByRole("button", { name: "Move to another department" })
-      .click();
+    await page.getByRole("button", { name: "Move to another space" }).click();
     await expect(
       page
-        .getByRole("dialog", { name: "Move board to a department" })
+        .getByRole("dialog", { name: "Move board to a space" })
         .getByRole("radio", { name: /Accounting/ }),
     ).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
