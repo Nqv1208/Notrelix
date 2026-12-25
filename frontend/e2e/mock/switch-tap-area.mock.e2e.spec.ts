@@ -71,9 +71,12 @@ test.describe("A switch on a phone", () => {
     await page
       .getByRole("button", { name: "Trường hiển thị trên thẻ" })
       .click();
+    // A field that is switched off moves to the other list, so its switch is followed by name.
     await tapsAtBothEdges(
       page,
-      page.getByRole("dialog").getByRole("switch").first(),
+      page
+        .getByRole("dialog")
+        .getByRole("switch", { name: /Sẵn sàng bàn giao/ }),
     );
   });
 
@@ -85,8 +88,9 @@ test.describe("A switch on a phone", () => {
     const versions = page
       .getByRole("region", { name: "Lịch sử phiên bản" })
       .getByRole("checkbox");
+    // The two newest versions have the same content; with no difference there is no switch.
     await versions.nth(0).click();
-    await versions.nth(1).click();
+    await versions.nth(2).click();
     await page
       .getByRole("button", { name: "So sánh", exact: true })
       .last()
