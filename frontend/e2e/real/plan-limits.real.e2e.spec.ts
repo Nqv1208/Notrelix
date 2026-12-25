@@ -130,12 +130,13 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
     "shrink",
   );
   const rules = `/workspaces/${workspaceId}/automations`;
+  const readRules = () =>
+    apiRead<
+      { id: string; name: string; isEnabled: boolean; version: number }[]
+    >(page, `${rules}?boardId=${boardId}`);
   // A rule is switched with the version that was read.
   const setEnabled = async (id: string, isEnabled: boolean) => {
-    const { version } = await apiRead<{ version: number }>(
-      page,
-      `${rules}/${id}?boardId=${boardId}`,
-    );
+    const version = (await readRules()).find((rule) => rule.id === id)?.version;
     return await apiWrite<{ planReason?: string; ruleCode?: string }>(
       page,
       "PATCH",
@@ -163,12 +164,7 @@ test("a limit that shrinks below what is in use keeps every rule on and refuses 
     };
   };
   const enabled = async () =>
-    (
-      await apiRead<{ name: string; isEnabled: boolean }[]>(
-        page,
-        `${rules}?boardId=${boardId}`,
-      )
-    )
+    (await readRules())
       .filter((rule) => rule.isEnabled)
       .map((rule) => rule.name)
       .sort();
