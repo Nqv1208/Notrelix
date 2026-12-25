@@ -248,6 +248,7 @@ export function ItemActionsMenuItems({
           kind={kind}
           icon={<ArchiveRestore className="size-4" />}
           label={copy.unarchive}
+          reason={can.remove ? undefined : copy.reasonEdit}
           onSelect={() => on.unarchive?.(itemId)}
         />
       ) : null}
