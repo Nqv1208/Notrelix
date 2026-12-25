@@ -119,7 +119,7 @@ public sealed class OperatorAutomationHealthIntegrationTests : IAsyncLifetime
         await RunAsync(rule, TimeSpan.FromHours(1), Fail(AutomationFailureClass.TargetGone));
         await RunAsync(rule, TimeSpan.FromHours(2), Fail(AutomationFailureClass.TargetGone));
         await RunAsync(rule, TimeSpan.FromHours(3), Fail(AutomationFailureClass.OutcomeUnknown));
-        await RunAsync(rule, TimeSpan.FromHours(30), Fail(AutomationFailureClass.Transient));
+        await RunAsync(rule, TimeSpan.FromHours(30), Fail(AutomationFailureClass.TargetRejected));
 
         var health = await HealthAsync();
 
