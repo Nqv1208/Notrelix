@@ -14,6 +14,7 @@ import {
   CardPopupProvider,
   type CardPopupModel,
 } from "../../card-popup-context";
+import { AddMenu } from "../../add-menu";
 import { AttachPanel } from "../attach-panel";
 
 vi.mock("@notrelix/work-management-state", async (importOriginal) => ({
@@ -64,6 +65,30 @@ function typeAddress(value: string) {
 }
 
 const attach = () => screen.getByRole("button", { name: T.linkAction });
+
+describe("the panel the + Add button opens", () => {
+  it("has a name for assistive technology, whatever it shows", () => {
+    const model = {
+      mode: "view",
+      copy: en,
+      card: { id: "item-1", boardId: "b-1", workspaceId: "ws-1" },
+      callbacks: { onAddFile: vi.fn() },
+      actions: {},
+      data: { files: [], filesLoading: false, uploads: [] },
+      picker: "attach",
+      openPicker: vi.fn(),
+    } as unknown as CardPopupModel;
+    renderPureUi(
+      <I18nProvider catalogs={[]} initialLocale="en">
+        <CardPopupProvider value={model}>
+          <AddMenu />
+        </CardPopupProvider>
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("dialog", { name: T.title })).toBeTruthy();
+  });
+});
 
 describe("attach panel: link (UC-COL-B07)", () => {
   it("attaches the address with the typed name and closes", async () => {

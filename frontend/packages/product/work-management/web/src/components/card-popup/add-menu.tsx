@@ -478,6 +478,7 @@ export function AddMenu() {
   return (
     <PanelPopover
       open={isOpen}
+      label={picker === "attach" ? copy.pickers.attach.title : t.addTitle}
       anchor={pickerAnchor}
       onOpenChange={(next) =>
         openPicker(next ? "add" : null, next ? null : undefined)
