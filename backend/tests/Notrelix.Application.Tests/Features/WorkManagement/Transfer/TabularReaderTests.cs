@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using Notrelix.Application.Common.Storage;
-using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.Transfer;
 
 namespace Notrelix.Application.Tests.Features.WorkManagement.Transfer;
