@@ -17,7 +17,7 @@ public class TabularReaderTests
     private const string PackageRelations = "http://schemas.openxmlformats.org/package/2006/relationships";
     private const string Sheet = "xl/worksheets/sheet1.xml";
 
-    /// <summary>The file was typed in LibreOffice 26.8 and saved by it as XLSX; nothing in it was written by hand.</summary>
+    /// <summary>LibreOffice 26.8 opened a small sheet and saved it as this XLSX; no part of the XLSX was written by hand.</summary>
     [Fact]
     public void AWorkbookThatLibreOfficeSaved_LosesNoCell()
     {
