@@ -1,6 +1,7 @@
 import type { Block, BlockType, TableData } from "./block";
 import { blockPlainText } from "./block-content";
 import { orderedBlocks } from "../transfer/ordered-blocks";
+import { pairedInOrder } from "./paired-in-order";
 
 /**
  * (lead decision LD21): a read-only comparison of two history
@@ -115,29 +116,6 @@ function sidesOf(version: ComparedVersion): ComparedSide[] {
   ];
 }
 
-/** Indexes of a longest strictly increasing subsequence of `values`. */
-function longestIncreasing(values: readonly number[]): number[] {
-  const tails: number[] = [];
-  const previous = new Array<number>(values.length).fill(-1);
-  for (let i = 0; i < values.length; i += 1) {
-    let lo = 0;
-    let hi = tails.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (values[tails[mid]!]! < values[i]!) lo = mid + 1;
-      else hi = mid;
-    }
-    if (lo > 0) previous[i] = tails[lo - 1]!;
-    tails[lo] = i;
-  }
-  const out: number[] = [];
-  for (let k = tails.length ? tails[tails.length - 1]! : -1; k >= 0;) {
-    out.push(k);
-    k = previous[k]!;
-  }
-  return out.reverse();
-}
-
 /** Words with the space after them: a space alone never pairs two different edits. */
 function tokens(text: string): string[] {
   return text.match(/\s+|\S+\s*/g) ?? [];
@@ -236,16 +214,7 @@ export function compareVersions(
 ): VersionComparison {
   const a = sidesOf(older);
   const b = sidesOf(newer);
-  const olderIndex = new Map(a.map((side, index) => [side.id, index]));
-  // Newer blocks that exist in the older entry, with where they were.
-  const shared = b.flatMap((side, index) => {
-    const at = olderIndex.get(side.id);
-    return at === undefined ? [] : [{ newer: index, older: at }];
-  });
-  // Pairs kept in order on both sides; a block that moved reads as removed and added.
-  const anchors = longestIncreasing(shared.map((pair) => pair.older)).map(
-    (k) => shared[k]!,
-  );
+  const anchors = pairedInOrder(a, b);
 
   const rows: CompareRow[] = [];
   let added = 0;

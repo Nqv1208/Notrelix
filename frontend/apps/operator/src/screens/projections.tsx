@@ -14,7 +14,9 @@ import {
   Page,
   Panel,
   StatusBadge,
+  age,
   dateTime,
+  plural,
   useLoad,
 } from "../parts";
 
@@ -22,21 +24,6 @@ const TITLES: Record<string, string> = {
   "work-item-placements": "Work item placements",
   "daily-usage": "Daily usage",
 };
-
-const plural = (count: number, noun: string) =>
-  `${count} ${noun}${count === 1 ? "" : "s"}`;
-
-/** The lag in the largest unit that says something: an operator compares it with minutes and hours, not seconds. */
-function age(seconds: number): string {
-  if (seconds < 60) return "under a minute";
-  const units: [number, string][] = [
-    [86_400, "day"],
-    [3_600, "hour"],
-    [60, "minute"],
-  ];
-  const [size, unit] = units.find(([s]) => seconds >= s)!;
-  return plural(Math.floor(seconds / size), unit);
-}
 
 function lagText(projection: Projection): string {
   const facts = projection.facts.reduce(

@@ -146,6 +146,21 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge variant={STATUS_VARIANT[status] ?? "outline"}>{status}</Badge>;
 }
 
+export const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+/** A time span in the largest unit that says something: an operator compares it with minutes and hours, not seconds. */
+export function age(seconds: number): string {
+  if (seconds < 60) return "under a minute";
+  const units: [number, string][] = [
+    [86_400, "day"],
+    [3_600, "hour"],
+    [60, "minute"],
+  ];
+  const [size, unit] = units.find(([s]) => seconds >= s)!;
+  return plural(Math.floor(seconds / size), unit);
+}
+
 export function Field({
   label,
   htmlFor,

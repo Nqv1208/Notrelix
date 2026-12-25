@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_AUTH } from "../../packages/dev/mock-backend/src/state/mock-auth-directory";
+import { startSignedOut } from "../support/sign-in-form";
 
 /**
  * UC-IDN-B03, B06, B07, I01: the register, the reset and the second step finish with the keyboard alone (Tab to reach
@@ -12,6 +13,7 @@ test.beforeEach(({}, testInfo) => {
 });
 
 async function english(page: Page) {
+  await startSignedOut(page);
   await page.addInitScript(() => {
     try {
       window.localStorage.setItem("notrelix-locale", "en");

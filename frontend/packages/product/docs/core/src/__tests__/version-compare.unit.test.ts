@@ -7,6 +7,7 @@ import {
   type BlockProperties,
   type BlockType,
 } from "../index";
+import { pairedInOrder } from "../types/paired-in-order";
 
 function block(
   id: string,
@@ -146,7 +147,7 @@ describe("compareVersions (UC-DCT-J07)", () => {
     expect(result).toMatchObject({ added: 0, removed: 0, changed: 0 });
   });
 
-  it("compares a 5 000-block page quickly", () => {
+  it("finds the changed blocks of a long page", () => {
     const many = Array.from({ length: 5000 }, (_, index) =>
       block(`b${index}`, "paragraph", `Đoạn số ${index}`, index),
     );
@@ -155,12 +156,47 @@ describe("compareVersions (UC-DCT-J07)", () => {
         ? block(entry.id, "paragraph", `Đoạn số ${index} đã sửa`, index)
         : entry,
     );
-    const started = performance.now();
-    const result = compareVersions(
-      { title: "T", blocks: many },
-      { title: "T", blocks: edited },
-    );
-    expect(result.changed).toBe(10);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(
+      compareVersions(
+        { title: "T", blocks: many },
+        { title: "T", blocks: edited },
+      ).changed,
+    ).toBe(10);
   });
+
+  // Reads are counted and nothing is timed, so a slow or busy machine gives the same answer. The pairing works on
+  // what `compareVersions` copied out of the blocks, so it is counted on its own.
+  it.each([
+    [
+      "comparison",
+      (older: readonly Block[], newer: readonly Block[]) =>
+        compareVersions(
+          { title: "T", blocks: older },
+          { title: "T", blocks: newer },
+        ),
+    ],
+    ["pairing", pairedInOrder],
+  ])(
+    "reads a block as often on a long page as on a short one: the %s",
+    (_step, run) => {
+      const readsPerBlock = (size: number) => {
+        let reads = 0;
+        const blocks = Array.from(
+          { length: size },
+          (_, index) =>
+            new Proxy(block(`b${index}`, "paragraph", `Đoạn ${index}`, index), {
+              get: (target, key) => {
+                reads += 1;
+                return Reflect.get(target, key) as unknown;
+              },
+            }),
+        );
+        run(blocks, blocks);
+        return reads / size;
+      };
+      const short = readsPerBlock(200);
+      expect(short).toBeGreaterThanOrEqual(2);
+      expect(readsPerBlock(1600)).toBeCloseTo(short, 1);
+    },
+  );
 });

@@ -12,9 +12,9 @@ namespace Notrelix.Infrastructure.Data.Seed;
 
 /// <summary>
 /// Development data only. Heals a development database that was seeded before the seed created
-/// confirmed users, owner members and department spaces, without a reseed. It touches the seed
-/// accounts only (the seed's own email list, the "workspace-N" workspaces of the seed account and
-/// the seed's board names); every other user, workspace and board is left alone. It never deletes
+/// confirmed users, owner members, department spaces and the workspace override, without a reseed.
+/// It touches the seed accounts only (the seed's own email list, the "workspace-N" workspaces of the
+/// seed account and the seed's board names); every other user, workspace and board is left alone. It never deletes
 /// and a second run changes nothing. The caller must only invoke it in Development.
 /// </summary>
 internal static partial class DevelopmentSeedRepair
@@ -39,8 +39,10 @@ internal static partial class DevelopmentSeedRepair
         await EnsureSeedSpacePathsAsync(context, ct);
         var fieldsRenamed = await RenameDuplicateSeedFieldsAsync(context, now, ct);
         var dueDatesMarked = await MarkSeedDueDateFieldsSystemAsync(context, ct);
+        var workspaceOverrideGranted = await LoadSeedWorkspacesAsync(context, ct) is [var workspace, ..]
+            && await InitDb.GrantWorkspaceOverrideAsync(context, workspace.AccountId, now, ct);
         return new SeedRepairResult(
-            emailsConfirmed, ownersRepaired, spacesCreated, boardsPlaced, fieldsRenamed, dueDatesMarked);
+            emailsConfirmed, ownersRepaired, spacesCreated, boardsPlaced, fieldsRenamed, dueDatesMarked, workspaceOverrideGranted);
     }
 
     private static async Task<int> ConfirmSeedEmailsAsync(
@@ -383,8 +385,10 @@ internal static partial class DevelopmentSeedRepair
 }
 
 internal sealed record SeedRepairResult(
-    int EmailsConfirmed, int OwnersRepaired, int SpacesCreated, int BoardsPlaced, int FieldsRenamed = 0, int DueDatesMarked = 0)
+    int EmailsConfirmed, int OwnersRepaired, int SpacesCreated, int BoardsPlaced, int FieldsRenamed = 0, int DueDatesMarked = 0,
+    bool WorkspaceOverrideGranted = false)
 {
     public bool ChangedAnything =>
-        EmailsConfirmed + OwnersRepaired + SpacesCreated + BoardsPlaced + FieldsRenamed + DueDatesMarked > 0;
+        EmailsConfirmed + OwnersRepaired + SpacesCreated + BoardsPlaced + FieldsRenamed + DueDatesMarked > 0
+        || WorkspaceOverrideGranted;
 }
