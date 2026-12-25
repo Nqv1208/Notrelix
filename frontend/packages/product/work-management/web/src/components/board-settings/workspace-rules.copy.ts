@@ -375,6 +375,10 @@ export const workspaceRulesEn = {
     loading: "Loading the rules",
     error: "The rules could not be loaded.",
     retry: "Try again",
+    overLimit: {
+      title: "{{used}} rules are on, and your plan allows {{limit}}",
+      body: "All of them keep running and you can still edit them. You can turn on another rule when fewer than {{limit}} are on.",
+    },
     pause: {
       open: "Pause all automation",
       confirmTitle: "Pause all automation of this workspace?",
@@ -851,6 +855,10 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các quy tắc",
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
+    overLimit: {
+      title: "Đang bật {{used}} quy tắc, gói của bạn cho phép {{limit}}",
+      body: "Tất cả vẫn chạy và bạn vẫn sửa được. Bạn có thể bật thêm quy tắc khi số quy tắc đang bật ít hơn {{limit}}.",
+    },
     pause: {
       open: "Tạm dừng toàn bộ tự động hoá",
       confirmTitle: "Tạm dừng toàn bộ tự động hoá của workspace này?",

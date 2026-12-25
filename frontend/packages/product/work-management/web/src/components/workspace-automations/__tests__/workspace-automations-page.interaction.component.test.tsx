@@ -94,6 +94,25 @@ function openSlackForm() {
 }
 
 describe("The workspace Automation page", () => {
+  it("says that rules over the plan's limit keep running and links to the plans (UC-AUT-M03)", () => {
+    setup({
+      planLimit: { used: 2, limit: 1 },
+      billingHref: "/workspaces/w-1/billing",
+    });
+    expect(
+      screen.getByText("2 rules are on, and your plan allows 1"),
+    ).toBeVisible();
+    expect(screen.getByText(/All of them keep running/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: copy.feedback.upgrade }),
+    ).toHaveAttribute("href", "/workspaces/w-1/billing");
+  });
+
+  it("says nothing about the plan while the rules are within its limit", () => {
+    setup({ planLimit: { used: 1, limit: 1 } });
+    expect(screen.queryByText(/your plan allows/)).toBeNull();
+  });
+
   it("lists the rules of every board and of no board, with where each belongs", () => {
     setup();
     const list = screen.getByRole("list", { name: copy.page.title });
