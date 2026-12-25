@@ -57,6 +57,9 @@ services:
     image: mcr.microsoft.com/dotnet/sdk:9.0.317
     container_name: notrelix-fe-real-e2e-backend
     restart: "no"
+    # A spec's own receiver listens on this machine. Docker Desktop knows the name by itself, Docker on Linux does not.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "0.0.0.0:58000:8000"
       # The mail sink's HTTP API (the sink shares this container's network, see `mailpit` below).
