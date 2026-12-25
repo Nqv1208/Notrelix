@@ -2183,6 +2183,7 @@ Checks and the roles that need them (tags `role:api`, `role:realtime`, `role:wor
 | `redis` | `ready`, every role | always | Redis ping fails |
 | `outbox` | `role:worker` | the worker role runs | the outbox backlog passes `HealthChecks:Outbox` thresholds. An alert, not a dependency: it shows on `/health` only |
 | `broker` | `ready`, `role:worker` | the worker role runs and `Messaging:Transport=RabbitMQ` | a TCP connect to `Messaging:RabbitMQ:Host`:`Port` fails within 2 s (reachability only; MassTransit reconnects by itself) |
+| `masstransit-bus` | `ready`, every role | always; MassTransit registers it itself | the bus is not started or has lost its transport |
 
 Readiness is role-aware on purpose, and it holds dependencies only: the database, Redis and the broker. A backlog or a dead letter does not stop a worker from working, and taking the worker out makes a backlog worse, so no backlog check carries the `ready` tag.
 

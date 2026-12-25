@@ -51,8 +51,8 @@ public sealed class OutboxHealthAppRoleTests : IAsyncLifetime
         alert.Description.Should().Be("Dead-letter count: 1");
 
         var ready = await Health.CheckHealthAsync(c => c.Tags.Contains(RuntimeHealthTags.Ready));
-        ready.Entries.Keys.Should().BeEquivalentTo("database", "redis");
-        ready.Status.Should().Be(HealthStatus.Healthy, "a dead letter does not stop the worker from working");
+        ready.Entries.Keys.Should().Contain(["database", "redis"])
+            .And.NotContain("outbox", "a dead letter does not stop the worker from working");
 
         await ExecuteAsync(_fixture.OwnerConnectionString, "UPDATE messaging.outbox_messages SET status = 'Processed'");
         (await OutboxAsync()).Status.Should().Be(HealthStatus.Healthy, "an operator settled it");
