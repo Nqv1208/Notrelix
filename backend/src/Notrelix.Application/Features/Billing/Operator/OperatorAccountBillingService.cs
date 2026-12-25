@@ -82,8 +82,11 @@ public sealed class OperatorAccountBillingService
         await RequireAccountAsync(accountId, cancellationToken);
         var plan = await _resolver.ResolveAsync(accountId, cancellationToken);
         var subscription = await LatestSubscriptionAsync(accountId, track: false, cancellationToken);
+        // The order in which they apply. Overrides granted before the date was stored have none, so the id decides between them.
         var overrides = await _context.Entitlements.AsNoTracking()
-            .Where(e => e.AccountId == accountId).OrderByDescending(e => e.CreatedAt).Take(200).ToListAsync(cancellationToken);
+            .Where(e => e.AccountId == accountId)
+            .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id)
+            .Take(200).ToListAsync(cancellationToken);
         return new OperatorAccountBillingDto(
             new OperatorCurrentPlanDto(plan.PlanId, plan.Code, plan.Revision, plan.Name),
             subscription is null ? null : ToDto(subscription),

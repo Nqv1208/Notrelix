@@ -527,6 +527,44 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32().Should().Be(10, "past its expiry the plan limit applies");
     }
 
+    /// <summary>
+    /// Overrides granted before the date was stored hold none (<c>-infinity</c>). They lose against every dated one, whatever
+    /// their id, and between two of them the id decides.
+    /// </summary>
+    [Fact]
+    public async Task The_override_granted_last_applies_and_one_without_a_date_loses_to_it()
+    {
+        using var op = As(await SignInAsync());
+        async Task<int[]> GrantAsync(int limit)
+        {
+            var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
+                new { featureCode = "MEMBER_SEAT", isUnlimited = false, limit, reason = "pilot" });
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
+                .Select(o => o.GetProperty("limit").GetInt32()).ToArray();
+        }
+
+        async Task<int> AppliedAsync() => (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32();
+
+        await GrantAsync(41);
+        await GrantAsync(42);
+        await using (var owner = _fixture.CreateOwnerContext(new FakeCurrentTenantContext()))
+            await owner.Database.ExecuteSqlRawAsync(
+                """
+                UPDATE billing.entitlements
+                   SET created_at = '-infinity', id = ('ffffffff-ffff-7fff-bfff-0000000000' || limit_value)::uuid
+                """);
+        (await AppliedAsync()).Should().Be(42, "neither has a date, so the larger id applies");
+
+        (await GrantAsync(43)).Should().Equal(43, 42, 41);
+        (await AppliedAsync()).Should().Be(43, "a dated override wins over one without a date");
+
+        (await GrantAsync(44)).Should().Equal(44, 43, 42, 41);
+        (await AppliedAsync()).Should().Be(44, "the override granted last applies");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            "SELECT count(*) FROM billing.entitlements WHERE created_at BETWEEN now() - interval '5 minutes' AND now()")).Should().Be("2");
+    }
+
     [Fact]
     public async Task An_unlimited_override_and_an_invalid_override_are_handled_as_specified()
     {

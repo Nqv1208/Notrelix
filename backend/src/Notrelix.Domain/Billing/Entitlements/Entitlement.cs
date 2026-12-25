@@ -56,6 +56,8 @@ public class Entitlement : AggregateRoot, IAccountScoped
             ExpiresAt = expiresAt
         };
 
+        // The newest grant decides between two for one feature, so the date is part of the grant and not only of its event.
+        entitlement.SetAuditOnCreate(null, createdAt);
         entitlement.RaiseDomainEvent(new EntitlementGrantedDomainEvent(
             accountId, targetWorkspaceId, entitlement.Id, feature.Code, limit, createdAt, isUnlimited));
         return entitlement;
