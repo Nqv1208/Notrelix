@@ -535,13 +535,13 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
     public async Task The_override_granted_last_applies_and_one_without_a_date_loses_to_it()
     {
         using var op = As(await SignInAsync());
-        async Task<int[]> GrantAsync(int limit)
+        async Task<(int Limit, bool Dated)[]> GrantAsync(int limit)
         {
             var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
                 new { featureCode = "MEMBER_SEAT", isUnlimited = false, limit, reason = "pilot" });
             response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
-                .Select(o => o.GetProperty("limit").GetInt32()).ToArray();
+                .Select(o => (o.GetProperty("limit").GetInt32(), o.GetProperty("createdAt").ValueKind != JsonValueKind.Null)).ToArray();
         }
 
         async Task<int> AppliedAsync() => (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32();
@@ -556,10 +556,10 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
                 """);
         (await AppliedAsync()).Should().Be(42, "neither has a date, so the larger id applies");
 
-        (await GrantAsync(43)).Should().Equal(43, 42, 41);
+        (await GrantAsync(43)).Should().Equal([(43, true), (42, false), (41, false)], "an unknown date is no date, not year 1");
         (await AppliedAsync()).Should().Be(43, "a dated override wins over one without a date");
 
-        (await GrantAsync(44)).Should().Equal(44, 43, 42, 41);
+        (await GrantAsync(44)).Should().Equal((44, true), (43, true), (42, false), (41, false));
         (await AppliedAsync()).Should().Be(44, "the override granted last applies");
         (await OwnerScalarAsync(_fixture.OwnerConnectionString,
             "SELECT count(*) FROM billing.entitlements WHERE created_at BETWEEN now() - interval '5 minutes' AND now()")).Should().Be("2");

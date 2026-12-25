@@ -15,9 +15,10 @@ public sealed record OperatorCurrentPlanDto(Guid PlanId, string FamilyKey, int R
 public sealed record OperatorSubscriptionDto(
     Guid Id, Guid PlanId, string Status, string Tier, long Version, DateTimeOffset CurrentPeriodEnd);
 
+/// <param name="CreatedAt">When it was granted. Null for an override from before the date was stored.</param>
 public sealed record OperatorOverrideDto(
     Guid Id, string FeatureCode, bool IsUnlimited, int Limit, string Source, string Status, long Version,
-    DateTimeOffset? ExpiresAt, DateTimeOffset CreatedAt);
+    DateTimeOffset? ExpiresAt, DateTimeOffset? CreatedAt);
 
 public sealed record OperatorAccountBillingDto(
     OperatorCurrentPlanDto CurrentPlan, OperatorSubscriptionDto? Subscription, IReadOnlyList<OperatorOverrideDto> Overrides);
@@ -227,5 +228,6 @@ public sealed class OperatorAccountBillingService
         new(s.Id, s.PlanId, s.Status.ToString(), s.Tier.ToString(), s.Version, s.CurrentPeriodEnd);
 
     private static OperatorOverrideDto ToDto(Entitlement e) =>
-        new(e.Id, e.Feature.Code, e.IsUnlimited, e.Limit, e.Source.ToString(), e.Status.ToString(), e.Version, e.ExpiresAt, e.CreatedAt);
+        new(e.Id, e.Feature.Code, e.IsUnlimited, e.Limit, e.Source.ToString(), e.Status.ToString(), e.Version, e.ExpiresAt,
+            e.CreatedAt == default ? null : e.CreatedAt);
 }

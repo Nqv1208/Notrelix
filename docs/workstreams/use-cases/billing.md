@@ -438,7 +438,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Input: Account scope (workspace scope is not built), FeatureCode, limit or unlimited, reason, optional expiry.
 - Output: An Entitlement with source Manual and an audit entry.
 - Main flow: 1. Operator submits. 2. Billing validates. 3. Row is created and audited.
-- No-op / rejection / concurrency / retry: a reason is required; an unknown FeatureCode is a validation error; a second override for the same feature is added, not refused: the one granted last applies, and the earlier one applies again when it is revoked or expires (overrides granted before the grant date was stored have none: they lose to every dated one, and between two of them the id decides); no reason or an unknown account writes nothing.
+- No-op / rejection / concurrency / retry: a reason is required; an unknown FeatureCode is a validation error; a second override for the same feature is added, not refused: the one granted last applies, and the earlier one applies again when it is revoked or expires (overrides granted before the grant date was stored have none: they lose to every dated one, between two of them the id decides, and the operator API answers no date for them); no reason or an unknown account writes nothing.
 - UI states: Operator console, tenant detail (overrides table and grant form).
 - Rules: Product §40, §41; spec BILREQ029, BILREQ030, BILREQ103.
 - Acceptance: Given an operator, when they grant an override, then it wins by precedence and is audited.
