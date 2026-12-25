@@ -19,13 +19,14 @@ public class CaptureDashboardSnapshotsCommandTests
     }
 
     [Fact]
-    public void Ids_and_the_cutoff_are_required()
+    public void Ids_are_required_and_a_named_cutoff_is_a_real_moment()
     {
         var validator = new CaptureDashboardSnapshotsCommandValidator();
 
         Assert.True(validator.Validate(new CaptureDashboardSnapshotsCommand(WorkspaceId, DashboardId, Cutoff)).IsValid);
         Assert.False(validator.Validate(new CaptureDashboardSnapshotsCommand(Guid.Empty, DashboardId, Cutoff)).IsValid);
         Assert.False(validator.Validate(new CaptureDashboardSnapshotsCommand(WorkspaceId, Guid.Empty, Cutoff)).IsValid);
-        Assert.False(validator.Validate(new CaptureDashboardSnapshotsCommand(WorkspaceId, DashboardId, default)).IsValid);
+        Assert.False(validator.Validate(new CaptureDashboardSnapshotsCommand(WorkspaceId, DashboardId, default(DateTimeOffset))).IsValid);
+        Assert.True(validator.Validate(new CaptureDashboardSnapshotsCommand(WorkspaceId, DashboardId)).IsValid);
     }
 }

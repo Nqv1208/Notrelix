@@ -14,6 +14,7 @@ import { accountOperations } from "../contexts/account/account.handlers";
 import { notificationsOperations } from "../contexts/notifications/notifications.handlers";
 import { workManagementOperations } from "../contexts/work-management";
 import { documentsOperations } from "../contexts/documents";
+import { dashboardSnapshotsOperations } from "../contexts/analytics/dashboard-snapshots.handlers";
 import { dashboardsOperations } from "../contexts/analytics/dashboards.handlers";
 import { metricsOperations } from "../contexts/analytics/metrics.handlers";
 import { activityReportOperations } from "../contexts/analytics/activity-report.handlers";
@@ -48,6 +49,7 @@ export function buildOperationRegistry(): MockOperationRegistry {
     ...metricsOperations,
     // Analytics: the dashboards the producer serves
     ...dashboardsOperations,
+    ...dashboardSnapshotsOperations,
     // Billing (CTR-GAP-BILLING): the Plans and billing pages
     ...billingOperations,
     // Integrations: the connections, the OAuth redirect and the outgoing webhook

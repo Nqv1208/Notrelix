@@ -112,6 +112,13 @@ public static class ProblemDetailsMapper
                 ex.Message,
                 null
             ),
+            Notrelix.Domain.Common.Exceptions.BusinessRuleException { RuleCode: Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Snapshot_UnknownSchema } ex => (
+                StatusCodes.Status422UnprocessableEntity,
+                Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Snapshot_UnknownSchema,
+                "Snapshot cannot be read",
+                ex.Message,
+                null
+            ),
             Notrelix.Domain.Common.Exceptions.BusinessRuleException { RuleCode: Notrelix.Domain.Chat.Rules.ChatRuleCodes.MessageDeleted } ex => (
                 StatusCodes.Status409Conflict,
                 Notrelix.Domain.Chat.Rules.ChatRuleCodes.MessageDeleted,

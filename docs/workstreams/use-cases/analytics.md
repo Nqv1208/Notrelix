@@ -107,7 +107,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-ANA-A01 | Register an analytical source contract | A | Source context team, Analytics team | no | no | n/a | no | DEFINED | no source handoff record |
+| UC-ANA-A01 | Register an analytical source contract | A | Source context team, Analytics team | yes | n/a | n/a | no | DONE | ten admitted sources, kept equal to the code by a test |
 | UC-ANA-A02 | Receive Work Management placement facts | A | Platform consumer | yes | n/a | n/a | yes | DONE | seven placement facts followed |
 | UC-ANA-B01 | Publish a Metric definition version | B | Analytics team | yes | n/a | n/a | no | DONE | DONE (this PR): code registry validates the frozen shape; a definition without a zero rule is refused, a repeat is a no-op, a changed meaning needs a new version |
 | UC-ANA-B02 | Browse the Metric catalog | B | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): catalog endpoint, hidden when the source is unreadable, the widget picker offers the released Metrics with the server meaning |
@@ -157,9 +157,9 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | DONE | DONE (this PR): report and placement isolation ran green on the application role |
 | UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | yes | n/a | n/a | no | DONE | DONE (this PR): the only key builder refuses a missing tenant, Metric, period or audience; no report cache exists yet and any later one must use it |
 | UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | DONE | lineage and producer built |
-| UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
+| UC-ANA-S02 | Read a historical snapshot by schema version | S | Dashboard owner | yes | n/a | none | no | DONE | capture, list and read routes; the screen waits for a drawn board |
 | UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | yes | n/a | n/a | no | DONE | DONE (this PR): hosted sweep over the worker connection, 400 day default, operator disables or tunes it by configuration; no per-workspace legal hold exists to honour |
-| UC-ANA-S04 | Handle deletion of a source | S | System | no | no | n/a | no | DEFINED | no rule built |
+| UC-ANA-S04 | Handle deletion of a source | S | System | yes | n/a | n/a | no | DONE | live figures drop it, a snapshot keeps its figures and says so |
 | UC-ANA-T01 | A report stays bounded on a large workspace | T | Workspace member | yes | yes | n/a | yes | DONE | 10 000 items and 200 boards inside the 3 s budget |
 | UC-ANA-U01 | Operator sees projection lag and failures | U | Operator | yes | yes | n/a | yes | DONE | operator console, Projections |
 | UC-ANA-V01 | Reconcile a projection with its source | V | Operator | yes | yes | n/a | yes | DONE | daily comparison and a route per workspace; repair is separate |
@@ -188,8 +188,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: product ANA005; ARREQ009 to ARREQ016.
 - Acceptance: Given a source with no deletion semantics, When it is proposed, Then it is refused as not admitted. Given an admitted source, When a Metric names it, Then the registry accepts the reference.
-- Evidence: BE none · FE none · Design n/a · Tests none · Real e2e none
-- State: DEFINED — the inventory lives only in the team spec (section 7); it has no machine-readable form.
+- Evidence: BE `Domain/Analytics/Sources/AnalyticalSource.cs`, `AnalyticalSourceRegistry.cs`, `AnalyticalSourceCatalog.cs`, and `MetricRegistry`, which refuses a Metric whose source is not admitted · FE n/a · Design n/a · Tests `AnalyticalSourceRegistryTests` (each missing answer is refused, deletion and correction included; an id is admitted once; a Metric may name an admitted source and no other), `AnalyticalSourceAdmissionArchitectureTests` (every facts contract and event Analytics uses belongs to an admitted source, every entry is used, and the owner named is the context of the contract) · Real e2e none
+- State: DONE (2026-12-24). Ten sources are admitted: five read live and five fed by events. A source is one owner, its public contracts, identity, scope, correction, deletion and security class; it has no runtime effect. Private tables stay out by `CrossContextPersistenceBoundaryTests`. No real end-to-end run: it is a design-time record, as B01.
 
 ### UC-ANA-A02 Receive Work Management placement facts
 - Capability: A, ANA-001
@@ -917,7 +917,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 
 ### UC-ANA-S02 Read a historical snapshot by schema version
 - Capability: S, ANA-019
-- Actors and permission: viewer of the report that created it.
+- Actors and permission: the owner of the dashboard it was made from.
 - Preconditions: snapshot retained.
 - Input: snapshot id.
 - Output: the payload read with its original schema; a notice if Metric version differs from today.
@@ -926,8 +926,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, success, expired, permission denied.
 - Rules: ANA016, ANA028, ANA038.
 - Acceptance: Given a v1 snapshot, When read after v2 ships, Then it renders as v1.
-- Evidence: BE round-trip tests only · FE none · Design none · Tests `SchemaV1Snapshot_RoundTrips_AsVersion1`, `LegacyRowWithoutSchemaVersion_LoadsAsVersion1` · Real e2e none
-- State: DEFINED — no read path.
+- Evidence: BE `DashboardSnapshotEndpoints.cs` (`POST/GET .../dashboards/{dashboardId}/snapshots`, `GET .../snapshots/{snapshotId}`), `ListDashboardSnapshots.cs`, `GetDashboardSnapshot.cs`, `DashboardWidgetSnapshot.cs` (one reader and one private shape per schema version) · FE `dashboards-api.ts` (`captureSnapshots`, `listSnapshots`, `getSnapshot`), mock `dashboard-snapshots.handlers.ts` · Design none · Tests `DashboardWidgetSnapshotTests` (a schema 1 row reads as schema 1, an unknown schema or type is refused), `DashboardSnapshotAppRoleTests` on the application role (owner only even when shared, another account and a made-up id alike, a schema 1 row beside schema 2, 422 for an unknown schema, a board the owner lost hides the figures, a repeat stores once, paging) · Real e2e none
+- State: DONE (2026-12-24). The dashboard owner keeps the figures of every widget with one call, lists the snapshots and reads one with the schema it was stored with; `MetricVersionChanged` says when the Metric means something else today. An expired snapshot answers like a made-up id. No screen: it waits for a drawn board, accepted as for J01, I01 and Q03, with client functions and mock handlers in place.
 
 ### UC-ANA-S03 Purge snapshots by retention and privacy
 - Capability: S, ANA-019
@@ -954,8 +954,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA017, ANA038; ARREQ013.
 - Acceptance: Given a deleted board, When the report opens, Then it is not counted; the old snapshot still shows its recorded figures with a note.
-- Evidence: BE `Rebuild_RowMissingFromSnapshot...` tests · FE none · Design n/a · Tests as listed · Real e2e none
-- State: DEFINED — snapshot policy undecided.
+- Evidence: BE `GetDashboardSnapshot.cs` (`SourceDeleted`, `SourcesNotRecorded`), `DashboardWidgetSnapshot.cs` (schema 2 records the counted boards), the readable-board rule of every live figure, the placement facts of A02 · FE n/a · Design n/a · Tests `DashboardSnapshotAppRoleTests.ADeletedBoard_LeavesTheLiveFigures_AndTheOldSnapshotKeepsItsOwnWithANote` (dashboard, work report and item count drop the board; the snapshot keeps every figure) and `NoForeignKeyCarriesADeletionFromASourceIntoAnalytics`, `AnalyticsPlacementLiveFactsAppRoleTests` (a deleted and a restored item), `WorkItemPlacementFactsIntegrationTests` (a repeated deletion) · Real e2e none
+- State: DONE (2026-12-24). The policy is decided (Lane decisions). A deleted board is noted; a single deleted item is not, because a snapshot holds totals and not items. No real end-to-end run: it is a system rule with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
 
 ## Capability T: Performance/storage strategy
 
@@ -1032,7 +1032,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA016; ARREQ113.
 - Acceptance: Given mixed v1 and v2 rows, When read, Then both load.
-- Evidence: BE `WidgetConfigSchema.Read` (schema 1 has no `schemaVersion` and reads as Metric version 1; schema 2 names it; reading is idempotent and never rewrites a stored row), `ReportSnapshotPayloadReader.Read` (a snapshot payload is read by the schema it was written under; an unknown schema fails with a clear error) · FE n/a · Design n/a · Tests `WidgetConfigSchemaTests` (mixed schema 1 and 2 rows both load, unknown schema fails), `ReportingSnapshotPayloadTests.cs` · Real e2e none
+- Evidence: BE `WidgetConfigSchema.Read` (schema 1 has no `schemaVersion` and reads as Metric version 1; schema 2 names it; reading is idempotent and never rewrites a stored row), `DashboardWidgetSnapshot.Read` (a snapshot payload is read by the schema it was written under; an unknown schema fails with a clear error) · FE n/a · Design n/a · Tests `WidgetConfigSchemaTests` (mixed schema 1 and 2 rows both load, unknown schema fails), `DashboardWidgetSnapshotTests` (the same for snapshots), `ReportingSnapshotPayloadTests.cs` · Real e2e none
 - State: DONE (2026-12-12). No stored value is rewritten, so there is no destructive step; the dashboard read answers every widget in the current schema.
 
 ### UC-ANA-W03 Retire the duplicate widget vocabulary
@@ -1203,3 +1203,8 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-24 · UC-ANA-V01 · The worker compares every workspace once a day and only reports; repair is `Analytics:Projections:Reconcile:Repair`, off by default. A workspace Owner or Admin reads the difference of one workspace and repairs it with the rebuild of F01. An item that changed in the last 5 minutes is settling, not drift. · A comparison that repairs hides the defect that caused the drift; the setting is there for the first run after this release, because rows written by the earlier consumers can already be wrong.
 - 2026-12-24 · UC-ANA-V01 · The operator sees the totals of the comparison and never a workspace id. · The console shows health; which workspace differs is in the worker log and in that workspace's own route.
 - 2026-12-24 · UC-ANA-T01 · The read policies of `work.board_item_values` and `work.field_options` get the fast path the other work tables have since `031_tenant_policy_fast_path.sql`; what a caller may read does not change. · The status breakdown called the access function once per item, which was nearly all the time of the report at the agreed size.
+- 2026-12-24 · UC-ANA-A01 · The source record is code beside the Metric registry, and a test compares it with the contracts and events Analytics really uses. · A document would drift; the test makes a new source impossible to use before its owner, scope, correction and deletion are written down.
+- 2026-12-24 · UC-ANA-S02 · Only the dashboard owner captures, lists and reads snapshots, also when the dashboard is shared. · The figures were counted over the boards the owner may read, so another viewer could learn about boards hidden from them.
+- 2026-12-24 · UC-ANA-S02 · A snapshot whose counted boards include one the owner can no longer read shows no figure (`NotReadable`). · Losing access must also close the past figures; a total cannot be split per board afterwards.
+- 2026-12-24 · UC-ANA-S04 · A snapshot keeps numbers and ids: no name of a person, no item name, no list of items. A name is looked up when the snapshot is read. · A snapshot lives up to 400 days, so it must not outlive the deletion of a person or an item with their name in it.
+- 2026-12-24 · UC-ANA-S04 · After a deletion the recorded figures stay and the read says how many counted boards are gone. A schema 1 row over the whole workspace did not record its boards and says that instead. · What was reported then and what is true now may differ (ANA-038), and the reader must see why.
