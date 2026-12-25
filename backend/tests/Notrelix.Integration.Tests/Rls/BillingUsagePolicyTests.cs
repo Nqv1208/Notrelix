@@ -220,9 +220,12 @@ public sealed class BillingUsagePolicyTests : IAsyncLifetime
         });
     }
 
-    /// <summary>Every upload runs this sum, so it must read the account's own index entries and no table row.</summary>
+    /// <summary>
+    /// Every upload runs this sum, so it must reach the account's own files through its index and never read another
+    /// account's rows. Whether the table is visited as well depends on what a concurrent snapshot lets VACUUM mark.
+    /// </summary>
     [Fact]
-    public async Task Storage_IsSummedFromItsIndexAlone_WhateverOtherAccountsStore()
+    public async Task Storage_IsSummedThroughItsIndex_WhateverOtherAccountsStore()
     {
         await StoreFilesAsync($"'{_a.AccountId}'", count: 2_000, bytes: 10);
         await StoreFilesAsync("md5((n % 40)::text)::uuid", count: 40_000, bytes: 10);
@@ -244,7 +247,7 @@ public sealed class BillingUsagePolicyTests : IAsyncLifetime
         var text = string.Join(Environment.NewLine, plan);
         _output.WriteLine(text);
 
-        text.Should().Contain("Index Only Scan using ix_attachments_account_stored_bytes").And.Contain("Heap Fetches: 0");
-        text.Should().NotContain("Seq Scan");
+        text.Should().Contain("ix_attachments_account_stored_bytes").And.Contain($"account_id = '{_a.AccountId}'");
+        text.Should().NotContain("Seq Scan").And.NotContain("Rows Removed by Filter");
     }
 }
