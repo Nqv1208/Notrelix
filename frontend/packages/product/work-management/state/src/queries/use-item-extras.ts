@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceQueryKey } from "@notrelix/query";
 import type { ItemLinkDto } from "../api/item-extras.api";
 import { useWorkManagementServices } from "../services";
+import { sendInItemLine } from "../mutations/card-command";
 import { neededVersion } from "../mutations/seen-version";
 import type {
   ItemChildItemDto,
@@ -339,12 +340,25 @@ export function useItemLifecycle(
       )?.version,
       itemId,
     );
+  const inLine = <T>(send: (version: number) => Promise<T>) =>
+    sendInItemLine(
+      queryClient,
+      {
+        workspaceId,
+        boardId,
+        cardId: itemId,
+        seenVersion: lifecycleVersion(),
+      },
+      send,
+    );
   const restore = useMutation({
-    mutationFn: () => itemExtras.restoreItem(itemId, lifecycleVersion()),
+    mutationFn: () =>
+      inLine((version) => itemExtras.restoreItem(itemId, version)),
     onSettled: refresh,
   });
   const reopen = useMutation({
-    mutationFn: () => itemExtras.reopenItem(itemId, lifecycleVersion()),
+    mutationFn: () =>
+      inLine((version) => itemExtras.reopenItem(itemId, version)),
     onSettled: refresh,
   });
   return {

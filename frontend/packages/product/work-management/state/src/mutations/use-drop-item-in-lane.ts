@@ -92,11 +92,10 @@ export function runDropItemInLane(
   const signature = JSON.stringify({ lane, placement });
   const unknown = unknownOutcomes(queryClient);
   const kept = unknown.get(variables.cardId);
-  const expectedVersion =
-    kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS
-      ? kept.expectedVersion
-      : card?.version;
-  if (!expectedVersion || expectedVersion <= 0) {
+  const repeats =
+    kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS;
+  const seenVersion = kept && repeats ? kept.expectedVersion : card?.version;
+  if (!seenVersion || seenVersion <= 0) {
     return Promise.reject(new UnknownItemVersionError(variables.cardId));
   }
   const fields = board?.board.fieldDefinitions ?? [];
@@ -112,6 +111,8 @@ export function runDropItemInLane(
     boardId: variables.boardId,
     cardId: variables.cardId,
     kind: "drop-item-in-lane",
+    seenVersion,
+    repeats,
     applyBoard: (current) => {
       const valued =
         updateCardInFullBoard(current, variables.cardId, (candidate) =>
@@ -126,11 +127,9 @@ export function runDropItemInLane(
         ) ?? valued
       );
     },
-    send: (context) => {
+    send: (context, { expectedVersion }) => {
       const idempotencyKey =
-        kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS
-          ? kept.idempotencyKey
-          : context.idempotencyKey;
+        kept && repeats ? kept.idempotencyKey : context.idempotencyKey;
       return cards
         .moveCard(
           {
@@ -161,17 +160,6 @@ export function runDropItemInLane(
             throw error;
           },
         );
-    },
-    reconcile: (moved) => {
-      // The server's new version, so a next write before the refetch is not stale.
-      const version = moved && "version" in moved ? moved.version : undefined;
-      if (typeof version !== "number") return;
-      queryClient.setQueryData<FullBoardResponse | undefined>(boardKey, (old) =>
-        updateCardInFullBoard(old, variables.cardId, (done) => ({
-          ...done,
-          version,
-        })),
-      );
     },
   }).then(() => undefined);
 }

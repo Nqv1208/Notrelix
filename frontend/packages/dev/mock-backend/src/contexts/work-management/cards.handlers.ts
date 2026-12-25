@@ -627,7 +627,7 @@ export const cardsOperations = [
       dueDate?: string | null;
       startDate?: string | null;
     },
-    void
+    { version: number }
   >({
     id: "wm.boardItems.update",
     contract: {
@@ -690,7 +690,8 @@ export const cardsOperations = [
         ...(data.clearStartDate ? { startedAt: null } : {}),
       });
       if (!updated) return notFound("Card not found");
-      return ok<void>(undefined);
+      // The real endpoint answers the item's new version.
+      return ok(versionOf(store, params.id));
     },
   }),
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderPureUi, waitFor } from "@notrelix/testing";
 import {
   BoardViewSelectionProvider,
@@ -315,6 +315,33 @@ describe("the shared settings of a view", () => {
         sortBy: [{ fieldId: "due", direction: "desc" }],
       }),
     );
+  });
+
+  it("sends the second change with both in it when the first gets no answer for 30 seconds", async () => {
+    const server = savedViewServer({});
+    const { table } = openTable(server);
+    await waitFor(() => expect(table()?.isLoading).toBe(false));
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      server.slowNextWrite();
+      await act(async () => table().setDensity("compact"));
+      await act(async () => table().setSort({ key: "due", direction: "desc" }));
+      await act(() => vi.advanceTimersByTimeAsync(29_999));
+      expect(server.writes).toHaveLength(1);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const both = {
+      density: "compact",
+      sortBy: [{ fieldId: "due", direction: "desc" }],
+    };
+    expect(server.writes).toHaveLength(2);
+    expect(server.config()).toMatchObject(both);
+    expect(table().density).toBe("compact");
+    expect(table().sort).toEqual({ key: "due", direction: "desc" });
   });
 
   it("reads again after a refused write, also when the board was closed meanwhile", async () => {

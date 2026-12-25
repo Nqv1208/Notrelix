@@ -81,7 +81,10 @@ export function useCategoryManagement({
     return text.failed;
   }
 
-  /** A refused move shows once; the hook has already put the old order back and read the server again. */
+  /**
+   * A refused move shows once; the hook has already put the old order back. Each move is caught on its own: the
+   * callbacks of `mutate` tell only the last of two quick moves.
+   */
   function reorderFailed(error: unknown) {
     const kind = chatFailureOf(error).kind;
     toast.error(
@@ -205,17 +208,18 @@ export function useCategoryManagement({
         !channel.isArchived &&
         (canManageGroups || channel.role === "manager"),
       onReorderChannels: (placements) =>
-        reorderer.mutate(placements, { onError: reorderFailed }),
+        void reorderer.mutateAsync(placements).catch(reorderFailed),
       onReorderGroups: canManageGroups
         ? (moves) =>
-            updater.mutate(
-              moves.map((move) => ({
-                group: move.group,
-                name: move.group.name,
-                position: move.position,
-              })),
-              { onError: reorderFailed },
-            )
+            void updater
+              .mutateAsync(
+                moves.map((move) => ({
+                  group: move.group,
+                  name: move.group.name,
+                  position: move.position,
+                })),
+              )
+              .catch(reorderFailed)
         : undefined,
       isCollapsed: collapse.isCollapsed,
       onToggleCollapse: collapse.toggle,

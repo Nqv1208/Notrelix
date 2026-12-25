@@ -679,6 +679,16 @@ finally invalidate targets
 
 This is current mechanism evidence.
 
+Two quick writes to one versioned row need an order as well. `takeWriteTurn()` of the same package gives each write a place in the line of its row (an item, the settings of a view, a channel, a category):
+
+- the next write is sent after the answer of the one before it and names the version that answer carried, so a person's own change is never refused as if someone else had made it;
+- after a refusal the next write names the same old version: a change of someone else refuses it too, and it is reported, never sent again with a newer version;
+- writes to different rows do not wait for each other;
+- a write without an answer holds the line up for 30 seconds at most (`WRITE_ANSWER_LIMIT_MS`), because the client sets no limit on a request. The next write then names the old version, so when the first one arrived after all, one of the two is refused. Pass the request to `turn.answer()`: it fails with `WriteUnansweredError` at that moment, so the person hears of the first write and the screen reads the row again. Without it a refusal of the next write can stay unsaid until the first one is answered;
+- a waiting write lives in the page. It goes on in a hidden tab and after the screen was left, and is lost when the page is closed.
+
+Do not use a mutation `scope` for this: a write that waits in a scope goes on only while the tab is visible.
+
 ---
 
 # 42. FE-STATE-021 — Optimistic update converges to server truth

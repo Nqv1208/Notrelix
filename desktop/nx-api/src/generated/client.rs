@@ -143651,7 +143651,14 @@ pub mod builder {
             self
         }
         ///Sends a `PATCH` request to `/api/v1/board-items/{itemId}`
-        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesWorkManagementCommonDtOsBoardItemVersionDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, item_id, idempotency_key, body } = self;
             let item_id = item_id.map_err(Error::InvalidRequest)?;
             let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
