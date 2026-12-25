@@ -131,7 +131,7 @@ public class RerunAutomationStepCommandHandler : IRequestHandler<RerunAutomation
         _context.AutomationExecutions.Add(rerun);
 
         var correlationId = Guid.CreateVersion7();
-        if (snapshot.Actions[0].Type == AutomationActionConfigs.Types.Webhook)
+        if (AutomationActionKinds.IsIntegration(snapshot.Actions[0].Type))
         {
             _events.Add(new N8nDispatchRequestedV1(
                 Guid.CreateVersion7(), rerun.Id, rule.Id, rule.AccountId, rule.WorkspaceId, now,
