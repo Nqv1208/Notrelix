@@ -162,7 +162,7 @@ public class ApplicationDbContextInitialiser
             await ResetSeedDataAsync();
         }
 
-        return await InitDb.SeedAsync(_context, targets, _passwordHasher);
+        return await InitDb.SeedAsync(_context, targets, _passwordHasher, DateTimeOffset.UtcNow);
     }
 
     private async Task ResetSeedDataAsync()
