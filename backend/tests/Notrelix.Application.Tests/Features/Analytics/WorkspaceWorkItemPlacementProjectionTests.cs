@@ -4,8 +4,8 @@ namespace Notrelix.Application.Tests.Features.Analytics;
 
 /// <summary>
 /// TAC-AR-005 / TAC-AR-012 — the projection's single producer-revision
-/// ordering semantics: live facts apply only when strictly newer, rebuild
-/// may repair at an equal revision but never overwrite a newer live fact.
+/// ordering semantics: a newer placement is applied, an equal revision may
+/// repair a drifted row, and an older one never overwrites a newer row.
 /// OccurredAt is carried as metadata; the aggregate version is the semantic
 /// ordering authority.
 /// </summary>
@@ -32,31 +32,12 @@ public class WorkspaceWorkItemPlacementProjectionTests
     }
 
     [Fact]
-    public void ApplyNewer_StrictlyNewerRevision_IsApplied()
+    public void Reconcile_TheSamePlacementAgain_ChangesNothing()
     {
         var projection = Projected(revision: 5);
-        var newerGroup = Guid.NewGuid();
 
-        projection.ApplyNewer(BoardId, newerGroup, isArchived: false, revision: 6, Now.AddMilliseconds(1)).Should().BeTrue();
-
-        projection.GroupId.Should().Be(newerGroup);
-        projection.SourceRevision.Should().Be(6);
-        projection.LastOccurredAt.Should().Be(Now.AddMilliseconds(1));
-    }
-
-    [Fact]
-    public void ApplyNewer_EqualOrOlderRevision_IsIgnored()
-    {
-        var projection = Projected(revision: 5);
-        var originalGroup = projection.GroupId;
-
-        projection.ApplyNewer(BoardId, Guid.NewGuid(), false, revision: 5, Now).Should().BeFalse(
-            "a duplicate delivery at the same revision must be a semantic no-op");
-        projection.ApplyNewer(BoardId, Guid.NewGuid(), false, revision: 4, Now.AddSeconds(-1)).Should().BeFalse(
-            "a stale out-of-order fact must not regress the projection");
-
-        projection.GroupId.Should().Be(originalGroup);
-        projection.SourceRevision.Should().Be(5);
+        projection.Reconcile(projection.BoardId, projection.GroupId, projection.IsArchived, revision: 5, Now).Should().BeFalse(
+            "a duplicate delivery must be a semantic no-op");
     }
 
     [Fact]

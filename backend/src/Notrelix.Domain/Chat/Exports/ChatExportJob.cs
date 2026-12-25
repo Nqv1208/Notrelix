@@ -42,7 +42,8 @@ public static class ChatExportStatusWire
 /// </summary>
 /// <remarks>
 /// Invariants held here: the range ends after it starts; the lifecycle is Queued, Running, then Ready or Failed, and Ready becomes
-/// Expired; a Running job that a stopped process left can be queued again. The job never records message content.
+/// Expired; a Running job that a stopped process left can be queued again. Every start reserves a storage key of its own, and the job names
+/// that file until it fails, expires or is started again. The job never records message content.
 /// </remarks>
 public sealed class ChatExportJob : AggregateRoot, IWorkspaceScoped
 {
@@ -59,6 +60,8 @@ public sealed class ChatExportJob : AggregateRoot, IWorkspaceScoped
     public DateTimeOffset? RangeTo { get; private set; }
 
     public ChatExportStatus Status { get; private set; }
+
+    /// <summary>The file of the export once it is ready; before that, where the build that started last stores it.</summary>
     public string? StorageKey { get; private set; }
     public long SizeBytes { get; private set; }
 
@@ -111,19 +114,24 @@ public sealed class ChatExportJob : AggregateRoot, IWorkspaceScoped
         return job;
     }
 
-    /// <summary>The worker takes the job. A job that is not queued is not taken. Returns false then.</summary>
-    public bool Start(DateTimeOffset at)
+    /// <summary>The worker takes the job and reserves where it stores the file. A job that is not queued is not taken. Returns false then.</summary>
+    public bool Start(string storageKey, DateTimeOffset at)
     {
         if (Status != ChatExportStatus.Queued) return false;
+        Guard.NotNullOrWhiteSpace(storageKey);
         var pending = PrepareAuditUpdate(null, at);
         Status = ChatExportStatus.Running;
+        StorageKey = storageKey;
         StartedAt = at;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         return true;
     }
 
-    /// <summary>A job a stopped process left running goes back to the queue, so the next pass builds it again.</summary>
+    /// <summary>
+    /// A job a stopped process left running goes back to the queue, so the next pass builds it again. It still names the file the stopped
+    /// build may have stored, for the next worker to delete.
+    /// </summary>
     public bool Requeue(DateTimeOffset at)
     {
         if (Status != ChatExportStatus.Running) return false;
@@ -136,18 +144,16 @@ public sealed class ChatExportJob : AggregateRoot, IWorkspaceScoped
     }
 
     public void Complete(
-        string storageKey, long sizeBytes, int messageCount, int spaceCount, int excludedSpaceCount, int tombstoneCount,
+        long sizeBytes, int messageCount, int spaceCount, int excludedSpaceCount, int tombstoneCount,
         DateTimeOffset at, TimeSpan lifetime)
     {
         if (Status != ChatExportStatus.Running)
             throw new BusinessRuleException(ChatRuleCodes.ExportInvalid, "Only a running export completes.");
-        Guard.NotNullOrWhiteSpace(storageKey);
         if (sizeBytes < 0 || messageCount < 0 || spaceCount < 0 || excludedSpaceCount < 0 || tombstoneCount < 0)
             throw new BusinessRuleException(ChatRuleCodes.ExportInvalid, "The counts of an export are not negative.");
 
         var pending = PrepareAuditUpdate(null, at);
         Status = ChatExportStatus.Ready;
-        StorageKey = storageKey;
         SizeBytes = sizeBytes;
         MessageCount = messageCount;
         SpaceCount = spaceCount;
@@ -167,6 +173,7 @@ public sealed class ChatExportJob : AggregateRoot, IWorkspaceScoped
 
         var pending = PrepareAuditUpdate(null, at);
         Status = ChatExportStatus.Failed;
+        StorageKey = null;
         FailureCode = failureCode;
         CompletedAt = at;
         ApplyAuditUpdate(pending);

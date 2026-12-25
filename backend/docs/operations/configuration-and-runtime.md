@@ -173,6 +173,20 @@ BatchSize   1000   most snapshots deleted per transaction (1..10000)
 
 The sweep deletes `reporting.reporting_snapshots` rows captured before the cutoff, in every workspace, and nothing else: dashboards, projections and the source contexts are untouched. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-ANA-S03).
 
+## Analytics projection reconcile
+
+Section `Analytics:Projections:Reconcile` (validated on start; hosted sweep, `PlacementReconciliationOptions`):
+
+```text
+Enabled     true    when false no pass runs and the operator keeps seeing the last one
+Interval    24h     time between passes (10 minutes to 7 days)
+Repair      false   when true a workspace that differs is rebuilt in the same pass
+```
+
+A pass compares `reporting.workspace_work_item_placements` with the boards of every workspace over the worker connection, one workspace per transaction, and stores the totals in `analytics.projection_checks`. An item that changed in the last 5 minutes is not counted as a difference. The operator console shows the result under Projections (`GET /operator/v1/analytics/projections`). To repair every workspace, set `Repair` to `true` and restart the worker: a pass that only reported drift makes the next one due at once. To repair one workspace, its Owner or an Admin calls `POST /api/v1/workspaces/{workspaceId}/work-placements/rebuild`.
+
+The first release with this sweep will usually report drift, because until then deleted, restored, unarchived and moved-to-another-board items were not followed. Run it once with `Repair` on.
+
 ## Automation history retention
 
 Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):
@@ -471,8 +485,16 @@ deleted and still inside its recovery window is skipped.
 The export of a person's chat data (UC-CHT-H06) uses a worker (`ChatExportService`) with no options of its own: it
 builds the JSON file into platform object storage (`IStorageService`), bounded to 50,000 messages or 20 MiB
 (`ChatLimits.ExportMaxMessages`, `ExportMaxBytes`), keeps it for 24 hours (`ExportLifetimeHours`), and its sweep expires
-files and requeues a job stuck Running for more than 15 minutes. The request is limited by the chat rate limit policy
-`Export` (`RateLimiting:Chat:Export`, default 5 per person and 20 per Workspace per hour).
+files. The request is limited by the chat rate limit policy `Export` (`RateLimiting:Chat:Export`, default 5 per person
+and 20 per Workspace per hour).
+
+The three workers that build a file for a person (`ChatExportService`, `DashboardExportService` and the exports of
+`BoardTransferService`) recover from a stopped process the same way. A build keeps the row of its job locked until it
+commits, and stores its file under a storage key that its claim reserved on the row and no other build uses. The sweep
+(every 5 minutes, when the worker is idle) queues again a job that has been running for more than 15 minutes and whose row
+nobody holds; the next claim deletes the file the stopped build may have stored and builds a new one, with the access check
+run again. A build that is still alive keeps its job however long it takes. When a host disappears without closing its
+connection, the job waits until PostgreSQL drops that connection (`tcp_keepalives_idle` and its companions on the server).
 `Chat:Digest` (Infrastructure, `ChatDigestOptions`, validated on start by `ChatDigestOptionsValidator`) configures the missed-mention email digest
 `Chat.Notifications.Digest` (`ChatDigestService`, a hosted service; UC-CHT-H09). Each pass looks at the unread chat notifications
 (mention, direct message, thread reply, broadcast) created in the latest completed window (and the `CatchUpWindows` before it), and for each person who turned the `digest` email

@@ -21,6 +21,7 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 /// context for the person who asked: it checks that they still are an active member and opens the dashboard exactly as their screen
 /// does (the same visibility, no board they may not read), writes the file through the platform object storage and records its name
 /// and size. A failure stores no file and ends the job as failed with a code; the file of a completed export is deleted after 24 hours.
+/// A build that stopped partway is built again by the next worker (see <see cref="ExportJobClaims"/>).
 /// </summary>
 internal sealed class DashboardExportRunner(
     ApplicationDbContext context,
@@ -35,17 +36,15 @@ internal sealed class DashboardExportRunner(
     private static readonly SystemOperationReason Reason =
         new("Analytics", "Build the file of a dashboard for the member who asked, and remove expired export files");
 
-    private static readonly TimeSpan StaleRunning = TimeSpan.FromMinutes(15);
-
     /// <returns>True when a job was run, so the caller looks for the next one at once.</returns>
     public async Task<bool> RunNextAsync(CancellationToken cancellationToken)
     {
-        ExportJobRecord? row;
+        DashboardExportJob job;
         using (new SystemContextScope(tenant, logger, "dashboard-export.claim", Reason))
         {
             await using var claim = await context.Database.BeginTransactionAsync(cancellationToken);
             await rls.ApplyAsync(cancellationToken);
-            row = (await context.ExportJobs
+            var row = (await context.ExportJobs
                 .FromSql($"""
                     SELECT * FROM ops.export_jobs
                     WHERE status = {DashboardExportStatus.Queued} AND job_type = {DashboardExportJobs.JobType}
@@ -60,15 +59,22 @@ internal sealed class DashboardExportRunner(
                 return false;
             }
 
+            // A job that was queued again still names the file of the build that left it. That build can no longer finish, so its file goes.
+            if (row.StorageKey is not null)
+                await storage.DeleteAsync(row.StorageKey, cancellationToken);
+
+            // No account when the dashboard is gone: the build then stores no file, and the key only marks the claim.
+            var accountId = await context.Dashboards.Where(d => d.Id == row.SourceResourceId).Select(d => d.AccountId).FirstOrDefaultAsync(cancellationToken);
             var now = clock.UtcNow;
             row.Status = DashboardExportStatus.Running;
+            row.StorageKey = DashboardExports.NewStorageKey(accountId, row.WorkspaceId, row.Id);
             row.StartedAt = now;
             row.UpdatedAt = now;
             await context.SaveChangesAsync(cancellationToken);
             await claim.CommitAsync(cancellationToken);
+            job = DashboardExportJobs.From(row);
         }
 
-        var job = DashboardExportJobs.From(row);
         context.ChangeTracker.Clear();
         try
         {
@@ -82,7 +88,7 @@ internal sealed class DashboardExportRunner(
         {
             logger.LogError(ex, "Dashboard export {JobId} failed", job.Id);
             context.ChangeTracker.Clear();
-            await FailAsync(job.Id, DashboardExports.ErrorFailure, cancellationToken);
+            await FailAsync(job, cancellationToken);
         }
 
         return true;
@@ -90,66 +96,61 @@ internal sealed class DashboardExportRunner(
 
     private async Task BuildAsync(DashboardExportJob job, CancellationToken cancellationToken)
     {
-        string? key = null;
         using var system = new SystemContextScope(tenant, logger, "dashboard-export.build", Reason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
-        try
+        var row = await context.LockExportJobAsync(job.Id, job.StorageKey, cancellationToken);
+        if (row is not { Status: DashboardExportStatus.Running }) return;
+
+        var requester = await members.FindAsync(job.WorkspaceId, job.RequestedBy, cancellationToken);
+        Notrelix.Application.Features.Analytics.Dashboards.DTOs.DashboardDetailDto? dashboard = null;
+        if (requester is { IsActive: true })
         {
-            var requester = await members.FindAsync(job.WorkspaceId, job.RequestedBy, cancellationToken);
-            Notrelix.Application.Features.Analytics.Dashboards.DTOs.DashboardDetailDto? dashboard = null;
-            if (requester is { IsActive: true })
+            try
             {
-                try
-                {
-                    dashboard = (await opener.OpenAsync(job.WorkspaceId, job.DashboardId, job.RequestedBy, cancellationToken)).Data;
-                }
-                catch (NotFoundException)
-                {
-                    // The dashboard is gone, or no longer the requester's to open: no file, no detail about which.
-                }
+                dashboard = (await opener.OpenAsync(job.WorkspaceId, job.DashboardId, job.RequestedBy, cancellationToken)).Data;
             }
-
-            var now = clock.UtcNow;
-            var row = await context.ExportJobs.FirstAsync(j => j.Id == job.Id, cancellationToken);
-            if (dashboard is null)
+            catch (NotFoundException)
             {
-                row.Status = DashboardExportStatus.Failed;
-                row.ErrorMessage = DashboardExports.NoAccessFailure;
-                row.CompletedAt = now;
-                row.UpdatedAt = now;
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return;
+                // The dashboard is gone, or no longer the requester's to open: no file, no detail about which.
             }
+        }
 
-            var accountId = await context.Dashboards.Where(d => d.Id == job.DashboardId).Select(d => d.AccountId).FirstAsync(cancellationToken);
-            var bytes = DashboardCsv.Compose(dashboard);
-            key = DashboardExports.StorageKey(job, accountId);
-            using (var file = new MemoryStream(bytes))
-                await storage.WriteAsync(key, file, DashboardExports.ContentType, cancellationToken);
-
-            job.FileName = DashboardCsv.FileNameOf(dashboard);
-            job.SizeBytes = bytes.Length;
-            row.Status = DashboardExportStatus.Completed;
-            row.StorageKey = key;
-            row.StorageProvider = "local";
-            row.OptionsJson = DashboardExportJobs.Options(job);
-            row.CompletedAt = now;
-            row.ExpiresAt = now + DashboardExports.FileLife;
-            row.UpdatedAt = now;
-            if (job.ScheduleId is not null)
-                NotifyScheduledFile(job, accountId, dashboard, now);
+        var now = clock.UtcNow;
+        if (dashboard is null)
+        {
+            Fail(row, DashboardExports.NoAccessFailure, now);
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            return;
         }
-        catch
-        {
-            // The file is stored before the row commits; if the commit does not happen the file would be an orphan, so it goes.
-            if (key is not null)
-                await storage.DeleteAsync(key, CancellationToken.None);
-            throw;
-        }
+
+        var accountId = await context.Dashboards.Where(d => d.Id == job.DashboardId).Select(d => d.AccountId).FirstAsync(cancellationToken);
+        var bytes = DashboardCsv.Compose(dashboard);
+        using (var file = new MemoryStream(bytes))
+            await storage.WriteAsync(row.StorageKey!, file, DashboardExports.ContentType, cancellationToken);
+
+        job.FileName = DashboardCsv.FileNameOf(dashboard);
+        job.SizeBytes = bytes.Length;
+        row.Status = DashboardExportStatus.Completed;
+        row.StorageProvider = "local";
+        row.OptionsJson = DashboardExportJobs.Options(job);
+        row.CompletedAt = now;
+        row.ExpiresAt = now + DashboardExports.FileLife;
+        row.UpdatedAt = now;
+        if (job.ScheduleId is not null)
+            NotifyScheduledFile(job, accountId, dashboard, now);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static void Fail(ExportJobRecord row, string code, DateTimeOffset now)
+    {
+        row.Status = DashboardExportStatus.Failed;
+        row.StorageKey = null;
+        row.ErrorMessage = code;
+        row.CompletedAt = now;
+        row.UpdatedAt = now;
     }
 
     /// <summary>The Inbox notice of a scheduled file: it names the dashboard and opens it; the recipient reads it as their own screen shows it. One notice per job, so a retry sends no second one.</summary>
@@ -231,23 +232,22 @@ internal sealed class DashboardExportRunner(
         return queued;
     }
 
-    private async Task FailAsync(Guid jobId, string code, CancellationToken cancellationToken)
+    /// <summary>
+    /// Ends a build that threw: its file goes, and the job is failed unless another worker has it by now. When the commit reported an error
+    /// but did happen, the export is complete and keeps its file.
+    /// </summary>
+    private async Task FailAsync(DashboardExportJob job, CancellationToken cancellationToken)
     {
         using var system = new SystemContextScope(tenant, logger, "dashboard-export.fail", Reason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
-        var row = await context.ExportJobs.FirstOrDefaultAsync(j => j.Id == jobId && j.JobType == DashboardExportJobs.JobType, cancellationToken);
-        if (row is null || row.Status != DashboardExportStatus.Running)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return;
-        }
+        var row = await context.LockExportJobAsync(job.Id, job.StorageKey, cancellationToken);
+        if (row is { Status: DashboardExportStatus.Completed }) return;
 
-        var now = clock.UtcNow;
-        row.Status = DashboardExportStatus.Failed;
-        row.ErrorMessage = code;
-        row.CompletedAt = now;
-        row.UpdatedAt = now;
+        await storage.DeleteAsync(job.StorageKey!, CancellationToken.None);
+        if (row is not { Status: DashboardExportStatus.Running }) return;
+
+        Fail(row, DashboardExports.ErrorFailure, clock.UtcNow);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         context.ChangeTracker.Clear();
@@ -275,19 +275,8 @@ internal sealed class DashboardExportRunner(
             row.UpdatedAt = now;
         }
 
-        var staleBefore = now - StaleRunning;
-        var stale = await context.ExportJobs
-            .Where(j => j.JobType == DashboardExportJobs.JobType && j.Status == DashboardExportStatus.Running && j.StartedAt != null && j.StartedAt < staleBefore)
-            .Take(100)
-            .ToListAsync(cancellationToken);
-        foreach (var row in stale)
-        {
-            row.Status = DashboardExportStatus.Queued;
-            row.StartedAt = null;
-            row.UpdatedAt = now;
-        }
-
-        if (expired.Count + stale.Count == 0)
+        var requeued = await context.RequeueAbandonedExportJobsAsync(DashboardExportJobs.JobType, now, cancellationToken);
+        if (expired.Count + requeued == 0)
         {
             await transaction.RollbackAsync(cancellationToken);
             return;

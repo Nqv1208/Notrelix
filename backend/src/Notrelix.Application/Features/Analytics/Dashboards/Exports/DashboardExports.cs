@@ -49,7 +49,7 @@ public static class DashboardExports
     public static string PathOf(DashboardExportJob job) =>
         $"/api/v1/workspaces/{job.WorkspaceId}/dashboards/{job.DashboardId}/exports/{job.Id}/content";
 
-    /// <summary>Where the file lives in object storage: under the workspace prefix, apart from attachments.</summary>
-    public static string StorageKey(DashboardExportJob job, Guid accountId) =>
-        $"{accountId:N}/{job.WorkspaceId:N}/dashboard-exports/{job.Id:N}";
+    /// <summary>Where one build of a job stores its file: under the workspace prefix, apart from attachments. Every call gives a new key, so two builds never share a file.</summary>
+    public static string NewStorageKey(Guid accountId, Guid workspaceId, Guid jobId) =>
+        $"{accountId:N}/{workspaceId:N}/dashboard-exports/{jobId:N}-{Guid.NewGuid():N}";
 }
