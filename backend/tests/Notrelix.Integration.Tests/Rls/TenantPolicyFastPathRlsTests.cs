@@ -326,7 +326,8 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
             while (await r.ReadAsync()) withFastPath.Add(r.GetString(0));
 
         withFastPath.Should().BeEquivalentTo(
-            [.. All, .. ParentScoped.Keys], "031 touches exactly the plain-rule tables and 054 exactly the two parent-scoped ones, and every one of them was rewritten");
+            [.. All, .. ParentScoped.Keys, .. ChildRowReadPolicyTests.Tables],
+            "031 touches exactly the plain-rule tables, 054 the two parent-scoped ones above and 057 the five of ChildRowReadPolicyTests, and every one of them was rewritten");
 
         // Every application policy of a class A table is the fast rule in full: no policy was left half rewritten.
         await using var halves = new NpgsqlCommand(
