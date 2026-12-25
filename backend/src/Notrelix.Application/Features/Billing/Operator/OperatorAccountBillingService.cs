@@ -12,8 +12,12 @@ namespace Notrelix.Application.Features.Billing.Operator;
 
 public sealed record OperatorCurrentPlanDto(Guid PlanId, string FamilyKey, int Revision, string Name);
 
+/// <param name="EndsEarly">
+/// The account falls back to Free at <paramref name="CurrentPeriodEnd"/>, because nothing renews this plan and it does not have the
+/// full term of a plan the operator gives. Assigning the same plan again gives it that term.
+/// </param>
 public sealed record OperatorSubscriptionDto(
-    Guid Id, Guid PlanId, string Status, string Tier, long Version, DateTimeOffset CurrentPeriodEnd);
+    Guid Id, Guid PlanId, string Status, string Tier, long Version, DateTimeOffset CurrentPeriodEnd, bool EndsEarly);
 
 /// <param name="CreatedAt">When it was granted. Null for an override from before the date was stored.</param>
 public sealed record OperatorOverrideDto(
@@ -36,7 +40,11 @@ public sealed record OperatorAccountPlanDto(Guid AccountId, string FamilyKey, in
 /// </summary>
 public sealed class OperatorAccountBillingService
 {
+    /// <summary>The term of a plan the operator gives. No payment renews it, so it has to outlast every period it may replace.</summary>
     private static readonly TimeSpan SubscriptionTerm = TimeSpan.FromDays(3650);
+
+    /// <summary>With less than this left, a plan nobody renews is about to end.</summary>
+    private static readonly TimeSpan ShortTerm = TimeSpan.FromDays(365);
 
     private readonly IBillingDbContext _context;
     private readonly BillingPlanResolver _resolver;
@@ -90,7 +98,7 @@ public sealed class OperatorAccountBillingService
             .Take(200).ToListAsync(cancellationToken);
         return new OperatorAccountBillingDto(
             new OperatorCurrentPlanDto(plan.PlanId, plan.Code, plan.Revision, plan.Name),
-            subscription is null ? null : ToDto(subscription),
+            subscription is null ? null : ToDto(subscription, _clock.UtcNow),
             overrides.Select(ToDto).ToList());
     }
 
@@ -100,8 +108,6 @@ public sealed class OperatorAccountBillingService
         await RequireAccountAsync(accountId, cancellationToken);
         var plan = await _context.Plans.AsNoTracking().FirstOrDefaultAsync(p => p.Id == planId, cancellationToken)
             ?? throw new NotFoundException(nameof(Plan), planId);
-        if (plan.Status != PlanStatus.Active)
-            throw new ConflictException("Only an active plan revision can be assigned: this one is no longer sold.");
 
         var now = _clock.UtcNow;
         var current = await LatestSubscriptionAsync(accountId, track: true, cancellationToken);
@@ -109,15 +115,27 @@ public sealed class OperatorAccountBillingService
         if (live is not null && expectedVersion is { } seen && live.Version != seen)
             throw new ConflictException("The subscription was changed by someone else. Reload and retry.");
 
+        // A retired revision is not sold any more, and it stays valid for the accounts on it: those may keep it.
+        if (plan.Status != PlanStatus.Active && live?.PlanId != plan.Id)
+            throw new ConflictException("Only an active plan revision can be assigned: this one is no longer sold.");
+
         // The provider bills this subscription and its next event would put the plan back: the plan is changed at the provider
         // (the customer's portal) or the subscription is terminated here.
         if (live?.ProviderSubscriptionId is not null)
             throw new ConflictException("This subscription is billed by the payment provider. Change the plan there, or terminate the subscription.");
 
-        if (live is not null && live.PlanId == plan.Id && live.Tier == plan.Tier && live.CurrentPeriodEnd > now)
+        if (live is not null && live.PlanId == plan.Id && live.Tier == plan.Tier && !EndsEarly(live, now))
             return await GetAsync(accountId, cancellationToken);
 
-        var before = new { subscriptionId = live?.Id, planId = live?.PlanId, tier = live?.Tier.ToString(), version = live?.Version };
+        var before = new
+        {
+            subscriptionId = live?.Id,
+            planId = live?.PlanId,
+            tier = live?.Tier.ToString(),
+            version = live?.Version,
+            status = live?.Status.ToString(),
+            periodEnd = live?.CurrentPeriodEnd,
+        };
         Subscription changed;
         if (live is null)
         {
@@ -128,13 +146,23 @@ public sealed class OperatorAccountBillingService
         {
             changed = live;
             changed.ChangePlan(plan.Id, plan.Tier, _operator.OperatorId, now);
-            if (changed.CurrentPeriodEnd <= now)
-                changed.Renew(now, now.Add(SubscriptionTerm), _operator.OperatorId, now);
+            // The period it found belongs to the plan before: a month of Free, or a trial. The lifecycle worker ends a paid plan with
+            // its period, so the new plan starts its own term, active and not set to cancel.
+            changed.Renew(now, now.Add(SubscriptionTerm), _operator.OperatorId, now);
         }
 
         _audit.Record(new OperatorAuditRecord(
             "subscription.change-plan", "subscription", changed.Id, accountId, reason ?? string.Empty,
-            before, new { subscriptionId = changed.Id, planId = plan.Id, family = plan.FamilyKey, revision = plan.Revision, tier = plan.Tier.ToString() }));
+            before, new
+            {
+                subscriptionId = changed.Id,
+                planId = plan.Id,
+                family = plan.FamilyKey,
+                revision = plan.Revision,
+                tier = plan.Tier.ToString(),
+                status = changed.Status.ToString(),
+                periodEnd = changed.CurrentPeriodEnd,
+            }));
         await _commit.CommitAsync(cancellationToken);
         return await GetAsync(accountId, cancellationToken);
     }
@@ -224,8 +252,22 @@ public sealed class OperatorAccountBillingService
             .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
     }
 
-    private static OperatorSubscriptionDto ToDto(Subscription s) =>
-        new(s.Id, s.PlanId, s.Status.ToString(), s.Tier.ToString(), s.Version, s.CurrentPeriodEnd);
+    private static OperatorSubscriptionDto ToDto(Subscription s, DateTimeOffset now) =>
+        new(s.Id, s.PlanId, s.Status.ToString(), s.Tier.ToString(), s.Version, s.CurrentPeriodEnd, EndsEarly(s, now));
+
+    /// <summary>
+    /// Whether this open plan stops before its full term. A subscription the payment provider bills is renewed there, and a running
+    /// Free period is renewed by the lifecycle worker.
+    /// </summary>
+    private static bool EndsEarly(Subscription s, DateTimeOffset now)
+    {
+        if (s.ProviderSubscriptionId is not null) return false;
+        if (s.Status is SubscriptionStatus.Trialing or SubscriptionStatus.PastDue) return true;
+        if (s.Status != SubscriptionStatus.Active) return false;
+        return s.CancelAtPeriodEnd
+            || s.CurrentPeriodEnd <= now
+            || (s.Tier != SubscriptionTier.Free && s.CurrentPeriodEnd - now < ShortTerm);
+    }
 
     private static OperatorOverrideDto ToDto(Entitlement e) =>
         new(e.Id, e.Feature.Code, e.IsUnlimited, e.Limit, e.Source.ToString(), e.Status.ToString(), e.Version, e.ExpiresAt,

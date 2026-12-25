@@ -13096,6 +13096,7 @@ export interface components {
             version?: number;
             /** Format: date-time */
             currentPeriodEnd?: string;
+            endsEarly?: boolean;
         };
         "Notrelix.Application.Features.Billing.PaymentMethods.Commands.ConfirmPaymentMethodSetup.ConfirmPaymentMethodSetupBody": {
             setupId?: string | null;

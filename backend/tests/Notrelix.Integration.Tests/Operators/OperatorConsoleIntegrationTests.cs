@@ -2,10 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.API;
+using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Domain.Operators;
+using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing;
+using Notrelix.Infrastructure.Data;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Rls;
 using Notrelix.Testing.Application.Fakes;
@@ -495,6 +500,71 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
 
         var audit = await GetJsonAsync(op, $"/operator/v1/audit?accountId={_tenant.AccountId}");
         audit.EnumerateArray().Select(e => e.GetProperty("action").GetString()).Should().BeEquivalentTo(["subscription.change-plan", "subscription.terminate"]);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : IDateTimeProvider
+    {
+        public DateTimeOffset UtcNow { get; } = now;
+    }
+
+    /// <summary>One pass of the subscription lifecycle worker on its own login, at the given time.</summary>
+    private async Task<BillingLifecycleRunSummary> LifecyclePassAsync(DateTimeOffset at)
+    {
+        using var host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
+        {
+            [BillingLifecycleOptions.SectionName + ":Enabled"] = "false",
+        }).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDateTimeProvider>();
+            services.AddSingleton<IDateTimeProvider>(new FixedClock(at));
+        }));
+        await using var scope = host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<BillingLifecycleRunner>().RunOnceAsync(100, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData("enterprise", false)]
+    [InlineData("pro", true)]
+    public async Task A_plan_the_operator_gives_outlives_the_free_month_or_the_trial_it_found(string family, bool onTrial)
+    {
+        // The worker gives every account a Free month; the Owner of one of them has started a trial.
+        (await LifecyclePassAsync(DateTimeOffset.UtcNow)).Created.Should().BeGreaterThanOrEqualTo(1);
+        if (onTrial)
+        {
+            using var tenant = As(TenantToken());
+            using var start = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/workspaces/{_tenant.WorkspaceId}/billing/trial")
+            {
+                Content = JsonContent.Create(new { planCode = family }),
+            };
+            start.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            var trial = await tenant.SendAsync(start);
+            trial.IsSuccessStatusCode.Should().BeTrue(await trial.Content.ReadAsStringAsync());
+        }
+
+        using var op = As(await SignInAsync());
+        var url = $"/operator/v1/accounts/{_tenant.AccountId}/billing";
+        var found = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        found.GetProperty("status").GetString().Should().Be(onTrial ? "Trialing" : "Active");
+        found.GetProperty("endsEarly").GetBoolean().Should().Be(onTrial, "a Free month is renewed, a trial is not");
+        var foundEnd = found.GetProperty("currentPeriodEnd").GetDateTimeOffset();
+        var plan = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
+            .Single(p => p.GetProperty("familyKey").GetString() == family && p.GetProperty("revision").GetInt32() == 1);
+
+        var change = await op.PutAsJsonAsync(url + "/plan", new { planId = plan.GetProperty("id").GetGuid(), reason = "contract" });
+        change.StatusCode.Should().Be(HttpStatusCode.OK, await change.Content.ReadAsStringAsync());
+
+        // The month or the trial that the operator found is over, and the worker runs.
+        var pass = await LifecyclePassAsync(foundEnd.AddDays(1));
+
+        (pass.Expired, pass.TrialsEnded, pass.Failed).Should().Be((0, 0, 0));
+        var kept = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        kept.GetProperty("status").GetString().Should().Be("Active");
+        kept.GetProperty("endsEarly").GetBoolean().Should().BeFalse();
+        kept.GetProperty("planId").GetGuid().Should().Be(plan.GetProperty("id").GetGuid());
+        kept.GetProperty("currentPeriodEnd").GetDateTimeOffset().Should().BeAfter(foundEnd.AddYears(9));
+        (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("isUnlimited").GetBoolean().Should().Be(family == "enterprise");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            $"SELECT count(*) FROM billing.subscriptions WHERE account_id = '{_tenant.AccountId}'")).Should().Be("1");
     }
 
     [Fact]
