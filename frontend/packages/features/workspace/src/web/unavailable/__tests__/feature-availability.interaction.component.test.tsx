@@ -415,6 +415,25 @@ describe("Feature availability", () => {
     ]);
   });
 
+  it("names the workspace limit of a plan in both languages and lists it after the seats", () => {
+    const data = {
+      ...catalog(),
+      current: plan("free", "Free", 1, 0, [
+        { code: "WORKSPACE_COUNT", isUnlimited: false, limit: 1 },
+        { code: "STORAGE_GB", isUnlimited: false, limit: 2 },
+        { code: "MEMBER_SEAT", isUnlimited: false, limit: 10 },
+      ]),
+      plans: [],
+    };
+    expect(catalogCapabilityCodes(catalogColumns(data))).toEqual([
+      "MEMBER_SEAT",
+      "WORKSPACE_COUNT",
+      "STORAGE_GB",
+    ]);
+    expect(en.billing.capabilities.WORKSPACE_COUNT).toBe("Workspaces");
+    expect(copy.billing.capabilities.WORKSPACE_COUNT).toBe("Workspace");
+  });
+
   it("FUI[workspace.work-report:report] draws the figures, the status split, the assignees and the weekly bars", () => {
     renderPureUi(
       <WorkReportSurface

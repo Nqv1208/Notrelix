@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Billing.Public.Seats;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Workspaces.Members.Commands.ActivateMember;
 using Notrelix.Domain.Workspaces;
 
@@ -15,9 +16,9 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
 
     public ActivateMemberCommandHandlerTests()
     {
-        _seatGate.Setup(g => g.CanAdmitAsync(
-                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        _seatGate.Setup(g => g.AdmitAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Allowed);
     }
 
     private ActivateMemberCommandHandler CreateSut() => new(
@@ -43,8 +44,8 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
     {
         var target = Suspended();
         Arrange(target);
-        _seatGate.Setup(g => g.CanAdmitAsync(TestAccountId, TestWorkspaceId, _targetId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        _seatGate.Setup(g => g.AdmitAsync(TestAccountId, TestWorkspaceId, _targetId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.LimitReached));
 
         Func<Task> act = () => CreateSut().Handle(new ActivateMemberCommand(TestWorkspaceId, _targetId, target.Version), CancellationToken.None);
 
@@ -62,14 +63,14 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
     {
         var target = Suspended(WorkspaceRole.Guest);
         Arrange(target);
-        _seatGate.Setup(g => g.CanAdmitAsync(TestAccountId, TestWorkspaceId, _targetId, true, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        _seatGate.Setup(g => g.AdmitAsync(TestAccountId, TestWorkspaceId, _targetId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.LimitReached));
 
         Func<Task> act = () => CreateSut().Handle(new ActivateMemberCommand(TestWorkspaceId, _targetId, target.Version), CancellationToken.None);
 
         (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
             .Which.RuleCode.Should().Be(WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable);
-        _seatGate.Verify(g => g.CanAdmitAsync(TestAccountId, TestWorkspaceId, _targetId, true, It.IsAny<CancellationToken>()), Times.Once);
+        _seatGate.Verify(g => g.AdmitAsync(TestAccountId, TestWorkspaceId, _targetId, true, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -102,7 +103,7 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
         target.Status.Should().Be(WorkspaceMemberStatus.Active);
         target.Version.Should().Be(versionBefore);
         _seatGate.Verify(
-            g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -119,7 +120,7 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
             .Which.RuleCode.Should().Be(WorkspaceRuleCodes.Workspaces_Member_CannotActivateRemoved);
         target.Status.Should().Be(WorkspaceMemberStatus.Removed);
         _seatGate.Verify(
-            g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -128,9 +129,8 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
     {
         var target = Suspended();
         Arrange(target);
-        _seatGate.Setup(g => g.CanAdmitAsync(TestAccountId, TestWorkspaceId, _targetId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-        _seatGate.Setup(g => g.ExplainRefusalAsync(TestAccountId, It.IsAny<CancellationToken>())).ReturnsAsync(BillingSeatRefusal.PaymentOverdue);
+        _seatGate.Setup(g => g.AdmitAsync(TestAccountId, TestWorkspaceId, _targetId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Refused(BillingRefusal.PaymentOverdue));
 
         Func<Task> act = () => CreateSut().Handle(new ActivateMemberCommand(TestWorkspaceId, _targetId, target.Version), CancellationToken.None);
 

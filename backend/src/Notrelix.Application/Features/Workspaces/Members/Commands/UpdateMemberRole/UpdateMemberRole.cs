@@ -1,13 +1,16 @@
 using global::Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Features.Workspaces.Members.Services;
+using Notrelix.Domain.Workspaces.Rules;
 
 namespace Notrelix.Application.Features.Workspaces.Members.Commands.UpdateMemberRole;
 
 /// <summary>
 /// Changes one member's role. Guarded by the target member's expected version, so two admins who both
 /// read the member cannot overwrite each other: the second write finds the version moved and is refused.
+/// A change between Guest and any other role takes a seat of the other kind, so Billing decides it like a new person.
 /// </summary>
 public record UpdateMemberRoleCommand(
     Guid WorkspaceId,
@@ -33,6 +36,7 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
 
     private readonly IAccessChangeSignal _access;
     private readonly IAuditService _audit;
+    private readonly IBillingSeatGate _seatGate;
 
     public UpdateMemberRoleCommandHandler(
         IWorkspaceDbContext context,
@@ -41,8 +45,10 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
         IWorkspaceGrantProjectionService grantProjection,
         IWorkspaceOwnerUpdateLocker locker,
         IAccessChangeSignal access,
-        IAuditService audit)
+        IAuditService audit,
+        IBillingSeatGate seatGate)
     {
+        _seatGate = seatGate;
         _audit = audit;
         _access = access;
         _context = context;
@@ -70,6 +76,17 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
 
         var previousRole = member.Role;
         member.ChangeRole(request.Role, _requestContext.UserId, activeOwnerCount, _dateTimeProvider.UtcNow);
+
+        // The Domain has accepted the change; it is refused as a whole when the other kind of seat is not free. The change is
+        // not saved yet, so the usage Billing counts is the one before it.
+        var asGuest = WorkspaceMemberRules.TakesGuestSeat(member.Role);
+        if (asGuest != WorkspaceMemberRules.TakesGuestSeat(previousRole))
+        {
+            var seat = await _seatGate.AdmitAsync(workspace.AccountId, workspace.Id, request.UserId, asGuest, ct);
+            if (!seat.IsAllowed)
+                throw MemberSeatRefusal.Of(seat, asGuest);
+        }
+
         if (previousRole != member.Role)
         {
             await WorkspaceChangeAudit.RecordAsync(

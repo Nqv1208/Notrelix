@@ -154,7 +154,7 @@ Products compared and what was taken:
 | UC-WSP-E01 | List workspace members | E | Owner, Admin, Member | yes | yes | none for the roster (`Final-Members`, `Final-M-Members` are the department Members tab) | workspace-members.real.e2e.spec.ts | DONE | closed 2026-11-03, see the Evidence line |
 | UC-WSP-E02 | Read my own membership | E | Any active member, Guest included | yes | yes | none | workspace-members.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line |
 | UC-WSP-F01 | Add an existing user as a member directly | F | Owner, Admin | yes | no | none | none | DONE | API-only for 0.1.0; kept for admin use. Account-membership, seat and no-direct-Owner checks proven. |
-| UC-WSP-F02 | Change a member's workspace role | F | Owner, Admin | yes | yes | Final-Members | workspace-member-changes.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line |
+| UC-WSP-F02 | Change a member's workspace role | F | Owner | yes | yes | Final-Members | workspace-member-changes.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line |
 | UC-WSP-F03 | Suspend a member | F | Owner, Admin | yes | yes | Final-Members | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. |
 | UC-WSP-F04 | Activate a suspended member | F | Owner, Admin | yes | yes | Final-Members | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. A seat refusal shows the producer's reason only; upgrading belongs to Billing (decision 2026-11-19). |
 | UC-WSP-F05 | Remove a member | F | Owner, Admin | yes | yes | Final-Members | workspace-member-changes.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line |
@@ -512,11 +512,11 @@ The label of each part is its capability. Ids are `UC-WSP-<letter><nn>`. UI stat
 
 ### UC-WSP-F02 Change a member's workspace role
 - Capability: F Membership add / remove / change
-- Actors and permission: Owner, Admin (`ChangeMemberRole`); Admin only on member and guest targets
-- Preconditions: Target is an active member; actor outranks the target.
+- Actors and permission: Owner only (`ChangeMemberRole`, decided 2026-10-23, `docs/product/governance.md` section 44.1). An Admin reads roles as text.
+- Preconditions: Target is an active member.
 - Input: `userId`, `role`.
 - Output: New role, grants synced, `WorkspaceMemberRoleChanged`. The last Owner cannot be demoted.
-- Main flow: 1. `PATCH /api/v1/workspaces/{id}/members/{userId}`. 2. Workspace row lock. 3. Rules: actor cap, last-owner guard. 4. Grant sync.
+- Main flow: 1. `PATCH /api/v1/workspaces/{id}/members/{userId}`. 2. Workspace row lock. 3. Rules: last-owner guard, and a free seat when the change is between Guest and any other role (UC-BIL-F04). 4. Grant sync.
 - No-op / rejection / concurrency / retry: Same role: no-op. Last owner: `Workspaces_Member_CannotActOnLastOwner`. Expected version required (LD-07): the body carries the member's `version`, a version that moved answers 412 `common.precondition-failed` and changes nothing; the same role is a no-op with no version step. Demote/remove race resolved by the lock.
 - UI states: Role menu, confirmation for demotion, pending, conflict, permission denied.
 - Rules: [workspaces](../../product/workspaces.md) sections 15, 17, 18; WSP-007, WSP-008, WSP-019; WGREQ019, WGREQ020, WGREQ144, WGREQ145; WX-MEM-001.

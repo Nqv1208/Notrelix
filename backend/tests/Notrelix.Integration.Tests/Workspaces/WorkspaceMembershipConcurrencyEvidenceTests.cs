@@ -197,10 +197,10 @@ public sealed class WorkspaceMembershipConcurrencyEvidenceTests : IAsyncLifetime
 
         var handlerA = new UpdateMemberRoleCommandHandler(
             contextA, RequestContext(ownerAId), Clock(), GrantProjection(contextA), new WorkspaceOwnerUpdateLocker(contextA),
-            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextA));
+            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextA), SeatGates.AlwaysAdmit);
         var handlerB = new UpdateMemberRoleCommandHandler(
             contextB, RequestContext(ownerBId), Clock(), GrantProjection(contextB), new WorkspaceOwnerUpdateLocker(contextB),
-            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextB));
+            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextB), SeatGates.AlwaysAdmit);
 
         // Handler A wins the race: it acquires the workspace row lock, observes
         // two owners, demotes ownerA, and holds the lock until we commit below.

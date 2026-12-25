@@ -1014,6 +1014,22 @@ Workspace can be entitlement target or usage source.
 
 Workspaces still owns Workspace lifecycle/membership.
 
+**A seat is one person in one Account.** A person takes a member seat when they are an active member of any Workspace of the Account that is not deleted, and a guest seat when they are an active Guest of one; how many Workspaces they are in does not matter. A Guest who holds an active custom role based on Member or Admin works as a member, so they take a member seat and no guest seat.
+
+Whatever makes a person take a seat asks Billing first, inside the transaction that writes the membership:
+
+| Way of joining | Seat asked |
+|---|---|
+| Accept an invitation by its link, from the list, or while registering | the invited role's kind |
+| Direct add, and activating a suspended member | the role's kind |
+| A role change between Guest and any other role | the new kind |
+| Give a Guest a custom role based on Member or Admin | member |
+| Create a Workspace (the creator becomes its first member) | member |
+
+A person who already holds that kind of seat in the Account is admitted at any limit. Two requests of one Account are decided one after the other, so two people cannot take the same last seat, whichever way each of them uses.
+
+These take no seat, or are never refused for one: signing in through SSO or a verified domain (it makes an Account member, who is in no Workspace yet); the first Workspace of a new Account; restoring a deleted Workspace, whose members are the Account's own and count again from that moment; archiving or taking away a custom role, which returns a person to their built-in role.
+
 ---
 
 # 78. Governance relation
@@ -1125,6 +1141,8 @@ If a projection lags, fail/degrade according to feature risk.
 
 If entitlement is required and current authoritative determination is unavailable, do not default to unlimited/paid access unless explicit grace policy says so.
 
+When Billing cannot read the plan, a limit or the usage, the request that needed the answer is refused as `billing.unavailable` (503, retry shortly) and changes nothing. A usage count the caller may not read is an error too, never a zero.
+
 ---
 
 # 90. Grace policy
@@ -1156,6 +1174,8 @@ cannot connect another integration
 ```
 
 Existing data handling needs separate safe policy.
+
+An Account over a limit (after a downgrade, an ended grant or a restored Workspace) keeps everything it has. Nobody is removed and nothing is hidden: reading, editing, lowering a role, suspending, removing and deleting work as before. Only what would use more of that limit is refused, until usage is below it again.
 
 ---
 
@@ -1253,6 +1273,17 @@ Not authorized
 ```
 
 These states require different next actions.
+
+A request the plan refuses carries `planReason` in its problem response, next to the code of the rule that refused it:
+
+| `planReason` | Meaning | What the person is told |
+|---|---|---|
+| `not_included` | The plan does not have this capability | Which change of plan gives it, and that an account owner makes that change |
+| `limit_reached` | The plan has it and all of it is in use | That an account owner can upgrade the plan, or what frees a place |
+| `on_hold` | A payment is overdue past its grace, so the Account takes nobody new | A person who manages members reads why; an invited person reads only that the Workspace takes nobody new for now |
+| `unavailable` | Billing could not decide | That nothing changed and to try again shortly |
+
+A missing permission carries no `planReason` and names who can grant access; it never offers an upgrade. Billing managers do not exist yet as a role, so the words name an account owner.
 
 ---
 

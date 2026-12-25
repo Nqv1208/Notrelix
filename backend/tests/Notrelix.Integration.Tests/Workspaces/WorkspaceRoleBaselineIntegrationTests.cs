@@ -89,7 +89,7 @@ public sealed class WorkspaceRoleBaselineIntegrationTests : IAsyncLifetime
 
     private static readonly Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate AlwaysAdmitSeatGate =
         Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g =>
-            g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true));
+            g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(Notrelix.Application.Features.Billing.Public.BillingDecision.Allowed));
 
     private async Task<(OrgStack Stack, Guid Admin, Guid Member, Guid Guest)> SeedAsync()
     {
@@ -153,7 +153,7 @@ public sealed class WorkspaceRoleBaselineIntegrationTests : IAsyncLifetime
         var (stack, admin, _, _) = await SeedAsync();
         var user = await NewUserAsync(stack);
         var noSeat = Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g =>
-            g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(false));
+            g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(Notrelix.Application.Features.Billing.Public.BillingDecision.Refused(Notrelix.Application.Features.Billing.Public.BillingRefusal.LimitReached)));
         using var asAdmin = _host.CreateProvider(stack.AccountId, admin, s => { RegisterServices(s); s.AddSingleton(noSeat); });
 
         var act = () => OrgTreeTestHost.SendAsync(asAdmin, new AddMemberCommand(stack.WorkspaceId, user, WorkspaceRole.Member));

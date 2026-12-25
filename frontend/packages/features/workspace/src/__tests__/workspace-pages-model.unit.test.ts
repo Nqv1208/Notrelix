@@ -730,6 +730,36 @@ describe("describeWorkspaceFailure", () => {
     ).toEqual({ email: ["Invalid e-mail."] });
     expect(describeWorkspaceFailure(new Error("boom")).kind).toBe("unknown");
   });
+
+  it("never reads what the plan refuses as a missing permission, and never the other way round", () => {
+    const plan = describeWorkspaceFailure({
+      kind: "forbidden",
+      status: 403,
+      details: {
+        errorCode: "plan.feature_not_enabled",
+        planReason: "not_included",
+        detail: "Custom roles are part of the Enterprise plan.",
+      },
+    });
+    expect(plan).toMatchObject({ kind: "rule", planRefusal: "not_included" });
+    const permission = describeWorkspaceFailure({
+      kind: "forbidden",
+      status: 403,
+      details: { errorCode: "auth.forbidden" },
+    });
+    expect(permission).toMatchObject({ kind: "forbidden", planRefusal: null });
+    // Billing that cannot answer is not the plan's answer: the request may be sent again.
+    expect(
+      describeWorkspaceFailure({
+        kind: "server",
+        status: 503,
+        details: {
+          errorCode: "billing.unavailable",
+          planReason: "unavailable",
+        },
+      }),
+    ).toMatchObject({ kind: "unknown", planRefusal: "unavailable" });
+  });
 });
 
 describe("Library directory model (WX-DIR-001)", () => {

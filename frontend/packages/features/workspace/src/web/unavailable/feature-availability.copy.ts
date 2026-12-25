@@ -87,6 +87,7 @@ export const en = {
       GUEST_SEAT: "Guest seats",
       STORAGE_GB: "Storage",
       CUSTOM_ROLES: "Custom roles",
+      WORKSPACE_COUNT: "Workspaces",
     } as Readonly<Record<string, string>>,
     plan: {
       title: "Current plan",
@@ -236,6 +237,7 @@ export const vi: FeatureAvailabilityCopy = {
       GUEST_SEAT: "Chỗ khách",
       STORAGE_GB: "Dung lượng lưu trữ",
       CUSTOM_ROLES: "Vai trò tuỳ chỉnh",
+      WORKSPACE_COUNT: "Workspace",
     },
     plan: {
       title: "Gói hiện tại",

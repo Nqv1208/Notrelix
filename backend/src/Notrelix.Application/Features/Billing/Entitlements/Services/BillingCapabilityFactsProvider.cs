@@ -30,7 +30,16 @@ public sealed class BillingCapabilityFactsProvider : IBillingCapabilityFacts
         _planResolver = planResolver;
     }
 
-    public async Task<BillingCapabilityFact?> GetCapabilityAsync(
+    public Task<BillingCapabilityFact?> GetCapabilityAsync(
+        Guid accountId,
+        Guid workspaceId,
+        string capabilityCode,
+        int requestedAmount,
+        CancellationToken cancellationToken) =>
+        BillingAvailability.DecideAsync<BillingCapabilityFact?>(async () =>
+            await DecideAsync(accountId, workspaceId, capabilityCode, requestedAmount, cancellationToken));
+
+    private async Task<BillingCapabilityFact> DecideAsync(
         Guid accountId,
         Guid workspaceId,
         string capabilityCode,
@@ -84,16 +93,17 @@ public sealed class BillingCapabilityFactsProvider : IBillingCapabilityFacts
     private async Task<int> UsedAsync(
         Guid accountId, Guid workspaceId, string capabilityCode, CancellationToken cancellationToken)
     {
+        Guid? asker = workspaceId == Guid.Empty ? null : workspaceId;
         switch (capabilityCode.Trim().ToUpperInvariant())
         {
             case BillingCapabilityCode.MemberSeat:
-                return (await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken)).MemberSeats;
+                return (await _usageReader.GetAccountUsageAsync(accountId, asker, cancellationToken)).MemberSeats;
             case BillingCapabilityCode.GuestSeat:
-                return (await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken)).GuestSeats;
+                return (await _usageReader.GetAccountUsageAsync(accountId, asker, cancellationToken)).GuestSeats;
             case BillingCapabilityCode.WorkspaceCount:
                 return await _usageReader.CountWorkspacesAsync(accountId, cancellationToken);
             case BillingCapabilityCode.StorageGb:
-                var usage = await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken);
+                var usage = await _usageReader.GetAccountUsageAsync(accountId, asker, cancellationToken);
                 return (int)Math.Ceiling(usage.StorageBytes / (double)BytesPerGb);
             default:
                 var ledger = await _context.FeatureUsageLedger

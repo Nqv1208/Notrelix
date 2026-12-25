@@ -1,15 +1,15 @@
 using Notrelix.Application.Features.Billing.Abstractions;
-using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
-using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan;
+using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Public.Facts;
-using Notrelix.Application.Features.Billing.Public.Seats;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact;
 using Notrelix.Domain.Billing.Plans;
-using Notrelix.Domain.Governance.Permissions;
 using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
+using Notrelix.Domain.Governance.Permissions;
 
 namespace Notrelix.Application.Tests.Features.Billing;
 
@@ -186,12 +186,11 @@ public class BillingPlanTests
         subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
         var gate = GateOf(subscription);
 
-        Assert.True(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None));
+        Assert.True((await gate.AdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None)).IsAllowed);
 
         _clock.Setup(c => c.UtcNow).Returns(subscription.PastDueGraceEnd(14)!.Value);
-        Assert.False(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None));
-        Assert.False(await gate.HasFreeSeatAsync(AccountId, WorkspaceId, asGuest, CancellationToken.None));
-        Assert.Equal(BillingSeatRefusal.PaymentOverdue, await gate.ExplainRefusalAsync(AccountId, CancellationToken.None));
+        var refused = await gate.AdmitAsync(AccountId, WorkspaceId, UserId, asGuest, CancellationToken.None);
+        Assert.Equal(BillingRefusal.PaymentOverdue, refused.Refusal);
     }
 
     [Fact]
@@ -201,7 +200,7 @@ public class BillingPlanTests
         subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-50));
         _reader.Setup(r => r.HasSeatAsync(AccountId, WorkspaceId, UserId, false, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        Assert.True(await GateOf(subscription).CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
+        Assert.True((await GateOf(subscription).AdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None)).IsAllowed);
     }
 
     [Fact]
@@ -212,8 +211,7 @@ public class BillingPlanTests
         subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, Now);
         var gate = GateOf(subscription);
 
-        Assert.True(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
-        Assert.Equal(BillingSeatRefusal.NoFreeSeat, await gate.ExplainRefusalAsync(AccountId, CancellationToken.None));
+        Assert.True((await gate.AdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None)).IsAllowed);
     }
 
     [Fact]
@@ -223,7 +221,7 @@ public class BillingPlanTests
         subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
         _clock.Setup(c => c.UtcNow).Returns(subscription.CurrentPeriodEnd.AddDays(30));
 
-        Assert.False(await GateOf(subscription).CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
+        Assert.False((await GateOf(subscription).AdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None)).IsAllowed);
     }
 
     [Fact]
@@ -305,7 +303,7 @@ public class BillingPlanTests
 
         var gate = new BillingSeatGate(facts.Object, _reader.Object, Overdue());
 
-        Assert.Equal(expected, await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None));
+        Assert.Equal(expected, (await gate.AdmitAsync(AccountId, WorkspaceId, UserId, asGuest: false, CancellationToken.None)).IsAllowed);
     }
 
     [Fact]
@@ -318,7 +316,7 @@ public class BillingPlanTests
 
         var gate = new BillingSeatGate(facts.Object, _reader.Object, Overdue());
 
-        Assert.False(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: true, CancellationToken.None));
+        Assert.False((await gate.AdmitAsync(AccountId, WorkspaceId, UserId, asGuest: true, CancellationToken.None)).IsAllowed);
     }
 
     [Fact]

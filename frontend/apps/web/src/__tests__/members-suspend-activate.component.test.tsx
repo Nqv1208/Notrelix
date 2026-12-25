@@ -304,7 +304,7 @@ describe("Members: suspend and activate through the producer", () => {
     ],
     [
       "Workspaces_Member_SeatUnavailable",
-      "No seat of this plan is free for this role.",
+      "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone.",
     ],
   ])(
     "gives the refusal %s in the member's language instead of the producer's text",

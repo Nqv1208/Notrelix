@@ -8,6 +8,7 @@ export {
   type NotrelixClientConfig,
   type SessionExpiredEvent,
 } from "./api-client";
+export { planRefusalOf, type PlanRefusal } from "./plan-refusal";
 export { configureApiAssetOrigin, resolveApiAssetUrl } from "./asset-url";
 export {
   createCsrfProvider,

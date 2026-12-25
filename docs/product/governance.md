@@ -995,7 +995,7 @@ Rules for a custom role:
 - **New actions.** Automation management (default Owner and Admin, split from workspace settings without changing who may act), Audit read (default Owner and Admin) and Billing view (default Owner; the billing reads need it, so an Admin reads billing only when a role adds it). All three can be added to a role.
 - **Archiving** moves the role's holders to one chosen role of the account that is not above the archived one, never up to Admin; a role with no holder needs no target.
 - **Plan gate.** Custom roles are an Enterprise capability. After a downgrade they are frozen: still effective, only changes that lower privilege stay allowed (removing a role from a person, archiving); editing, renaming and new assignments are refused.
-- **Seats.** Giving a Guest a Member-or-higher based role needs a free member seat and is refused otherwise.
+- **Seats.** Giving a Guest a Member-or-higher based role needs a free member seat and is refused otherwise. While the role is assigned and active the person counts as a member seat and not as a guest seat. Archiving the role or taking it away is never refused for a seat ([Billing](billing.md) section 77).
 - **Explaining.** "Why can X do Y?" is open to whoever may read the audit trail (Owner and Admin by default); each check is audited. The decision is the engine's result; the steps explain it.
 
 ---
