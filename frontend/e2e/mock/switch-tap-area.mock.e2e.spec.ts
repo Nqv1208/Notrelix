@@ -82,7 +82,9 @@ test.describe("A switch on a phone", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
     await page.getByRole("button", { name: "So sánh", exact: true }).click();
-    const versions = page.getByRole("checkbox");
+    const versions = page
+      .getByRole("region", { name: "Lịch sử phiên bản" })
+      .getByRole("checkbox");
     await versions.nth(0).click();
     await versions.nth(1).click();
     await page
