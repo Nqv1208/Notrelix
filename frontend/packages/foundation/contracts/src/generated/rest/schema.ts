@@ -716,6 +716,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/work-placements/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare the work placement projection of this workspace with its boards and name what differs
+         * @description Needs ManageWorkspaceSettings. Changes nothing. The counts cover every row; at most 100 differing rows are named, and only on Boards the caller may read. Rebuild the projection to repair it.
+         */
+        get: operations["Analytics.Placements.GetPlacementDrift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-placements/rebuild": {
         parameters: {
             query?: never;
@@ -6089,6 +6109,23 @@ export interface paths {
         put?: never;
         /** Settle a dead letter without delivering it; the row stays as evidence */
         post: operations["Operator.Outbox.DeadLetters.Discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/analytics/projections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lag, failures and the last reconcile of each Analytics projection (names, counts and times only) */
+        get: operations["Operator.Analytics.Projections.List"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12385,6 +12422,72 @@ export interface components {
             freshness?: string | null;
             zeroRule?: string | null;
         };
+        "Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto": {
+            /** Format: date-time */
+            checkedAt?: string;
+            /** Format: int32 */
+            workspaces?: number;
+            /** Format: int32 */
+            drifted?: number;
+            /** Format: int32 */
+            missing?: number;
+            /** Format: int32 */
+            extra?: number;
+            /** Format: int32 */
+            stale?: number;
+            /** Format: int32 */
+            failed?: number;
+            /** Format: int32 */
+            repaired?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto": {
+            messageName?: string | null;
+            /** Format: int32 */
+            waiting?: number;
+            /** Format: int32 */
+            deadLettered?: number;
+            /** Format: int32 */
+            notApplied?: number;
+            /** Format: int32 */
+            discarded?: number;
+            /** Format: date-time */
+            oldestAt?: string | null;
+            /** Format: date-time */
+            lastAppliedAt?: string | null;
+        };
+        "Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto": {
+            name?: string | null;
+            state?: string | null;
+            /** Format: int64 */
+            lagSeconds?: number;
+            facts?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto"][] | null;
+            lastCheck?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto": {
+            /** Format: date-time */
+            checkedAt?: string;
+            inSync?: boolean;
+            /** Format: int32 */
+            sourceRows?: number;
+            /** Format: int32 */
+            projectedRows?: number;
+            /** Format: int32 */
+            missing?: number;
+            /** Format: int32 */
+            extra?: number;
+            /** Format: int32 */
+            stale?: number;
+            /** Format: int32 */
+            settling?: number;
+            rows?: components["schemas"]["Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftRowDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftRowDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            kind?: string | null;
+        };
         "Notrelix.Application.Features.Analytics.Placements.Queries.GetWorkspacePlacements.WorkItemPlacementDto": {
             /** Format: uuid */
             workspaceId?: string;
@@ -17392,6 +17495,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfWorkItemPlacementDto"];
+                };
+            };
+        };
+    };
+    "Analytics.Placements.GetPlacementDrift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto"];
                 };
             };
         };
@@ -31530,6 +31655,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"];
+                };
+            };
+        };
+    };
+    "Operator.Analytics.Projections.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto"][];
                 };
             };
         };

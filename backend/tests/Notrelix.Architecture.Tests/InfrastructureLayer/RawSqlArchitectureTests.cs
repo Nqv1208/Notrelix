@@ -19,6 +19,10 @@ public class RawSqlArchitectureTests
         // statement per table, so two consumers on the same workspace day cannot lose an update
         "src/Notrelix.Infrastructure/Data/Analytics/UsageRollupWriter.cs",
 
+        // Reason: placement projection writer order via pg_advisory_xact_lock (shared per workspace, exclusive per item;
+        // exclusive per workspace for a rebuild); EF has no advisory-lock API
+        "src/Notrelix.Infrastructure/Data/Analytics/PostgresPlacementProjectionLock.cs",
+
         // Reason: Account administration calls the owner-defined functions of 039_account_membership_entry.sql (member
         // directory, invitation claim, domain auto-join) and takes the Account owner-set row lock (SELECT ... FOR UPDATE)
         "src/Notrelix.Infrastructure/Accounts/Admin/AccountAdminStore.cs",

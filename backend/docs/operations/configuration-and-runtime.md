@@ -173,6 +173,20 @@ BatchSize   1000   most snapshots deleted per transaction (1..10000)
 
 The sweep deletes `reporting.reporting_snapshots` rows captured before the cutoff, in every workspace, and nothing else: dashboards, projections and the source contexts are untouched. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-ANA-S03).
 
+## Analytics projection reconcile
+
+Section `Analytics:Projections:Reconcile` (validated on start; hosted sweep, `PlacementReconciliationOptions`):
+
+```text
+Enabled     true    when false no pass runs and the operator keeps seeing the last one
+Interval    24h     time between passes (10 minutes to 7 days)
+Repair      false   when true a workspace that differs is rebuilt in the same pass
+```
+
+A pass compares `reporting.workspace_work_item_placements` with the boards of every workspace over the worker connection, one workspace per transaction, and stores the totals in `analytics.projection_checks`. An item that changed in the last 5 minutes is not counted as a difference. The operator console shows the result under Projections (`GET /operator/v1/analytics/projections`). To repair every workspace, set `Repair` to `true` and restart the worker: a pass that only reported drift makes the next one due at once. To repair one workspace, its Owner or an Admin calls `POST /api/v1/workspaces/{workspaceId}/work-placements/rebuild`.
+
+The first release with this sweep will usually report drift, because until then deleted, restored, unarchived and moved-to-another-board items were not followed. Run it once with `Repair` on.
+
 ## Automation history retention
 
 Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):
