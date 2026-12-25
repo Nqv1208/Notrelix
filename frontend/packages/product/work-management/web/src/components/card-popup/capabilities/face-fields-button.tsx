@@ -3,7 +3,7 @@ import {
   useBoardView,
   useBoardViewSelection,
 } from "@notrelix/work-management-state";
-import { FaceFieldsPopover } from "./face-fields-popover";
+import { FaceFieldsPopover, faceFieldsSettingOf } from "./face-fields-popover";
 
 /**
  * The "Trường hiển thị trên thẻ" button of the popup's custom fields section. It reads and writes the
@@ -35,14 +35,13 @@ export function FaceFieldsButton({
   return (
     <FaceFieldsPopover
       fields={fields}
-      value={{
-        cardFieldIds: viewConfig.cardFieldIds ?? [],
-        cardHideEmpty: viewConfig.cardHideEmpty ?? [],
-      }}
+      value={faceFieldsSettingOf(viewConfig)}
       canEdit={canEdit}
       trigger={trigger}
       sampleCard={sampleCard}
-      onChange={(next) => updateViewConfig(next)}
+      onChange={(change) =>
+        updateViewConfig((current) => change(faceFieldsSettingOf(current)))
+      }
     />
   );
 }

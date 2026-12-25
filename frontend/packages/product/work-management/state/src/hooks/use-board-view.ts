@@ -7,7 +7,12 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  hashKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { wmQueryKeys } from "../queries/keys";
 import { defaultTableViewConfig } from "../api/board.api";
 import type {
@@ -70,6 +75,26 @@ export class UnknownViewVersionError extends Error {
     this.name = "UnknownViewVersionError";
   }
 }
+
+/**
+ * A change to a view's settings: the settings that change, or a function of the newest settings when the new
+ * value is built from the old one (a list with one entry more).
+ */
+export type ViewConfigChange =
+  Partial<ViewConfig> | ((current: ViewConfig) => Partial<ViewConfig>);
+
+interface ViewConfigWrite {
+  readonly viewId: string;
+  readonly change: ViewConfigChange;
+}
+
+const applyViewConfigChange = (
+  config: ViewConfig,
+  change: ViewConfigChange,
+): ViewConfig => ({
+  ...config,
+  ...(typeof change === "function" ? change(config) : change),
+});
 
 /** The saved views of a board and the writes that change them. */
 export function useSavedViews(
@@ -191,24 +216,41 @@ export function useSavedViews(
     },
     onSettled: refresh,
   });
+  // One write of a view's settings at a time, in the order they were made: each names the version the one
+  // before it made, and carries its change on the newest settings, never the settings as last drawn.
+  const configKey = [...queryKey, "config"];
+  const setConfig = (viewId: string, change: ViewConfigChange) =>
+    queryClient.setQueryData<SavedBoardView[]>(queryKey, (views) =>
+      views?.map((view) =>
+        view.id === viewId
+          ? {
+              ...view,
+              viewConfig: applyViewConfigChange(view.viewConfig, change),
+            }
+          : view,
+      ),
+    );
   const saveConfig = useMutation({
-    mutationFn: (input: { viewId: string; viewConfig: ViewConfig }) =>
-      boards.updateSavedViewConfig(
+    mutationKey: configKey,
+    scope: { id: hashKey(configKey) },
+    mutationFn: (input: ViewConfigWrite) => {
+      // Again on what is newest: the write before this one may have failed and been read again.
+      setConfig(input.viewId, input.change);
+      const config = queryClient
+        .getQueryData<SavedBoardView[]>(queryKey)
+        ?.find((view) => view.id === input.viewId)?.viewConfig;
+      if (!config) throw new UnknownViewVersionError(input.viewId);
+      return boards.updateSavedViewConfig(
         boardId,
         input.viewId,
-        input.viewConfig,
+        config,
         versionOf(input.viewId),
-      ),
+      );
+    },
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<SavedBoardView[]>(queryKey);
-      queryClient.setQueryData<SavedBoardView[]>(queryKey, (views) =>
-        views?.map((view) =>
-          view.id === input.viewId
-            ? { ...view, viewConfig: input.viewConfig }
-            : view,
-        ),
-      );
+      setConfig(input.viewId, input.change);
       return { previous };
     },
     onSuccess: (written, input) => {
@@ -224,7 +266,12 @@ export function useSavedViews(
     onError: (_error, _input, context) => {
       queryClient.setQueryData(queryKey, context?.previous);
     },
-    onSettled: refresh,
+    // A failed write is read again before the next one goes out. After a good one the read waits for the
+    // last write, or it would draw the settings without the changes still on their way.
+    onSettled: (_written, error) =>
+      error || queryClient.isMutating({ mutationKey: configKey }) <= 1
+        ? refresh()
+        : undefined,
   });
 
   return {
@@ -241,7 +288,7 @@ export function useSavedViews(
     archive: archive.mutateAsync,
     unarchive: unarchive.mutateAsync,
     archivedViews: archivedQuery.data ?? [],
-    saveConfig: saveConfig.mutate,
+    saveConfig: saveConfig.mutateAsync,
     isSaving: saveConfig.isPending || create.isPending,
   };
 }
@@ -273,37 +320,35 @@ export function useBoardView(
 
   const creating = useRef<Promise<SavedBoardView> | null>(null);
 
-  const writeConfig = useCallback(
-    (next: ViewConfig, result?: ViewConfigWriteResult) => {
-      if (active) {
-        saveConfig({ viewId: active.id, viewConfig: next }, result);
-        return;
-      }
-      if (creating.current) {
-        // The view this change belongs to is being made: save to it after.
-        void creating.current
-          .then((made) =>
-            saveConfig({ viewId: made.id, viewConfig: next }, result),
-          )
-          .catch((error: unknown) => result?.onError?.(error));
-        return;
-      }
-      const made = create({ viewMode, viewConfig: next });
-      creating.current = made;
-      void made
-        .then(() => result?.onSuccess?.())
-        .catch((error: unknown) => result?.onError?.(error))
-        .finally(() => {
+  const updateViewConfig = useCallback(
+    (change: ViewConfigChange, result?: ViewConfigWriteResult) => {
+      const write = async (): Promise<void> => {
+        if (active) {
+          await saveConfig({ viewId: active.id, change });
+          return;
+        }
+        // The view this change belongs to is being made: save to it after, or make it when that failed.
+        const made = await creating.current?.catch(() => null);
+        if (made) {
+          await saveConfig({ viewId: made.id, change });
+          return;
+        }
+        if (creating.current) return write();
+        const making = create({
+          viewMode,
+          viewConfig: applyViewConfigChange(viewConfig, change),
+        }).finally(() => {
           creating.current = null;
         });
+        creating.current = making;
+        await making;
+      };
+      void write().then(
+        () => result?.onSuccess?.(),
+        (error: unknown) => result?.onError?.(error),
+      );
     },
-    [active, create, saveConfig, viewMode],
-  );
-
-  const updateViewConfig = useCallback(
-    (patch: Partial<ViewConfig>, result?: ViewConfigWriteResult) =>
-      writeConfig({ ...viewConfig, ...patch }, result),
-    [viewConfig, writeConfig],
+    [active, create, saveConfig, viewConfig, viewMode],
   );
 
   return useMemo(
