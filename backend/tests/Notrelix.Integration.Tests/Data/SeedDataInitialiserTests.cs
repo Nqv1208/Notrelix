@@ -1,5 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Notrelix.Application.Features.Billing.Entitlements.Services;
+using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Operators.Audit;
+using Notrelix.Domain.Billing.Entitlements;
+using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Operators;
+using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Rls;
 using Notrelix.Integration.Tests.Containers;
@@ -103,6 +111,91 @@ public class SeedDataInitialiserTests : IAsyncLifetime
         boards.Should().OnlyContain(board => board.SpaceId != null && departmentIds.Contains(board.SpaceId.Value));
         boards.Should().OnlyContain(board =>
             departments.Single(space => space.Id == board.SpaceId).WorkspaceId == board.WorkspaceId);
+    }
+
+    [Theory]
+    [InlineData(SeedProfile.Small, 5)]
+    [InlineData(SeedProfile.Large, 20)]
+    public async Task Seeded_account_stays_on_pro_and_may_create_one_more_workspace(SeedProfile profile, int workspaces)
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetSystem();
+        await using var context = _db.CreateOwnerContext(tenant);
+        await PlanCatalogSeed.EnsureAsync(context);
+
+        await CreateInitialiser(context, profile: profile).SeedAsync();
+
+        var account = await context.Accounts.SingleAsync();
+        var clock = new SystemClock();
+        var plans = new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context));
+        var facts = new BillingCapabilityFactsProvider(context, clock, new BillingUsageReader(context), plans);
+
+        (await plans.ResolveAsync(account.Id, CancellationToken.None)).Name.Should().Be("Pro");
+        var fact = await facts.GetCapabilityAsync(account.Id, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, CancellationToken.None);
+        fact.Should().Be(new BillingCapabilityFact(IsAvailable: true, Limit: null, Used: workspaces, Remaining: null));
+
+        // An override that an operator grants later decides, not the seeded one.
+        context.Entitlements.Add(Entitlement.Create(
+            account.Id, FeatureCode.Create(BillingCapabilityCode.WorkspaceCount), workspaces, EntitlementSource.Manual, clock.UtcNow));
+        await context.SaveChangesAsync();
+        fact = await facts.GetCapabilityAsync(account.Id, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, CancellationToken.None);
+        fact.Should().Be(new BillingCapabilityFact(IsAvailable: false, Limit: workspaces, Used: workspaces, Remaining: 0));
+    }
+
+    [Fact]
+    public async Task Workspace_override_is_in_the_operator_audit_trail_as_the_console_writes_it()
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetSystem();
+        await using var context = _db.CreateOwnerContext(tenant);
+        context.OperatorAccounts.Add(OperatorAccount.Create("operator@notrelix.test", "Operator", "hash", DateTimeOffset.UtcNow));
+        await context.SaveChangesAsync();
+
+        await CreateInitialiser(context).SeedAsync();
+        await CreateInitialiser(context).SeedAsync();
+        await CreateInitialiser(context).RepairDevelopmentSeedAsync();
+
+        var granted = await context.Entitlements.SingleAsync();
+        granted.Source.Should().Be(EntitlementSource.Manual);
+        var entry = (await new OperatorAuditReader(context).ListAsync(granted.AccountId, 10, CancellationToken.None))
+            .Should().ContainSingle().Subject;
+        entry.Should().BeEquivalentTo(new
+        {
+            OperatorEmail = "operator@notrelix.test",
+            Action = "entitlement.grant",
+            TargetKind = "entitlement",
+            TargetId = granted.Id,
+            Reason = "Seed data: the seeded workspaces fill the Pro plan.",
+            BeforeJson = (string?)null,
+        });
+        System.Text.Json.Nodes.JsonNode.DeepEquals(
+            System.Text.Json.Nodes.JsonNode.Parse(entry.AfterJson!),
+            System.Text.Json.Nodes.JsonNode.Parse("""{"feature":"WORKSPACE_COUNT","limit":null,"unlimited":true,"expiresAt":null}"""))
+            .Should().BeTrue(entry.AfterJson);
+    }
+
+    [Fact]
+    public async Task Repair_gives_an_older_seed_the_workspace_override_and_leaves_a_revoked_one_alone()
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetSystem();
+        await using var context = _db.CreateOwnerContext(tenant);
+        await CreateInitialiser(context).SeedAsync();
+        await context.Entitlements.ExecuteDeleteAsync();
+        context.ChangeTracker.Clear();
+
+        await CreateInitialiser(context).RepairDevelopmentSeedAsync();
+
+        var granted = await context.Entitlements.SingleAsync();
+        granted.IsUnlimited.Should().BeTrue();
+        (await context.OperatorAudit.CountAsync()).Should().Be(0, "no operator account exists that could be named");
+
+        granted.Revoke(Guid.NewGuid(), DateTimeOffset.UtcNow);
+        await context.SaveChangesAsync();
+        await CreateInitialiser(context).SeedAsync();
+        await CreateInitialiser(context).RepairDevelopmentSeedAsync();
+
+        (await context.Entitlements.SingleAsync()).Status.Should().Be(EntitlementStatus.Revoked);
     }
 
     [Fact]
@@ -287,6 +380,11 @@ public class SeedDataInitialiserTests : IAsyncLifetime
         int BoardItems,
         int Pages,
         int BoardFields);
+
+    private sealed class SystemClock : IDateTimeProvider
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+    }
 
     private sealed class DeterministicPasswordHasher : IPasswordHasher
     {

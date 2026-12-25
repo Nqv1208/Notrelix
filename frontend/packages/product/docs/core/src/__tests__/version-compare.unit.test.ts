@@ -7,7 +7,7 @@ import {
   type BlockProperties,
   type BlockType,
 } from "../index";
-import { growsWithInput } from "./growth";
+import { pairedInOrder } from "../types/paired-in-order";
 
 function block(
   id: string,
@@ -147,27 +147,56 @@ describe("compareVersions (UC-DCT-J07)", () => {
     expect(result).toMatchObject({ added: 0, removed: 0, changed: 0 });
   });
 
-  it("compares a long page in one pass over its blocks", () => {
-    const versions = (blocks: number) => {
-      const many = Array.from({ length: blocks }, (_, index) =>
-        block(`b${index}`, "paragraph", `Đoạn số ${index}`, index),
-      );
-      const edited = many.map((entry, index) =>
-        index % 500 === 0
-          ? block(entry.id, "paragraph", `Đoạn số ${index} đã sửa`, index)
-          : entry,
-      );
-      return [
+  it("finds the changed blocks of a long page", () => {
+    const many = Array.from({ length: 5000 }, (_, index) =>
+      block(`b${index}`, "paragraph", `Đoạn số ${index}`, index),
+    );
+    const edited = many.map((entry, index) =>
+      index % 500 === 0
+        ? block(entry.id, "paragraph", `Đoạn số ${index} đã sửa`, index)
+        : entry,
+    );
+    expect(
+      compareVersions(
         { title: "T", blocks: many },
         { title: "T", blocks: edited },
-      ] as const;
-    };
-    expect(compareVersions(...versions(5000)).changed).toBe(10);
-    expect(
-      growsWithInput((pair) => compareVersions(...pair), versions, {
-        size: 1000,
-        rounds: 2,
-      }),
-    ).toMatchObject({ linear: true });
+      ).changed,
+    ).toBe(10);
   });
+
+  // Reads are counted and nothing is timed, so a slow or busy machine gives the same answer. The pairing works on
+  // what `compareVersions` copied out of the blocks, so it is counted on its own.
+  it.each([
+    [
+      "comparison",
+      (older: readonly Block[], newer: readonly Block[]) =>
+        compareVersions(
+          { title: "T", blocks: older },
+          { title: "T", blocks: newer },
+        ),
+    ],
+    ["pairing", pairedInOrder],
+  ])(
+    "reads a block as often on a long page as on a short one: the %s",
+    (_step, run) => {
+      const readsPerBlock = (size: number) => {
+        let reads = 0;
+        const blocks = Array.from(
+          { length: size },
+          (_, index) =>
+            new Proxy(block(`b${index}`, "paragraph", `Đoạn ${index}`, index), {
+              get: (target, key) => {
+                reads += 1;
+                return Reflect.get(target, key) as unknown;
+              },
+            }),
+        );
+        run(blocks, blocks);
+        return reads / size;
+      };
+      const short = readsPerBlock(200);
+      expect(short).toBeGreaterThanOrEqual(2);
+      expect(readsPerBlock(1600)).toBeCloseTo(short, 1);
+    },
+  );
 });

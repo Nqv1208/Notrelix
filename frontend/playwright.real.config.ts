@@ -3,7 +3,6 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e/real",
   testMatch: "**/*.real.e2e.spec.ts",
-  globalSetup: "./e2e/real/support/seeded-tenant.setup.ts",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
