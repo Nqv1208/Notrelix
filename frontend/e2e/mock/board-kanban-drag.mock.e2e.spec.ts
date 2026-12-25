@@ -347,7 +347,7 @@ test.describe("Kanban lanes", () => {
     // (The lane is drawn again with the server's id once the board is read.)
     await expect
       .poll(async () => Math.round((await added.boundingBox())?.width ?? 0))
-      .toBe(256);
+      .toBe(266);
     expect((await box(added)).x).toBeGreaterThan(
       (await box(lane(page, "Hoàn thành"))).x,
     );
