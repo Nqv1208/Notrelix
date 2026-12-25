@@ -62,7 +62,7 @@ describe("the phone document bar and its More sheet (UC-DCT-H07)", () => {
     expect(within(header).queryByText(docsCopy.header.approve)).toBeNull();
   });
 
-  it("opens the sheet with Share, Approve, Contents and History as rows; Approve is disabled with its reason", async () => {
+  it("FUI[docs.page.bar:phone-more] opens the sheet with Share, Approve, Contents and History as rows; Approve is disabled with its reason", async () => {
     const onOpenShare = vi.fn();
     const onOpenVersions = vi.fn();
     const onPanelTab = vi.fn();

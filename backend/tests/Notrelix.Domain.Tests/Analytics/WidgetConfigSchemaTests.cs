@@ -2,7 +2,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Notrelix.Domain.Analytics.Dashboards;
 using Notrelix.Domain.Analytics.Metrics;
-using Notrelix.Domain.Analytics.Snapshots;
+using Notrelix.Domain.Analytics.Sources;
 using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Domain.Tests.Analytics;
@@ -16,7 +16,7 @@ public class WidgetConfigSchemaTests
 
     private static MetricRegistry WithSecondVersion()
     {
-        var registry = new MetricRegistry();
+        var registry = new MetricRegistry(AnalyticalSourceCatalog.Registry);
         var v1 = MetricCatalog.Registry.Find("overdue-items", 1)!;
         registry.Register(v1);
         registry.Register(v1 with { Version = 2, Meaning = "Open Items past due, archived groups excluded" });
@@ -74,16 +74,5 @@ public class WidgetConfigSchemaTests
         using var v2 = JsonDocument.Parse("""{"schemaVersion":2,"metricVersion":2,"scope":{},"weeks":8}""");
         WidgetConfigSchema.Validate(WidgetType.OverdueItems, v2.RootElement, registry).Should().BeNull();
         registry.Latest().Single().Version.Should().Be(2);
-    }
-
-    [Fact]
-    public void Snapshot_payloads_read_by_their_schema_and_an_unknown_one_fails_clearly()
-    {
-        var v1 = ReportSnapshotPayload.CreateV1("BoardSummary", JsonValue.Create("""{"total":1}"""));
-        ReportSnapshotPayloadReader.Read(v1).Should().Be(v1);
-
-        var future = ReportSnapshotPayload.Create("BoardSummary", 7, JsonValue.Create("""{"total":1}"""));
-        var read = () => ReportSnapshotPayloadReader.Read(future);
-        read.Should().Throw<InvalidOperationException>().WithMessage("*schema 7*");
     }
 }

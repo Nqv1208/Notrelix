@@ -46,7 +46,9 @@ test.describe("Department members (owner)", () => {
   }) => {
     await open(page, ACCOUNTING, "Kế toán");
     await page.getByRole("button", { name: "Thêm thành viên" }).click();
-    const dialog = page.getByRole("dialog", { name: "Thêm vào Phòng Kế toán" });
+    const dialog = page.getByRole("dialog", {
+      name: "Thêm vào Không gian Kế toán",
+    });
     await expect(dialog).toBeVisible();
     // Focus starts in the field and Tab stays inside the dialog.
     const field = dialog.getByRole("combobox", {
@@ -158,7 +160,7 @@ test.describe("Department members (owner)", () => {
   test("the only admin cannot be lowered or removed, and the menu says why", async ({
     page,
   }) => {
-    // Phòng Nhân sự has one admin: the owner.
+    // Nhân sự has one admin: the owner.
     await open(
       page,
       `${WORKSPACE}/spaces/mock-space-hr?tab=members`,
@@ -173,13 +175,13 @@ test.describe("Department members (owner)", () => {
       "true",
     );
     await expect(
-      menu.getByRole("menuitem", { name: /Gỡ khỏi phòng/ }),
+      menu.getByRole("menuitem", { name: /Gỡ khỏi không gian/ }),
     ).toHaveAttribute("aria-disabled", "true");
     await expect(
-      menu.getByText(/Phòng ban phải còn ít nhất 1 quản trị/),
+      menu.getByText(/Không gian phải còn ít nhất 1 quản trị/),
     ).toBeVisible();
     await menu
-      .getByRole("menuitem", { name: /Gỡ khỏi phòng/ })
+      .getByRole("menuitem", { name: /Gỡ khỏi không gian/ })
       .click({ force: true });
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -197,20 +199,22 @@ test.describe("Department members (owner)", () => {
     await team
       .getByRole("button", { name: "Thao tác với Ban giám đốc" })
       .click();
-    await page.getByRole("menuitem", { name: /Gỡ khỏi phòng/ }).click();
+    await page.getByRole("menuitem", { name: /Gỡ khỏi không gian/ }).click();
     const dialog = page.getByRole("dialog", {
-      name: "Gỡ Ban giám đốc khỏi phòng?",
+      name: "Gỡ Ban giám đốc khỏi không gian?",
     });
     await expect(dialog).toBeVisible();
     // Nobody of the team was added directly: all three lose the department.
-    await expect(dialog.getByText(/mất quyền vào phòng/).first()).toBeVisible();
+    await expect(
+      dialog.getByText(/mất quyền vào không gian/).first(),
+    ).toBeVisible();
     await expect(dialog.getByText("Trịnh Quốc Hưng")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await team
       .getByRole("button", { name: "Thao tác với Ban giám đốc" })
       .click();
-    await page.getByRole("menuitem", { name: /Gỡ khỏi phòng/ }).click();
+    await page.getByRole("menuitem", { name: /Gỡ khỏi không gian/ }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Gỡ nhóm" })
@@ -226,9 +230,9 @@ test.describe("Department members (owner)", () => {
     await jordan
       .getByRole("button", { name: "Thao tác với Jordan Lee (Member)" })
       .click();
-    await page.getByRole("menuitem", { name: /Gỡ khỏi phòng/ }).click();
+    await page.getByRole("menuitem", { name: /Gỡ khỏi không gian/ }).click();
     const dialog = page.getByRole("dialog", {
-      name: "Gỡ Jordan Lee (Member) khỏi Phòng Công nghệ?",
+      name: "Gỡ Jordan Lee (Member) khỏi Không gian Công nghệ?",
     });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Gỡ", exact: true }).click();
@@ -281,7 +285,7 @@ test.describe("Department members (owner)", () => {
     await expect(phuc).toContainText("phuc.le@minhan.vn · Trưởng phòng");
     await expect(phuc).toContainText("10 phút trước");
     const ha = row(page, "Nguyễn Thu Hà");
-    await expect(ha).toContainText("Trực tiếp · người tạo phòng");
+    await expect(ha).toContainText("Trực tiếp · người tạo không gian");
     await expect(ha).toContainText("đang hoạt động");
     // The producer pages by subject id, so the rows past the first ten sit behind "Hiện N người khác".
     await expect(
@@ -313,7 +317,7 @@ test.describe("Department members (owner)", () => {
     await open(page, ENGINEERING, "Công nghệ");
     await page.getByRole("button", { name: "Thêm thành viên" }).first().click();
     const dialog = page.getByRole("dialog", {
-      name: "Thêm vào Phòng Công nghệ",
+      name: "Thêm vào Không gian Công nghệ",
     });
     const field = dialog.getByRole("combobox");
     await field.fill("Kiểm thử");
@@ -340,10 +344,10 @@ test.describe("Department members (owner)", () => {
     await open(page, ENGINEERING, "Công nghệ");
     await expect(
       page
-        .getByRole("navigation", { name: "Phòng Công nghệ" })
+        .getByRole("navigation", { name: "Không gian Công nghệ" })
         .getByRole("link", { name: /^Thành viên/ }),
     ).toHaveAttribute("aria-current", "page");
-    await page.getByRole("button", { name: "Thiết lập phòng ban" }).click();
+    await page.getByRole("button", { name: "Thiết lập không gian" }).click();
     await expect(page).toHaveURL(/tab=settings/);
   });
 });

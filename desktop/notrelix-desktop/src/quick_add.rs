@@ -46,6 +46,8 @@ pub enum Invalid {
     NoBoard,
     /// The board is still being read.
     Loading,
+    /// The board could not be read. Trying to create again reads it again.
+    LoadFailed,
     /// The board has no list to put an item in.
     NoList,
 }
@@ -56,6 +58,7 @@ impl Invalid {
             Self::NameMissing => copy::QA_NAME_MISSING,
             Self::NoBoard => copy::QA_NO_BOARD,
             Self::Loading => copy::QA_LOADING_BOARD,
+            Self::LoadFailed => copy::QA_LOAD_FAILED,
             Self::NoList => copy::QA_NO_LIST,
         }
     }
@@ -344,9 +347,25 @@ impl QuickAdd {
         self.board = Some(board);
         self.status = None;
         self.assignee = None;
+        // What was said about the choice of board before this one is not true of this one.
+        self.invalid.take_if(|i| *i != Invalid::NameMissing);
         let form = queries::board_form(cx, &self.api, self.workspace, board);
-        self.form_subscription = Some(cx.observe(&form.entity, |_, _, cx| cx.notify()));
+        self.form_subscription =
+            Some(cx.observe(&form.entity, |this, _, cx| this.form_changed(cx)));
         self.form = Some(form);
+        cx.notify();
+    }
+
+    /// The line that says the board is loading follows the board: it goes when the board is there, and says so when
+    /// the board could not be read. Nothing is created until the person asks again.
+    fn form_changed(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.invalid, Some(Invalid::Loading | Invalid::LoadFailed)) {
+            self.invalid = match self.form.as_ref().map(|f| f.read(cx).phase()) {
+                Some(Phase::Loading) => Some(Invalid::Loading),
+                Some(Phase::Failed(_)) => Some(Invalid::LoadFailed),
+                Some(Phase::Ready { .. }) | None => None,
+            };
+        }
         cx.notify();
     }
 
@@ -416,6 +435,13 @@ impl QuickAdd {
             Ok(board) => board,
             Err(invalid) => {
                 self.invalid = Some(invalid);
+                // A board that could not be read is read again, or the form would say that it is loading for ever.
+                if let Some(form) = &self.form
+                    && invalid == Invalid::Loading
+                    && matches!(form.read(cx).phase(), Phase::Failed(_))
+                {
+                    form.refetch(cx);
+                }
                 cx.notify();
                 return;
             }

@@ -44,6 +44,22 @@ public class OutboxDiagnosticsContractTests
     [InlineData("password: hunter2 rejected", "password: [redacted] rejected")]
     [InlineData("client_secret=abc123;next", "client_secret=[redacted];next")]
     [InlineData("api-key = K-1 and apikey=K-2", "api-key = [redacted] and apikey=[redacted]")]
+    [InlineData("Authorization: Bearer abc.def", "Authorization: [redacted] [redacted]")]
+    [InlineData("secret: secret: x", "secret: [redacted] [redacted]")]
+    [InlineData("password=token= abc", "password=[redacted] [redacted]")]
+    [InlineData("401 {\"password\":\"hunter2\",\"id\":7}", "401 {\"password\":\"[redacted]\",\"id\":7}")]
+    [InlineData("401 { \"access_token\" : \"two words\" }", "401 { \"access_token\" : \"[redacted]\" }")]
+    [InlineData("body was {\\\"secret\\\":\\\"s3cr3t\\\"}", "body was {\\\"secret\\\":\\\"[redacted]\"}")]
+    [InlineData("401 {\"accessToken\":\"abc\",\"clientSecret\":\"a\\\"b\"}", "401 {\"accessToken\":\"[redacted]\",\"clientSecret\":\"[redacted]\"}")]
+    // An empty value hides a little of what follows. Reading the quotes the other way would show the value below it.
+    [InlineData("{\"token\":\"\",\"id\":7}", "{\"token\":\"\"[redacted]\"id\":7}")]
+    [InlineData("password=''two words'' rejected", "password=''[redacted]'' rejected")]
+    [InlineData("password='two words' rejected", "password='[redacted]' rejected")]
+    [InlineData("password=\"never closed", "password=\"[redacted]")]
+    [InlineData("Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [redacted]")]
+    [InlineData("cannot reach amqp://app:pa55@broker:5672/", "cannot reach amqp://[redacted]@broker:5672/")]
+    [InlineData("cannot reach amqp://app:p@55@broker:5672/", "cannot reach amqp://[redacted]@broker:5672/")]
+    [InlineData("cannot reach https://x.test:8443/a@b", "cannot reach https://x.test:8443/a@b")]
     public void ForOperator_MasksTheSecretsAProducerPutIntoTheFailureText(string stored, string shown)
     {
         OutboxErrorText.ForOperator(stored).Should().Be(shown);
@@ -55,6 +71,17 @@ public class OutboxDiagnosticsContractTests
         OutboxErrorText.ForOperator("Consumer timed out after 30 s").Should().Be("Consumer timed out after 30 s");
         OutboxErrorText.ForOperator(null).Should().BeNull();
         OutboxErrorText.ForOperator("").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ForOperator_AnswersForATextWithALongRunOfSpaces()
+    {
+        // The time to mask must grow with the text only: a time limit here once failed the whole page.
+        var stored = "password: hunter2" + new string(' ', 200_000) + "token=abc";
+
+        var shown = OutboxErrorText.ForOperator(stored)!;
+
+        shown.Should().StartWith("password: [redacted] ").And.NotContain("hunter2");
     }
 
     [Fact]

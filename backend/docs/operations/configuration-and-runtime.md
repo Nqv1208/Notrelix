@@ -495,6 +495,9 @@ commits, and stores its file under a storage key that its claim reserved on the 
 nobody holds; the next claim deletes the file the stopped build may have stored and builds a new one, with the access check
 run again. A build that is still alive keeps its job however long it takes. When a host disappears without closing its
 connection, the job waits until PostgreSQL drops that connection (`tcp_keepalives_idle` and its companions on the server).
+A board import holds its row the same way, but it is never queued again: after 30 minutes the sweep closes one that nobody
+holds as failed, with nothing created, and deletes its source file. The source file of an import that ended, or that nobody
+confirmed, goes 24 hours after the upload.
 `Chat:Digest` (Infrastructure, `ChatDigestOptions`, validated on start by `ChatDigestOptionsValidator`) configures the missed-mention email digest
 `Chat.Notifications.Digest` (`ChatDigestService`, a hosted service; UC-CHT-H09). Each pass looks at the unread chat notifications
 (mention, direct message, thread reply, broadcast) created in the latest completed window (and the `CatchUpWindows` before it), and for each person who turned the `digest` email

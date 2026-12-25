@@ -121,12 +121,19 @@ internal sealed class BoardTransferJobs(ApplicationDbContext context) : IBoardTr
 
     public async Task<IReadOnlyList<TransferJob>> ListStaleImportsAsync(DateTimeOffset now, CancellationToken ct)
     {
-        var day = now.AddHours(-24);
-        var hour = now.AddMinutes(-30);
-        return (await context.ImportJobs.AsNoTracking()
-            .Where(j => (j.ExpiresAt == null && j.CreatedAt < day && j.Status != "queued" && j.Status != "running")
-                        || (j.Status == "running" && j.StartedAt < hour))
-            .Take(50).ToListAsync(ct)).Select(From).ToList();
+        var uploadedBefore = now.AddHours(-24);
+        var startedBefore = now.AddMinutes(-30);
+        // An import at work holds the lock on its row (ExportJobClaims), so it is skipped, however long it takes. The rows found stay locked
+        // until the caller's transaction ends: what it read is still true when it writes.
+        return (await context.ImportJobs
+            .FromSql($"""
+                SELECT * FROM ops.import_jobs
+                WHERE (expires_at IS NULL AND created_at < {uploadedBefore} AND status NOT IN ('queued', 'running'))
+                   OR (status = 'running' AND started_at < {startedBefore})
+                LIMIT 50
+                FOR UPDATE SKIP LOCKED
+                """)
+            .AsNoTracking().ToListAsync(ct)).Select(From).ToList();
     }
 
     private static TransferJob From(ImportJobRecord r)

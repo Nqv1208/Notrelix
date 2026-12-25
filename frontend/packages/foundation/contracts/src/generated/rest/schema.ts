@@ -982,6 +982,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The snapshots of a dashboard the caller owns, newest first */
+        get: operations["Analytics.Dashboards.ListSnapshots"];
+        put?: never;
+        /**
+         * Keep the figures of every widget as they are now
+         * @description Owner only. Counts each widget for the owner and stores one snapshot per widget and minute; a widget with no readable board is left out. Snapshots are kept by the retention period and never edited.
+         */
+        post: operations["Analytics.Dashboards.CaptureSnapshots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/snapshots/{snapshotId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One snapshot with its recorded figures and what changed since
+         * @description Owner only. The figures are read with the schema they were stored with and are never counted again. A counted board that was deleted since is named in the notes; a counted board the owner can no longer read hides the figures. A schema this version cannot read is refused (422).
+         */
+        get: operations["Analytics.Dashboards.GetSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets": {
         parameters: {
             query?: never;
@@ -11879,6 +11920,10 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Endpoints.Analytics.Dashboards.Snapshots.DashboardSnapshotsCapturedResponse": {
+            /** Format: int32 */
+            stored?: number;
+        };
         "Notrelix.API.Endpoints.Analytics.Placements.Commands.PlacementRebuildResponse": {
             /** Format: int32 */
             rows?: number;
@@ -12076,6 +12121,11 @@ export interface components {
         };
         "Notrelix.Application.Common.Models.CursorPageOfCommentDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Collaboration.Comments.DTOs.CommentDto"][] | null;
+            nextCursor?: string | null;
+            readonly hasNextPage?: boolean;
+        };
+        "Notrelix.Application.Common.Models.CursorPageOfDashboardSnapshotEntryDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Analytics.Snapshots.Queries.ListDashboardSnapshots.DashboardSnapshotEntryDto"][] | null;
             nextCursor?: string | null;
             readonly hasNextPage?: boolean;
         };
@@ -12654,6 +12704,57 @@ export interface components {
             lastRunAt?: string | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        "Notrelix.Application.Features.Analytics.Snapshots.Queries.GetDashboardSnapshot.DashboardSnapshotDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dashboardId?: string;
+            /** Format: uuid */
+            widgetId?: string;
+            title?: string | null;
+            widgetType?: string | null;
+            state?: string | null;
+            notes?: string[] | null;
+            /** Format: int32 */
+            deletedBoards?: number;
+            metric?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto"];
+            /** Format: date-time */
+            sourceCutoff?: string;
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: int32 */
+            schemaVersion?: number;
+            figures?: components["schemas"]["Notrelix.Application.Features.Analytics.Snapshots.Queries.GetDashboardSnapshot.SnapshotFiguresDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Snapshots.Queries.GetDashboardSnapshot.SnapshotFiguresDto": {
+            /** Format: int32 */
+            boardCount?: number;
+            someBoardsHidden?: boolean;
+            /** Format: int32 */
+            total?: number | null;
+            /** Format: int32 */
+            done?: number | null;
+            byStatus?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.ReportStatusDto"][] | null;
+            weeks?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetWeekDto"][] | null;
+            byAssignee?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto"][] | null;
+            /** Format: int32 */
+            overdueTotal?: number | null;
+        };
+        "Notrelix.Application.Features.Analytics.Snapshots.Queries.ListDashboardSnapshots.DashboardSnapshotEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            widgetId?: string;
+            metricId?: string | null;
+            /** Format: int32 */
+            metricVersion?: number;
+            /** Format: date-time */
+            sourceCutoff?: string;
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: int32 */
+            schemaVersion?: number;
         };
         "Notrelix.Application.Features.Automation.DTOs.AutomationActionDto": {
             type?: string | null;
@@ -18248,6 +18349,183 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.ListSnapshots": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfDashboardSnapshotEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.CaptureSnapshots": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Analytics.Dashboards.Snapshots.DashboardSnapshotsCapturedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetSnapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Snapshots.Queries.GetDashboardSnapshot.DashboardSnapshotDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
