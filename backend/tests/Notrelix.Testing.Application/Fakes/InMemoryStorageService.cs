@@ -20,6 +20,12 @@ public sealed class InMemoryStorageService : IStorageService
     /// <summary>Runs once the object is visible, before the writer goes on. Holds the writer there; it must not throw.</summary>
     public Func<string, Task>? Stored { get; set; }
 
+    /// <summary>Runs before the object is looked up. Holds the reader there.</summary>
+    public Func<string, Task>? Opening { get; set; }
+
+    /// <summary>Runs before the object goes. Holds the one who deletes it there.</summary>
+    public Func<string, Task>? Deleting { get; set; }
+
     public async Task WriteAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
     {
         if (_files.ContainsKey(key)) throw Exists();
@@ -32,13 +38,16 @@ public sealed class InMemoryStorageService : IStorageService
         static IOException Exists() => new("An object already exists at the requested key.");
     }
 
-    public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) =>
-        Task.FromResult<Stream?>(_files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
-
-    public Task DeleteAsync(string key, CancellationToken cancellationToken)
+    public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
     {
+        if (Opening is { } opening) await opening(key);
+        return _files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null;
+    }
+
+    public async Task DeleteAsync(string key, CancellationToken cancellationToken)
+    {
+        if (Deleting is { } deleting) await deleting(key);
         _files.TryRemove(key, out _);
-        return Task.CompletedTask;
     }
 
     public async IAsyncEnumerable<StorageObjectInfo> ListAsync(string prefix, [EnumeratorCancellation] CancellationToken cancellationToken)

@@ -7,6 +7,8 @@ namespace Notrelix.Infrastructure.Data.Ops;
 /// key that no other claim ever uses; the build then keeps the row locked until it commits. So a build that is alive is never taken for a
 /// dead one, however long it takes, and two builds never share a file. When the process or its connection dies the lock goes, the sweep
 /// queues the job again, and the next claim deletes the file the row still names.
+/// A board import (<c>ops.import_jobs</c>) holds its row the same way while it creates items, but it is never queued again: the sweep closes
+/// the one nobody holds.
 /// </summary>
 internal static class ExportJobClaims
 {
@@ -20,6 +22,13 @@ internal static class ExportJobClaims
         this ApplicationDbContext context, Guid jobId, string? claimKey, CancellationToken cancellationToken) =>
         (await context.ExportJobs
             .FromSql($"SELECT * FROM ops.export_jobs WHERE id = {jobId} AND storage_key = {claimKey} FOR UPDATE")
+            .ToListAsync(cancellationToken)).SingleOrDefault();
+
+    /// <summary>Locks a board import, whatever its status. An import is claimed once, so its id is the claim: only a running one may go on.</summary>
+    public static async Task<ImportJobRecord?> LockImportJobAsync(
+        this ApplicationDbContext context, Guid jobId, CancellationToken cancellationToken) =>
+        (await context.ImportJobs
+            .FromSql($"SELECT * FROM ops.import_jobs WHERE id = {jobId} FOR UPDATE")
             .ToListAsync(cancellationToken)).SingleOrDefault();
 
     /// <summary>Queues again the running jobs nobody works on any more: past the limit and not locked by a build. The key stays on the row for the next claim.</summary>
