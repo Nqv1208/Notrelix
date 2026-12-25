@@ -328,6 +328,8 @@ removed
 
 can represent attachment upload state.
 
+An upload also needs room in the Account's plan. Billing decides (see [`billing.md`](billing.md) §84); the file is refused with `attachment.storage_limit_reached`, and files already stored can still be opened and deleted.
+
 Signed upload URL is a short-lived infrastructure artifact.
 
 # 33. Attachment authorization

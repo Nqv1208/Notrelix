@@ -589,6 +589,8 @@ export const en = {
         "{{name}} was not uploaded: this type of file cannot be attached.",
       limit:
         "{{name}} was not uploaded: a message holds at most {{max}} files.",
+      storage:
+        "{{name}} was not uploaded: there is not enough storage left in this account's plan. An account owner can upgrade it.",
       invalid:
         "{{name}} was not uploaded: the file could not be read (is it empty?).",
       unavailable:
@@ -1757,6 +1759,8 @@ export const vi: ChatCopy = {
       tooLarge: "Chưa tải lên {{name}}: mỗi tệp tối đa {{max}}.",
       blocked: "Chưa tải lên {{name}}: không đính kèm được loại tệp này.",
       limit: "Chưa tải lên {{name}}: mỗi tin nhắn có tối đa {{max}} tệp.",
+      storage:
+        "Chưa tải lên {{name}}: gói của tài khoản không còn đủ dung lượng. Chủ tài khoản có thể nâng cấp gói.",
       invalid: "Chưa tải lên {{name}}: không đọc được tệp (có thể tệp trống).",
       unavailable:
         "Chưa tải lên {{name}}: tin nhắn này không nhận thêm tệp được nữa.",

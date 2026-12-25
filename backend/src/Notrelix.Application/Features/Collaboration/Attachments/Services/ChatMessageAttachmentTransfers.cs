@@ -1,4 +1,5 @@
 using global::Notrelix.Application.Common.Storage;
+using global::Notrelix.Application.Features.Billing.Public.Storage;
 using global::Notrelix.Application.Features.Collaboration.Abstractions;
 using global::Notrelix.Application.Features.Collaboration.Public.Attachments;
 using global::Notrelix.Domain.Collaboration.Rules;
@@ -19,6 +20,7 @@ public sealed class ChatMessageAttachmentTransfers(
     IPresignedObjectStorage presigned,
     IRequestRollbackCompensations compensations,
     IAttachmentTargetLock targetLock,
+    IBillingStorageGate storageGate,
     IOptions<AttachmentUploadOptions> options,
     IOptions<PresignedUrlOptions> presignOptions) : IChatMessageAttachmentTransfers
 {
@@ -56,6 +58,7 @@ public sealed class ChatMessageAttachmentTransfers(
         // Advisory fail-fast, as the streaming path does; the commit repeats the count under the target lock.
         var currentCount = await context.Attachments.CountAsync(a => a.Target.Kind == kind && a.Target.ResourceId == messageId, cancellationToken);
         AttachmentRules.EnsureMaxAttachments(currentCount, maxAttachments);
+        await AttachmentStorageQuota.RequireRoomAsync(storageGate, accountId, workspaceId, declaredSize, cancellationToken);
 
         var now = clock.UtcNow;
         var storageKey = AttachmentStorageKey.Create(accountId, workspaceId);
@@ -154,6 +157,9 @@ public sealed class ChatMessageAttachmentTransfers(
             verdict.Height,
             verdict.DurationMs,
             verdict.Waveform);
+
+        // Like every refusal of the stored bytes, a file the plan has no room for is deleted: the compensation above does it.
+        await AttachmentStorageQuota.TakeAsync(storageGate, accountId, workspaceId, head.SizeBytes, cancellationToken);
         context.Attachments.Add(attachment);
         pending.MarkCommitted(attachment.Id, now);
 

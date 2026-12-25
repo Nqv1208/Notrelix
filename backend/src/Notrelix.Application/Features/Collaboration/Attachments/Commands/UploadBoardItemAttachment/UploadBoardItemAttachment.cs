@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using global::Notrelix.Application.Common.Models;
 using global::Notrelix.Application.Common.Storage;
+using global::Notrelix.Application.Features.Billing.Public.Storage;
 using global::Notrelix.Application.Features.Collaboration.Attachments.DTOs;
 using global::Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Microsoft.Extensions.Options;
@@ -46,6 +47,7 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
     private readonly IStorageService _storage;
     private readonly IRequestRollbackCompensations _compensations;
     private readonly IAttachmentTargetLock _targetLock;
+    private readonly IBillingStorageGate _storageGate;
     private readonly AttachmentUploadOptions _options;
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly ICollaborationRateLimiter? _rateLimits;
@@ -59,6 +61,7 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
         IStorageService storage,
         IRequestRollbackCompensations compensations,
         IAttachmentTargetLock targetLock,
+        IBillingStorageGate storageGate,
         IOptions<AttachmentUploadOptions> options,
         IBoardRealtimeNotifier? realtime = null,
         ICollaborationRateLimiter? rateLimits = null,
@@ -73,6 +76,7 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
         _storage = storage;
         _compensations = compensations;
         _targetLock = targetLock;
+        _storageGate = storageGate;
         _options = options.Value;
     }
 
@@ -92,6 +96,6 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
         // Resource existence, tenant ownership and UpdateItem permission were established by
         // the pipeline before this handler runs; nothing below is reached by an unauthorized caller.
         AttachmentTargetOperations.UploadFileAsync(
-            _context, _requestContext, _dateTimeProvider, _storage, _compensations, _targetLock, _options,
+            _context, _requestContext, _dateTimeProvider, _storage, _compensations, _targetLock, _storageGate, _options,
             AttachmentTargets.BoardItem, request.BoardItemId, request.FileName, request.Content, ct);
 }

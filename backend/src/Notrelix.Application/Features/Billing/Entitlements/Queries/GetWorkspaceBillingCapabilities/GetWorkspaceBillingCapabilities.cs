@@ -80,7 +80,8 @@ public class GetWorkspaceBillingCapabilitiesQueryHandler
     /// <summary>Storage is shown to two decimals so a few megabytes do not read as a whole gigabyte.</summary>
     private async Task<decimal> StorageUsedGbAsync(Guid accountId, Guid workspaceId, CancellationToken cancellationToken)
     {
-        var usage = await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken);
-        return Math.Round(usage.StorageBytes / (decimal)BillingCapabilityFactsProvider.BytesPerGb, 2);
+        var bytes = await BillingAvailability.DecideAsync(
+            () => _usageReader.GetStorageBytesAsync(accountId, workspaceId, cancellationToken));
+        return Math.Round(bytes / (decimal)BillingCapabilityFactsProvider.BytesPerGb, 2);
     }
 }

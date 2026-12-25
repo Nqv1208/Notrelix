@@ -102,6 +102,8 @@ export function uploadFailureText(
         name,
         max: CHAT_LIMITS.attachmentsPerMessageMax,
       });
+    case "storage":
+      return fillCopy(text.storage, { name });
     case "invalid":
       return fillCopy(text.invalid, { name });
     case "unavailable":
