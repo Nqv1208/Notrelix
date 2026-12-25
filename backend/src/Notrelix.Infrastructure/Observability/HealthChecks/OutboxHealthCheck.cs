@@ -32,14 +32,18 @@ public sealed class OutboxHealthCheckOptionsValidator : IValidateOptions<OutboxH
     }
 }
 
+/// <summary>
+/// The outbox backlog and its dead letters. It reads as the worker login: the outbox has no read policy for the
+/// application login, for which every row is invisible and an outbox full of dead letters would look healthy.
+/// </summary>
 public sealed class OutboxHealthCheck : IHealthCheck
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly OutboxHealthCheckOptions _options;
 
-    public OutboxHealthCheck(ApplicationDbContext context, IOptions<OutboxHealthCheckOptions> options)
+    public OutboxHealthCheck(IServiceScopeFactory scopeFactory, IOptions<OutboxHealthCheckOptions> options)
     {
-        _context = context;
+        _scopeFactory = scopeFactory;
         _options = options.Value;
     }
 
@@ -49,16 +53,18 @@ public sealed class OutboxHealthCheck : IHealthCheck
     {
         try
         {
+            await using var scope = _scopeFactory.CreateWorkerAsyncScope();
+            var outbox = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Set<MessagingOutboxMessage>();
             var now = DateTimeOffset.UtcNow;
 
-            var oldestPending = await _context.Set<MessagingOutboxMessage>()
+            var oldestPending = await outbox
                 .Where(m => m.Status == "Pending")
                 .MinAsync(m => (DateTimeOffset?)m.CreatedAt, cancellationToken);
 
-            var failedCount = await _context.Set<MessagingOutboxMessage>()
+            var failedCount = await outbox
                 .CountAsync(m => m.Status == "Failed", cancellationToken);
 
-            var deadLetterCount = await _context.Set<MessagingOutboxMessage>()
+            var deadLetterCount = await outbox
                 .CountAsync(
                     m => m.Status == "Failed" && m.RetryCount >= m.MaxRetries,
                     cancellationToken);

@@ -366,7 +366,7 @@ function Switch({
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-[7px] border-0 bg-transparent p-0 text-compact whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="relative inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-[7px] border-0 bg-transparent p-0 text-compact max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-3.5 max-md:before:content-[''] whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <span
         aria-hidden="true"

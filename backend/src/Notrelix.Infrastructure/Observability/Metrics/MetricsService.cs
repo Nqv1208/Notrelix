@@ -11,6 +11,10 @@ public sealed class MetricsService : IDisposable
     private int _currentFailed;
     private int _currentDeadLetter;
     private double _currentOldestAgeMs;
+    private int _automationQueued;
+    private int _automationRunning;
+    private double _automationQueuedAgeMs;
+    private double _automationRunningAgeMs;
 
     public MetricsService()
     {
@@ -24,6 +28,14 @@ public sealed class MetricsService : IDisposable
             description: "Number of dead-letter outbox messages");
         _meter.CreateObservableGauge<double>("outbox_oldest_age_ms", () => _currentOldestAgeMs,
             description: "Age of the oldest undispatched outbox message in milliseconds");
+        _meter.CreateObservableGauge<int>("automation_queued_count", () => _automationQueued,
+            description: "Number of automation runs that wait to start or for another attempt");
+        _meter.CreateObservableGauge<double>("automation_queued_oldest_age_ms", () => _automationQueuedAgeMs,
+            description: "Age of the oldest queued automation run in milliseconds");
+        _meter.CreateObservableGauge<int>("automation_running_count", () => _automationRunning,
+            description: "Number of automation runs that started and have no outcome yet");
+        _meter.CreateObservableGauge<double>("automation_running_oldest_age_ms", () => _automationRunningAgeMs,
+            description: "Time since the oldest running automation run started in milliseconds");
 
         OutboxDispatchedCount = _meter.CreateCounter<long>("outbox_dispatched_count",
             description: "Count of successfully dispatched outbox messages");
@@ -55,6 +67,14 @@ public sealed class MetricsService : IDisposable
         Interlocked.Exchange(ref _currentFailed, failed);
         Interlocked.Exchange(ref _currentDeadLetter, deadLetter);
         Interlocked.Exchange(ref _currentOldestAgeMs, oldestAgeMs ?? 0d);
+    }
+
+    public void UpdateAutomationBacklog(int queued, TimeSpan queuedAge, int running, TimeSpan runningAge)
+    {
+        Interlocked.Exchange(ref _automationQueued, queued);
+        Interlocked.Exchange(ref _automationQueuedAgeMs, queuedAge.TotalMilliseconds);
+        Interlocked.Exchange(ref _automationRunning, running);
+        Interlocked.Exchange(ref _automationRunningAgeMs, runningAge.TotalMilliseconds);
     }
 
     public void Dispose() => _meter.Dispose();

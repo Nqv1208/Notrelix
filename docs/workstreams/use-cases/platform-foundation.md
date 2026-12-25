@@ -99,7 +99,7 @@ The spec's preparation-time posture table (spec section 5) is a snapshot; where 
 - Outbox dispatcher constants (batch size 20, 60 second processing timeout, 5 retries, 60 second max backoff) are compile-time constants in `OutboxDispatcher.cs`, not options, so operators cannot tune them.
 - Dead code: `DevNullRealtimePublisher.cs` and the whole `Notrelix.Platform` consumer, ordering, poison and replay classes are outside the production graph (Part 1.2).
 - Mock-only frontend path: `frontend/e2e/mock/network-isolation.mock.e2e.spec.ts` is the only browser test of realtime isolation.
-- Unbounded read: `OutboxHealthCheck` runs `MinAsync` and `CountAsync` over the outbox table on every readiness probe; fine with an index, but no index proof is cited in tests.
+- Unbounded read: `OutboxHealthCheck` runs `MinAsync` and `CountAsync` over the outbox table every 30 seconds in the worker; fine with an index, but no index proof is cited in tests.
 
 ## 1.5 Enterprise baseline
 
@@ -905,7 +905,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 ### UC-PLT-N03 Answer a readiness probe
 - Capability: N, PF-14
 - Actors and permission: orchestrator with the internal credential (`MapInternalGet`).
-- Preconditions: checks tagged `ready`: database, Redis, outbox.
+- Preconditions: checks tagged `ready`: database, Redis, and the broker for the worker.
 - Input: `GET /health/ready`.
 - Output: 200 when ready; Lead decision: 503 when any ready check is Unhealthy (Part 4).
 - Main flow: run the `ready` checks and return status.
@@ -913,7 +913,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ100; BE-PLT-038.
 - Acceptance: Given the database down, When probed, Then 503.
-- Evidence: BE `HealthEndpoints.cs` `Ready`, `DatabaseHealthCheck.cs`, `RedisHealthCheck.cs`, `OutboxHealthCheck.cs`, registration in `backend/src/Notrelix.API/DependencyInjection.cs` · FE n/a · Design n/a · Tests `HealthEndpointTests.cs` (`Probe_ShouldMapReportStatusToHttpStatus`, `/health/ready` rows) · Real e2e none
+- Evidence: BE `HealthEndpoints.cs` `Ready`, `DatabaseHealthCheck.cs`, `RedisHealthCheck.cs`, `RabbitMqBrokerHealthCheck.cs`, registration in `backend/src/Notrelix.API/DependencyInjection.cs` · FE n/a · Design n/a · Tests `HealthEndpointTests.cs` (`Probe_ShouldMapReportStatusToHttpStatus`, `/health/ready` rows) · Real e2e none
 - State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). A compose probe run is not required under the DoD; the route test is the evidence. Earlier note: 503 when Unhealthy, 200 when Healthy or Degraded; no probe proof against the real compose stack yet.
 
 ### UC-PLT-N04 Show full health with each check
@@ -936,13 +936,13 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Preconditions: outbox in use.
 - Input: none.
 - Output: Degraded after 5 minutes of oldest pending, Unhealthy after 15 minutes or on any dead letter; backlog counts as metrics.
-- Main flow: `OutboxHealthCheck` and `OutboxDiagnosticsService` read the table and publish `MetricsService` gauges.
+- Main flow: `OutboxHealthCheck` reads the table as the worker login, `HealthStatusLog` writes a log line when the state changes, and the dispatcher publishes the `MetricsService` gauges.
 - No-op / rejection / concurrency / retry: read only; metadata, never payload.
 - UI states: n/a.
 - Rules: BE-PLT-043, BE-PLT-047.
 - Acceptance: Given a pending row 20 minutes old, When checked, Then Unhealthy.
-- Evidence: BE `Observability/HealthChecks/OutboxHealthCheck.cs`, `OutboxDiagnosticsService.cs`, `Metrics/MetricsService.cs`, gauges fed by `BackgroundJobs/OutboxDispatcher.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (thresholds: empty Healthy, 1 min Healthy, 6 min Degraded, 20 min Unhealthy, dead letter Unhealthy, retryable Failed Healthy), `MetricsServiceTests.cs` (gauge names and values), `PipelineTelemetryIntegrationTests.cs` (related) · Real e2e none
-- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: Degraded after 5 minutes of oldest pending, Unhealthy after 15 minutes or on any dead letter (`OutboxHealthCheckTests`), gauges fed by the dispatcher (`MetricsServiceTests`). The owner question (which alert rule consumes the signal) is decided: the consumer is the worker's readiness and the full health status, which answer 503 on Unhealthy so the orchestrator takes the process out of rotation and a deploy check fails, and the operator Dead letters screen (H05) is where an operator acts on the dead letters that status points at. No metrics exporter exists in the product yet, so the `outbox_*` gauges stay in-process; see Lane decisions.
+- Evidence: BE `Observability/HealthChecks/OutboxHealthCheck.cs`, `OutboxDiagnosticsService.cs`, `Metrics/MetricsService.cs`, gauges fed by `BackgroundJobs/OutboxDispatcher.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (thresholds: empty Healthy, 1 min Healthy, 6 min Degraded, 20 min Unhealthy, dead letter Unhealthy, retryable Failed Healthy), `HealthStatusLogTests.cs` (one line per change), `backend/tests/Notrelix.Integration.Tests/Operators/OutboxHealthAppRoleTests.cs` (the enforced logins on PostgreSQL), `MetricsServiceTests.cs` (gauge names and values), `PipelineTelemetryIntegrationTests.cs` (related) · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: Degraded after 5 minutes of oldest pending, Unhealthy after 15 minutes or on any dead letter (`OutboxHealthCheckTests`), gauges fed by the dispatcher (`MetricsServiceTests`). The owner question (which alert rule consumes the signal) is decided: the worker writes a log line when the check changes state and the full health status shows it, and the operator Dead letters screen (H05) is where an operator acts on the dead letters it points at. Until 2026-12-25 the check read as the application login, which sees no outbox row, so with the enforced logins it was always Healthy; it now reads as the worker login and is no longer part of readiness. No metrics exporter exists in the product yet, so the `outbox_*` gauges stay in-process; see Lane decisions.
 
 ### UC-PLT-N06 Answer a startup probe (enterprise baseline)
 - Capability: N, PF-14
@@ -1081,6 +1081,7 @@ Decisions taken by the delivery lanes under the owner's delegation, one line eac
 - 2026-12-13, PLT-H05: the owner removed "bounded replay" from H05 (register 15, point 5; Lead decision 5 of part 4 amended). The acceptance is rewritten without replay and the state stays DONE. Reason: a replay re-publishes a Processed message, but every consumer's dedup record `(EventId, ConsumerName)` makes it a no-op, so a replay only works together with a governed dedup-record reset per consumer, which is a separate use case with its own risk. H05 covers list, requeue and discard.
 - 2026-12-13, PLT-H03: DONE on the existing Architecture test, named in the State line. Reason: the earlier gap was only that the test name was not confirmed.
 - 2026-12-13, PLT-N05: the consumer of the outbox age and dead-letter signal is the worker's readiness and the full health status (503 on Unhealthy), plus the operator Dead letters screen where an operator acts on them. No separate alert rule file is added. Reason: the repo has no metrics exporter or alerting stack, so a rules file would read nothing; the health status is the signal an orchestrator and a deploy check already act on.
+- 2026-12-25, PLT-N05: the outbox check leaves the worker's readiness and the alert becomes a log line at each change of state. Reason: one dead letter would hold the worker unready for as long as it lies there while the worker works, and nothing reads readiness or `/health` today (no caller holds a credential for them), so a status alone reaches nobody. This replaces the readiness part of the 2026-12-13 decision.
 - 2026-12-13, PLT-N06: the startup probe is public and answers only `starting` or `started`. Reason: like liveness it names no dependency, and an orchestrator calls it without the internal credential.
 - 2026-12-13, PLT-N07: redaction masks string values by pattern (bearer, JWT, email, key=value secrets) and walks errors, objects and arrays. Reason: key-only masking let a token inside an error message through.
 - 2026-12-13, PLT-N07: unknown fields are kept, not dropped. Reason: an allow-list would silently discard whatever a developer names in an event, and sensitive keys and values are already masked; a stricter allow-list can be added when a real telemetry sink exists.

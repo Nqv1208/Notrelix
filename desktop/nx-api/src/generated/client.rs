@@ -11347,6 +11347,65 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub count: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub failed: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub failures: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub queued: ::std::option::Option<i32>,
+        #[serde(
+            rename = "queuedSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub queued_seconds: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub running: ::std::option::Option<i32>,
+        #[serde(
+            rename = "runningSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub running_seconds: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "stoppedRules",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub stopped_rules: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub succeeded: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -68113,6 +68172,305 @@ pub mod types {
                     execution_id: Ok(value.execution_id),
                     reason: Ok(value.reason),
                     status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            fn default() -> Self {
+                Self {
+                    code: Ok(Default::default()),
+                    count: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            pub fn code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for count: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+        > for super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    code: value.code?,
+                    count: value.count?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+        > for NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+            ) -> Self {
+                Self {
+                    code: Ok(value.code),
+                    count: Ok(value.count),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            failed: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            failures: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            queued: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            queued_seconds: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            running: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            running_seconds: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            stopped_rules: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            succeeded: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            fn default() -> Self {
+                Self {
+                    failed: Ok(Default::default()),
+                    failures: Ok(Default::default()),
+                    queued: Ok(Default::default()),
+                    queued_seconds: Ok(Default::default()),
+                    running: Ok(Default::default()),
+                    running_seconds: Ok(Default::default()),
+                    state: Ok(Default::default()),
+                    stopped_rules: Ok(Default::default()),
+                    succeeded: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            pub fn failed<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failed = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failed: {e}")
+                    });
+                self
+            }
+            pub fn failures<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failures = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failures: {e}")
+                    });
+                self
+            }
+            pub fn queued<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.queued = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for queued: {e}")
+                    });
+                self
+            }
+            pub fn queued_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.queued_seconds = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for queued_seconds: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn running<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.running = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for running: {e}")
+                    });
+                self
+            }
+            pub fn running_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.running_seconds = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for running_seconds: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for state: {e}")
+                    });
+                self
+            }
+            pub fn stopped_rules<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationOperatorAutomationCountDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stopped_rules = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for stopped_rules: {e}")
+                    });
+                self
+            }
+            pub fn succeeded<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.succeeded = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for succeeded: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto,
+        > for super::NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    failed: value.failed?,
+                    failures: value.failures?,
+                    queued: value.queued?,
+                    queued_seconds: value.queued_seconds?,
+                    running: value.running?,
+                    running_seconds: value.running_seconds?,
+                    state: value.state?,
+                    stopped_rules: value.stopped_rules?,
+                    succeeded: value.succeeded?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto,
+        > for NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto,
+            ) -> Self {
+                Self {
+                    failed: Ok(value.failed),
+                    failures: Ok(value.failures),
+                    queued: Ok(value.queued),
+                    queued_seconds: Ok(value.queued_seconds),
+                    running: Ok(value.running),
+                    running_seconds: Ok(value.running_seconds),
+                    state: Ok(value.state),
+                    stopped_rules: Ok(value.stopped_rules),
+                    succeeded: Ok(value.succeeded),
                 }
             }
         }
@@ -128690,7 +129048,7 @@ let response = client.chat_attachments_list()
     }
     /**Start a two-step upload of a file to your own message (pre-signed PUT)
 
-Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a message at its file limit 400, and a rate-limited sender 429.
+Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a size the storage of the account's plan has no room for 422 attachment.storage_limit_reached with planReason, a message at its file limit 400, and a rate-limited sender 429.
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments/uploads`
 
@@ -128709,7 +129067,7 @@ let response = client.chat_attachments_create_upload()
     }
     /**Commit a two-step upload: verify the stored bytes and attach the file
 
-Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
+Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400, and 422 when the storage of the account's plan was used up meanwhile). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments/uploads/{uploadId}/commit`
 
@@ -131987,6 +132345,18 @@ let response = client.operator_auth_sign_in()
 ```*/
     pub fn operator_auth_sign_in(&self) -> builder::OperatorAuthSignIn<'_> {
         builder::OperatorAuthSignIn::new(self)
+    }
+    /**The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only)
+
+Sends a `GET` request to `/operator/v1/automation/health`
+
+```ignore
+let response = client.operator_automation_health()
+    .send()
+    .await;
+```*/
+    pub fn operator_automation_health(&self) -> builder::OperatorAutomationHealth<'_> {
+        builder::OperatorAutomationHealth::new(self)
     }
     /**The plan each listed account is on
 
@@ -200005,6 +200375,59 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_auth_sign_in",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_automation_health`]
+
+[`Client::operator_automation_health`]: super::Client::operator_automation_health*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorAutomationHealth<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> OperatorAutomationHealth<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/operator/v1/automation/health`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationOperatorAutomationHealthDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client } = self;
+            let url = format!("{}/operator/v1/automation/health", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_automation_health",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

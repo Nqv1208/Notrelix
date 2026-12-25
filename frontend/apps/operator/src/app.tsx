@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, cn } from "@notrelix/ui-web";
 import { onSessionEnded, setToken, type Session } from "./api";
 import { Audit } from "./screens/audit";
+import { Automation } from "./screens/automation";
 import { DeadLetters } from "./screens/dead-letters";
 import { Plans } from "./screens/plans";
 import { Projections } from "./screens/projections";
@@ -15,6 +16,7 @@ const NAV = [
   { path: "/plans", label: "Plan catalog" },
   { path: "/dead-letters", label: "Dead letters" },
   { path: "/projections", label: "Projections" },
+  { path: "/automation", label: "Automation" },
   { path: "/audit", label: "Audit trail" },
 ] as const;
 
@@ -78,6 +80,8 @@ export function App() {
           <DeadLetters />
         ) : route === "/projections" ? (
           <Projections />
+        ) : route === "/automation" ? (
+          <Automation />
         ) : route === "/audit" ? (
           <Audit />
         ) : (

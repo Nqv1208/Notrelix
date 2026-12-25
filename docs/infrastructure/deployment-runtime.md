@@ -1199,7 +1199,7 @@ backend-worker    worker     outbox relay, consumers and jobs; no public route
 pgbouncer                    transaction pooling for the two runtime logins; migrations bypass it
 ```
 
-Each role serves its own probes: `/health/live` depends on nothing, `/health/ready` checks the database and Redis for every role, plus the outbox and the broker for the worker. The three processes read one Data Protection key ring from a shared volume. Development keeps one process with every role.
+Each role serves its own probes: `/health/live` depends on nothing, `/health/ready` checks the database and Redis for every role, plus the broker for the worker; the outbox backlog is an alert on `/health` and in the worker log, not a readiness check. The three processes read one Data Protection key ring from a shared volume. Development keeps one process with every role.
 
 Authority: the role split is runtime composition (INFRA-RUN-027). It changes no ownership. Backend detail: `backend/docs/operations/configuration-and-runtime.md` sections 23C to 23G.
 

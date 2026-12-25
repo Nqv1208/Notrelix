@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Notrelix.Application.Common.Context;
 using Notrelix.Infrastructure.Data;
@@ -13,13 +14,19 @@ public sealed class OutboxHealthCheckTests : IDisposable
 {
     private readonly string _databaseName = Guid.NewGuid().ToString();
     private readonly ApplicationDbContext _context;
+    private readonly ServiceProvider _services;
     private readonly OutboxHealthCheck _check;
 
     public OutboxHealthCheckTests()
     {
         _context = CreateContext(_databaseName);
+        _services = new ServiceCollection()
+            .AddSingleton(new DatabaseConnectionStrings(null, null, workerUsesApplicationFallback: false))
+            .AddScoped<DatabasePrincipal>()
+            .AddScoped(_ => CreateContext(_databaseName))
+            .BuildServiceProvider();
         _check = new OutboxHealthCheck(
-            CreateContext(_databaseName),
+            _services.GetRequiredService<IServiceScopeFactory>(),
             Microsoft.Extensions.Options.Options.Create(new OutboxHealthCheckOptions()));
     }
 
@@ -142,6 +149,7 @@ public sealed class OutboxHealthCheckTests : IDisposable
 
     public void Dispose()
     {
+        _services.Dispose();
         _context.Dispose();
     }
 }

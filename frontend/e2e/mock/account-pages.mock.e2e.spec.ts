@@ -85,7 +85,7 @@ test("Account pages stay inside a 320 px viewport in Vietnamese (WX-QUAL-001)", 
   }
 });
 
-test("The frame names the member and moves between the six pages", async ({
+test("The frame names the member and moves between its pages", async ({
   page,
 }) => {
   await page.goto(`${account}/profile`);
@@ -93,7 +93,17 @@ test("The frame names the member and moves between the six pages", async ({
     page.getByRole("heading", { level: 1, name: "Tài khoản của bạn" }),
   ).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Cài đặt tài khoản" });
-  await expect(nav.getByRole("link")).toHaveCount(8);
+  await expect(nav.getByRole("link")).toHaveText([
+    "Hồ sơ",
+    "Giao diện",
+    "Bảo mật",
+    "Email đăng nhập",
+    "Tài khoản liên kết",
+    "Thông báo",
+    "Token API",
+    "Workspace của bạn",
+    "Tài khoản của tôi",
+  ]);
   await expect(nav.getByRole("link", { name: "Hồ sơ" })).toHaveAttribute(
     "aria-current",
     "page",

@@ -12,6 +12,7 @@ export {
 export { ChecklistCopyFrom, ClearAllLinks } from "./checklist-links-controls";
 export {
   FaceFieldsPopover,
+  faceFieldsSettingOf,
   type FaceFieldsSetting,
 } from "./face-fields-popover";
 export { faceEligibleFields, faceFieldText, faceFieldsOf } from "./face-fields";

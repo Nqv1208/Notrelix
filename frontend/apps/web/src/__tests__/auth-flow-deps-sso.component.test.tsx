@@ -1,5 +1,10 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 (
@@ -23,10 +28,11 @@ vi.mock("@notrelix/runtime-web", () => ({
   }),
 }));
 
+import { authQueryKeys } from "@notrelix/features-auth";
 import { useAuthFlowDeps } from "../routes/auth-flow-deps";
 
 /** The navigation the hook builds, read from a mounted probe. */
-function navigationOf() {
+function navigationOf(queryClient = new QueryClient()) {
   let navigation: ReturnType<typeof useAuthFlowDeps>["navigation"] | undefined;
   function Probe() {
     navigation = useAuthFlowDeps().navigation;
@@ -34,7 +40,13 @@ function navigationOf() {
   }
   const host = document.createElement("div");
   const root = createRoot(host);
-  act(() => root.render(<Probe />));
+  act(() =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <Probe />
+      </QueryClientProvider>,
+    ),
+  );
   act(() => root.unmount());
   return navigation!;
 }
@@ -94,5 +106,35 @@ describe("company sign-in navigation (web host)", () => {
       search: { returnTo: "/home" },
       replace: true,
     });
+  });
+
+  it("in the mock world reads the session again before it leaves the sign-in page", async () => {
+    state.mockApi = true;
+    state.get.mockResolvedValue({ redirectTo: "/auth/callback" });
+    const queryClient = new QueryClient();
+    const readSession = vi
+      .fn<() => Promise<{ id: string }>>()
+      .mockRejectedValueOnce(new Error("signed out"))
+      .mockResolvedValue({ id: "user-1" });
+    const stop = new QueryObserver(queryClient, {
+      queryKey: authQueryKeys.profile,
+      queryFn: readSession,
+      retry: false,
+    }).subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryState(authQueryKeys.profile)?.status).toBe(
+        "error",
+      ),
+    );
+    let personOnLeaving: unknown;
+    const push = state.navigated.push.bind(state.navigated);
+    state.navigated.push = (...options) => {
+      personOnLeaving = queryClient.getQueryData(authQueryKeys.profile);
+      return push(...options);
+    };
+    navigationOf(queryClient).startProviderSignIn("/auth/oauth/google/start");
+    await vi.waitFor(() => expect(state.navigated).toHaveLength(1));
+    expect(personOnLeaving).toEqual({ id: "user-1" });
+    stop();
   });
 });

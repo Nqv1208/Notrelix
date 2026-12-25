@@ -26,6 +26,27 @@ AS $$
            AND r.account_id = p_account AND r.status = 'Active' AND r.base_role <> 'Guest');
 $$;
 
+-- The bytes of every file the account stores: attachments of items, pages and chat messages whose object is not erased yet.
+-- NULL without access. Read on every upload, so it goes through the covering index ix_attachments_account_stored_bytes: only
+-- the account's own entries, and no table page either once the table is vacuumed.
+CREATE OR REPLACE FUNCTION ops.billing_storage_used(p_account uuid, p_workspace uuid)
+RETURNS bigint
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, ops, pg_temp
+AS $$
+BEGIN
+    IF p_account IS NULL OR NOT ops.has_workspace_access(p_account, p_workspace) THEN
+        RETURN NULL;
+    END IF;
+
+    RETURN (SELECT COALESCE(SUM(a.file_size), 0)::bigint
+              FROM collab.attachments a
+             WHERE a.account_id = p_account AND a.storage_key IS NOT NULL AND a.purged_at IS NULL);
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION ops.billing_account_usage(p_account uuid, p_workspace uuid)
 RETURNS TABLE (member_seats integer, guest_seats integer, storage_bytes bigint)
 LANGUAGE plpgsql
@@ -40,16 +61,18 @@ BEGIN
 
     RETURN QUERY
     WITH seats AS (
-        SELECT m.user_id, ops.billing_takes_guest_seat(m.account_id, m.workspace_id, m.user_id, m.role) AS guest
+        -- The role is tested first: the function is not inlined, and this count runs while the account's lock is held.
+        SELECT m.user_id,
+               CASE WHEN m.role = 'Guest'
+                    THEN ops.billing_takes_guest_seat(m.account_id, m.workspace_id, m.user_id, m.role)
+                    ELSE false END AS guest
           FROM workspace.workspace_members m
           JOIN workspace.workspaces w ON w.id = m.workspace_id
          WHERE m.account_id = p_account AND w.deleted_at IS NULL AND m.status = 'Active')
     SELECT
         (SELECT COUNT(DISTINCT s.user_id)::integer FROM seats s WHERE NOT s.guest),
         (SELECT COUNT(DISTINCT s.user_id)::integer FROM seats s WHERE s.guest),
-        (SELECT COALESCE(SUM(a.file_size), 0)::bigint
-           FROM collab.attachments a
-          WHERE a.account_id = p_account AND a.storage_key IS NOT NULL AND a.purged_at IS NULL);
+        ops.billing_storage_used(p_account, p_workspace);
 END;
 $$;
 
@@ -77,7 +100,9 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION ops.billing_takes_guest_seat(uuid, uuid, uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ops.billing_storage_used(uuid, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ops.billing_account_usage(uuid, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ops.billing_has_seat(uuid, uuid, uuid, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.billing_storage_used(uuid, uuid) TO notrelix_app, notrelix_worker;
 GRANT EXECUTE ON FUNCTION ops.billing_account_usage(uuid, uuid) TO notrelix_app, notrelix_worker;
 GRANT EXECUTE ON FUNCTION ops.billing_has_seat(uuid, uuid, uuid, boolean) TO notrelix_app, notrelix_worker;
