@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Abstractions;
+using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Public.Facts;
@@ -218,6 +219,141 @@ public class OperatorBillingServiceTests
 
         Assert.Empty(_audit.Records);
         Assert.Equal(0, _commit.Commits);
+    }
+
+    // ── The plan an operator gives does not end with the period it found ────
+
+    private Subscription SubscribeUntil(Plan plan, DateTimeOffset end)
+    {
+        var subscription = Subscription.Create(AccountId, plan.Id, plan.Tier, end.AddMonths(-1), end, null, end.AddMonths(-1));
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+        _subscriptions.Add(subscription);
+        return subscription;
+    }
+
+    /// <summary>A trial, as the trial function stores it: no aggregate method starts one.</summary>
+    private Subscription TrialUntil(DateTimeOffset end)
+    {
+        var subscription = SubscribeUntil(TestBaselinePlans.Pro, end);
+        typeof(Subscription).GetProperty(nameof(Subscription.Status))!.SetValue(subscription, SubscriptionStatus.Trialing);
+        return subscription;
+    }
+
+    /// <summary>What the lifecycle worker would do with the subscription at the given time.</summary>
+    private static BillingLifecycleAction WorkerAt(Subscription s, DateTimeOffset at) => BillingLifecycleDecider.Decide(
+        new BillingLifecycleSnapshot(
+            s.Status, s.Tier, s.CurrentPeriodEnd, s.CancelAtPeriodEnd, s.ProviderSubscriptionId is not null, s.WorkspaceId is null),
+        at);
+
+    private static void AssertFullTerm(Subscription subscription, SubscriptionTier tier)
+    {
+        Assert.Equal((SubscriptionStatus.Active, tier, false), (subscription.Status, subscription.Tier, subscription.CancelAtPeriodEnd));
+        Assert.Equal((Now, Now.AddDays(3650)), (subscription.CurrentPeriodStart, subscription.CurrentPeriodEnd));
+        Assert.Equal(BillingLifecycleAction.None, WorkerAt(subscription, Now.AddYears(5)));
+    }
+
+    [Fact]
+    public async Task A_plan_given_to_an_account_on_a_free_month_starts_its_own_term_and_the_worker_leaves_it()
+    {
+        var subscription = SubscribeUntil(TestBaselinePlans.Free, Now.AddDays(3));
+
+        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", subscription.Version, CancellationToken.None);
+
+        AssertFullTerm(subscription, SubscriptionTier.Enterprise);
+        Assert.False(billing.Subscription!.EndsEarly);
+        Assert.Contains(Now.AddDays(3650).ToString("yyyy-MM-dd"), System.Text.Json.JsonSerializer.Serialize(Assert.Single(_audit.Records).After));
+    }
+
+    [Theory]
+    [InlineData("pro")]
+    [InlineData("enterprise")]
+    public async Task A_plan_given_during_a_trial_ends_the_trial_and_starts_its_own_term(string family)
+    {
+        var plan = _plans.Single(p => p.FamilyKey == family);
+        var subscription = TrialUntil(Now.AddDays(9));
+
+        await Billing().ChangePlanAsync(AccountId, plan.Id, "contract", null, CancellationToken.None);
+
+        AssertFullTerm(subscription, plan.Tier);
+        Assert.Single(_audit.Records);
+    }
+
+    [Fact]
+    public async Task A_plan_given_to_an_overdue_account_or_one_that_is_set_to_cancel_is_active_and_stays()
+    {
+        var subscription = Subscribe(TestBaselinePlans.Pro);
+        subscription.MarkPastDue(Guid.CreateVersion7(), Now);
+        subscription.ScheduleCancellation(Guid.CreateVersion7(), Now);
+
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", null, CancellationToken.None);
+
+        AssertFullTerm(subscription, SubscriptionTier.Enterprise);
+        Assert.Null(subscription.PastDueSince);
+    }
+
+    [Theory]
+    [InlineData("a month left")]
+    [InlineData("set to cancel")]
+    [InlineData("overdue")]
+    [InlineData("lapsed")]
+    public async Task The_same_plan_again_gives_the_full_term_to_an_account_whose_plan_would_end(string state)
+    {
+        var subscription = state switch
+        {
+            "a month left" => SubscribeUntil(TestBaselinePlans.Pro, Now.AddMonths(1)),
+            "lapsed" => SubscribeUntil(TestBaselinePlans.Pro, Now.AddDays(-1)),
+            _ => Subscribe(TestBaselinePlans.Pro),
+        };
+        if (state == "set to cancel") subscription.ScheduleCancellation(Guid.CreateVersion7(), Now);
+        if (state == "overdue") subscription.MarkPastDue(Guid.CreateVersion7(), Now);
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+        Assert.True((await Billing().GetAsync(AccountId, CancellationToken.None)).Subscription!.EndsEarly);
+
+        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "repair", subscription.Version, CancellationToken.None);
+
+        AssertFullTerm(subscription, SubscriptionTier.Pro);
+        Assert.False(billing.Subscription!.EndsEarly);
+        Assert.Single(_audit.Records);
+        Assert.DoesNotContain(
+            ((IHasDomainEvents)subscription).DomainEvents, e => e is Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent);
+
+        // The full term runs now: once more changes nothing and leaves no trace.
+        var version = subscription.Version;
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "again", version, CancellationToken.None);
+        Assert.Equal(version, subscription.Version);
+        Assert.Single(_audit.Records);
+        Assert.Equal(1, _commit.Commits);
+    }
+
+    [Fact]
+    public async Task An_account_keeps_a_revision_that_is_no_longer_sold_and_no_other_account_can_get_it()
+    {
+        var retired = TestBaselinePlans.Build("team", "Team", SubscriptionTier.Pro, 1);
+        retired.Deprecate(Now);
+        _plans.Add(retired);
+        var subscription = SubscribeUntil(retired, Now.AddMonths(1));
+
+        await Billing().ChangePlanAsync(AccountId, retired.Id, "repair", subscription.Version, CancellationToken.None);
+
+        Assert.Equal(retired.Id, subscription.PlanId);
+        AssertFullTerm(subscription, SubscriptionTier.Pro);
+
+        subscription.ChangePlan(TestBaselinePlans.Free.Id, SubscriptionTier.Free, Guid.CreateVersion7(), Now);
+        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(AccountId, retired.Id, "x", null, CancellationToken.None));
+        Assert.Single(_audit.Records);
+    }
+
+    [Fact]
+    public async Task A_running_free_month_and_a_plan_the_provider_bills_do_not_end_early()
+    {
+        var free = SubscribeUntil(TestBaselinePlans.Free, Now.AddDays(3));
+        Assert.False((await Billing().GetAsync(AccountId, CancellationToken.None)).Subscription!.EndsEarly);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "same", free.Version, CancellationToken.None);
+        Assert.Empty(_audit.Records);
+
+        _subscriptions.Clear();
+        SubscribeUntil(TestBaselinePlans.Pro, Now.AddDays(3)).LinkProviderSubscription("sub_billed_2", null, Now);
+        Assert.False((await Billing().GetAsync(AccountId, CancellationToken.None)).Subscription!.EndsEarly);
     }
 
     [Fact]
