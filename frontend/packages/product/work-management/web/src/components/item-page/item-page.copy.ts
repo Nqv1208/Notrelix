@@ -284,7 +284,7 @@ export const en = {
     unsupportedType: "This type of file is not allowed.",
     limitReached: "This item already has the most attachments it can hold.",
     storageFull:
-      "There is not enough storage left in this account's plan. An account owner can upgrade it.",
+      "There is not enough storage left in this account's plan. Deleted files count until they are erased for good, after 30 days. An account owner can upgrade the plan.",
     forbidden: "You can no longer attach files to this item.",
     notFound: "This item is gone or you can no longer see it.",
     failed: "Could not upload. Check the network and try again.",
@@ -687,7 +687,7 @@ export const vi: ItemPageCopy = {
     unsupportedType: "Loại tệp này không được phép.",
     limitReached: "Việc này đã đạt số tệp đính kèm tối đa.",
     storageFull:
-      "Gói của tài khoản không còn đủ dung lượng. Chủ tài khoản có thể nâng cấp gói.",
+      "Gói của tài khoản không còn đủ dung lượng. Tệp đã xoá vẫn tính cho tới khi bị xoá hẳn, sau 30 ngày. Chủ tài khoản có thể nâng cấp gói.",
     forbidden: "Bạn không còn quyền đính kèm tệp vào việc này.",
     notFound: "Việc này đã mất hoặc bạn không còn xem được.",
     failed: "Không tải được. Kiểm tra mạng rồi thử lại.",
