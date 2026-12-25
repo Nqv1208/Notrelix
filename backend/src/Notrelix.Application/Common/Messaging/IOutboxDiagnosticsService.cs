@@ -80,9 +80,9 @@ public static class OutboxErrorText
         @"\bBearer\s+|\bauthorization[\\""']*\s*[=:]\s*[\\""']*Basic\s+|\b[\w-]*(?:token|secret|password|passwd|pwd|api[_-]?key|signature|sig|authorization)[\\""']*\s*[=:]\s*[\\""']*",
         Linear, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
 
-    /// <summary>The user and password of a URL.</summary>
+    /// <summary>The user and password of a URL, up to the last "@" before the path: a password can hold an unescaped one.</summary>
     private static readonly System.Text.RegularExpressions.Regex UrlCredentials = new(
-        @"://[^\s/?#@""']+@", Linear, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
+        @"://[^\s/?#""']+@", Linear, System.Text.RegularExpressions.Regex.InfiniteMatchTimeout);
 
     public static string? ForOperator(string? error)
     {

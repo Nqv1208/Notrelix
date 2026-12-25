@@ -58,6 +58,7 @@ public class OutboxDiagnosticsContractTests
     [InlineData("password=\"never closed", "password=\"[redacted]")]
     [InlineData("Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [redacted]")]
     [InlineData("cannot reach amqp://app:pa55@broker:5672/", "cannot reach amqp://[redacted]@broker:5672/")]
+    [InlineData("cannot reach amqp://app:p@55@broker:5672/", "cannot reach amqp://[redacted]@broker:5672/")]
     [InlineData("cannot reach https://x.test:8443/a@b", "cannot reach https://x.test:8443/a@b")]
     public void ForOperator_MasksTheSecretsAProducerPutIntoTheFailureText(string stored, string shown)
     {
