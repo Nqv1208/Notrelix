@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Features\WorkManagement\Transfer\Files\*.xlsx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Notrelix.Domain\Notrelix.Domain.csproj" />
     <ProjectReference Include="..\..\src\Notrelix.Application\Notrelix.Application.csproj" />
     <ProjectReference Include="..\Notrelix.Testing.Core\Notrelix.Testing.Core.csproj" />
