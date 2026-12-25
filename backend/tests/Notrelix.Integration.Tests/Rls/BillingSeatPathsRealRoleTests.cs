@@ -393,4 +393,56 @@ public sealed class BillingSeatPathsRealRoleTests : IAsyncLifetime
         await ScalarAsync<Guid>("UPDATE governance.custom_roles SET status = 'Archived' WHERE id = @r RETURNING id", ("r", member));
         (await CountedAsync()).Should().Be((1, 1), "an archived role gives nobody anything");
     }
+
+    /// <summary>
+    /// A person with a custom role is given the Member role while every member seat is taken. A role based on Guest leaves them on
+    /// a guest seat, so the plan refuses and the custom role stays. A role based on Member has them on a member seat already, so
+    /// nothing is asked for again.
+    /// </summary>
+    [Theory]
+    [InlineData(CustomRoleBase.Guest, false)]
+    [InlineData(CustomRoleBase.Member, true)]
+    public async Task AGuestWithACustomRole_GivenTheMemberRoleOnAFullPlan_NeedsASeatOnlyWhenTheRoleDidNotTakeOne(CustomRoleBase basedOn, bool admitted)
+    {
+        var guest = await AppRoleMembers.AddAsync(_fixture, _a, "Custom", WorkspaceRole.Guest, WorkspaceMemberStatus.Active, "hash");
+        var role = await SeedRoleAsync(basedOn);
+        await SeedAsync((db, now) =>
+        {
+            db.MemberRoleAssignments.Add(MemberRoleAssignment.Create(_a.AccountId, _a.WorkspaceId, guest.Id, role, now));
+            return Task.CompletedTask;
+        });
+        await FillAsync(WorkspaceRole.Member, MemberSeats);
+        var before = await CountedAsync();
+        before.Should().Be(admitted ? (MemberSeats + 1, 0) : (MemberSeats, 1));
+        var member = $"/api/v1/workspaces/{_a.WorkspaceId}/members/{guest.Id}";
+        async Task<Answer> RaiseAsync() =>
+            await SendAsync(_a.User, HttpMethod.Patch, member, new { role = "Member", expectedVersion = await VersionAsync(guest.Id) });
+
+        var version = await VersionAsync(guest.Id);
+        var raised = await RaiseAsync();
+
+        raised.Succeeded.Should().Be(admitted, raised.Text);
+        (await CountedAsync()).Should().Be(before);
+        (await HeldRolesAsync(guest.Id)).Should().Be(1, "the custom role is taken off by its own request");
+        if (!admitted)
+        {
+            raised.Member("ruleCode").Should().Be("Workspaces_Member_SeatUnavailable", raised.Text);
+            raised.Member("planReason").Should().Be("limit_reached", raised.Text);
+            (await VersionAsync(guest.Id)).Should().Be(version);
+            return;
+        }
+
+        // Sent again, as the app does when taking the custom role off failed: nothing changes and nothing is refused.
+        version = await VersionAsync(guest.Id);
+        var again = await RaiseAsync();
+        again.Succeeded.Should().BeTrue(again.Text);
+        (await VersionAsync(guest.Id)).Should().Be(version);
+        var removed = await SendAsync(_a.User, HttpMethod.Delete, $"{member}/custom-role");
+        removed.Succeeded.Should().BeTrue(removed.Text);
+        (await HeldRolesAsync(guest.Id)).Should().Be(0);
+        (await CountedAsync()).Should().Be(before);
+    }
+
+    private Task<long> HeldRolesAsync(Guid userId) =>
+        ScalarAsync<long>("SELECT count(*) FROM governance.member_role_assignments WHERE member_id = @u", ("u", userId));
 }
