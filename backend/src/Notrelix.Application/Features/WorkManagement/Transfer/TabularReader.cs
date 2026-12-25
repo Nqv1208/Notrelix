@@ -261,11 +261,19 @@ public static class TabularReader
         using var xml = XmlReader.Create(budget.Open(entry), Secure);
         var sb = new StringBuilder();
         var inSi = false;
-        while (xml.Read())
+        xml.Read();
+        while (!xml.EOF)
         {
-            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si") { inSi = true; sb.Clear(); }
+            // Reading the text already moves to the node after it, which may be the end of this string or the next one.
+            if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") { sb.Append(xml.ReadElementContentAsString()); continue; }
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si")
+            {
+                inSi = !xml.IsEmptyElement;
+                sb.Clear();
+                if (!inSi) list.Add("");
+            }
             else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == "si") { inSi = false; list.Add(sb.ToString()); }
-            else if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") sb.Append(xml.ReadElementContentAsString());
+            xml.Read();
         }
 
         return list;
@@ -357,11 +365,13 @@ public static class TabularReader
         var depth = xml.Depth;
         string? v = null;
         var inline = new StringBuilder();
-        while (xml.Read() && xml.Depth > depth)
+        xml.Read();
+        while (!xml.EOF && xml.Depth > depth)
         {
-            if (xml.NodeType != XmlNodeType.Element) continue;
-            if (xml.LocalName == "v") v = xml.ReadElementContentAsString();
-            else if (xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            // Reading the text already moves to the node after it: another read there would skip the next cell.
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "v") v = xml.ReadElementContentAsString();
+            else if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            else xml.Read();
         }
 
         return type == "inlineStr" ? inline.ToString() : v;
