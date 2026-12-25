@@ -82,8 +82,7 @@ public sealed class AutomationDispatchReconciliationIntegrationTests : IAsyncLif
     [Fact]
     public async Task BoardActionsThatNeverEnded_DoNotHideTheProviderRunsBehindThem()
     {
-        for (var i = 0; i < AutomationDispatchReconciler.BatchSize; i++)
-            await RunAsync(_a, "NotifyMember", Old + TimeSpan.FromMinutes(5));
+        await RunAsync(_a, "NotifyMember", Old + TimeSpan.FromMinutes(5), count: AutomationDispatchReconciler.BatchSize);
         await RunAsync(_b, Webhook, Old);
 
         (await SweepAsync()).Should().Be(1);
@@ -95,8 +94,12 @@ public sealed class AutomationDispatchReconciliationIntegrationTests : IAsyncLif
         return await scope.ServiceProvider.GetRequiredService<AutomationDispatchReconciler>().RunOnceAsync(CancellationToken.None);
     }
 
-    /// <summary>A run in progress since <paramref name="age"/>; a Slack send also has a delivery log row with one started attempt.</summary>
-    private async Task<Guid> RunAsync(AppRoleTenant tenant, string action, TimeSpan age, Action<OutboundDeliveryLogEntry>? log = null)
+    /// <summary>
+    /// A run in progress since <paramref name="age"/>, or <paramref name="count"/> runs of one rule; a Slack send also has a
+    /// delivery log row with one started attempt.
+    /// </summary>
+    private async Task<Guid> RunAsync(
+        AppRoleTenant tenant, string action, TimeSpan age, Action<OutboundDeliveryLogEntry>? log = null, int count = 1)
     {
         var at = DateTimeOffset.UtcNow - age;
         var configuration = AutomationConfiguration.Create(
@@ -105,14 +108,15 @@ public sealed class AutomationDispatchReconciliationIntegrationTests : IAsyncLif
                 ? """{"webhookPath":"hook"}"""
                 : $$"""{"connectionId":"{{Guid.CreateVersion7()}}","channel":"#ops","text":"Shipped","userId":"{{tenant.User.Id}}"}"""));
         var rule = AutomationRule.Create(tenant.AccountId, tenant.WorkspaceId, "rule", configuration, tenant.User.Id, at);
-        var run = AutomationExecution.Create(
+        var runs = Enumerable.Range(0, count).Select(_ => AutomationExecution.Create(
             tenant.AccountId, tenant.WorkspaceId, rule.Id, Guid.CreateVersion7(), at, null, 0, rule.ConfigurationVersion,
-            AutomationRuleSnapshot.From(rule).Serialize());
-        run.Start(at);
+            AutomationRuleSnapshot.From(rule).Serialize())).ToList();
+        runs.ForEach(r => r.Start(at));
+        var run = runs[0];
 
         await using var owner = _fixture.CreateOwnerContext(new FakeCurrentTenantContext());
         owner.AutomationRules.Add(rule);
-        owner.AutomationExecutions.Add(run);
+        owner.AutomationExecutions.AddRange(runs);
         if (log is not null)
         {
             var connection = IntegrationConnection.Create(tenant.AccountId, tenant.WorkspaceId, IntegrationProvider.Slack, tenant.User.Id, at);
