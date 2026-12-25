@@ -13,6 +13,8 @@ use notrelix_desktop::{
 use nx_api::{
     Api, Runtime,
     cache::QueryCache,
+    keys,
+    search::BoardForm,
     vault::{AlwaysLaunched, MemoryStore, Vault},
 };
 use serde_json::{Value, json};
@@ -211,6 +213,24 @@ fn click(cx: &mut TestAppContext, handle: AnyWindowHandle, id: &'static str) {
     frame(cx, handle);
 }
 
+/// The line under the form, if there is one.
+fn message(cx: &mut TestAppContext, handle: AnyWindowHandle) -> Option<String> {
+    frame(cx, handle);
+    cx.update_window(handle, |_, window, _| {
+        window
+            .try_find("qa-message")
+            .and_then(|m| m.label().map(str::to_owned))
+    })
+    .expect("window")
+}
+
+/// Gives the form its board's choices, whatever the server does.
+fn form_arrives(cx: &mut TestAppContext, form: BoardForm) {
+    let ids = main_board::ids();
+    cx.update(|cx| QueryCache::seed(cx, keys::board_form(ids.active, ids.erp), form));
+    cx.run_until_parked();
+}
+
 fn fill(cx: &mut TestAppContext, handle: AnyWindowHandle, quick: &Entity<QuickAdd>, title: &str) {
     cx.update_window(handle, |_, window, cx| {
         quick.update(cx, |q, cx| q.fill(title, "", window, cx))
@@ -273,6 +293,79 @@ fn an_empty_name_is_refused_and_nothing_is_sent(cx: &mut TestAppContext) {
     // Typing clears the line.
     fill(cx, handle, &quick, "Gửi báo cáo công nợ");
     assert_eq!(quick.read_with(cx, |q, _| q.invalid()), None);
+}
+
+#[gpui_kit::test]
+fn creating_before_the_board_has_loaded_says_so_until_it_has(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    let ids = main_board::ids();
+    // The server holds the answer for an hour: the board is loading for as long as the test needs it to be.
+    rig.mount(
+        Mock::given(method("GET"))
+            .and(path(format!("/api/v1/boards/{}/full", ids.erp)))
+            .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(3600))),
+    );
+    let (handle, quick) = open(cx, &rig, rig.api());
+    fill(cx, handle, &quick, "Gửi báo cáo");
+    click(cx, handle, "qa-create");
+    assert_eq!(message(cx, handle).as_deref(), Some(copy::QA_LOADING_BOARD));
+    // The board arrives: the line is no longer true, and nothing is created behind the person's back.
+    form_arrives(cx, BoardForm::default());
+    assert!(quick.read_with(cx, |q, cx| q.is_ready(cx)));
+    assert_eq!(message(cx, handle), None);
+    assert!(!quick.read_with(cx, |q, _| q.is_creating()));
+}
+
+#[gpui_kit::test]
+fn a_board_that_could_not_be_read_is_told_and_creating_again_reads_it_again(
+    cx: &mut TestAppContext,
+) {
+    let rig = Rig::new();
+    let ids = main_board::ids();
+    rig.mount(
+        Mock::given(method("GET"))
+            .and(path(format!("/api/v1/boards/{}/full", ids.erp)))
+            .respond_with(ResponseTemplate::new(500).set_body_json(json!({ "status": 500 })))
+            // The board that works, mounted below, goes before this one.
+            .with_priority(9),
+    );
+    let (handle, quick) = open(cx, &rig, rig.api());
+    fill(cx, handle, &quick, "Gửi báo cáo");
+    click(cx, handle, "qa-create");
+    wait_until(cx, handle, |cx| {
+        message(cx, handle).as_deref() == Some(copy::QA_LOAD_FAILED)
+    });
+    // The server is well again: the first press reads the board, the second one creates.
+    rig.board(ids.erp);
+    rig.creation(ids.erp);
+    click(cx, handle, "qa-create");
+    ready(cx, handle, &quick);
+    assert_eq!(message(cx, handle), None);
+    assert!(
+        rig.request_bodies("/items").is_empty(),
+        "nothing is created until the person asks again"
+    );
+    click(cx, handle, "qa-create");
+    wait_until(cx, handle, |cx| cx.windows().is_empty());
+    assert_eq!(rig.request_bodies("/items").len(), 1);
+}
+
+#[gpui_kit::test]
+fn choosing_another_board_drops_what_was_said_about_the_first(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    let (handle, quick) = open(cx, &rig, rig.api());
+    form_arrives(cx, BoardForm::default());
+    fill(cx, handle, &quick, "Gửi báo cáo");
+    click(cx, handle, "qa-create");
+    assert_eq!(message(cx, handle).as_deref(), Some(copy::QA_NO_LIST));
+    let first = quick.read_with(cx, |q, _| q.board());
+    click(cx, handle, "qa-board");
+    cx.update_window(handle, |_, window, cx| {
+        window.click(("qa-option", 1usize), cx);
+    })
+    .expect("window");
+    assert_ne!(quick.read_with(cx, |q, _| q.board()), first);
+    assert_eq!(message(cx, handle), None);
 }
 
 #[gpui_kit::test]
