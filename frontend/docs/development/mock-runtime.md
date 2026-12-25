@@ -103,10 +103,10 @@ The `commenter` persona is Đỗ Khánh Linh: a workspace member outside the Eng
 
 Chromium drops every request in flight with `net::ERR_NETWORK_CHANGED` when a network interface of the machine appears or disappears, and starting or stopping a container does that. The dev server sends the app as about 1,800 separate modules, so a page that loses one stays empty and the test fails waiting for its first heading. The failing test differs from run to run.
 
-On a Linux machine where containers start and stop, give the run its own network, which has only the loopback interface:
+On a Linux machine where containers start and stop, give the run its own network. The second interface is needed: with loopback alone the browser reports itself offline, and the app then shows its offline state.
 
 ```bash
-unshare -r -n sh -c 'ip link set lo up && pnpm e2e:mock <spec name>'
+unshare -r -n sh -c 'ip link set lo up && ip link add net0 type dummy && ip addr add 192.0.2.1/24 dev net0 && ip link set net0 up && pnpm e2e:mock <spec name>'
 ```
 
 ## Work Management Transport Vocabulary
