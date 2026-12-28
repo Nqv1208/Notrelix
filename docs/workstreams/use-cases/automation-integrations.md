@@ -1330,16 +1330,16 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 
 ### UC-AUT-M03 What happens to rules on a plan downgrade
 - Capability: AUT-013 Entitlement integration
-- Actors and permission: system on Billing facts; the notice is for Owner and Admin.
+- Actors and permission: system on Billing facts; the notice is for the Owner, who may see billing (ViewBilling).
 - Preconditions: the account moves to a plan that allows fewer rules than are turned on.
 - Input: the plan of the account, read when a rule is turned on and when the page opens.
 - Output: Lead decision (2026-10-30): existing rules keep running and stay editable; another rule is turned on only when there is room again; history is kept. The same decision pauses premium triggers or actions with a visible reason; none exists today, so nothing is paused.
 - Main flow: 1. The plan changes. 2. Every rule that is on keeps running. 3. The page says how many are on and how many the plan allows. 4. Turning on another rule is refused until fewer than the limit are on.
 - No-op / rejection / concurrency / retry: the plan change itself touches no rule, so a repeated or late Billing fact changes nothing. The refusal carries `planReason` `limit_reached`.
-- UI states: limit notice above the rules, with a link to the plans; without an answer from Billing there is no notice, and the server still refuses.
+- UI states: for the Owner a limit notice above the rules, with a link to the plans; an Admin reads the reason when turning on a rule is refused. Without an answer from Billing there is no notice, and the server still refuses.
 - Rules: automation.md §72, §73 AUT-023; UC-AUT-M04 for what counts.
 - Acceptance: Given 7 rules that are on and a new limit of 5, Then all 7 run and can be edited, a Draft can be saved, turning it on is refused, and after 3 are turned off it can be turned on.
-- Evidence: BE `AutomationRuleCapacity`, `BillingCapacityActions` · FE `frontend/packages/product/work-management/web/src/components/workspace-automations/workspace-automations-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/automations.tsx` · Design none (the notice follows the pause notice of the same page) · Tests `AutomationPlanDowngradeAppRoleTests` (application login, row-level security enforced), `workspace-automations-page.interaction.component.test.tsx` · Real e2e none
+- Evidence: BE `AutomationRuleCapacity`, `BillingCapacityActions` · FE `frontend/packages/product/work-management/web/src/components/workspace-automations/workspace-automations-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/automations.tsx` · Design none (the notice follows the pause notice of the same page) · Tests `AutomationPlanDowngradeAppRoleTests` (application login, row-level security enforced), `workspace-automations-page.interaction.component.test.tsx`, `automations-plan-limit.component.test.tsx` (the Owner reads the notice, an Admin asks for nothing) · Real e2e none
 - State: DONE — the limit counts per workspace today; whether the plan means the whole account is an open owner question of Billing.
 
 ### UC-AUT-M04 Only enabled rules count toward the limit
@@ -2416,7 +2416,7 @@ For `docs/product/integrations.md`:
 - 2026-12-14 | UC-INT-H06 | The item notice is read from a workspace route `GET /workspaces/{workspaceId}/calendar/items/{itemId}/links` that asks `ManageIntegrations`, the permission of the Calendar page, and the item popup reads it without raising an error when it is refused. | The lead decision says Owner and Admin see conflicts, and a route that asked only for item read would show provider text to every board reader; a refusal is not an audit event (not a governed action), so the read costs nothing for a member.
 - 2026-12-14 | UC-INT-H06 | The notice is drawn with the popup's existing warning banner and carries no button, because Notrelix keeps its value and there is nothing for the person to choose; the Design line stays P because no board draws it. | A resolve button would invite a last-write-wins choice the lead decision rules out.
 - 2026-12-14 | UC-INT-H06 | The route answers a list (one entry per binding that holds the item), empty when none does, never a 404. | An item can be linked on more than one calendar, and a 404 on every ordinary item would be noise in the browser.
+- 2026-12-25 UC-AUT-M03: built as UC-AUT-M04 already works, with a proof across a real plan change and a notice. A plan change touches no rule, so no consumer of a Billing fact is needed. This replaces the 2026-12-13 decision; the acceptance text now follows owner decision 44: a Draft can be saved, turning it on is refused.
 - 2026-12-25 UC-AUT-N01: the alert is a health check with a limit and not an alert rule file, because the repository has no collector that would read one. This replaces build steps 2 and 3 of the 2026-12-13 entry.
 - 2026-12-25 UC-AUT-N01: the limits (5 minutes, 1 hour) are those of the Analytics projections and look at the age of the oldest run, not at how many wait, because a queue that grows faster than it is worked off gets older and a short burst does not.
 - 2026-12-25 UC-AUT-N01: failures by class and stopped rules are counted from the stored runs and rules and not from process counters, because a counter starts at zero with each deploy and no exporter keeps it.
-- 2026-12-25 UC-AUT-M03: built as UC-AUT-M04 already works, with a proof across a real plan change and a notice. A plan change touches no rule, so no consumer of a Billing fact is needed. This replaces the 2026-12-13 decision; the acceptance text now follows owner decision 44: a Draft can be saved, turning it on is refused.

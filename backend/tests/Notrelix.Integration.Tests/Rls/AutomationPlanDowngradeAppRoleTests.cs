@@ -127,10 +127,11 @@ public sealed class AutomationPlanDowngradeAppRoleTests : IAsyncLifetime
         return await read.AutomationExecutions.CountAsync(e => e.WorkspaceId == _a.WorkspaceId);
     }
 
+    /// <summary>The version of the rule's definition, the one an edit and a switch are checked against.</summary>
     private async Task<long> VersionAsync(Guid rule)
     {
         await using var db = OwnerContext();
-        return await db.AutomationRules.Where(r => r.Id == rule).Select(r => r.Version).SingleAsync();
+        return await db.AutomationRules.Where(r => r.Id == rule).Select(r => r.ConfigurationVersion).SingleAsync();
     }
 
     private async Task<Dictionary<Guid, AutomationRuleStatus>> StatusesAsync()

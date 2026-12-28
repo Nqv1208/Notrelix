@@ -37,11 +37,12 @@ export function AutomationsPage() {
   const boards = useWorkspaceBoards(workspaceId);
   const billing = useBillingApi();
   const billingLinks = useBillingLinks();
-  // UC-AUT-M03: without this answer the page works as before; the server still refuses a rule over the limit.
+  // UC-AUT-M03: the server shows the limit only to the Owner; an Admin reads the reason when a rule is refused.
+  const seesBilling = viewer.role === "owner";
   const capabilities = useQuery({
     queryKey: billingKeys.capabilities(workspaceId),
     queryFn: () => billing.capabilities(workspaceId),
-    enabled: admin,
+    enabled: seesBilling,
     retry: false,
   });
   const ruleLimit = capabilities.data?.find(
@@ -76,7 +77,7 @@ export function AutomationsPage() {
           integrationsHref={`/workspaces/${encodeURIComponent(workspaceId)}/integrations`}
           onSetEnabled={async (rule, enabled) => {
             const result = await automations.setEnabled(rule, enabled);
-            void capabilities.refetch();
+            if (seesBilling) void capabilities.refetch();
             return result;
           }}
           billingHref={billingLinks.overview.href}

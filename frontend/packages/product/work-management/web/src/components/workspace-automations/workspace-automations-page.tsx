@@ -281,7 +281,7 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
             {props.billingHref ? (
               <a
                 href={props.billingHref}
-                className="w-fit font-semibold underline"
+                className="w-fit font-semibold underline max-md:inline-flex max-md:min-h-touch max-md:items-center"
               >
                 {copy.feedback.upgrade}
               </a>
