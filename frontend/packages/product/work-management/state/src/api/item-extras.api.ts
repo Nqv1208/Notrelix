@@ -121,6 +121,8 @@ interface WorkspaceMembersPage {
 /** The most the producer returns per page, and a guard against a cursor that never ends (20,000 people). */
 const MEMBERS_PAGE_SIZE = 200;
 const MAX_MEMBER_PAGES = 100;
+/** The most Documents pages the server gives in one answer. */
+const PAGES_PAGE_SIZE = 200;
 
 /** A person who can see the board (`WorkManagement.Boards.GetPeople`): name and level, never an email. */
 interface BoardPersonWire {
@@ -948,30 +950,39 @@ export function createItemExtrasApi(
     },
     /**
      * `Documents.Pages.ListWorkspacePages`: the pages of the workspace the
-     * caller may see, for the picker that links one to an item.
+     * caller may see, for the picker that links one to an item. The server
+     * answers a cursor page in id order: read to the end, sorted by title.
      */
     async listWorkspacePages(
       workspaceId: string,
     ): Promise<{ id: string; title: string; parentTitle?: string }[]> {
-      const rows = await api.get<
-        | { id?: string; title?: string | null; parentTitle?: string | null }[]
-        | null
-      >(endpoints.pages.list(workspaceId), quiet);
-      return (rows ?? [])
-        .filter(
-          (
-            row,
-          ): row is {
-            id: string;
-            title?: string | null;
-            parentTitle?: string | null;
-          } => Boolean(row.id),
+      type PageOfPages =
+        OperationResponse<"Documents.Pages.ListWorkspacePages">;
+      const rows: NonNullable<PageOfPages["items"]> = [];
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams({ limit: String(PAGES_PAGE_SIZE) });
+        if (cursor) query.set("cursor", cursor);
+        const page: PageOfPages | null = await api.get<PageOfPages | null>(
+          `${endpoints.pages.list(workspaceId)}?${query}`,
+          quiet,
+        );
+        rows.push(...(page?.items ?? []));
+        cursor = page?.nextCursor ?? null;
+      } while (cursor);
+      return rows
+        .flatMap((row) =>
+          row.id
+            ? [
+                {
+                  id: row.id,
+                  title: row.title?.trim() || "",
+                  ...(row.parentTitle ? { parentTitle: row.parentTitle } : {}),
+                },
+              ]
+            : [],
         )
-        .map((row) => ({
-          id: row.id,
-          title: row.title?.trim() || "",
-          ...(row.parentTitle ? { parentTitle: row.parentTitle } : {}),
-        }));
+        .sort((a, b) => a.title.localeCompare(b.title));
     },
     /** `WorkManagement.BoardItems.LinkPage`: linking a page twice changes nothing. */
     async linkPage(itemId: string, pageId: string): Promise<void> {
