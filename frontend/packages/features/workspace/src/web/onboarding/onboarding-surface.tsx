@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
   ChevronLeft,
   SquareCheck,
   Smartphone,
+  TriangleAlert,
   UserPlus,
 } from "lucide-react";
 import { cn } from "@notrelix/ui-web";
@@ -41,6 +42,16 @@ import {
   type OnboardingSummary,
 } from "./onboarding-models";
 
+/** Why the workspace was not created, and the ways on from there. */
+export interface OnboardingRefusal {
+  /** Set when the plan is the reason; the notice then offers the ways on. */
+  readonly title?: string;
+  readonly text: string;
+  readonly plans?: { readonly label: string; readonly onOpen: () => void };
+  /** The workspace the person already has. */
+  readonly current?: { readonly name: string; readonly onOpen: () => void };
+}
+
 /**
  * The company setup (the Onboarding mockup): four steps and a last page, each
  * with the small picture of the product beside it. Pure: the draft, the
@@ -60,6 +71,7 @@ export interface OnboardingSurfaceProps {
   /** A call is on its way: the buttons wait. */
   readonly pending?: boolean;
   readonly error?: "unreachable" | "emailNotConfirmed" | null;
+  readonly refusal?: OnboardingRefusal | null;
   /** Asks for a new confirmation link (the "emailNotConfirmed" notice offers it). */
   readonly onResendConfirmation?: () => void;
   /** Where the last "send again" stands; `secondsLeft` counts down to the next one. */
@@ -417,6 +429,13 @@ export function OnboardingSurface(props: OnboardingSurfaceProps) {
           ) : null}
         </div>
       ) : null}
+      {step === "workspace" && props.refusal ? (
+        <RefusalNotice
+          copy={copy}
+          refusal={props.refusal}
+          disabled={pending === true}
+        />
+      ) : null}
       {step === "workspace" ? (
         <WorkspaceStep
           copy={copy}
@@ -459,6 +478,73 @@ export function OnboardingSurface(props: OnboardingSurfaceProps) {
         <DoneStep copy={copy} summary={summary} />
       ) : null}
     </OnboardingFrame>
+  );
+}
+
+function RefusalNotice({
+  copy,
+  refusal,
+  disabled,
+}: {
+  copy: OnboardingCopy;
+  refusal: OnboardingRefusal;
+  disabled: boolean;
+}) {
+  // "Continue" is at the foot of the page: bring the answer into view.
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    notice.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+  if (!refusal.title)
+    return (
+      <div
+        ref={notice}
+        role="alert"
+        className="text-item-ui font-medium text-danger-text"
+      >
+        {refusal.text}
+      </div>
+    );
+  return (
+    <div
+      ref={notice}
+      role="alert"
+      className="flex items-start gap-2.5 rounded-[10px] bg-warning-subtle px-3.5 py-3 text-item-small leading-normal text-warning-subtle-foreground"
+    >
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="m-0 font-semibold">{refusal.title}</p>
+        <p className="m-0">{refusal.text}</p>
+        {refusal.plans || refusal.current ? (
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {refusal.current ? (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={refusal.current.onOpen}
+                className={cn(BUTTON_OUTLINE_CLASS, "max-w-full")}
+              >
+                <span className="truncate">
+                  {fillOnboarding(copy.frame.goOnIn, {
+                    name: refusal.current.name,
+                  })}
+                </span>
+              </button>
+            ) : null}
+            {refusal.plans ? (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={refusal.plans.onOpen}
+                className={BUTTON_OUTLINE_CLASS}
+              >
+                {refusal.plans.label}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

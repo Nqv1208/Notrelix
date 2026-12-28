@@ -414,6 +414,7 @@ export {
 export { useOnboardingCopy } from "./onboarding/use-onboarding-copy";
 export {
   OnboardingSurface,
+  type OnboardingRefusal,
   type OnboardingSurfaceProps,
 } from "./onboarding/onboarding-surface";
 export {
