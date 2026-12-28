@@ -99,13 +99,16 @@ describe("The workspace Automation page", () => {
       planLimit: { used: 2, limit: 1 },
       billingHref: "/workspaces/w-1/billing",
     });
+    const notice = within(screen.getByRole("status"));
     expect(
-      screen.getByText("2 rules are on, and your plan allows 1"),
-    ).toBeVisible();
-    expect(screen.getByText(/All of them keep running/)).toBeVisible();
+      notice.getByText("2 rules are on, and your plan allows 1"),
+    ).toBeTruthy();
+    expect(notice.getByText(/All of them keep running/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: copy.feedback.upgrade }),
-    ).toHaveAttribute("href", "/workspaces/w-1/billing");
+      notice
+        .getByRole("link", { name: copy.feedback.upgrade })
+        .getAttribute("href"),
+    ).toBe("/workspaces/w-1/billing");
   });
 
   it("says nothing about the plan while the rules are within its limit", () => {

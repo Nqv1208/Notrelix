@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
 using Notrelix.Application.Features.Automation.Events;
@@ -10,7 +9,6 @@ using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data;
-using Notrelix.Infrastructure.Messaging;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 
