@@ -93,7 +93,7 @@ test("a file the plan has no storage for is refused and names who can change it,
   const stored = await files();
   expect(stored.map((f) => f.filename)).toEqual(["first.txt"]);
   const content = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/board-items/${itemId}/attachments/${stored[0]!.id}/content`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/board-items/${itemId}/attachments/${stored[0]!.id}/content`,
   );
   expect(content.status(), "a stored file still opens").toBe(200);
 

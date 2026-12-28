@@ -13,7 +13,7 @@ import { createOwnedWorkspace, joinAs } from "./support/real-workspace";
 test.setTimeout(300_000);
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 const wsUrl = apiUrl.replace(/^http/, "ws") + "/realtime";
 const madeUp = "00000000-0000-4000-8000-0000000000bb";
 

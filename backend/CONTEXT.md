@@ -1002,7 +1002,7 @@ Do not let cache/broker/provider become business source-of-truth accidentally.
 
 # 36. Current CI mental model
 
-`.github/workflows/ci.yml` runs `changes` (path filter), `backend-unit`, `backend-integration` (three shards), `frontend` and `dependencies`, all behind one `CI gate`.
+`.github/workflows/ci.yml` runs `changes` (path filter), `backend-unit`, `backend-integration` (sharded, see `docs/delivery/ci-cd-architecture.md`), `frontend` and `dependencies`, all behind one `CI gate`.
 
 Protected areas include:
 

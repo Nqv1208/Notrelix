@@ -2,8 +2,9 @@
 -- 056_automation_health.sql — The platform operator sees whether Automation keeps up
 -- =============================================================================
 -- The operator login keeps no privilege on the automation tables. One owner-defined function answers with counts and times
--- only. What it can name is a run status, a failure class code, or a code its caller passed in for a stop reason: the
--- sentence stored on a rule and the error of a run stay behind it.
+-- only. What it can name is a run status, a failure class code, or a code its caller passed in for a stop reason. It never
+-- returns the sentence stored on a rule or the error of a run. The caller chooses the patterns, though, so whoever holds
+-- this login can test what a stop reason says; the login belongs to trusted code.
 --
 --   kind      code                                      oldest_at
 --   Queued    null                                      when the oldest was created

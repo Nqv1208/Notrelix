@@ -10,7 +10,7 @@ interface SpaceRead {
   readonly version: number;
 }
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 const statusOf = async (page: Page, path: string) =>
   (await page.request.get(`${apiUrl}${path}`)).status();
 

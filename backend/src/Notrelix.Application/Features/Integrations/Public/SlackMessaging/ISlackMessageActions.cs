@@ -21,4 +21,11 @@ public sealed record SlackMessageRequest(
 public interface ISlackMessageActions
 {
     Task<N8nWebhookDispatchResult> PostMessageAsync(SlackMessageRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ends a send whose caller stopped before it kept the outcome (UC-INT-F07), and sends nothing. It answers with the outcome
+    /// on record; a send that got no answer is recorded and answered as unknown. Null when this operation is no Slack send. It
+    /// works in the caller's transaction, and the caller saves.
+    /// </summary>
+    Task<N8nWebhookDispatchResult?> ReconcileAsync(Guid workspaceId, Guid operationId, CancellationToken cancellationToken);
 }

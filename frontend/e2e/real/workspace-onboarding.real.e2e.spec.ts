@@ -187,7 +187,7 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   const outsider = await outsiderContext.newPage();
   await signIn(outsider, realUsers.guest);
   const refused = await outsider.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/workspaces/${workspaceId}/getting-started`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/workspaces/${workspaceId}/getting-started`,
   );
   expect(refused.status()).toBe(404);
   await outsiderContext.close();

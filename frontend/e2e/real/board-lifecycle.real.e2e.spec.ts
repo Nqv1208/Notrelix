@@ -150,7 +150,7 @@ test("a manager archives, unarchives, deletes and restores a board; a member is 
     expect((await deleted).status()).toBeLessThan(300);
     await expect(page).toHaveURL(/archived-boards/);
     const gone = await member.page.request.get(
-      `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/boards/${boardId}/full`,
+      `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/boards/${boardId}/full`,
     );
     expect(gone.status()).toBe(404);
 
@@ -402,7 +402,7 @@ test("a manager makes a board Private with its impact, changes a role, and the l
   const owner = (await membersOf(page, workspace.id)).find(
     (row) => row.role === "Owner",
   )!.userId;
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const listOf = async (who: Page) => {
     const read = await apiRead<{ id: string }[] | { items: { id: string }[] }>(
       who,
@@ -641,7 +641,7 @@ test("twenty creates in parallel on one board give twenty distinct item keys, an
   };
 
   // One CSRF token for the burst: every `apiWrite` rotates the cookie, so parallel ones would refuse each other.
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const csrf = (await (await page.request.get(`${api}/auth/csrf`)).json()) as {
     token: string;
   };

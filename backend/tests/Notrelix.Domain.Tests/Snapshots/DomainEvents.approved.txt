@@ -690,6 +690,7 @@ integrations.calendar-integration-deactivated|1|Notrelix.Domain.Integrations.Cal
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|NewDirection|Notrelix.Domain.Integrations.Calendar.CalendarSyncDirection|False
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|UpdatedBy|System.Guid|False
+integrations.calendar-sync-state-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarSyncStateChangedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.calendar-synced|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarSyncedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.integration-connection-created|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionCreatedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-connection-created|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionCreatedDomainEvent|Workspace|CreatedBy|System.Guid|False
@@ -707,6 +708,7 @@ integrations.integration-connection-restored|1|Notrelix.Domain.Integrations.Conn
 integrations.integration-connection-restored|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRestoredDomainEvent|Workspace|RestoredBy|System.Guid|False
 integrations.integration-connection-revoked|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRevokedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-connection-revoked|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRevokedDomainEvent|Workspace|RevokedBy|System.Guid|False
+integrations.integration-connection-state-changed|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionStateChangedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|AddedBy|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|Scope|System.String|False

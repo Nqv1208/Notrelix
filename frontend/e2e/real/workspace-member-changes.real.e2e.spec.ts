@@ -9,7 +9,7 @@ import {
 
 test.setTimeout(180_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 async function rowOf(page: Page, workspaceId: string, userId: string) {
   const row = (await membersOf(page, workspaceId)).find(

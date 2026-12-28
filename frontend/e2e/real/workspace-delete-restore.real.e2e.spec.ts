@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 const wsUrl = apiUrl.replace(/^http/, "ws") + "/realtime";
 
 interface Pending {

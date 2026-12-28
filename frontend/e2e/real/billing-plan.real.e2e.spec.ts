@@ -14,7 +14,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test.setTimeout(120_000);
 
 const operatorApiUrl =
-  process.env.VITE_OPERATOR_API_URL ?? "http://127.0.0.1:58000/operator/v1";
+  process.env.VITE_OPERATOR_API_URL ?? "http://127.0.0.1:28000/operator/v1";
 
 async function moveTenantTo(page: Page, planOption: string) {
   await page.getByLabel("Move to plan revision").selectOption({

@@ -9,7 +9,7 @@ import {
 
 test.setTimeout(240_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 // Workspace 3: `admin` is a plain Member (not its Owner or Admin); a Guest has no right to a page until given.
 const creator = realUsers.admin;

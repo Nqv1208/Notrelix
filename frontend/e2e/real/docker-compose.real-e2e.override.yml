@@ -3,7 +3,7 @@ services:
     container_name: notrelix-fe-real-e2e-postgres
     restart: "no"
     ports:
-      - "0.0.0.0:55432:5432"
+      - "0.0.0.0:28432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${REAL_E2E_POSTGRES_PASSWORD:-real-e2e-postgres-password}
@@ -17,7 +17,7 @@ services:
     container_name: notrelix-fe-real-e2e-redis
     restart: "no"
     ports:
-      - "0.0.0.0:56379:6379"
+      - "0.0.0.0:28379:6379"
     command:
       - redis-server
       - --requirepass
@@ -28,8 +28,11 @@ services:
   rabbitmq:
     container_name: notrelix-fe-real-e2e-rabbitmq
     restart: "no"
+    # A check that runs as root before the server is up creates the cookie file that the server then may not read.
+    healthcheck:
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "ping"]
     ports: !override
-      - "127.0.0.1:55672:5672"
+      - "127.0.0.1:28672:5672"
 
   # Test double for the external sign-in provider. It issues properly signed ID tokens; the backend
   # checks them as it would Google's. The browser reaches it on the published port, the backend on
@@ -39,7 +42,7 @@ services:
     container_name: notrelix-fe-real-e2e-oidc-mock
     restart: "no"
     ports:
-      - "127.0.0.1:${REAL_E2E_OIDC_PORT:-58090}:8080"
+      - "127.0.0.1:${REAL_E2E_OIDC_PORT:-28090}:8080"
     environment:
       JSON_CONFIG: '{"interactiveLogin":true}'
     networks:
@@ -57,10 +60,13 @@ services:
     image: mcr.microsoft.com/dotnet/sdk:9.0.317
     container_name: notrelix-fe-real-e2e-backend
     restart: "no"
+    # A spec's own receiver listens on this machine. Docker Desktop knows the name by itself, Docker on Linux does not.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "0.0.0.0:58000:8000"
+      - "0.0.0.0:28000:8000"
       # The mail sink's HTTP API (the sink shares this container's network, see `mailpit` below).
-      - "127.0.0.1:58025:8025"
+      - "127.0.0.1:28025:8025"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       # Mail goes over SMTP to the sink on this container's own loopback, where cleartext is allowed.
@@ -86,7 +92,7 @@ services:
       SeedData__Profile: Small
       SeedData__ResetBeforeSeed: "false"
       JwtSettings__SecretKey: ${REAL_E2E_JWT_SECRET:-real-e2e-jwt-secret-at-least-thirty-two-chars}
-      JwtSettings__Issuer: http://127.0.0.1:58000
+      JwtSettings__Issuer: http://127.0.0.1:28000
       JwtSettings__Audience: http://127.0.0.1:${REAL_E2E_WEB_PORT:-5173}
       # Test-only operator console values (this stack only; no real environment carries them).
       ConnectionStrings__NotrelixOperatorDb: Host=postgres;Port=5432;Database=notrelix_real_e2e;Username=notrelix_operator;Password=${REAL_E2E_OPERATOR_DB_PASSWORD:-real-e2e-operator-db-password}
@@ -106,11 +112,11 @@ services:
       OAuth__Providers__Google__Enabled: "true"
       OAuth__Providers__Google__ClientId: real-e2e-google-client
       OAuth__Providers__Google__ClientSecret: real-e2e-google-secret
-      OAuth__Providers__Google__AuthorizationEndpoint: http://127.0.0.1:${REAL_E2E_OIDC_PORT:-58090}/google/authorize
+      OAuth__Providers__Google__AuthorizationEndpoint: http://127.0.0.1:${REAL_E2E_OIDC_PORT:-28090}/google/authorize
       OAuth__Providers__Google__TokenEndpoint: http://oidc-mock:8080/google/token
       OAuth__Providers__Google__JwksUri: http://oidc-mock:8080/google/jwks
       OAuth__Providers__Google__Issuer: http://oidc-mock:8080/google
-      OAuth__Providers__Google__RedirectUri: http://127.0.0.1:58000/api/v1/auth/oauth/google/callback
+      OAuth__Providers__Google__RedirectUri: http://127.0.0.1:28000/api/v1/auth/oauth/google/callback
       OAuth__FrontendFailureUrl: http://127.0.0.1:${REAL_E2E_WEB_PORT:-5173}/sign-in
       OAuth__FrontendMfaUrl: http://127.0.0.1:${REAL_E2E_WEB_PORT:-5173}/sign-in?step=mfa
     command:

@@ -14584,6 +14584,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDetailDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
             scopes?: string[] | null;
+            missingPermissions?: string[] | null;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto": {
             /** Format: uuid */

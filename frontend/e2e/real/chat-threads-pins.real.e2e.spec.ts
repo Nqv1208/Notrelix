@@ -396,7 +396,7 @@ test("threads, quotes, follow and mute, the followed list and pins work for memb
     ];
     for (const path of reads) {
       const r = await who.request.get(
-        `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}${path}`,
+        `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}${path}`,
       );
       expect(r.status(), path).toBe(404);
     }

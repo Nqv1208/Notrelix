@@ -2,7 +2,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { freshMember, registerPerson } from "./support/fresh-person";
 import { apiRead, apiWrite } from "./support/real-session";
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 interface Session {
   id: string;

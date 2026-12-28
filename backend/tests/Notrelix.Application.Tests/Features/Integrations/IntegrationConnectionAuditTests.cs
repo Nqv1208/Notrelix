@@ -315,6 +315,8 @@ public class IntegrationConnectionAuditTests : IDisposable
     public async Task ConnectCalendar_BindingAnActiveConnection_WritesACalendarLinkedRow_WithoutAnySecret()
     {
         var connection = SeedProvider(IntegrationProvider.Google, "google-account-1");
+        connection.AddScope("https://www.googleapis.com/auth/calendar.events", UserId, Now);
+        _context.SaveChanges();
 
         var result = await new ConnectCalendarCommandHandler(_context, _request, Clock(), _audit.Object)
             .Handle(new ConnectCalendarCommand(WorkspaceId, connection.Id, "primary", "Pull"), default);

@@ -231,10 +231,12 @@ function AvailableIntegrationsPage() {
     refetchInterval: (query) =>
       query.state.data?.some((b) => b.syncStatus === "syncing") ? 1500 : false,
   });
+  const needsPermission = (detail.data?.missingPermissions ?? []).length > 0;
   const providerCalendars = useQuery({
     queryKey: integrationsKeys.providerCalendars(workspaceId, itemKey ?? ""),
     queryFn: () => api.providerCalendars(workspaceId, itemKey ?? ""),
-    enabled: isCalendar,
+    // Without the permission the provider would refuse: the page asks for it first (UC-INT-C05).
+    enabled: isCalendar && !detail.isPending && !needsPermission,
     retry: false,
   });
   const bound = useMemo(
@@ -263,6 +265,7 @@ function AvailableIntegrationsPage() {
             locale,
             members,
             scopes: detail.data?.scopes ?? [],
+            missingPermissions: detail.data?.missingPermissions ?? [],
             reads,
             ...(isWebhookConnection
               ? {
@@ -532,7 +535,7 @@ function AvailableIntegrationsPage() {
         : {})}
       onReloadDeliveries={() => void log.refetch()}
       onMoreDeliveries={() => void log.fetchNextPage()}
-      {...(isCalendar && canManage
+      {...(isCalendar && canManage && (!needsPermission || bound)
         ? {
             calendar: (
               <CalendarLinkSection
@@ -546,7 +549,12 @@ function AvailableIntegrationsPage() {
                           name: entry.name ?? entry.id ?? "",
                         })),
                       }
-                    : { state: providerCalendars.isError ? "error" : "loading" }
+                    : {
+                        state:
+                          providerCalendars.isError || needsPermission
+                            ? "error"
+                            : "loading",
+                      }
                 }
                 binding={bound ? calendarBindingOf(bound, locale) : null}
                 saving={linkCalendar.isPending}

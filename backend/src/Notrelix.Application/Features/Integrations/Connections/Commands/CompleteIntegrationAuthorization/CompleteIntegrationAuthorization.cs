@@ -102,7 +102,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
         var accessTokenExpiresAt = IntegrationTokenExpiry.At(now, tokens.ExpiresInSeconds);
         var accountId = _requestContext.RequireAccountId();
 
-        var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
+        var connection = await _context.IntegrationConnections.Include(c => c.Scopes).FirstOrDefaultAsync(c =>
             c.WorkspaceId == request.WorkspaceId
             && c.Provider == entry.Provider
             && c.DeletedAt == null
@@ -168,6 +168,9 @@ public class CompleteIntegrationAuthorizationCommandHandler
         }
 
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, version, secretReference, now));
+        // The new token carries exactly these scopes: one the member did not approve again is gone (UC-INT-C05).
+        foreach (var gone in connection.Scopes.Where(s => !tokens.Scopes.Contains(s.Scope)).ToList())
+            connection.RemoveScope(gone.Scope, actorId, now);
         foreach (var scope in tokens.Scopes) connection.AddScope(scope, actorId, now);
         await IntegrationConnectionAudit.RecordAsync(_audit, request.WorkspaceId, actorId, connection, action, cancellationToken);
 

@@ -8,7 +8,7 @@ import { apiRead } from "./support/real-session";
  * last four characters and the scopes, a call inside the scopes is answered 200 and one outside them
  * 403, and after the revoke the same call is answered 401.
  */
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 test("an owner issues a token, calls the API with it, revokes it, and the same call is refused", async ({
   page,

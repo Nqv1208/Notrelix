@@ -15,7 +15,10 @@ public enum AutomationBacklogState
 /// </summary>
 public static class AutomationBacklogPolicy
 {
-    /// <summary>Longer than a run takes with all its broker retries.</summary>
+    /// <summary>
+    /// Longer than a run takes with all its broker retries, which is about four and a half minutes: 4 tries of at most
+    /// 15 seconds, repeated 4 times by the bus, and the waits between them. A test computes it from the retry settings.
+    /// </summary>
     public static readonly TimeSpan LaggingAfter = TimeSpan.FromMinutes(5);
 
     public static readonly TimeSpan StalledAfter = TimeSpan.FromHours(1);

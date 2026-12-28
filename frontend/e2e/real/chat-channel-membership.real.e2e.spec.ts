@@ -105,7 +105,7 @@ test("a manager removes a member, a member leaves, the last manager cannot, and 
     .toEqual([ownerId]);
   // The removed person is told what anyone outside is told: not found.
   const gone = await admin.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}${channelsPath}/${priv.id}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}${channelsPath}/${priv.id}`,
   );
   expect(gone.status()).toBe(404);
 
