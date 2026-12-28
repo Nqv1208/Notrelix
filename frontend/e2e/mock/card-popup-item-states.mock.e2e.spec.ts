@@ -97,7 +97,14 @@ test.describe("Item states in the card popup (owner)", () => {
     await expect(vote).toBeDisabled();
 
     await popup.getByRole("button", { name: "Thao tác trên thẻ" }).click();
-    await page.getByRole("menuitem", { name: "Bỏ lưu trữ" }).click();
+    // What the server refuses on an archived item says what to do first.
+    for (const locked of ["Theo dõi thẻ", "Nhân bản…", "Chuyển board…"])
+      await expect(
+        page.getByRole("menuitem", { name: `${locked} Bỏ lưu trữ trước` }),
+      ).toBeDisabled();
+    await page
+      .getByRole("menuitem", { name: "Bỏ lưu trữ", exact: true })
+      .click();
     await expect(popup.getByText(/^Thẻ ở chế độ chỉ xem/)).toHaveCount(0);
     await expect(title).not.toHaveAttribute("readonly", "");
     await expect(vote).toBeEnabled();
