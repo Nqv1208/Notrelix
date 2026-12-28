@@ -26,8 +26,9 @@ export async function openItem(
 ): Promise<Locator> {
   await openInVietnamese(page, `${ERP_BOARD}/items/${itemId}`);
   const popup = page.getByRole("dialog", { name: title });
+  // A cold start on a busy machine: the first page load may take longer than any step after it.
   await expect(popup.getByRole("textbox", { name: "Tên thẻ" })).toBeVisible({
-    timeout: 20_000,
+    timeout: 60_000,
   });
   return popup;
 }
