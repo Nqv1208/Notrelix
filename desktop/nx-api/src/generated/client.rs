@@ -11977,6 +11977,11 @@ pub mod types {
         pub current_period_end: ::std::option::Option<
             ::chrono::DateTime<::chrono::offset::Utc>,
         >,
+        #[serde(
+            rename = "endsEarly",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub ends_early: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(
@@ -71124,6 +71129,10 @@ pub mod types {
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
             >,
+            ends_early: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -71150,6 +71159,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     current_period_end: Ok(Default::default()),
+                    ends_early: Ok(Default::default()),
                     id: Ok(Default::default()),
                     plan_id: Ok(Default::default()),
                     status: Ok(Default::default()),
@@ -71172,6 +71182,18 @@ pub mod types {
                         format!(
                             "error converting supplied value for current_period_end: {e}"
                         )
+                    });
+                self
+            }
+            pub fn ends_early<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ends_early = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for ends_early: {e}")
                     });
                 self
             }
@@ -71243,6 +71265,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     current_period_end: value.current_period_end?,
+                    ends_early: value.ends_early?,
                     id: value.id?,
                     plan_id: value.plan_id?,
                     status: value.status?,
@@ -71259,6 +71282,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     current_period_end: Ok(value.current_period_end),
+                    ends_early: Ok(value.ends_early),
                     id: Ok(value.id),
                     plan_id: Ok(value.plan_id),
                     status: Ok(value.status),
@@ -129048,7 +129072,7 @@ let response = client.chat_attachments_list()
     }
     /**Start a two-step upload of a file to your own message (pre-signed PUT)
 
-Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a message at its file limit 400, and a rate-limited sender 429.
+Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a size the storage of the account's plan has no room for 422 attachment.storage_limit_reached with planReason, a message at its file limit 400, and a rate-limited sender 429.
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments/uploads`
 
@@ -129067,7 +129091,7 @@ let response = client.chat_attachments_create_upload()
     }
     /**Commit a two-step upload: verify the stored bytes and attach the file
 
-Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
+Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400, and 422 when the storage of the account's plan was used up meanwhile). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments/uploads/{uploadId}/commit`
 
@@ -143651,7 +143675,14 @@ pub mod builder {
             self
         }
         ///Sends a `PATCH` request to `/api/v1/board-items/{itemId}`
-        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesWorkManagementCommonDtOsBoardItemVersionDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, item_id, idempotency_key, body } = self;
             let item_id = item_id.map_err(Error::InvalidRequest)?;
             let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;

@@ -196,6 +196,8 @@ Feature availability is resolved through canonical Entitlement/limit semantics.
 
 The catalog lives in the database, never in code. A Plan is a family (`family_key`, for example `free`) with numbered revisions (`revision`, unique per family) and a `tier`; a revision is immutable once published (a change is a new revision, the same content is idempotent) and carries its Plan Limits, each a number or unlimited. A Subscription keeps the revision it references, so deprecated and archived revisions still resolve for the Accounts on them; only active revisions are sold. A new Account starts on the newest active revision of family `free`, and the last active `free` revision cannot be deprecated or archived. The baseline families (`free`, `pro`, `enterprise`, price 0 VND) are inserted at start only when the family is absent. The platform operator edits the catalog and moves an Account to a revision (owner decision 2026-10-31); a tenant never changes its own plan.
 
+A plan the operator gives has a term of its own. It is Active from that moment and does not end with the period, the trial, the overdue state or the scheduled cancellation it replaces. Nothing bills it, so nothing renews it either: the term is ten years, and the operator ends it earlier. Giving the same plan again starts the full term for an Account whose plan would end within a year; while the full term runs it changes nothing.
+
 Manual entitlement override: the platform operator grants an Account a feature limit (a number or unlimited) with a reason and an optional expiry, and revokes it; while active it is the limit that applies for that feature instead of the plan's, and it ends at revoke or expiry. Terminating a Subscription ends it now. Every operator action is audited (actor, reason, before, after, time). Workspace-scope overrides are not built.
 
 # 9. Plan lifecycle
@@ -1091,6 +1093,12 @@ Billing does not own Page/Block state.
 # 84. Collaboration relation
 
 Member/guest/notification/storage limits may involve Billing facts, while Collaboration/Workspaces remain source owners.
+
+Storage is counted for the whole Account, in bytes: every file stored on an item, a page or a chat message, in every Workspace. A plan's gigabyte is 1024³ bytes. A link holds no bytes. Profile pictures, board-import files and exports are not counted.
+
+A file that would take the Account past the limit is refused before it is attached, and the object that was written for it is erased. Files that arrive at the same time cannot share the last bytes. An upload sent straight to the object store is checked when it is announced and again, on its real size, when it is committed; until then it is not counted.
+
+A deleted file counts until its object is erased, which happens after the retention time (`Collaboration:Attachments:Retention:DeletedFileRetention`, 30 days by default). An overdue payment does not stop uploads; the limit of the plan that applies does.
 
 ---
 

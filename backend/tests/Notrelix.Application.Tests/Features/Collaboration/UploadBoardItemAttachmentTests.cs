@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Common.Storage;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Attachments;
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.UploadBoardItemAttachment;
@@ -87,6 +88,7 @@ public sealed class UploadBoardItemAttachmentTests
 
     private readonly List<Attachment> _rows = [];
     private readonly RequestRollbackCompensations _compensations = new(NullLogger<RequestRollbackCompensations>.Instance);
+    private readonly FakeBillingStorageGate _storageGate = new();
 
     private (UploadBoardItemAttachmentCommandHandler Handler, IStorageService Storage) CreateHandler(
         IStorageService storage,
@@ -100,7 +102,7 @@ public sealed class UploadBoardItemAttachmentTests
         request.Tenant.SetWorkspace(AccountId, WorkspaceId, request.UserId);
         var handler = new UploadBoardItemAttachmentCommandHandler(
             db.Object, request, new SystemDateTimeProvider(), storage, compensations ?? _compensations,
-            targetLock ?? new InMemoryAttachmentTargetLock(),
+            targetLock ?? new InMemoryAttachmentTargetLock(), _storageGate,
             Options.Create(options ?? new AttachmentUploadOptions()));
         return (handler, storage);
     }
@@ -143,6 +145,58 @@ public sealed class UploadBoardItemAttachmentTests
             new UploadBoardItemAttachmentCommand(ItemId, "photo.png", new MemoryStream("plain text, not a png"u8.ToArray())), default);
 
         _rows.Single().Metadata.ContentType.Should().Be("text/plain");
+    }
+
+    [Theory]
+    [InlineData(BillingRefusal.LimitReached, "limit_reached")]
+    [InlineData(BillingRefusal.NotIncluded, "not_included")]
+    public async Task Upload_IntoAFullAccount_IsRefusedWithTheReason_BeforeAnyByteIsWritten(BillingRefusal refusal, string reason)
+    {
+        var storage = new MemoryStorage();
+        var (handler, _) = CreateHandler(storage);
+        _storageGate.FreeBytes = 0;
+        _storageGate.Refusal = refusal;
+
+        var act = () => handler.Handle(new UploadBoardItemAttachmentCommand(ItemId, "a.png", new MemoryStream(Png)), default);
+
+        var refused = (await act.Should().ThrowAsync<UnprocessableException>()).Which;
+        refused.ErrorCode.Should().Be("attachment.storage_limit_reached");
+        refused.Extensions["planReason"].Should().Be(reason);
+        refused.Message.Should().NotMatchRegex(@"\d", "whoever uploads may not read the account's plan");
+        storage.Objects.Should().BeEmpty();
+        _rows.Should().BeEmpty();
+        _storageGate.Reserved.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Upload_BiggerThanWhatIsLeft_IsRefusedOnItsRealSize_AndItsObjectIsRemoved()
+    {
+        var storage = new MemoryStorage();
+        var (handler, _) = CreateHandler(storage);
+        _storageGate.FreeBytes = Png.Length - 1;
+
+        var act = () => handler.Handle(new UploadBoardItemAttachmentCommand(ItemId, "a.png", new MemoryStream(Png)), default);
+
+        await act.Should().ThrowAsync<UnprocessableException>();
+        _storageGate.Reserved.Should().Equal(Png.Length);
+        _rows.Should().BeEmpty();
+        await _compensations.RunAsync(default);
+        storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Upload_WhenBillingCannotAnswer_AddsNothing_AndIsRetryable()
+    {
+        var storage = new MemoryStorage();
+        var (handler, _) = CreateHandler(storage);
+        _storageGate.ReserveFails = true;
+
+        var act = () => handler.Handle(new UploadBoardItemAttachmentCommand(ItemId, "a.png", new MemoryStream(Png)), default);
+
+        await act.Should().ThrowAsync<BillingUnavailableException>();
+        _rows.Should().BeEmpty();
+        await _compensations.RunAsync(default);
+        storage.Objects.Should().BeEmpty();
     }
 
     [Fact]

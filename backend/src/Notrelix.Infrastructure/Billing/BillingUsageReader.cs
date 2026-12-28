@@ -26,9 +26,7 @@ public sealed class BillingUsageReader : IBillingUsageReader
                 """)
             .ToListAsync(cancellationToken);
 
-        // No row means the caller may not ask. Reading that as "nothing is used" would admit everybody.
-        var row = rows.SingleOrDefault()
-            ?? throw new InvalidOperationException("The usage of the account was not returned: the caller holds neither the workspace nor the account.");
+        var row = rows.SingleOrDefault() ?? throw NotReturned();
         return new BillingAccountUsage(row.MemberSeats, row.GuestSeats, row.StorageBytes);
     }
 
@@ -41,15 +39,33 @@ public sealed class BillingUsageReader : IBillingUsageReader
         return rows.SingleOrDefault();
     }
 
-    public async Task LockSeatAdmissionAsync(Guid accountId, CancellationToken cancellationToken)
+    public Task LockSeatAdmissionAsync(Guid accountId, CancellationToken cancellationToken) =>
+        LockAdmissionAsync("seat", accountId, cancellationToken);
+
+    public Task LockStorageAdmissionAsync(Guid accountId, CancellationToken cancellationToken) =>
+        LockAdmissionAsync("storage", accountId, cancellationToken);
+
+    public async Task<long> GetStorageBytesAsync(Guid accountId, Guid? workspaceId, CancellationToken cancellationToken)
+    {
+        var rows = await _context.Database
+            .SqlQuery<long?>($"SELECT ops.billing_storage_used({accountId}, {workspaceId}) AS \"Value\"")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault() ?? throw NotReturned();
+    }
+
+    // No answer means the caller may not ask. Reading that as "nothing is used" would admit everything.
+    private static InvalidOperationException NotReturned() =>
+        new("The usage of the account was not returned: the caller holds neither the workspace nor the account.");
+
+    private async Task LockAdmissionAsync(string kind, Guid accountId, CancellationToken cancellationToken)
     {
         if (_context.Database.CurrentTransaction is null)
         {
             throw new InvalidOperationException(
-                "The seat admission lock must be acquired inside the active request transaction.");
+                $"The {kind} admission lock must be acquired inside the active request transaction.");
         }
 
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"billing.seat-admission:{accountId:N}"));
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"billing.{kind}-admission:{accountId:N}"));
         var key = BinaryPrimitives.ReadInt64BigEndian(hash);
         await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
     }
