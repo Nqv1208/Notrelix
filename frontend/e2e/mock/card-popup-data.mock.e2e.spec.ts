@@ -108,17 +108,19 @@ test.describe("Item data in the card popup (owner)", () => {
   test("follow: the menu follows and unfollows", async ({ page }) => {
     const popup = await openItem(page, "mock-erp-item-142", ERP_142);
     const menu = popup.getByRole("button", { name: "Thao tác trên thẻ" });
-    const follow = page.getByRole("menuitem", { name: /heo dõi thẻ/ });
+    const follow = page.getByRole("menuitem", { name: /^Theo dõi thẻ/ });
+    const unfollow = page.getByRole("menuitem", { name: /^Bỏ theo dõi thẻ/ });
+    // The person follows this item at the start.
     await menu.click();
-    const before = await follow.innerText();
+    await expect(follow).toHaveCount(0);
+    await unfollow.click();
+    await menu.click();
+    await expect(follow).toBeVisible();
+    await expect(unfollow).toHaveCount(0);
     await follow.click();
     await menu.click();
-    await expect(follow).not.toHaveText(before);
-    const after = await follow.innerText();
-    expect([before, after].map((text) => /^Bỏ/.test(text)).sort()).toEqual([
-      false,
-      true,
-    ]);
+    await expect(unfollow).toBeVisible();
+    await expect(follow).toHaveCount(0);
   });
 
   test("a number field edit is saved and stands in the history", async ({
