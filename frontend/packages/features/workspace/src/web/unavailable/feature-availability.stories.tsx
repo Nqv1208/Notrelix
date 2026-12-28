@@ -208,6 +208,8 @@ const standing = (
           change={change}
           onCancel={noop}
           onKeep={noop}
+          endPreview={{ status: "loading" }}
+          onAskEnd={noop}
           onRetry={noop}
         />
       }

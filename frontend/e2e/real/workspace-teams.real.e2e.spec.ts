@@ -76,7 +76,7 @@ test("an Admin creates a Team with a lead and a person, renames and describes it
   // L02 and L03: the producer reads the Team and its two active people, the owner marked Lead.
   let team = await teamOf(page, workspace.id, teamId);
   expect(team.status).toBe("Active");
-  let roster = await peopleOf(page, workspace.id, teamId);
+  const roster = await peopleOf(page, workspace.id, teamId);
   expect(roster.map((row) => [row.userId, row.role]).sort()).toEqual(
     [
       [owner.userId, "Lead"],
@@ -98,12 +98,13 @@ test("an Admin creates a Team with a lead and a person, renames and describes it
   await expect(
     page.getByRole("heading", { level: 2, name: renamed }),
   ).toBeVisible();
+  // The name and the description are two writes, one after the other: the description is the last to arrive.
   await expect
-    .poll(async () => (await teamOf(page, workspace.id, teamId)).version)
-    .toBeGreaterThan(before);
+    .poll(async () => (await teamOf(page, workspace.id, teamId)).description)
+    .toBe("Runs the shared platform");
   team = await teamOf(page, workspace.id, teamId);
   expect(team.name).toBe(renamed);
-  expect(team.description).toBe("Runs the shared platform");
+  expect(team.version).toBeGreaterThan(before);
 
   // L04 no-op: the same name again is accepted and bumps no version.
   const noop = await apiWrite(
@@ -139,8 +140,15 @@ test("an Admin creates a Team with a lead and a person, renames and describes it
   await expect(
     page.getByRole("button", { name: `Role of ${other.name}: Team lead` }),
   ).toBeVisible();
-  roster = await peopleOf(page, workspace.id, teamId);
-  expect(roster.find((row) => row.userId === other.userId)?.role).toBe("Lead");
+  // The page shows the new role before the server has answered.
+  await expect
+    .poll(
+      async () =>
+        (await peopleOf(page, workspace.id, teamId)).find(
+          (row) => row.userId === other.userId,
+        )?.role,
+    )
+    .toBe("Lead");
 
   // L07: removing the owner (a Lead while another Lead stays) ends the membership.
   await page

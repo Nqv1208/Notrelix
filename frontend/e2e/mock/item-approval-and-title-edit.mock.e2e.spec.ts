@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Approval decisions on the item page and the Table's title edit in place, on
+ * Approval decisions in the item popup and the Table's title edit in place, on
  * the mock world (owner persona, Vietnamese). The mock is one signed-in member
  * per run: the owner is the named approver of the seeded request on ERP-138
  * (approve, reject with a reason) and the requester of one they ask for
@@ -45,10 +45,12 @@ test.describe("Item approval and Table title edit (owner)", () => {
     await expect(
       approval(page).getByRole("button", { name: "Hủy yêu cầu" }),
     ).toHaveCount(0);
-    await approval(page).getByRole("button", { name: "Duyệt" }).click();
+    await approval(page)
+      .getByRole("button", { name: "Duyệt", exact: true })
+      .click();
     await expect(approval(page).getByText(/đã duyệt/)).toBeVisible();
     await expect(
-      approval(page).getByRole("button", { name: "Duyệt" }),
+      approval(page).getByRole("button", { name: "Duyệt", exact: true }),
     ).toHaveCount(0);
   });
 
@@ -93,7 +95,7 @@ test.describe("Item approval and Table title edit (owner)", () => {
     await expect(approval(page).getByText(/Đang chờ/)).toBeVisible();
     // The requester cannot decide their own request.
     await expect(
-      approval(page).getByRole("button", { name: "Duyệt" }),
+      approval(page).getByRole("button", { name: "Duyệt", exact: true }),
     ).toHaveCount(0);
     await approval(page).getByRole("button", { name: "Hủy yêu cầu" }).click();
     await expect(approval(page).getByText(/Đã hủy yêu cầu/)).toBeVisible();

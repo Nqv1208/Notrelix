@@ -8,6 +8,7 @@ import {
 import { setAccountLimit } from "./support/operator-console";
 import { apiRead, apiWrite } from "./support/real-session";
 import {
+  allowGuestInvites,
   createOwnedWorkspace,
   invitationsOf,
   membersOf,
@@ -89,6 +90,22 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     }
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
 
+    // The owner reads in the invitation dialog that no member seat is free and where the plans are; guests have their own.
+    await page.goto(`/workspaces/${workspaceId}/members?tab=invitations`);
+    await page.getByRole("button", { name: "Invite people" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByText(`No member seat is free: all ${MEMBER_SEATS} are taken`),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: "See plans" }),
+    ).toHaveAttribute("href", `/workspaces/${workspaceId}/billing`);
+    await dialog.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Guest" }).click();
+    await expect(
+      dialog.getByText("5 of 5 guest seats are free."),
+    ).toBeVisible();
+
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
     const { id: ownWorkspaceId } = await provisionedWorkspace(eleventhPage);
@@ -133,20 +150,7 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
 
     // The same person joins on a free guest seat, and raising them to Member is the same refusal: no way around the limit.
-    const settings = await apiRead<Record<string, unknown>>(
-      page,
-      `/workspaces/${workspaceId}/settings`,
-    );
-    const { version } = (
-      await apiRead<{ id: string; version: number }[]>(page, "/workspaces")
-    ).find((row) => row.id === workspaceId)!;
-    const opened = await apiWrite(
-      page,
-      "PUT",
-      `/workspaces/${workspaceId}/settings`,
-      { ...settings, allowGuestInvites: true, expectedVersion: version },
-    );
-    expect(opened.status, "allow guests").toBeLessThan(300);
+    await allowGuestInvites(page, workspaceId);
     const waiting = (await invitationsOf(page, workspaceId)).find(
       (row) => row.id === refusedInvitation,
     )!;

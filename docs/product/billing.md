@@ -411,6 +411,7 @@ Product access/Entitlement should remain consistent with the effective commercia
 Current policy (who may ask: the holders of `ManageBilling`):
 
 - the payment provider owns a Subscription it bills; a request to cancel or to resume is an operation sent to the provider, and the Subscription changes only when the provider reports the change;
+- before the request, the person reads what will not fit when the plan ends (BIL-012): the use of today against the limits the Account will have on that day, and the capabilities it will no longer have. An explicit grant that is still running on that day counts. The read changes nothing, and a failed read never says that nothing is over;
 - until the period ends the plan, its limits and all work stay as they are, and the request can be taken back (resume);
 - at the period end the provider reports the end, the Subscription is Canceled and the Account is on the default Free plan; no data is deleted, and resources above the Free limits stay readable;
 - one request is open at a time; the opposite request waits for its result;

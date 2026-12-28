@@ -618,7 +618,7 @@ export const vi = {
         unsupportedType: "loại tệp này không được phép.",
         limitReached: "trang đã có tối đa số tệp.",
         storageFull:
-          "gói của tài khoản không còn đủ dung lượng. Chủ tài khoản có thể nâng cấp gói.",
+          "gói của tài khoản không còn đủ dung lượng. Tệp đã xoá vẫn tính cho tới khi bị xoá hẳn, sau 30 ngày. Chủ tài khoản có thể nâng cấp gói.",
         forbidden: "bạn không có quyền thêm tệp vào trang này.",
         notFound: "trang không còn tồn tại.",
       },
@@ -1740,7 +1740,7 @@ export const en: DocPageCopy = {
         unsupportedType: "this type of file is not allowed.",
         limitReached: "the page already holds the most files.",
         storageFull:
-          "there is not enough storage left in this account's plan. An account owner can upgrade it.",
+          "there is not enough storage left in this account's plan. Deleted files count until they are erased for good, after 30 days. An account owner can upgrade the plan.",
         forbidden: "you can't add files to this page.",
         notFound: "the page no longer exists.",
       },

@@ -116,6 +116,13 @@ export function BillingCapabilitiesPage() {
     [queryClient, workspaceId],
   );
   const change = useSubscriptionChange(api, workspaceId, refresh);
+  // Read afresh each time the person opens the cancellation: the use of the account moves on its own.
+  const endPreview = useQuery({
+    queryKey: billingKeys.endPreview(workspaceId),
+    queryFn: () => api.endPreview(workspaceId),
+    enabled: false,
+    retry: false,
+  });
   const payment = useInvoicePayment(
     api,
     workspaceId,
@@ -274,6 +281,14 @@ export function BillingCapabilitiesPage() {
                 checkout={search.checkout}
                 onStartTrial={(planCode) => startTrial.mutate(planCode)}
                 change={change.state}
+                endPreview={
+                  endPreview.isFetching || endPreview.isPending
+                    ? { status: "loading" }
+                    : endPreview.isError
+                      ? { status: "error" }
+                      : { status: "ready", data: endPreview.data }
+                }
+                onAskEnd={() => void endPreview.refetch()}
                 onCancel={() =>
                   change.ask("cancel", subscription.data?.version ?? 0)
                 }

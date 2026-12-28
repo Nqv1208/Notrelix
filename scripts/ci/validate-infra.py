@@ -284,6 +284,12 @@ def check_pgbouncer(label: str, services: dict[str, Any], *, read_only_required:
         fail(f"{label} pgbouncer must have a pinned image")
 
 
+def check_broker_host_name(label: str, services: dict[str, Any]) -> None:
+    """RabbitMQ names its data folder after the host name, so the name has to outlive the container."""
+    if services[RABBITMQ_SERVICE].get("hostname") != RABBITMQ_SERVICE:
+        fail(f"{label} RabbitMQ needs the fixed hostname, or a container created again loses the waiting messages")
+
+
 def check_gateway_routes(label: str, conf: str) -> None:
     """/api/v1/realtime goes to the realtime role; the rest of /api goes to the api role."""
     routes = {
@@ -334,6 +340,8 @@ def main() -> int:
             fail(f"{name} must not publish host ports")
     if services[RABBITMQ_SERVICE].get("profiles"):
         fail("RabbitMQ must not be optional/profile-gated in staging/production")
+
+    check_broker_host_name("production", services)
 
     check_backend_fleet("production", services, read_only_required=True)
     check_pgbouncer("production", services, read_only_required=True)
@@ -392,6 +400,7 @@ def main() -> int:
     missing_staging = sorted(set(ALL_REQUIRED_SERVICES) - set(staging_services))
     if missing_staging:
         fail(f"staging missing services: {missing_staging}")
+    check_broker_host_name("staging", staging_services)
     check_backend_fleet("staging", staging_services, read_only_required=False)
     check_pgbouncer("staging", staging_services, read_only_required=True)
 

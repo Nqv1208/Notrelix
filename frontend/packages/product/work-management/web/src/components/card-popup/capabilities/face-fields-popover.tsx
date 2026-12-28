@@ -175,6 +175,7 @@ export function FaceFieldsPopover({
   return (
     <PanelPopover
       open={open}
+      label={copy.face.title}
       onOpenChange={setOpen}
       width={392}
       align="end"

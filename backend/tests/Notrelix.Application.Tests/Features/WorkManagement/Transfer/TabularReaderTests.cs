@@ -17,7 +17,7 @@ public class TabularReaderTests
     private const string PackageRelations = "http://schemas.openxmlformats.org/package/2006/relationships";
     private const string Sheet = "xl/worksheets/sheet1.xml";
 
-    /// <summary>The file was typed in LibreOffice 26.8 and saved by it as XLSX; nothing in it was written by hand.</summary>
+    /// <summary>LibreOffice 26.8 opened a small sheet and saved it as this XLSX; no part of the XLSX was written by hand.</summary>
     [Fact]
     public void AWorkbookThatLibreOfficeSaved_LosesNoCell()
     {
@@ -70,6 +70,37 @@ public class TabularReaderTests
 
         data.Rows[0].Cells.Should().Equal(read);
         ImportPlanner.TryNumber(read, out _).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("1", "46183", "2026-06-10")]
+    [InlineData("1", "46183.75", "2026-06-10T18:00:00")]
+    [InlineData("2", "46183", "2026-06-10T00:00:00")]
+    [InlineData("3", "46183", "2026-06-10T00:00:00")]
+    public void AMidnight_IsATimeOnlyWhereTheCellShowsTheTime(string style, string serial, string read) =>
+        TabularReader.Read(DueCell(style, serial)).Rows.Single().Cells.Should().Equal(read);
+
+    /// <summary>A workbook of Excel for Mac may count its days from 1904; the same day then has a number that is 1,462 smaller.</summary>
+    [Theory]
+    [InlineData("date1904=\"1\"", "2026-06-10T18:00:00")]
+    [InlineData("date1904=\"true\"", "2026-06-10T18:00:00")]
+    [InlineData("date1904=\"0\"", "2022-06-09T18:00:00")]
+    [InlineData("", "2022-06-09T18:00:00")]
+    public void AWorkbookThatCountsFrom1904_KeepsItsDays(string setting, string read)
+    {
+        var workbook = $"<workbook xmlns=\"{Main}\" xmlns:r=\"{Relations}\"><workbookPr {setting}/><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>";
+
+        TabularReader.Read(DueCell("2", "44721.75", ("xl/workbook.xml", workbook))).Rows.Single().Cells.Should().Equal(read);
+    }
+
+    [Fact]
+    public void AFilledColumnWithoutAHeadingIsOfferedAndNotDropped()
+    {
+        var csv = TabularReader.Read("Title,,Effort\nKho,a,1,extra,\nBến,b,2,,\n"u8.ToArray());
+
+        csv.Headers.Should().Equal("Title", "#2", "Effort", "#4");
+        csv.Rows[0].Cells.Should().Equal("Kho", "a", "1", "extra");
+        csv.Rows[1].Cells.Should().Equal("Bến", "b", "2", null);
     }
 
     [Fact]
@@ -137,6 +168,9 @@ public class TabularReaderTests
     public void AWorkbookWithMacrosObjectsOrLinksToOtherFilesIsRefused(string part, string content) =>
         Refusal(Workbook("", Rows(1), (part, content))).Should().Be(TabularReader.Unsafe);
 
+    private static byte[] DueCell(string style, string serial, params (string Name, string Xml)[] extra) =>
+        Workbook("<si><t>Due</t></si>", $"<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row><row r=\"2\"><c r=\"A2\" s=\"{style}\"><v>{serial}</v></c></row>", extra);
+
     private static string Refusal(byte[] file) =>
         FluentActions.Invoking(() => TabularReader.Read(file)).Should().Throw<TabularFileException>().Which.Code;
 
@@ -146,7 +180,7 @@ public class TabularReaderTests
 
     private static string Column(int index) => index < 26 ? $"{(char)('A' + index)}" : $"{(char)('A' + (index / 26) - 1)}{(char)('A' + (index % 26))}";
 
-    /// <summary>A workbook of one sheet. An extra part that names one of its own parts goes before that part's text; any other is added.</summary>
+    /// <summary>A workbook of one sheet. A document type goes before the text of the part it names; any other extra part is added or takes its place.</summary>
     private static byte[] Workbook(string strings, string sheet, params (string Name, string Xml)[] extra)
     {
         var parts = new Dictionary<string, string>
@@ -154,11 +188,11 @@ public class TabularReaderTests
             ["[Content_Types].xml"] = "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/></Types>",
             ["xl/workbook.xml"] = $"<workbook xmlns=\"{Main}\" xmlns:r=\"{Relations}\"><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
             ["xl/_rels/workbook.xml.rels"] = $"<Relationships xmlns=\"{PackageRelations}\"><Relationship Id=\"rId1\" Type=\"{Relations}/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>",
-            ["xl/styles.xml"] = $"<styleSheet xmlns=\"{Main}\"><cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>",
+            ["xl/styles.xml"] = $"<styleSheet xmlns=\"{Main}\"><numFmts count=\"1\"><numFmt numFmtId=\"170\" formatCode=\"dd/mm/yyyy\\ hh:mm\"/></numFmts><cellXfs count=\"4\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"22\"/><xf numFmtId=\"170\"/></cellXfs></styleSheet>",
             ["xl/sharedStrings.xml"] = $"<sst xmlns=\"{Main}\">{strings}</sst>",
             [Sheet] = $"<worksheet xmlns=\"{Main}\"><sheetData>{sheet}</sheetData></worksheet>",
         };
-        foreach (var (name, xml) in extra) parts[name] = xml + parts.GetValueOrDefault(name);
+        foreach (var (name, xml) in extra) parts[name] = xml.StartsWith("<!DOCTYPE", StringComparison.Ordinal) ? xml + parts[name] : xml;
 
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
