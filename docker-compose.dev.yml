@@ -133,6 +133,10 @@ services:
       Operator__Seed__Email: ${OPERATOR_SEED_EMAIL:-}
       Operator__Seed__Password: ${OPERATOR_SEED_PASSWORD:-}
       Frontend__AppBaseUrl: ${FRONTEND_APP_BASE_URL:-http://localhost:${FRONTEND_PORT:-3000}}
+      # Stripe sandbox. While a value is empty, checkout and the billing webhook fail closed.
+      Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Billing__Stripe__Prices__pro: ${STRIPE_PRICE_PRO:-}
       Email__ApiKey: ${RESEND_API_KEY:-}
       Email__FromEmail: ${EMAIL_FROM:-onboarding@resend.dev}
       Email__FromName: ${EMAIL_FROM_NAME:-Notrelix}
