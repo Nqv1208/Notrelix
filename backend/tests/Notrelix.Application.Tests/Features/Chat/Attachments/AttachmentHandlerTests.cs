@@ -61,6 +61,7 @@ public class AttachmentHandlerTests
     private readonly InMemoryChatMessageAttachments _files = new();
     private readonly MemoryStorage _storage = new();
     private readonly RequestRollbackCompensations _compensations = new(NullLogger<RequestRollbackCompensations>.Instance);
+    private readonly FakeBillingStorageGate _storageGate = new();
     private long _lastSequence;
 
     public AttachmentHandlerTests()
@@ -115,7 +116,7 @@ public class AttachmentHandlerTests
         var collab = new Mock<ICollaborationDbContext>();
         collab.Setup(c => c.Attachments).Returns(TestDbSet.Create(_rows).Object);
         return new ChatMessageAttachments(
-            collab.Object, _context.Object, _clock.Object, _storage, _compensations, new InMemoryAttachmentTargetLock(),
+            collab.Object, _context.Object, _clock.Object, _storage, _compensations, new InMemoryAttachmentTargetLock(), _storageGate,
             Options.Create(options ?? new AttachmentUploadOptions()), NullLogger<ChatMessageAttachments>.Instance);
     }
 

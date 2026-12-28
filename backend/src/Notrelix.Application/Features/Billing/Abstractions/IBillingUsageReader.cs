@@ -30,6 +30,18 @@ public interface IBillingUsageReader
     /// </summary>
     Task LockSeatAdmissionAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The bytes of every file the account stores, across its workspaces: attachments of items, pages and chat messages. A
+    /// deleted file counts until it is erased for good. Same access rule and same failure as <see cref="GetAccountUsageAsync"/>.
+    /// </summary>
+    Task<long> GetStorageBytesAsync(Guid accountId, Guid? workspaceId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Serialises storage admission for the account until the request transaction ends, so two uploads cannot both take the
+    /// last free bytes. Must run inside the request transaction, after the bytes were stored.
+    /// </summary>
+    Task LockStorageAdmissionAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>How many non-deleted workspaces the account holds, archived ones included.</summary>
     Task<int> CountWorkspacesAsync(Guid accountId, CancellationToken cancellationToken);
 

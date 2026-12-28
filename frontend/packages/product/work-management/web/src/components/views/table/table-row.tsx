@@ -599,6 +599,7 @@ export function TableRow({
               canEdit && editors ? (
                 <DueEditor
                   copy={copy}
+                  timeZone={editors.timeZone}
                   dueAt={row.dueAt}
                   itemKey={row.key ?? undefined}
                   startAt={row.startAt}

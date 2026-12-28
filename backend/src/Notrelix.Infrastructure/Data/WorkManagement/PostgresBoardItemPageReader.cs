@@ -1,5 +1,6 @@
 using System.Globalization;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 using Notrelix.Domain.WorkManagement.Fields;
 
 namespace Notrelix.Infrastructure.Data.WorkManagement;
@@ -15,7 +16,8 @@ internal enum KeyKind { Text, Number, Date, Int }
 /// Parity with the web client's filter (WM compound filter, registry per field type): the same operators, the same
 /// accent- and case-insensitive text matching, the same empty rule (empty last ascending, first descending), options
 /// ordered by board order, a Person field falling back to the Item's people, the first Date field falling back to the
-/// due date. Fields and operators it cannot evaluate here (Formula, Rollup, Vote, "$overdue", sorting by people or
+/// due date. A Date field holds a day and is read as written; a start or due is a moment, and its day is the day in the
+/// Workspace's time zone, for everyone. Fields and operators it cannot evaluate here (Formula, Rollup, Vote, "$overdue", sorting by people or
 /// several choices) are refused with a validation failure on "filter" or "sort", and the client then reads the
 /// whole board and filters there.
 /// </para>
@@ -24,7 +26,7 @@ internal enum KeyKind { Text, Number, Date, Int }
 /// bounded by the group, not by the page; add per-field indexes when a single group holds hundreds of thousands.
 /// </para>
 /// </summary>
-public sealed class PostgresBoardItemPageReader(ApplicationDbContext context) : IBoardItemPageReader
+public sealed class PostgresBoardItemPageReader(ApplicationDbContext context, IWorkspaceTimeZoneFacts timeZones) : IBoardItemPageReader
 {
     private const string NoneValue = "__none__";
     private const string TitleId = "$title";
@@ -58,7 +60,8 @@ public sealed class PostgresBoardItemPageReader(ApplicationDbContext context) : 
         // Equal keys keep the board's own order: the group's place, then the Item's place in it (the client sorts stably).
         // One pass over the board's live root Items (row-level security runs once per Item): each gets its lane,
         // whether it passes the filter and its sort keys; the lane sizes and the wanted window come from that.
-        var builder = new Builder(fields);
+        var workspaceId = await context.Boards.AsNoTracking().Where(b => b.Id == boardId).Select(b => b.WorkspaceId).FirstOrDefaultAsync(cancellationToken);
+        var builder = new Builder(fields, await timeZones.GetAsync(workspaceId, cancellationToken));
         var filter = builder.Filter(criteria);
         var search = builder.Search(criteria.Search, criteria.SearchMembers);
         if (search is not null) filter = filter is null ? search : $"({search}) AND COALESCE(({filter}), false)";
@@ -127,9 +130,10 @@ public sealed class PostgresBoardItemPageReader(ApplicationDbContext context) : 
     }
 
     /// <summary>Translates criteria into SQL text and parameters for one statement.</summary>
-    private sealed class Builder(IReadOnlyList<CriteriaField> fields)
+    private sealed class Builder(IReadOnlyList<CriteriaField> fields, string timeZone)
     {
         private readonly Dictionary<Guid, CriteriaField> _fields = fields.ToDictionary(field => field.Id);
+        private string? _zone;
         public List<NpgsqlParameter> Parameters { get; } = [];
 
         private string Add(object value, NpgsqlDbType type)
@@ -317,17 +321,21 @@ public sealed class PostgresBoardItemPageReader(ApplicationDbContext context) : 
             }
         }
 
-        /// <summary>A day (date) of the field's value. A field named like a due date mirrors the Item's due date; the first Date field falls back to it.</summary>
-        private static string DateOf(CriteriaField field, string scalar)
+        /// <summary>
+        /// The day of the field's value: the day as written, the same in every time zone. The board's own Due
+        /// field shows the Item's due date and the first Date field falls back to it: that one is a moment, see <see cref="ItemDay"/>.
+        /// </summary>
+        private string DateOf(CriteriaField field, string scalar)
         {
-            const string due = "to_char(i.due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')";
-            var text = field.MirrorsDue ? due
-                : field.IsDueField ? $"left(COALESCE({scalar}, {due}), 10)"
+            string Due() => $"to_char({ItemDay("i.due_at")}, 'YYYY-MM-DD')";
+            var text = field.MirrorsDue ? Due()
+                : field.IsDueField ? $"left(COALESCE({scalar}, {Due()}), 10)"
                 : $"left({scalar}, 10)";
             return $"(CASE WHEN {text} ~ '^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$' THEN {text}::date END)";
         }
 
-        private static string ItemDay(string column) => $"({column} AT TIME ZONE 'UTC')::date";
+        /// <summary>The day of a moment (an Item's start or due) in the Workspace's time zone.</summary>
+        private string ItemDay(string column) => $"({column} AT TIME ZONE {_zone ??= Add(timeZone, NpgsqlDbType.Text)})::date";
 
         /// <summary>An Item with a start or a due day lies in [from, to] when its span (the one day it has, or start to due) touches it; an undated Item never does.</summary>
         private string Span(string op, IReadOnlyList<string> values)

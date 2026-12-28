@@ -5,6 +5,7 @@ import {
   useBoardAccess,
   useBoardForms,
   useBoardLabels,
+  useBoardTimeZone,
   useCreateItemWithDetails,
   useDeleteCard,
   useForm,
@@ -18,10 +19,12 @@ import {
   useSubmitForm,
   useSubmitPublicForm,
 } from "@notrelix/work-management-state";
-import type {
-  FormSubmission,
-  FormWriteResult,
-  FormSubmissionStatus,
+import {
+  dueOnDay,
+  startOnDay,
+  type FormSubmission,
+  type FormWriteResult,
+  type FormSubmissionStatus,
 } from "@notrelix/work-management-core";
 import { findItemFields } from "../card-detail/item-field-editors";
 import {
@@ -359,6 +362,7 @@ export function FormInboxPage({
   const formQuery = useForm(formId, workspaceId);
   const submissions = useFormSubmissions(formId, workspaceId);
   const totals = useFormSubmissionCounts(formId, workspaceId);
+  const timeZone = useBoardTimeZone(workspaceId);
   const writes = useFormWrites(boardId, workspaceId);
   const { board, groups, fieldDefinitions } = useFullBoard(
     boardId,
@@ -401,11 +405,11 @@ export function FormInboxPage({
         title: values.title.trim(),
         descriptionMd: values.description.trim() || undefined,
         startDate: values.startDay
-          ? `${values.startDay}T00:00:00.000Z`
+          ? startOnDay(values.startDay, timeZone)
           : undefined,
         assigneeIds: values.assigneeIds,
         labelIds: values.labelIds,
-        dueDate: values.dueDay ? `${values.dueDay}T00:00:00.000Z` : undefined,
+        dueDate: values.dueDay ? dueOnDay(values.dueDay, timeZone) : undefined,
         statusOptionId:
           values.statusOptionId ?? fieldsOfBoard.status?.options[0]?.id ?? null,
         priority:

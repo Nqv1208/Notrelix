@@ -182,6 +182,36 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
         Storage.Objects.Count.Should().Be(before);
     }
 
+    /// <summary>
+    /// A full account is refused before a byte is written. A file bigger than what is left is refused after it arrived; this
+    /// host has no transaction to roll back, so BillingStorageLimitRealRoleTests proves that its object is erased.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(4, 1)]
+    public async Task Upload_BeyondThePlansStorage_Is422WithThePlanReason(long freeBytes, int writes)
+    {
+        var item = Guid.NewGuid();
+        var before = Storage.Objects.Count;
+        _fixture.StorageGate.FreeBytes = freeBytes;
+        try
+        {
+            using var response = await Upload(item, Form("photo.png", Png));
+
+            var problem = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+            response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            problem.GetProperty("errorCode").GetString().Should().Be("attachment.storage_limit_reached");
+            problem.GetProperty("planReason").GetString().Should().Be("limit_reached");
+            problem.GetProperty("detail").GetString().Should().NotMatchRegex("[0-9]", "whoever uploads may not be allowed to read the plan");
+        }
+        finally
+        {
+            _fixture.StorageGate.FreeBytes = null;
+        }
+
+        Storage.Objects.Count.Should().Be(before + writes);
+    }
+
     [Fact]
     public async Task Upload_DeclaredLengthBeyondCapPlusFraming_IsRejectedEarlyWith413()
     {
@@ -883,6 +913,8 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
 
         public MemoryStorage Storage { get; } = new();
 
+        public Notrelix.Testing.Application.Fakes.FakeBillingStorageGate StorageGate { get; } = new();
+
         public HttpClient Client { get; }
 
         public IServiceProvider Services => _holder.Factory.Services;
@@ -890,6 +922,7 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
         public Fixture()
         {
             var storage = Storage;
+            var storageGate = StorageGate;
             var idempotency = new FakeIdempotencyStore();
             var factory = _baseFactory.WithWebHostBuilder(builder =>
             {
@@ -897,6 +930,10 @@ public sealed class AttachmentFileEndpointTests : IClassFixture<AttachmentFileEn
                 {
                     services.RemoveAll<IStorageService>();
                     services.AddSingleton<IStorageService>(storage);
+
+                    // The in-memory database has no plan catalog and no usage function: the real gate would refuse everything.
+                    services.RemoveAll<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate>();
+                    services.AddSingleton<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate>(storageGate);
 
                     // The commit-point cap lock needs a PostgreSQL transaction; the serialisation itself is
                     // proven against real PostgreSQL in the integration tests, so this host uses a no-op lock.

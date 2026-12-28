@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  useBoardTimeZone,
   useCard,
   useFullBoard,
   useItemConflict,
@@ -84,6 +85,7 @@ export function KanbanCardDetailPanel({
     groups,
     groupField,
     now: now ?? openedAt,
+    timeZone: useBoardTimeZone(card.workspaceId),
     slots,
     readOnly,
     actions: lanePicker ? { ...pickerActions, lanePicker } : pickerActions,

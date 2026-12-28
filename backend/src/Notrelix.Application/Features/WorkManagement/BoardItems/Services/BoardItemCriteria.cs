@@ -124,8 +124,8 @@ public enum PersonSource
 }
 
 /// <summary>What the criteria need to know about one board field.</summary>
-/// <param name="IsDueField">The board's first Date field: an Item's due date stands in when it holds no value of its own.</param>
-/// <param name="MirrorsDue">A field named like a due date mirrors the Item's due date instead of holding a value.</param>
+/// <param name="IsDueField">The board's own Due field, or its first Date field when it has none: an Item's due date stands in when it holds no value of its own.</param>
+/// <param name="MirrorsDue">The board's own Due field, whatever its name: it shows the Item's due date instead of holding a value.</param>
 /// <param name="OptionOrder">Option ids in board order (Status, Select): a sort puts options by this order.</param>
 public sealed record CriteriaField(
     Guid Id, FieldType Type, bool IsDueField, bool MirrorsDue, PersonSource PersonSource, IReadOnlyList<Guid> OptionOrder);
