@@ -29,13 +29,14 @@ interface FieldValueWriter {
     payload: UpdateFieldValueInput,
     options: ApiRequestOptions & { readonly expectedVersion: number },
   ): Promise<unknown>;
-  /** Writes the item's own assignee members (the Assignee system field). */
+  /** Writes the item's own assignee members (the Assignee system field), one request each; `onVersion` hears the version after each. */
   setAssignees?(
     cardId: string,
     next: readonly string[],
     current: readonly string[],
     expectedVersion: number,
-  ): Promise<unknown>;
+    onVersion?: (version: number) => void,
+  ): Promise<number | undefined>;
 }
 
 /**
@@ -140,12 +141,12 @@ export function runFieldValueCommand(
     wmQueryKeys.fullBoard(workspaceId, boardId),
   );
   // The write names the version the person saw (the cache the screen renders from).
-  const expectedVersion = seenItemVersion(queryClient, {
+  const seenVersion = seenItemVersion(queryClient, {
     workspaceId,
     boardId,
     cardId: payload.cardId,
   });
-  if (expectedVersion === undefined) {
+  if (seenVersion === undefined) {
     return Promise.reject(new UnknownItemVersionError(payload.cardId));
   }
   const fields = board?.board.fieldDefinitions ?? [];
@@ -156,12 +157,13 @@ export function runFieldValueCommand(
     boardId,
     cardId: payload.cardId,
     kind: "field-value",
+    seenVersion,
     applyBoard: (current) =>
       updateCardInFullBoard(current, payload.cardId, (card) =>
         applyFieldValue(card, payload, fields, members),
       ) ?? current,
     applyDetail: (detail) => applyFieldValue(detail, payload, fields, members),
-    send: (context) => {
+    send: (context, { expectedVersion, wrote }): Promise<unknown> => {
       const field = fields.find(
         (candidate) => candidate.id === payload.fieldDefinitionId,
       );
@@ -179,8 +181,8 @@ export function runFieldValueCommand(
           .map((member) => member.userId)
           .filter((id): id is string => typeof id === "string");
         return cards
-          .setAssignees(payload.cardId, next, current, expectedVersion)
-          .then(() => undefined);
+          .setAssignees(payload.cardId, next, current, expectedVersion, wrote)
+          .then((version) => ({ version }));
       }
       // The server keeps a date field as an instant; the editors pick a day.
       const value =
@@ -189,14 +191,12 @@ export function runFieldValueCommand(
         /^\d{4}-\d{2}-\d{2}$/.test(payload.value)
           ? `${payload.value}T00:00:00.000Z`
           : payload.value;
-      return cards
-        .updateFieldValue(
-          { ...payload, value },
-          { ...context, expectedVersion },
-        )
-        .then(() => undefined);
+      return cards.updateFieldValue(
+        { ...payload, value },
+        { ...context, expectedVersion },
+      );
     },
-  });
+  }).then(() => undefined);
 }
 
 export function useUpdateFieldValue(

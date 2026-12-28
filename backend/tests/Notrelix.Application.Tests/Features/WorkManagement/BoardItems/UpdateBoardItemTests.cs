@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Commands.UpdateBoardItem;
 
 namespace Notrelix.Application.Tests.Features.WorkManagement.BoardItems;
@@ -41,6 +42,21 @@ public class UpdateBoardItemTests : WorkManagementHandlerTestBase
         var result = await _handler.Handle(command, CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_AnswersTheVersionTheItemHasAfterTheWrite()
+    {
+        var item = CreateBoardItem();
+        SetupBoardItems(item);
+        var before = item.Version;
+
+        // The title and the due date each move the version: a caller cannot guess the number.
+        var result = await _handler.Handle(
+            new UpdateBoardItemCommand(item.Id, "Updated Title", new DateTime(2025, 3, 1), null, before),
+            CancellationToken.None);
+
+        result.Should().BeOfType<VersionedResult>().Which.Version.Should().Be(item.Version).And.BeGreaterThan(before);
     }
 
     [Fact]

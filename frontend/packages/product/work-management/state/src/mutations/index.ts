@@ -35,6 +35,7 @@ export * from "./use-update-kanban-column";
 export * from "./use-item-file-uploads";
 export * from "./use-update-item-status";
 export * from "./use-archive-card";
+export * from "./use-item-line-write";
 export * from "./use-move-item-to-board";
 export * from "./use-create-item-with-details";
 export * from "./checklist-queue";

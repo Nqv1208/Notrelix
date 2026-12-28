@@ -300,6 +300,8 @@ public sealed class BillingSeatPathsRealRoleTests : IAsyncLifetime
         var one = await PrepareAsync(first);
         var two = await PrepareAsync(second);
         await FillAsync(WorkspaceRole.Member, MemberSeats - 1);
+        // Two first requests at once would each start a host, and the one that is not kept would run on, with its workers.
+        _ = _host.Server;
 
         var answers = await Task.WhenAll(one(), two());
 
