@@ -261,11 +261,21 @@ public static class TabularReader
         using var xml = XmlReader.Create(budget.Open(entry), Secure);
         var sb = new StringBuilder();
         var inSi = false;
-        while (xml.Read())
+        xml.Read();
+        while (!xml.EOF)
         {
-            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si") { inSi = true; sb.Clear(); }
+            // Reading the text already moves to the node after it, which may be the end of this string or the next one.
+            if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") { sb.Append(xml.ReadElementContentAsString()); continue; }
+            // The reading aid above Japanese text is not part of the text.
+            if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "rPh") { xml.Skip(); continue; }
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si")
+            {
+                inSi = !xml.IsEmptyElement;
+                sb.Clear();
+                if (!inSi) list.Add("");
+            }
             else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == "si") { inSi = false; list.Add(sb.ToString()); }
-            else if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") sb.Append(xml.ReadElementContentAsString());
+            xml.Read();
         }
 
         return list;
@@ -357,11 +367,13 @@ public static class TabularReader
         var depth = xml.Depth;
         string? v = null;
         var inline = new StringBuilder();
-        while (xml.Read() && xml.Depth > depth)
+        xml.Read();
+        while (!xml.EOF && xml.Depth > depth)
         {
-            if (xml.NodeType != XmlNodeType.Element) continue;
-            if (xml.LocalName == "v") v = xml.ReadElementContentAsString();
-            else if (xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            // Reading the text already moves to the node after it: another read there would skip the next cell.
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "v") v = xml.ReadElementContentAsString();
+            else if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            else xml.Read();
         }
 
         return type == "inlineStr" ? inline.ToString() : v;
@@ -384,7 +396,18 @@ public static class TabularReader
             return date.TimeOfDay == TimeSpan.Zero ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
         }
 
-        return Cap(raw);
+        return Cap(PlainNumber(raw));
+    }
+
+    /// <summary>A number as the person saw it in the sheet: Excel stores 1.1 as 1.1000000000000001 and a tiny rest of a sum as 5.55E-17.</summary>
+    private static string PlainNumber(string raw)
+    {
+        if (!decimal.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return raw;
+        // Seventeen digits are only the binary form of the number, of which a sheet shows fifteen. Any other text keeps all its digits.
+        var stored = double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture);
+        if (!decimal.IsInteger(number) && decimal.Parse(stored.ToString("G17", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) == number)
+            number = (decimal)stored;
+        return number.ToString("0.############################", CultureInfo.InvariantCulture);
     }
 
     private static string? Cap(string value) => value.Length > MaxCellLength ? throw new TabularFileException(Malformed) : value.Length == 0 ? null : value;

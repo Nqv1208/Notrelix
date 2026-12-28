@@ -277,7 +277,7 @@ The quality bar is enforced by tests and CI, not by convention. The numbers belo
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Architecture tests**           | 624 test methods in `Notrelix.Architecture.Tests` guard layer rules, domain purity, the seven-behavior pipeline, endpoint contracts, event contracts and data access rules.                   |
 | **Authorization guards**         | Architecture tests fail when a handler can bypass authorization, when an endpoint lacks a resource and action, or when a use case has no security classification.                             |
-| **RLS tests under the app role** | `Notrelix.Integration.Tests` (2,318 test methods) runs against real PostgreSQL as `notrelix_app`, with policy coverage and conformance suites, split into nine CI shards.                     |
+| **RLS tests under the app role** | `Notrelix.Integration.Tests` (2,318 test methods) runs against real PostgreSQL as `notrelix_app`, with policy coverage and conformance suites, split into 14 CI shards.                       |
 | **Contract snapshots**           | The OpenAPI document and the event contract are committed (`backend/contracts/`); CI exports the API and fails on any difference. The web client and the Rust client are generated from them. |
 | **Design-fidelity tests**        | 124 Playwright specs dump the box tree of a shipped screen and of its approved design (text runs and painted boxes with position, size and colour) and compare them within 1 px.              |
 | **Visual and accessibility**     | Playwright visual baselines and axe checks run over the UI foundation and critical surfaces.                                                                                                  |
@@ -290,7 +290,7 @@ Test inventory: about 11,400 xUnit test methods across seven backend test projec
 One workflow, `Notrelix CI`, is the pull-request gate. Jobs run in parallel and only for the side that changed, and branch protection requires a single check, `CI gate`.
 
 - **Fast checks first:** `dotnet format`, architecture tests and the OpenAPI comparison on the backend; typecheck, format, lint, the frontend dependency-rule check, i18n check, mock-surface check and client codegen check on the frontend. A failure keeps the heavy jobs from starting.
-- **Heavy jobs:** one build of the solution, unit tests per backend project, nine integration shards, four web component shards and the mobile export for iOS and Android.
+- **Heavy jobs:** one build of the solution, unit tests per backend project, 14 integration shards, four web component shards and the mobile export for iOS and Android.
 - **Security:** dependency audit on every pull request, with CodeQL and image scans on schedule.
 - **Delivery:** release candidates are built from `release/**`, run as a full stack on the exact image digests and promoted only after staging verification. Details in [ci-cd-architecture](docs/delivery/ci-cd-architecture.md).
 
