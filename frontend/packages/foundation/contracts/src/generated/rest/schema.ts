@@ -1544,6 +1544,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/end-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing */
+        get: operations["Billing.Subscription.PreviewEnd"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/subscription/cancel": {
         parameters: {
             query?: never;
@@ -13246,6 +13263,23 @@ export interface components {
             /** Format: int32 */
             days?: number;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndEffectDto": {
+            code?: string | null;
+            isIncluded?: boolean;
+            /** Format: int32 */
+            limit?: number | null;
+            /** Format: double */
+            used?: number;
+            /** Format: double */
+            over?: number | null;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndPreviewDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            effects?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndEffectDto"][] | null;
+        };
         "Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody": {
             /** Format: uuid */
             operationId?: string;
@@ -19683,6 +19717,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.PreviewEnd": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndPreviewDto"];
                 };
             };
         };

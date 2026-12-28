@@ -5,6 +5,7 @@ import type {
   BillingCatalogDto,
   BillingCatalogPlanDto,
   BillingDowngradeDto,
+  BillingEndPreviewDto,
   BillingInvoiceDetailDto,
   BillingInvoiceRowDto,
   BillingOverdueDto,
@@ -112,6 +113,10 @@ function toPlanSummary(row: PlanRow): BillingPlanSummary {
     },
   };
 }
+
+type EndPreviewRow = NonNullable<
+  OperationResponse<"Billing.Subscription.PreviewEnd">
+>;
 
 type SubscriptionRow = NonNullable<
   OperationResponse<"Billing.Subscription.Get">
@@ -311,6 +316,21 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
       return toSubscription(row);
+    },
+    /** What will not fit when the paid plan ends. Changes nothing. */
+    async endPreview(workspaceId: string): Promise<BillingEndPreviewDto> {
+      const row = await api.get<EndPreviewRow>(
+        `${billing(workspaceId)}/subscription/end-preview`,
+        QUIET,
+      );
+      return {
+        planName: row.planName ?? row.planCode ?? "",
+        effects: (row.effects ?? []).map((effect) => ({
+          code: effect.code ?? "",
+          limit: effect.isIncluded === false ? null : (effect.limit ?? null),
+          used: effect.used ?? 0,
+        })),
+      };
     },
     /** Starts the trial of a paid plan. One key per attempt: a retry of the same attempt returns the running trial. */
     startTrial(workspaceId: string, planCode: string, idempotencyKey: string) {

@@ -29,16 +29,30 @@ public sealed class BillingLimitResolver
         _planResolver = planResolver;
     }
 
-    public async Task<BillingLimit> ResolveAsync(
-        Guid accountId, Guid workspaceId, string capabilityCode, CancellationToken cancellationToken)
+    public Task<BillingLimit> ResolveAsync(
+        Guid accountId, Guid workspaceId, string capabilityCode, CancellationToken cancellationToken) =>
+        ResolveAsync(
+            accountId, workspaceId, capabilityCode, _clock.UtcNow,
+            () => _planResolver.ResolveAsync(accountId, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// The limit the account will have on <paramref name="at"/> when it is on <paramref name="plan"/> by then. An explicit grant
+    /// that is still running on that date outlives the change of plan.
+    /// </summary>
+    public Task<BillingLimit> ResolveOnPlanAsync(
+        Guid accountId, Guid workspaceId, string capabilityCode, BillingPlanDefinition plan, DateTimeOffset at, CancellationToken cancellationToken) =>
+        ResolveAsync(accountId, workspaceId, capabilityCode, at, () => Task.FromResult(plan), cancellationToken);
+
+    private async Task<BillingLimit> ResolveAsync(
+        Guid accountId, Guid workspaceId, string capabilityCode, DateTimeOffset at,
+        Func<Task<BillingPlanDefinition>> planOnThatDate, CancellationToken cancellationToken)
     {
-        var entitlement = await ResolveApplicableEntitlementAsync(
-            accountId, workspaceId, capabilityCode, _clock.UtcNow, cancellationToken);
+        var entitlement = await ResolveApplicableEntitlementAsync(accountId, workspaceId, capabilityCode, at, cancellationToken);
 
         if (entitlement is null)
         {
             // No explicit grant: the plan the account is on is the base entitlement.
-            var plan = await _planResolver.ResolveAsync(accountId, cancellationToken);
+            var plan = await planOnThatDate();
             return plan.TryGetLimit(capabilityCode.Trim().ToUpperInvariant(), out var planLimit)
                 ? new BillingLimit(true, planLimit)
                 : BillingLimit.NotIncluded;

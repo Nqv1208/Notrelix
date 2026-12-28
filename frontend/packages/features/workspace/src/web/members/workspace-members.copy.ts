@@ -364,6 +364,32 @@ export const en = {
     guestInvitesOff:
       "Guest invites are off in this workspace. Ask the Owner to turn them on.",
     roleLabel: "Role",
+    seats: {
+      free: {
+        member: "{{left}} of {{limit}} member seats are free.",
+        guest: "{{left}} of {{limit}} guest seats are free.",
+      },
+      one: {
+        member: "1 of {{limit}} member seats is free.",
+        guest: "1 of {{limit}} guest seats is free.",
+      },
+      short: {
+        member:
+          "Only {{left}} of {{limit}} member seats are free. Other new people can join once more seats are free.",
+        guest:
+          "Only {{left}} of {{limit}} guest seats are free. Other new guests can join once more seats are free.",
+      },
+      none: {
+        member:
+          "No member seat is free: all {{limit}} are taken. You can send the invitation, but a new person can join only once a seat is free.",
+        guest:
+          "No guest seat is free: all {{limit}} are taken. You can send the invitation, but a new guest can join only once a seat is free.",
+      },
+      onHold:
+        "A payment is overdue, so nobody new can join until it is paid. You can still send the invitation.",
+      openPlans: "See plans",
+      openBilling: "Open billing",
+    },
     send: "Send invitation",
     sending: "Sending…",
     pendingTitle: "Pending invitations",
@@ -812,6 +838,32 @@ export const vi: WorkspaceMembersCopy = {
     guestInvitesOff:
       "Không gian làm việc này đang tắt lời mời khách. Hãy nhờ Chủ sở hữu bật lên.",
     roleLabel: "Vai trò",
+    seats: {
+      free: {
+        member: "Còn {{left}} trên {{limit}} chỗ thành viên.",
+        guest: "Còn {{left}} trên {{limit}} chỗ khách.",
+      },
+      one: {
+        member: "Còn 1 trên {{limit}} chỗ thành viên.",
+        guest: "Còn 1 trên {{limit}} chỗ khách.",
+      },
+      short: {
+        member:
+          "Chỉ còn {{left}} trên {{limit}} chỗ thành viên. Những người mới còn lại vào được khi có thêm chỗ trống.",
+        guest:
+          "Chỉ còn {{left}} trên {{limit}} chỗ khách. Những khách mới còn lại vào được khi có thêm chỗ trống.",
+      },
+      none: {
+        member:
+          "Đã hết chỗ thành viên: cả {{limit}} chỗ đều có người. Bạn vẫn gửi được lời mời, nhưng người mới chỉ vào được khi có chỗ trống.",
+        guest:
+          "Đã hết chỗ khách: cả {{limit}} chỗ đều có người. Bạn vẫn gửi được lời mời, nhưng khách mới chỉ vào được khi có chỗ trống.",
+      },
+      onHold:
+        "Có khoản thanh toán quá hạn nên chưa ai mới vào được cho đến khi thanh toán xong. Bạn vẫn gửi được lời mời.",
+      openPlans: "Xem các gói",
+      openBilling: "Mở trang thanh toán",
+    },
     send: "Gửi lời mời",
     sending: "Đang gửi…",
     pendingTitle: "Lời mời đang chờ",

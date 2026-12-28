@@ -12,6 +12,10 @@ import {
   InfoNote,
   Tag,
 } from "./billing-parts";
+import {
+  BillingEndEffects,
+  type BillingEndPreviewDto,
+} from "./billing-end-effects";
 import type { BillingFormatters } from "./billing-models";
 import type { BillingOverdueDto } from "./billing-past-due-banner";
 
@@ -76,6 +80,9 @@ export interface BillingSubscriptionSurfaceProps {
   readonly checkout?: "success" | "canceled";
   readonly onStartTrial: (planCode: string) => void;
   readonly change: BillingSubscriptionChangeUi;
+  /** What will not fit after the plan ends; asked for with `onAskEnd` when the person opens the cancellation. */
+  readonly endPreview: SectionState<BillingEndPreviewDto>;
+  readonly onAskEnd: () => void;
   readonly onCancel: () => void;
   readonly onKeep: () => void;
   readonly onRetry: () => void;
@@ -182,16 +189,22 @@ const NOTE =
  */
 function EndOfSubscription({
   copy,
+  formatters,
   data,
   date,
   change,
+  preview,
+  onAskEnd,
   onCancel,
   onKeep,
 }: {
   copy: BillingCopy["subscription"]["end"];
+  formatters: BillingFormatters;
   data: BillingSubscriptionDto;
   date: string;
   change: BillingSubscriptionChangeUi;
+  preview: SectionState<BillingEndPreviewDto>;
+  onAskEnd: () => void;
   onCancel: () => void;
   onKeep: () => void;
 }) {
@@ -210,6 +223,8 @@ function EndOfSubscription({
     wasConfirming.current = confirming;
   }, [confirming]);
   const sending = change === "sending";
+  // The answer comes before the decision; a read that failed does not hold the cancellation back.
+  const checking = preview.status === "loading";
   const asked = pendingChange !== null || data.cancelAtPeriodEnd;
   React.useEffect(() => {
     if (asked) setConfirming(false);
@@ -254,13 +269,23 @@ function EndOfSubscription({
           <p className={cn(BOX_TEXT, "mt-1")}>
             {formatCopy(copy.body, values)}
           </p>
+          <BillingEndEffects
+            copy={copy.effects}
+            formatters={formatters}
+            state={preview}
+            onRetry={onAskEnd}
+          />
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               ref={confirmRef}
               type="button"
               disabled={sending}
-              onClick={onCancel}
-              className={BILLING_BTN_PRIMARY}
+              aria-disabled={checking || undefined}
+              onClick={checking ? undefined : onCancel}
+              className={cn(
+                BILLING_BTN_PRIMARY,
+                "aria-disabled:cursor-progress aria-disabled:opacity-70",
+              )}
             >
               {sending ? copy.sending : copy.confirm}
             </button>
@@ -278,7 +303,10 @@ function EndOfSubscription({
         <button
           ref={openRef}
           type="button"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            onAskEnd();
+            setConfirming(true);
+          }}
           className={cn(BILLING_BTN, "self-start")}
         >
           {copy.action}
@@ -310,6 +338,8 @@ export function BillingSubscriptionSurface({
   checkout,
   onStartTrial,
   change,
+  endPreview,
+  onAskEnd,
   onCancel,
   onKeep,
   onRetry,
@@ -378,9 +408,12 @@ export function BillingSubscriptionSurface({
         </dl>
         <EndOfSubscription
           copy={copy.end}
+          formatters={formatters}
           data={data}
           date={data.periodEnd ? day(data.periodEnd) : ""}
           change={change}
+          preview={endPreview}
+          onAskEnd={onAskEnd}
           onCancel={onCancel}
           onKeep={onKeep}
         />

@@ -42,6 +42,7 @@ import {
 import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
+import { useInviteSeats } from "./billing/use-invite-seats";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import {
   toastFailure,
@@ -248,6 +249,8 @@ export function MembersPage() {
       viewer.role === "owner" ? `/workspaces/${workspaceId}/admin/roles` : null,
     changeBuiltInRole,
   });
+
+  const inviteSeats = useInviteSeats(workspaceId, viewer.role === "owner");
 
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {
@@ -525,6 +528,7 @@ export function MembersPage() {
         }
         onSaveJobTitle={admin ? onSaveJobTitle : undefined}
         entryOptions={entryOptions}
+        inviteSeats={inviteSeats}
         onInvite={onInvite}
         onInviteMany={onInviteMany}
         inviteResults={inviteResults}
