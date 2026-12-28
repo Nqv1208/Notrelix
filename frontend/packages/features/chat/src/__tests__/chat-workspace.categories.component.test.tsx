@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@notrelix/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { createNotrelixClient } from "@notrelix/contracts";
 import { I18nProvider } from "@notrelix/i18n";
@@ -315,6 +316,58 @@ describe("Channel order in the workspace (UC-CHT-A04)", () => {
           before.groupId,
         ]);
       });
+    },
+    THIRTY,
+  );
+});
+
+describe("Two quick moves of a channel in the workspace (UC-CHT-A04)", () => {
+  it(
+    "says that the first move was not saved, and saves the second",
+    async () => {
+      let refuse = true;
+      const { store } = mount("owner", {
+        fetchOverride: (url, method) => {
+          if (method !== "PATCH" || !url.endsWith("/order") || !refuse)
+            return null;
+          refuse = false;
+          return Promise.resolve(new Response("{}", { status: 500 }));
+        },
+      });
+      const failed = vi.spyOn(toast, "error");
+      const channel = [...store.chat.spaces.values()]
+        .filter(
+          (space) =>
+            space.deletedAt === null &&
+            space.archivedAt === null &&
+            space.groupId === null &&
+            store.chat.activeMembershipOf(space.id, store.getCurrentUser().id),
+        )
+        .sort(
+          (a, b) => a.position - b.position || a.name.localeCompare(b.name),
+        )[0]!;
+      const { version } = channel;
+      for (let step = 0; step < 2; step += 1) {
+        const row = (await screen.findAllByText(channel.name))[0]!.closest(
+          "li",
+        )!;
+        fireEvent.keyDown(
+          within(row).getByRole("button", { name: en.groups.channelMenu }),
+          { key: "Enter" },
+        );
+        fireEvent.click(
+          await screen.findByRole("menuitem", {
+            name: en.groups.channelMoveDown,
+          }),
+        );
+      }
+      await waitFor(() =>
+        expect(store.chat.spaces.get(channel.id)!.version).toBe(version + 1),
+      );
+      expect(failed.mock.calls.map(([text]) => text)).toEqual([
+        en.groups.reorderFailed,
+      ]);
+      failed.mockRestore();
     },
     THIRTY,
   );

@@ -125,6 +125,7 @@ vi.mock("@notrelix/work-management-state", async (importOriginal) => {
     useRemoveFieldOption: mutation,
     useArchiveCard: mutation,
     useSeenItemVersion: () => () => 7,
+    useItemLineWrite: () => vi.fn(),
     useItemLinks: () => ({ data: undefined, isLoading: false }),
   };
 });

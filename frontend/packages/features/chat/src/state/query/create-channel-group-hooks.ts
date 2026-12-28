@@ -11,6 +11,7 @@ import type {
   ChatCreateChannelGroupInput,
 } from "../../core/types/chat";
 import { chatQueryKeys } from "../../query/keys";
+import { runSidebarMove } from "./sidebar-move";
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -25,8 +26,8 @@ export interface ChannelGroupChange {
 
 /**
  * The hooks that manage and order the sidebar categories and channels (Chat.ChannelGroups.Create, Update, Delete and
- * Chat.Channels.Reorder). Rename, move, delete and reorder are optimistic and go back when the server refuses; every
- * settle reads the server again, so a stale version (412) ends on the current order.
+ * Chat.Channels.Reorder). Rename, move, delete and reorder are optimistic and go back when the server refuses; the
+ * server is read again afterwards, so a stale version (412) ends on the current order.
  */
 export function createChannelGroupHooks(service: ChatService) {
   /** Create a category; the Idempotency-Key is fresh per call. The new heading shows once the server answers. */
@@ -50,39 +51,34 @@ export function createChannelGroupHooks(service: ChatService) {
   /** Rename or move one or more categories (several only when a renumber is needed). */
   function useUpdateChannelGroups(workspaceId: string) {
     const queryClient = useQueryClient();
-    const key = chatQueryKeys.channelGroups(workspaceId);
     return useMutation({
       mutationFn: (changes: readonly ChannelGroupChange[]) =>
-        Promise.all(
-          changes.map((change) =>
-            service.updateChannelGroup(workspaceId, change.group.id, {
-              name: change.name,
-              position: change.position,
-              expectedVersion: change.group.version,
-            }),
-          ),
-        ),
-      onMutate: async (changes) => {
-        await queryClient.cancelQueries({ queryKey: key });
-        const previous = queryClient.getQueryData<ChatChannelGroup[]>(key);
-        const names = new Map(changes.map((c) => [c.group.id, c.name]));
-        queryClient.setQueryData<ChatChannelGroup[]>(key, (list) =>
-          list
-            ? applyGroupMoves(
-                list.map((group) => ({
-                  ...group,
-                  name: names.get(group.id) ?? group.name,
-                })),
-                changes.map((c) => ({ group: c.group, position: c.position })),
-              )
-            : list,
-        );
-        return { previous };
-      },
-      onError: (_error, _changes, context) => {
-        if (context) queryClient.setQueryData(key, context.previous);
-      },
-      onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+        runSidebarMove<ChatChannelGroup, ChatChannelGroup[]>(queryClient, {
+          queryKey: chatQueryKeys.channelGroups(workspaceId),
+          rows: changes.map(({ group }) => ({
+            id: group.id,
+            seen: group.version,
+          })),
+          draw: (list) => applyGroupMoves(list, changes),
+          send: async (versionOf, answered) => {
+            // Every answer counts, also when one of them is a refusal: the next move names the versions left behind.
+            const results = await Promise.allSettled(
+              changes.map(async ({ group, name, position }) => {
+                const updated = await service.updateChannelGroup(
+                  workspaceId,
+                  group.id,
+                  { name, position, expectedVersion: versionOf(group.id) },
+                );
+                answered(group.id, updated.version);
+                return updated;
+              }),
+            );
+            return results.map((result) => {
+              if (result.status === "rejected") throw result.reason;
+              return result.value;
+            });
+          },
+        }),
     });
   }
 
@@ -126,22 +122,24 @@ export function createChannelGroupHooks(service: ChatService) {
   /** Move channels between categories and positions (`Chat.Channels.Reorder`); the sidebar follows at once. */
   function useReorderChannels(workspaceId: string) {
     const queryClient = useQueryClient();
-    const key = chatQueryKeys.channels(workspaceId);
     return useMutation({
       mutationFn: (placements: readonly ChatChannelPlacement[]) =>
-        service.reorderChannels(workspaceId, placements),
-      onMutate: async (placements) => {
-        await queryClient.cancelQueries({ queryKey: key, exact: true });
-        const previous = queryClient.getQueryData<ChatChannel[]>(key);
-        queryClient.setQueryData<ChatChannel[]>(key, (list) =>
-          list ? applyPlacements(list, placements) : list,
-        );
-        return { previous };
-      },
-      onError: (_error, _placements, context) => {
-        if (context) queryClient.setQueryData(key, context.previous);
-      },
-      onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+        runSidebarMove<ChatChannel, void>(queryClient, {
+          queryKey: chatQueryKeys.channels(workspaceId),
+          rows: placements.map((placement) => ({
+            id: placement.channelId,
+            seen: placement.expectedVersion,
+          })),
+          draw: (list) => applyPlacements(list, placements),
+          send: (versionOf) =>
+            service.reorderChannels(
+              workspaceId,
+              placements.map((placement) => ({
+                ...placement,
+                expectedVersion: versionOf(placement.channelId),
+              })),
+            ),
+        }),
     });
   }
 
