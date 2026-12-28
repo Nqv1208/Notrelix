@@ -8,13 +8,16 @@ namespace Notrelix.Application.Features.Billing.Events;
 /// <summary>
 /// The state of the subscription an event refers to, as read under lock by the store. <see cref="OwesAnotherInvoice"/> is true when
 /// an open invoice of the subscription, other than the one the event is about, has a failed payment.
+/// <see cref="NewerStateSeen"/> is false only when no subscription event newer than this one was read: what is ahead of it is
+/// then an invoice event, which names no plan and no period.
 /// </summary>
 public sealed record SubscriptionSnapshot(
     SubscriptionStatus Status,
     DateTimeOffset? LastAppliedProviderCreatedAt,
     string? LastAppliedProviderEventId,
     int LastAppliedProviderEventRank = 0,
-    bool OwesAnotherInvoice = false);
+    bool OwesAnotherInvoice = false,
+    bool NewerStateSeen = true);
 
 public enum BillingEventOutcomeKind
 {
@@ -52,7 +55,8 @@ public sealed record BillingEventDecision(
 /// Event to state change:
 /// <list type="bullet">
 /// <item>customer.subscription.created, customer.subscription.updated: the provider status, period and cancel flag are applied
-/// when the transition is allowed by the closed table.</item>
+/// when the transition is allowed by the closed table. One that arrives behind a newer invoice event, but behind no newer
+/// subscription event, still gives its plan, period and flag when it is active or trialing; the status stays.</item>
 /// <item>customer.subscription.deleted: Canceled, whatever arrived before it: the provider never brings a deleted subscription back,
 /// so an end that reads as out of order still ends it.</item>
 /// <item>invoice.paid: Active, only from PastDue, Unpaid or Incomplete, and only when no other invoice of the subscription is still
@@ -80,7 +84,11 @@ public static class BillingEventDecider
 
         var current = subscription.Status;
         var ends = type == BillingEventType.SubscriptionDeleted && current is not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired);
-        if (!ends && IsOlder(type, subscription, providerCreatedAt, providerEventId)) return BillingEventDecision.Supersede();
+        var late = !ends && IsOlder(type, subscription, providerCreatedAt, providerEventId);
+        if (late && (!CarriesState(type) || subscription.NewerStateSeen || current is SubscriptionStatus.Canceled or SubscriptionStatus.Expired
+            // An unpaid state may not widen the plan of a row that is Active: once it is paid, the provider reports it again as active.
+            || ProviderEventFacts.MapStatus(facts.ProviderStatus) is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing)))
+            return BillingEventDecision.Supersede();
 
         switch (type)
         {
@@ -91,6 +99,8 @@ public static class BillingEventDecider
                     if (target is null) return BillingEventDecision.Fail($"Unknown provider status '{facts.ProviderStatus ?? "(none)"}'.");
                     if (facts.Period is null) return BillingEventDecision.Fail("The subscription event carries no period.");
                     if (facts.CancelAtPeriodEnd is null) return BillingEventDecision.Fail("The subscription event carries no cancel flag.");
+                    // The newer invoice event already settled the status; the plan, the period and the flag come only from here.
+                    if (late) return new BillingEventDecision(BillingEventOutcomeKind.Applied, null, facts.Period, facts.CancelAtPeriodEnd, null);
                     if (!SubscriptionStatusTransitions.CanTransition(current, target.Value))
                         return BillingEventDecision.Fail($"The provider moves the subscription from '{current}' to '{target}', which is not allowed.");
                     return new BillingEventDecision(BillingEventOutcomeKind.Applied, target, facts.Period, facts.CancelAtPeriodEnd, null);
@@ -129,6 +139,10 @@ public static class BillingEventDecider
         BillingEventType.SubscriptionDeleted => 3,
         _ => 1,
     };
+
+    /// <summary>True for an event with the whole state of a subscription that goes on: its plan, period and cancel flag.</summary>
+    public static bool CarriesState(BillingEventType type) =>
+        type is BillingEventType.SubscriptionCreated or BillingEventType.SubscriptionUpdated;
 
     /// <summary>The rule of <see cref="Subscription.IsSupersededBy"/>, on the snapshot.</summary>
     private static bool IsOlder(
