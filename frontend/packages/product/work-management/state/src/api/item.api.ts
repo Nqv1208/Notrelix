@@ -143,11 +143,12 @@ export function createCardApi(client: NotrelixClient) {
         : undefined;
     },
 
+    /** `PATCH /board-items/{id}`: title, description and dates. Returns the item's new version. */
     async updateCard(
       cardId: string,
       patch: UpdateCardInput,
       options: ApiRequestOptions & { readonly expectedVersion: number },
-    ): Promise<void> {
+    ): Promise<{ version?: number }> {
       const { expectedVersion, ...request } = options;
       // A null date means "remove it": the server reads an omitted/null date as
       // "unchanged", so a removal is sent as its own flag.
@@ -166,11 +167,12 @@ export function createCardApi(client: NotrelixClient) {
             : {}),
         expectedVersion,
       };
-      await api.patch<void>(
+      const written = await api.patch<VersionAnswer | null | undefined>(
         endpoints.boardItems.detail(cardId),
         body,
         request.idempotencyKey ? request : undefined,
       );
+      return { version: written?.version ?? undefined };
     },
 
     async deleteCard(cardId: string, expectedVersion: number): Promise<void> {
@@ -288,6 +290,7 @@ export function createCardApi(client: NotrelixClient) {
       next: readonly string[],
       current: readonly string[],
       expectedVersion: number,
+      onVersion?: (version: number) => void,
     ): Promise<number> {
       const wanted = new Set(next);
       const held = new Set(current);
@@ -298,6 +301,7 @@ export function createCardApi(client: NotrelixClient) {
             `The server sent no version for item ${cardId} after an assignee change.`,
           );
         version = written.version;
+        onVersion?.(version);
       };
       for (const userId of current) {
         if (wanted.has(userId)) continue;

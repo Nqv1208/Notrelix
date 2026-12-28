@@ -12,8 +12,8 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type QueryClient,
 } from "@tanstack/react-query";
+import { takeWriteTurn, type WriteTurn } from "@notrelix/query";
 import { wmQueryKeys } from "../queries/keys";
 import { defaultTableViewConfig } from "../api/board.api";
 import type {
@@ -90,31 +90,7 @@ interface ViewConfigInput {
 }
 
 interface ViewConfigWrite extends ViewConfigInput {
-  readonly turn: Turn;
-}
-
-/** A place in the line of a board's settings writes. */
-interface Turn {
-  /** Resolves when every write before this one has ended. */
-  readonly ready: Promise<void>;
-  /** Lets the next write go. */
-  readonly end: () => void;
-}
-
-/** The end of each board's line; every screen of one client stands in the same line. */
-const configLines = new WeakMap<QueryClient, Map<string, Promise<void>>>();
-
-/**
- * Not a mutation `scope`: a write that waits in a scope goes on only while the tab is visible, so a change made
- * just before the tab was hidden would be lost when it is closed.
- */
-function takeTurn(client: QueryClient, line: string): Turn {
-  const lines = configLines.get(client) ?? new Map<string, Promise<void>>();
-  configLines.set(client, lines);
-  const ready = lines.get(line) ?? Promise.resolve();
-  let end: () => void = () => undefined;
-  lines.set(line, new Promise((resolve) => (end = resolve)));
-  return { ready, end };
+  readonly turn: WriteTurn;
 }
 
 const applyViewConfigChange = (
@@ -319,7 +295,7 @@ export function useSavedViews(
   });
   const saveConfig = useCallback(
     (input: ViewConfigInput) =>
-      writeConfig({ ...input, turn: takeTurn(queryClient, configLine) }),
+      writeConfig({ ...input, turn: takeWriteTurn(queryClient, [configLine]) }),
     [configLine, queryClient, writeConfig],
   );
 
