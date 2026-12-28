@@ -153,7 +153,7 @@ public class GoogleCalendarProviderClientTests
         post.Method.Should().Be(HttpMethod.Post);
         post.RequestUri!.AbsoluteUri.Should().Be("https://www.googleapis.com/calendar/v3/calendars/team%40example.com/events");
         var sent = bodies.Single();
-        sent.Should().Contain("\"summary\":\"Close books\"").And.Contain("\"date\":\"2026-12-01\"").And.Contain("\"date\":\"2026-12-02\"");
+        sent.Should().Contain("\"summary\":\"Close books\"").And.Contain("\"date\":\"2026-12-01\"").And.Contain("\"date\":\"2026-12-02\"").And.Contain("\"status\":\"confirmed\"");
         sent.Should().Contain(ItemId.ToString("D")).And.Contain("work-management.board-item");
         post.Headers.Authorization!.Parameter.Should().Be(Token);
 

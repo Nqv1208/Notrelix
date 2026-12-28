@@ -120,6 +120,8 @@ internal sealed class GoogleCalendarProviderClient(HttpClient http, ILogger<Goog
         var body = JsonSerializer.Serialize(new
         {
             summary = title,
+            // An event deleted at the provider and not yet read back is kept there as cancelled; a change must bring it back.
+            status = "confirmed",
             start = new { date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
             end = new { date = day.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
             extendedProperties = new
