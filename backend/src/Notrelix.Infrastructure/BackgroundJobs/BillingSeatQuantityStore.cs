@@ -24,8 +24,8 @@ internal sealed class BillingSeatQuantityStore(
         // shortcut: counts the seats of every paying account on each pass, keep a count per account past a few thousand of them
         var rows = await context.Database
             .SqlQuery<SeatQuantityMismatch>($"""
-                SELECT s.id AS "SubscriptionId", s.provider_subscription_id AS "ProviderSubscriptionId",
-                       GREATEST(u.member_seats, 1) AS "MemberSeats"
+                SELECT s.id AS subscription_id, s.provider_subscription_id,
+                       GREATEST(u.member_seats, 1) AS member_seats
                   FROM billing.subscriptions s
                  CROSS JOIN LATERAL ops.billing_account_usage(s.account_id, NULL) u
                  WHERE s.workspace_id IS NULL AND s.provider_subscription_id IS NOT NULL

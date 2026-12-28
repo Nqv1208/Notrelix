@@ -60,6 +60,7 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         public int CustomerCalls;
         public int SessionCalls;
         public List<string> Keys { get; } = [];
+        public List<int> Quantities { get; } = [];
         public BillingProviderResult<ProviderHostedSession> Session { get; set; } =
             BillingProviderResult<ProviderHostedSession>.Success(new("https://checkout.stripe.com/c/pay/cs_test_op"));
 
@@ -72,6 +73,7 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         public Task<BillingProviderResult<ProviderHostedSession>> CreateCheckoutSessionAsync(CreateProviderCheckout request, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref SessionCalls);
+            lock (Keys) Quantities.Add(request.Quantity);
             lock (Keys) Keys.Add(request.IdempotencyKey);
             return Task.FromResult(Session);
         }
@@ -197,7 +199,8 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         passes.Sum(p => p.Succeeded).Should().Be(1, "two concurrent passes settle the operation once");
         provider.SessionCalls.Should().Be(1);
         provider.CustomerCalls.Should().Be(1);
-        provider.Keys.Should().ContainSingle().Which.Should().Be($"notrelix-billing-operation-{id:D}");
+        provider.Keys.Should().ContainSingle().Which.Should().Be($"notrelix-billing-operation-{id:D}-2", "the account has two members to pay for");
+        provider.Quantities.Should().Equal(2);
         (await OwnerScalarAsync<long>("SELECT count(*) FROM billing.billing_customers WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(1);
         (await OwnerScalarAsync<long>(
             "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingCustomerCreated'", ("a", _a.AccountId))).Should().Be(1);
