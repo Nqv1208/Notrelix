@@ -173,10 +173,14 @@ public sealed class ChildRowReadPolicyTests(AppRoleTestContainer fixture) : IAsy
                     var query = $"SELECT id FROM work.{table} WHERE {key} = ANY (ARRAY[{string.Join(",", parents.Select(id => $"'{id}'"))}]::uuid[])";
                     // The owner sees also the values the policy must hide, those whose field belongs to another board.
                     var asked = (await IdsAsync(owner, null, query)).Count;
+                    // A row the caller reads costs no call. A value whose field lies in another workspace costs one: that is how it is refused.
+                    var refused = table != "board_item_values" ? 0
+                        : (await IdsAsync(owner, null, $"SELECT c.id FROM ({query.Replace("SELECT id", "SELECT id, field_id")}) c JOIN work.board_fields f ON f.id = c.field_id WHERE f.workspace_id <> '{tenant.WorkspaceId}'")).Count;
+                    refused.Should().BeLessThanOrEqualTo(1, "one such value is planted");
                     var plan = await PlanAsync(tenant, parent, query);
                     if (plan.Rows != rows) failures.Add($"{table}, {reader}: {plan.Rows} rows instead of {rows}");
                     if (plan.ParentsRead > asked) failures.Add($"{table}, {reader}: read {plan.ParentsRead} rows of {parent} for {asked} rows");
-                    if (plan.AccessCalls > 0) failures.Add($"{table}, {reader}: {plan.AccessCalls} calls of ops.has_workspace_access()");
+                    if (plan.AccessCalls != refused) failures.Add($"{table}, {reader}: {plan.AccessCalls} calls of ops.has_workspace_access() instead of {refused}");
                 }
             }
 
