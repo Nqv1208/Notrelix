@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Tenancy;
 using Notrelix.Application.Features.Governance.Public.Roles;
 using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Application.Features.Billing.Abstractions;

@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Requests.Security;
 using Notrelix.Domain.Governance.Permissions;
 
 namespace Notrelix.Application.Tests.Features.Billing;
