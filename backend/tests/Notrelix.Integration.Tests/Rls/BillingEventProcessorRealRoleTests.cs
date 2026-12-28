@@ -177,11 +177,11 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
 
     private static string PricedSubscriptionEvent(
         string eventId, DateTimeOffset created, string subscriptionId, string status, string priceId,
-        DateTimeOffset periodStart, DateTimeOffset periodEnd) =>
+        DateTimeOffset periodStart, DateTimeOffset periodEnd, string type = "customer.subscription.updated") =>
         JsonSerializer.Serialize(new
         {
             id = eventId,
-            type = "customer.subscription.updated",
+            type,
             created = created.ToUnixTimeSeconds(),
             data = new
             {
@@ -335,6 +335,40 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
             "sub_plan_1", T0.AddHours(1.5), T0.AddHours(1));
         (await RunPassAsync(factory)).Applied.Should().Be(1);
         (await SubscriptionAuditRowsAsync(_a.AccountId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ACheckoutWhoseInvoiceArrivesFirst_StillMovesTheFreeRowToThePaidPlan_AndAnOlderStateDoesNotMoveItBack()
+    {
+        // What a real checkout sends: the paid invoice and the created subscription of one second, the invoice first, and no update.
+        var clock = new MutableClock(T0.AddHours(2));
+        using var factory = Host(clock, "price_pro_test");
+        await SeedFreeSubscriptionAsync(_a);
+        await RecordReceiptAsync(
+            "evt_first_paid", "invoice.paid", BillingEventType.InvoicePaid,
+            InvoiceEvent("evt_first_paid", "invoice.paid", T0.AddHours(1), "sub_first_1"), "in_evt_first_paid", T0.AddHours(1), T0);
+        (await RunPassAsync(factory)).Applied.Should().Be(1);
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.FreeId, "an invoice does not name a plan");
+
+        await RecordReceiptAsync(
+            "evt_first_created", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            PricedSubscriptionEvent(
+                "evt_first_created", T0.AddHours(1), "sub_first_1", "active", "price_pro_test", T0, T0.AddDays(30), "customer.subscription.created"),
+            "sub_first_1", T0.AddHours(1), T0.AddMinutes(1));
+        (await RunPassAsync(factory)).Applied.Should().Be(1);
+
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.ProId, "the account paid for it");
+        var row = await SubscriptionAsync(_a.AccountId);
+        row.PeriodEnd.Should().Be(T0.AddDays(30));
+        row.LastAppliedEventId.Should().Be("evt_first_paid", "the order of the row never goes back");
+
+        await RecordReceiptAsync(
+            "evt_first_old", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_first_old", T0.AddMinutes(30), "sub_first_1", "active", "price_pro_test", T0, T0.AddDays(10)),
+            "sub_first_1", T0.AddMinutes(30), T0.AddMinutes(2));
+        await RunPassAsync(factory);
+        (await ReceiptAsync("evt_first_old")).Status.Should().Be("Superseded");
+        (await SubscriptionAsync(_a.AccountId)).PeriodEnd.Should().Be(T0.AddDays(30));
     }
 
     [Fact]

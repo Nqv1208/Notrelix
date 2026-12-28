@@ -82,7 +82,8 @@ internal sealed class BillingEventStore(
             ? null
             : new SubscriptionSnapshot(
                 target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId, target.LastAppliedProviderEventRank,
-                receipt.Type == BillingEventType.InvoicePaid && await OwesAnotherInvoiceAsync(target, facts, cancellationToken));
+                receipt.Type == BillingEventType.InvoicePaid && await OwesAnotherInvoiceAsync(target, facts, cancellationToken),
+                !BillingEventDecider.CarriesState(receipt.Type) || await NewerStateAppliedAsync(receipt, facts, cancellationToken));
         var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
         var concernsSubscription = !aboutCards && BillingEventDecider.ConcernsSubscription(receipt.Type, facts);
         var invoiceChange = await ApplyInvoiceAsync(
@@ -201,6 +202,22 @@ internal sealed class BillingEventStore(
         }
 
         return "A provider update changed the subscription terms.";
+    }
+
+    /// <summary>True when a subscription event newer than this one was already applied to the same provider subscription.</summary>
+    private async Task<bool> NewerStateAppliedAsync(BillingEvent receipt, ProviderEventFacts facts, CancellationToken cancellationToken)
+    {
+        var applied = await context.BillingEvents.AsNoTracking()
+            .Where(e => e.ObjectId == facts.SubscriptionId && e.Status == BillingEventStatus.Processed
+                && e.ProviderCreatedAt >= receipt.ProviderCreatedAt
+                && (e.Type == BillingEventType.SubscriptionCreated || e.Type == BillingEventType.SubscriptionUpdated
+                    || e.Type == BillingEventType.SubscriptionDeleted))
+            .Select(e => new { e.ProviderCreatedAt, e.Type, e.ProviderEventId })
+            .ToListAsync(cancellationToken);
+        var rank = BillingEventDecider.RankOf(receipt.Type);
+        return applied.Exists(e => e.ProviderCreatedAt > receipt.ProviderCreatedAt
+            || BillingEventDecider.RankOf(e.Type) > rank
+            || (BillingEventDecider.RankOf(e.Type) == rank && string.CompareOrdinal(e.ProviderEventId, receipt.ProviderEventId) >= 0));
     }
 
     /// <summary>True when another issued invoice of the subscription is open after a failed payment.</summary>

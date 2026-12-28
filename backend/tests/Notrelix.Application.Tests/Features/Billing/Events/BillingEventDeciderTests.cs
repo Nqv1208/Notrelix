@@ -222,6 +222,28 @@ public class BillingEventDeciderTests
     }
 
     [Theory]
+    [InlineData(BillingEventType.SubscriptionCreated, SubscriptionStatus.Active)]
+    [InlineData(BillingEventType.SubscriptionUpdated, SubscriptionStatus.PastDue)]
+    public void ASubscriptionState_BehindOnlyAnInvoiceEvent_IsApplied_AndKeepsTheStatusOfTheInvoice(
+        BillingEventType type, SubscriptionStatus current)
+    {
+        var afterInvoice = new SubscriptionSnapshot(
+            current, Created, "evt_9", BillingEventDecider.RankOf(BillingEventType.InvoicePaid), NewerStateApplied: false);
+
+        var decision = BillingEventDecider.Decide(type, Subscription("active"), afterInvoice, Created.AddSeconds(-1), "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied, "only this event carries the plan and the period");
+        decision.Period.Should().Be(Period);
+        decision.TargetStatus.Should().BeNull("the invoice event is newer and already settled the status");
+
+        BillingEventDecider.Decide(type, Subscription("active"), afterInvoice with { NewerStateApplied = true }, Created.AddSeconds(-1), "evt_1")
+            .Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+        BillingEventDecider.Decide(
+                type, Subscription("active"), afterInvoice with { Status = SubscriptionStatus.Canceled }, Created.AddSeconds(-1), "evt_1")
+            .Kind.Should().Be(BillingEventOutcomeKind.Superseded, "an ended subscription does not change");
+    }
+
+    [Theory]
     [InlineData(SubscriptionStatus.Active)]
     [InlineData(SubscriptionStatus.PastDue)]
     [InlineData(SubscriptionStatus.Unpaid)]
