@@ -54,7 +54,8 @@ jobs:
           fi
           files="$(git diff --name-only "$BASE" HEAD)"
           shared='^(\.github/|backend/contracts/)'
-          grep -qE "$shared|^backend/" <<<"$files" && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+          # Backend tests read the Compose files in the root.
+          grep -qE "$shared|^backend/|^docker-compose[^/]*\.yml$" <<<"$files" && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
           grep -qE "$shared|^frontend/" <<<"$files" && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
 
   # Cheap checks run first and alone: a failure here stops every heavy job below (needs:), so a format slip costs ~2 minutes, not a full run.

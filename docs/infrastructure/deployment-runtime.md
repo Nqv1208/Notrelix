@@ -413,7 +413,21 @@ Do not infer product durability from AOF being enabled.
 
 Broker transports durable async work according to Platform.
 
-Local development starts RabbitMQ only under the `messaging` profile; staging and production require it. The canonical dependency role is the canonical dependency role is provider-neutral enough to permit change through architecture review.
+Local development, staging and production all start RabbitMQ. The canonical dependency role is provider-neutral enough to permit change through architecture review.
+
+## Host name of the broker
+
+RabbitMQ keeps its queues in a folder on its volume, and the name of that folder contains the host name. `docker-compose.yml` and `docker-compose.dev.yml` therefore give the broker a fixed host name, `${RABBITMQ_HOSTNAME:-rabbitmq}`. Compose creates the container again when its image or its settings change, or after `down` and `up`; with the fixed name the new container finds the queues and the messages that wait in them. Without it the new container starts empty, and those messages are lost: the outbox counts a message as sent once the broker has accepted it.
+
+**A server that already runs a broker without this line** needs one step before the deploy that brings it. Otherwise the messages that wait at that moment are lost.
+
+1. Read the host name of the running container: `docker inspect -f '{{.Config.Hostname}}' notrelix-rabbitmq-1`.
+2. Write it into the environment file of that server as `RABBITMQ_HOSTNAME=<value>`.
+3. Deploy, then check that `docker exec notrelix-rabbitmq-1 gosu rabbitmq rabbitmqctl -q eval 'node().'` prints `rabbit@<value>`.
+
+Keep the line for as long as the server keeps the volume `rabbitmq_data`; without it the next deploy starts an empty folder. A new server needs no value.
+
+An automatic rollback to a release from before the fixed name creates the broker with the old file again, so it starts empty as well.
 
 ---
 

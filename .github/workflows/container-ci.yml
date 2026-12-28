@@ -205,7 +205,8 @@ jobs:
           docker run -d --name notrelix-ci-redis --network "$network" "$redis_ref" redis-server --requirepass ci >/dev/null
           docker run -d --name notrelix-ci-rabbitmq --network "$network" -e RABBITMQ_DEFAULT_USER=rabbitmq -e RABBITMQ_DEFAULT_PASS=ci "$rabbitmq_ref" >/dev/null
           for _ in $(seq 1 45); do docker exec notrelix-ci-postgres pg_isready -h 127.0.0.1 -U postgres -d notrelix >/dev/null 2>&1 && break; sleep 1; done
-          for _ in $(seq 1 60); do docker exec notrelix-ci-rabbitmq rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break; sleep 1; done
+          # As the broker's own user: an early check as root creates the cookie file that the server then may not read.
+          for _ in $(seq 1 60); do docker exec -u rabbitmq notrelix-ci-rabbitmq rabbitmq-diagnostics -q ping >/dev/null 2>&1 && break; sleep 1; done
           # Requests run as notrelix_app, background work as notrelix_worker; migrate and rls-apply use the owner.
           backend_env=(
             -e ASPNETCORE_ENVIRONMENT=Production
