@@ -45,6 +45,7 @@ import {
   CARD_REPEAT_RULES,
   checklistProgressOf,
   personInitials,
+  showsItemDue,
 } from "@notrelix/work-management-core";
 import {
   findPriorityField,
@@ -688,7 +689,8 @@ function mapCardSummaryDto(
       // Only the item's own Assignee field mirrors its members; a custom Person field holds its own value.
       if (semantic === "person" && field.id === personField?.id)
         return [field.id, personUserIds];
-      if (semantic === "due_date") return [field.id, dueDate ?? undefined];
+      // The board's own Due field shows the item's due, whatever its name; a custom Date field holds its own day.
+      if (showsItemDue(field)) return [field.id, dueDate ?? undefined];
       if (semantic === "linked_page") return [field.id, undefined];
       if (semantic === "progress") return [field.id, progress];
       return [field.id, customValues[field.id]];
@@ -1212,8 +1214,6 @@ function getSemanticField(field: FieldDefinition) {
     return "person";
   if (normalizedName.includes("status")) return "status";
   if (normalizedName.includes("priority")) return "priority";
-  if (normalizedName.includes("due") && normalizedName.includes("date"))
-    return "due_date";
   if (
     normalizedName.includes("linked") &&
     (normalizedName.includes("doc") || normalizedName.includes("page"))

@@ -146,7 +146,8 @@ public sealed class BoardExportBuilder(
             case FieldType.Number: return v.TryGetDecimal(out var n) ? n : null;
             case FieldType.Checkbox: return v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null;
             case FieldType.Date:
-                return v.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(v.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var d) ? d.ToUniversalTime() : null;
+                // The day as it was written, never converted to another time zone.
+                return v.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(v.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var d) ? new DateTimeOffset(d.Date, TimeSpan.Zero) : null;
             case FieldType.Select or FieldType.Status:
                 return v.ValueKind == JsonValueKind.String && Guid.TryParse(v.GetString(), out var o) ? field.Options.FirstOrDefault(x => x.Id == o)?.Name : null;
             case FieldType.MultiSelect:

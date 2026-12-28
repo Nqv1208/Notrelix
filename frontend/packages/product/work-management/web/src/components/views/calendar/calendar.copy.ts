@@ -110,6 +110,9 @@ export const en = {
     /** `{{date}}` is "dd/MM". */
     label: "Name of the new item, due {{date}}",
     hint: "Enter to create · due {{date}}",
+    /** On a calendar laid out by a Date field of the board: `{{field}}` is its name. */
+    fieldLabel: "Name of the new item, {{field}} {{date}}",
+    fieldHint: "Enter to create · {{field}} {{date}}",
     failed: "Could not create {{title}}",
   },
   dragTip: {
@@ -359,6 +362,8 @@ export const vi: CalendarCopy = {
     placeholder: "Tên công việc…",
     label: "Tên công việc mới, hạn {{date}}",
     hint: "Enter để tạo · hạn {{date}}",
+    fieldLabel: "Tên công việc mới, {{field}} {{date}}",
+    fieldHint: "Enter để tạo · {{field}} {{date}}",
     failed: "Không tạo được {{title}}",
   },
   dragTip: {

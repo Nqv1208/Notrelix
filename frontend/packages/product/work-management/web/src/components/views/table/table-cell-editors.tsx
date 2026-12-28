@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@notrelix/ui-web";
-import { identityMarkClass } from "../../shared/item-display";
+import { identityMarkClass, wallDate } from "../../shared/item-display";
 import type { MainTableCopy } from "./main-table.copy";
 import { TableDuePicker } from "./table-due-picker";
 import { useTableLayout } from "./table-layout";
@@ -46,6 +46,8 @@ export interface TableEditors {
     userId: string | null,
     inCell?: boolean,
   ) => void;
+  /** The board's time zone: the due editors read and write their day in it. */
+  readonly timeZone?: string;
   /**
    * "YYYY-MM-DD", or `null` to clear the date; `time` ("HH:MM") is given by the tablet and phone picker.
    * Resolves `false` when the server refused the day as before the start date.
@@ -218,8 +220,10 @@ export function DueEditor({
   itemKey,
   onPick,
   children,
+  timeZone,
 }: {
   copy: MainTableCopy;
+  timeZone?: string;
   dueAt: string | null;
   startAt: string | null;
   label: string;
@@ -246,10 +250,11 @@ export function DueEditor({
   };
   const start = useMemo(() => {
     if (!startAt) return null;
-    const day = new Date(startAt);
+    const day = wallDate(startAt, timeZone);
     day.setHours(0, 0, 0, 0);
     return day;
-  }, [startAt]);
+  }, [startAt, timeZone]);
+  const due = dueAt ? wallDate(dueAt, timeZone) : undefined;
   const refusalNote = rangeRefused ? (
     <p
       ref={refusal}
@@ -297,6 +302,7 @@ export function DueEditor({
         >
           <TableDuePicker
             copy={copy}
+            timeZone={timeZone}
             dueAt={dueAt}
             heading={itemKey ? { key: itemKey } : undefined}
             onPick={pick}
@@ -322,8 +328,8 @@ export function DueEditor({
         <Calendar
           mode="single"
           locale={calendarLocale(copy.row.pickerLocale)}
-          selected={dueAt ? new Date(dueAt) : undefined}
-          defaultMonth={dueAt ? new Date(dueAt) : (start ?? undefined)}
+          selected={due}
+          defaultMonth={due ?? start ?? undefined}
           disabled={start ? { before: start } : undefined}
           onSelect={(date: Date | undefined) => pick(date ? dayOf(date) : null)}
         />

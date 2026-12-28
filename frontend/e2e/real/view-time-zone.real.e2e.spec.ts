@@ -2,32 +2,35 @@ import { expect, test } from "@playwright/test";
 import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
 import { createOwnedWorkspace } from "./support/real-workspace";
 
-// The browser sits 25 hours behind the workspace: a day that matches in the browser's zone never matches in the workspace's.
+// The browser is a day ahead of the workspace for most of the day: a day read in the browser's zone is the wrong one.
 test.use({
   viewport: { width: 1440, height: 900 },
-  timezoneId: "Pacific/Pago_Pago",
+  timezoneId: "Pacific/Kiritimati",
 });
 test.setTimeout(150_000);
 
 /**
- * A date filter reads the workspace time zone for everyone, not the browser's: with the workspace in Pacific/Kiritimati
- * (UTC+14) and the browser in Pacific/Pago_Pago (UTC-11), an item dated 2026-06-10 18:30 UTC is the 11th of June in
- * the workspace, so a filter on the 11th lists it and a filter on the 10th (its day in the browser and in UTC) does not.
+ * With the workspace in America/New_York (UTC-4 in June) and the browser in Pacific/Kiritimati (UTC+14):
+ * a day picked in a Date field stays that day, and a due at 21:00 on 10 June in New York, which is 11 June in UTC and in
+ * the browser, is found on 10 June, the workspace's day, for everyone.
  */
 interface FullBoard {
   readonly lists: readonly { readonly id: string }[];
+  readonly columns: readonly {
+    readonly id: string;
+    readonly fieldType: string;
+    readonly isSystem: boolean;
+  }[];
 }
 
-test("a date filter lists items by the workspace's day, not the browser's", async ({
+test("a date filter keeps a picked day in every zone and finds a due on the workspace's day", async ({
   page,
 }) => {
   await signIn(page, realUsers.admin);
   const workspace = await createOwnedWorkspace(page, "Time zone");
   // The workspace's own defaults form, as its owner uses it.
   await page.goto(`/workspaces/${workspace.id}/settings`);
-  await page
-    .getByLabel("Time zone", { exact: true })
-    .fill("Pacific/Kiritimati");
+  await page.getByLabel("Time zone", { exact: true }).fill("America/New_York");
   const saved = page.waitForResponse(
     (response) =>
       response.request().method() === "PUT" &&
@@ -57,35 +60,49 @@ test("a date filter lists items by the workspace's day, not the browser's", asyn
   );
   const fieldId = typeof field.data === "string" ? field.data : field.data!.id;
   const full = await apiRead<FullBoard>(page, `/boards/${id}/full`);
-  const item = await apiWrite<{ id: string }>(
+  const dueFieldId = full.columns.find(
+    (column) => column.isSystem && column.fieldType.toLowerCase() === "date",
+  )!.id;
+  const groupId = full.lists[0]!.id;
+  const item = async (title: string, dueDate?: string) => {
+    const created = await apiWrite<{ id: string }>(
+      page,
+      "POST",
+      `/boards/${id}/items`,
+      { groupId, title, ...(dueDate ? { dueDate } : {}) },
+    );
+    expect(created.status, `create ${title}`).toBeLessThan(300);
+    return created.data!.id;
+  };
+  await item("Due in the evening", "2026-06-11T01:00:00Z");
+  const picked = await item("Goes live on the 10th");
+  const { version } = await apiRead<{ version: number }>(
     page,
-    "POST",
-    `/boards/${id}/items`,
-    {
-      groupId: full.lists[0]!.id,
-      title: "Dated across the day line",
-    },
-  );
-  const itemRead = await apiRead<{ version: number }>(
-    page,
-    `/board-items/${item.data!.id}`,
+    `/board-items/${picked}`,
   );
   const dated = await apiWrite(
     page,
     "PATCH",
-    `/board-items/${item.data!.id}/values/${fieldId}`,
-    { value: "2026-06-10T18:30:00Z", expectedVersion: itemRead.version },
+    `/board-items/${picked}/values/${fieldId}`,
+    { value: "2026-06-10T00:00:00.000Z", expectedVersion: version },
   );
   expect(dated.status, "date the item").toBeLessThan(300);
 
   const rows = page.locator("[data-row-id]");
-  const on = (day: string) =>
-    page.goto(
-      `/workspaces/${workspace.id}/boards/${id}?view=table&filter=${encodeURIComponent(`c1:and~${fieldId}.equals.${day}`)}`,
+  const on = async (filterField: string, day: string) => {
+    await page.goto(
+      `/workspaces/${workspace.id}/boards/${id}?view=table&filter=${encodeURIComponent(`c2:and~${filterField}.equals.${day}`)}`,
     );
-  await on("2026-06-11");
+    await expect(page.getByRole("tab", { name: /Table/ })).toBeVisible();
+  };
+  await on(fieldId, "2026-06-10");
   await expect(rows).toHaveCount(1);
-  await on("2026-06-10");
-  await expect(page.getByRole("tab", { name: /Table/ })).toBeVisible();
-  await expect(rows).toHaveCount(0);
+  await expect(rows).toContainText("Goes live on the 10th");
+  await on(dueFieldId, "2026-06-10");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Due in the evening");
+  for (const filterField of [fieldId, dueFieldId]) {
+    await on(filterField, "2026-06-11");
+    await expect(rows).toHaveCount(0);
+  }
 });

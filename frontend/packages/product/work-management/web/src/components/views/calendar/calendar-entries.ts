@@ -1,4 +1,8 @@
-import type { Card, KanbanStatusLane } from "@notrelix/work-management-core";
+import type {
+  Card,
+  FilterField,
+  KanbanStatusLane,
+} from "@notrelix/work-management-core";
 import {
   calendarParts,
   identityMarkClass,
@@ -24,12 +28,15 @@ function fill(
   );
 }
 
-/** The wall-clock day of an ISO date-time in `timeZone`, or `null`. */
+export { zonedInstant } from "@notrelix/work-management-core";
+
+/** The wall-clock day of an ISO date-time in `timeZone`, or `null`. A plain day ("YYYY-MM-DD") is that day in every zone. */
 export function dayOf(
   iso: string | null | undefined,
   timeZone?: string,
 ): { day: DayKey; minutes: number } | null {
   if (!iso) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { day: iso, minutes: 0 };
   const date = toValidDate(iso);
   if (!date) return null;
   const parts = calendarParts(date, timeZone);
@@ -96,10 +103,10 @@ export function buildCalendarEntries({
   copy,
   timeZone,
   planItems = [],
-  dateFieldId,
+  dateField,
 }: {
-  /** A Date field the items sit on, one day each, instead of their start and due. */
-  dateFieldId?: string | undefined;
+  /** A Date field the items sit on, one day each, instead of their start and due; it is read as the filter reads it. */
+  dateField?: Pick<FilterField, "read"> | undefined;
   lanes: readonly KanbanStatusLane[];
   today: DayKey;
   copy: CalendarCopy;
@@ -110,11 +117,11 @@ export function buildCalendarEntries({
   const undated: CalendarUndated[] = [];
   for (const lane of lanes) {
     for (const card of lane.cards) {
-      const fieldValue = dateFieldId ? card.fieldValues[dateFieldId] : null;
-      const due = dateFieldId
+      const fieldValue = dateField?.read(card);
+      const due = dateField
         ? dayOf(typeof fieldValue === "string" ? fieldValue : null, timeZone)
         : dayOf(cardDue(card), timeZone);
-      const start = dateFieldId ? null : dayOf(card.startDate, timeZone);
+      const start = dateField ? null : dayOf(card.startDate, timeZone);
       const person = card.members[0];
       if (!due && !start) {
         undated.push({
@@ -180,7 +187,7 @@ export function buildCalendarEntries({
           copy,
         }),
         // A custom date field is read-only here: a drag writes the due day.
-        movable: due !== null && !dateFieldId,
+        movable: due !== null && !dateField,
       });
     }
   }
@@ -247,35 +254,6 @@ function noteOf({
     );
   }
   return parts.join(note.separator);
-}
-
-/**
- * The instant of `hour`:`minute` on `day` in `timeZone` (the runtime zone
- * when omitted), as an ISO date-time. The zone's offset is read at that
- * moment, so it holds for zones with a daylight-saving change too.
- */
-export function zonedInstant(
-  day: DayKey,
-  hour: number,
-  minute: number,
-  timeZone?: string,
-): string {
-  const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
-  const wall = Date.UTC(year, month - 1, date, hour, minute);
-  let instant = wall;
-  // Two passes settle the offset around a daylight-saving change.
-  for (let pass = 0; pass < 2; pass += 1) {
-    const parts = calendarParts(new Date(instant), timeZone);
-    const shown = Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-    );
-    instant += wall - shown;
-  }
-  return new Date(instant).toISOString();
 }
 
 /** An ISO date-time moved by whole days (the wall time is kept in zones without daylight saving). */
