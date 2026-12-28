@@ -44,9 +44,9 @@ export function runArchiveCardCommand(
     expectedVersion: opened,
   }: { workspaceId: string; boardId: string } & ArchiveCardInput,
 ): Promise<{ version?: number }> {
-  const expectedVersion =
+  const seenVersion =
     opened ?? seenItemVersion(queryClient, { workspaceId, boardId, cardId });
-  if (!expectedVersion || expectedVersion <= 0) {
+  if (!seenVersion || seenVersion <= 0) {
     return Promise.reject(new UnknownItemVersionError(cardId));
   }
   return runCardCommand({
@@ -55,8 +55,9 @@ export function runArchiveCardCommand(
     boardId,
     cardId,
     kind: "archive-item",
+    seenVersion,
     applyBoard: (board) => restoreBoardCard(board, cardId, undefined) ?? board,
-    send: async (context) =>
+    send: async (context, { expectedVersion }) =>
       (await cards.archiveCard(cardId, expectedVersion, context)) ?? {},
   });
 }

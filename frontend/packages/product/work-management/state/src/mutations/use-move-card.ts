@@ -9,7 +9,6 @@ import type {
   MoveCardInput,
 } from "@notrelix/work-management-core";
 import { findBoardCard, placeBoardCard } from "../cache/card-restore";
-import { updateCardInFullBoard } from "../cache/full-board-cache";
 import { wmQueryKeys } from "../queries/keys";
 import { useWorkManagementServices } from "../services";
 import { runCardCommand } from "./card-command";
@@ -93,8 +92,8 @@ export function runMoveCardCommand(
   const boardKey = wmQueryKeys.fullBoard(workspaceId, boardId);
   const board = queryClient.getQueryData<FullBoardResponse>(boardKey);
   const card = findBoardCard(board, input.cardId);
-  const expectedVersion = input.expectedVersion ?? card?.version ?? null;
-  if (!expectedVersion || expectedVersion <= 0) {
+  const seenVersion = input.expectedVersion ?? card?.version ?? null;
+  if (!seenVersion || seenVersion <= 0) {
     return Promise.reject(new UnknownItemVersionError(input.cardId));
   }
   const neighbours = neighboursAt(board, input);
@@ -104,10 +103,11 @@ export function runMoveCardCommand(
     boardId,
     cardId: input.cardId,
     kind: "move-card",
+    seenVersion,
     applyBoard: (current) =>
       placeBoardCard(current, input.cardId, input.listId, input.position) ??
       current,
-    send: (context) =>
+    send: (context, { expectedVersion }) =>
       cards.moveCard(
         {
           cardId: input.cardId,
@@ -117,18 +117,6 @@ export function runMoveCardCommand(
         },
         context,
       ),
-    reconcile: (result) => {
-      // The server's new version, so a next move before the refetch is not stale.
-      const version =
-        result && "version" in result ? result.version : undefined;
-      if (typeof version !== "number") return;
-      queryClient.setQueryData<FullBoardResponse | undefined>(boardKey, (old) =>
-        updateCardInFullBoard(old, input.cardId, (moved) => ({
-          ...moved,
-          version,
-        })),
-      );
-    },
   }).then(() => undefined);
 }
 
