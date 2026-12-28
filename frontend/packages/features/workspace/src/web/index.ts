@@ -240,6 +240,7 @@ export {
   type InvitationEntryOptions,
   type InvitationEntryTarget,
 } from "./members/workspace-members-surface";
+export type { InviteSeats } from "./members/invite-seats";
 export type { JobTitleOutcome } from "./members/edit-job-title-dialog";
 export type {
   CustomRoleChoice,
@@ -592,6 +593,10 @@ export {
   type BillingOverdueDto,
   type BillingOverdueInvoiceDto,
 } from "./billing/billing-past-due-banner";
+export type {
+  BillingEndEffectDto,
+  BillingEndPreviewDto,
+} from "./billing/billing-end-effects";
 export {
   BillingSubscriptionSurface,
   type BillingCancellationDto,

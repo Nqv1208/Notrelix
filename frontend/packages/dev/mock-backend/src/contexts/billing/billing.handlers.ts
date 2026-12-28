@@ -17,6 +17,7 @@
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
+ *   Billing.Subscription.PreviewEnd — GET /workspaces/:workspaceId/billing/subscription/end-preview
  *   Billing.Subscription.Cancel — POST /workspaces/:workspaceId/billing/subscription/cancel
  *   Billing.Subscription.Resume — POST /workspaces/:workspaceId/billing/subscription/resume
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
@@ -675,6 +676,40 @@ export const billingOperations = [
       if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
         return forbidden();
       return ok(subscriptionOverview(store));
+    },
+  }),
+
+  defineMockOperation<Ws, never, unknown>({
+    id: "billing.subscription.end-preview",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.Subscription.PreviewEnd",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/subscription/end-preview",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const free = planOf("free");
+      const usage = usageOf(store, params.workspaceId);
+      return ok({
+        planCode: free.code,
+        planName: free.name,
+        endsAt:
+          store.billing.planCode === "free"
+            ? null
+            : `${BILLING_PERIOD_END}T00:00:00.000Z`,
+        effects: Object.entries(
+          free.limits as Record<string, number | null>,
+        ).flatMap(([code, limit]) => {
+          const used = usage[code] ?? 0;
+          return limit !== null && used > limit
+            ? [{ code, isIncluded: true, limit, used, over: used - limit }]
+            : [];
+        }),
+      });
     },
   }),
 

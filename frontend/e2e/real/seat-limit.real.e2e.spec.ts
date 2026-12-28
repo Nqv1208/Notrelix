@@ -89,6 +89,22 @@ test("the Free plan holds ten member seats: the eleventh person is refused with 
     }
     expect(await membersOf(page, workspaceId)).toHaveLength(MEMBER_SEATS);
 
+    // The owner reads in the invitation dialog that no member seat is free and where the plans are; guests have their own.
+    await page.goto(`/workspaces/${workspaceId}/members?tab=invitations`);
+    await page.getByRole("button", { name: "Invite people" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByText(`No member seat is free: all ${MEMBER_SEATS} are taken`),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: "See plans" }),
+    ).toHaveAttribute("href", `/workspaces/${workspaceId}/billing`);
+    await dialog.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Guest" }).click();
+    await expect(
+      dialog.getByText("5 of 5 guest seats are free."),
+    ).toBeVisible();
+
     // The eleventh person is invited (the invitation is not a seat) and refused when they accept.
     const eleventhPage = eleventh.page;
     const { id: ownWorkspaceId } = await provisionedWorkspace(eleventhPage);

@@ -8,7 +8,7 @@ import {
   subscriptionObject,
 } from "./support/payment-provider";
 import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
-import { invitationsOf } from "./support/real-workspace";
+import { createOwnedWorkspace, invitationsOf } from "./support/real-workspace";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 // Stored provider messages are applied by a worker that runs every 30 seconds.
@@ -202,6 +202,14 @@ test("a plan ends at the period end only when the provider says so, can be kept 
   await page.goto(billing);
   await page.getByRole("button", { name: "Cancel subscription" }).click();
   await expect(page.getByText(/Boards, documents, files and/)).toBeVisible();
+  // Before the decision the page says what will not fit: nothing yet, and one workspace too many once there is a second.
+  await expect(
+    page.getByText("What the account uses today fits the Free plan."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await createOwnedWorkspace(page, `Second ${now}`);
+  await page.getByRole("button", { name: "Cancel subscription" }).click();
+  await expect(page.getByText("2 workspaces, Free allows 1")).toBeVisible();
   await page.getByRole("button", { name: "Cancel the plan" }).click();
   await expect(
     page.getByText(/The payment provider did not take the request/),
