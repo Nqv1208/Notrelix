@@ -64,7 +64,7 @@ test.describe("Item data in the card popup (owner)", () => {
     await expect(links.getByText("ERP-129")).toBeVisible();
 
     await links.getByRole("button", { name: "Thêm liên kết" }).click();
-    const panel = page.getByRole("dialog", { name: "Thêm liên kết" }).last();
+    const panel = page.getByRole("dialog", { name: "Thêm liên kết" });
     await panel
       .getByRole("combobox", { name: "Loại liên kết" })
       .selectOption({ label: "Bị chặn bởi" });

@@ -91,11 +91,14 @@ test.describe("Item states in the card popup (owner)", () => {
     await expect(
       popup.getByRole("button", { name: "Viết bình luận…" }),
     ).toHaveCount(0);
+    const vote = popup.getByRole("button", { name: "Bình chọn", exact: true });
+    await expect(vote).toBeDisabled();
 
     await popup.getByRole("button", { name: "Thao tác trên thẻ" }).click();
     await page.getByRole("menuitem", { name: "Bỏ lưu trữ" }).click();
     await expect(popup.getByText(/^Thẻ ở chế độ chỉ xem/)).toHaveCount(0);
     await expect(title).not.toHaveAttribute("readonly", "");
+    await expect(vote).toBeEnabled();
     await expect(
       popup.getByRole("button", { name: "Viết bình luận…" }),
     ).toBeVisible();
@@ -143,9 +146,11 @@ test.describe("Item states in the card popup (owner)", () => {
     const popup = await openItem(page, "mock-erp-item-142", ERP_142);
     await popup.getByRole("button", { name: /^01\/10 – 10\/10/ }).click();
     await expect(page.getByText("Tháng 10, 2026")).toBeVisible();
-    await expect(page.getByRole("gridcell", { selected: true })).toHaveText(
+    // The first and the last day of the span from the start date.
+    await expect(page.getByRole("gridcell", { selected: true })).toHaveText([
+      "1",
       "10",
-    );
+    ]);
     await page.getByRole("gridcell", { name: "13 tháng 10 2026" }).click();
     await page.getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(

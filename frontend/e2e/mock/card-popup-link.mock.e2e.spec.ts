@@ -37,9 +37,12 @@ test.describe("An item's link", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${ERP_BOARD}(\\?|$)`));
     await expect(page).not.toHaveURL(/item=/);
-    // The board the item belongs to is on the screen.
+    // The board the item belongs to is on the screen, and marked in the sidebar.
     await expect(
-      page.getByRole("link", { name: "Triển khai ERP Q4" }).first(),
+      page.getByRole("heading", { level: 1, name: "Triển khai ERP Q4" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("treeitem", { name: "Triển khai ERP Q4", selected: true }),
     ).toBeVisible();
     expect(errors).toEqual([]);
   });
