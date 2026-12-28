@@ -21,6 +21,9 @@ public sealed class DashboardExportJob
     public Guid DashboardId { get; init; }
     public Guid RequestedBy { get; init; }
     public string Format { get; init; } = "csv";
+
+    /// <summary>The schedule that asked for this job; null for a file a person asked for by hand. A scheduled file ends with an Inbox notice.</summary>
+    public Guid? ScheduleId { get; init; }
     public string Status { get; set; } = DashboardExportStatus.Queued;
     public string? FileName { get; set; }
     public string? StorageKey { get; set; }

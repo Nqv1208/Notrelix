@@ -2,6 +2,8 @@ using Notrelix.API.Contracts.Operator;
 using Notrelix.API.RateLimiting;
 using Notrelix.API.Security;
 using Notrelix.Application.Features.Accounts.Operator;
+using Notrelix.Application.Features.Analytics.Operator;
+using Notrelix.Application.Features.Automation.Operator;
 using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
@@ -132,6 +134,20 @@ public static class OperatorEndpointMappings
                 Results.Ok(await deadLetters.DiscardAsync(id, request.Reason, ct)))
             .WithName("Operator.Outbox.DeadLetters.Discard").WithSummary("Settle a dead letter without delivering it; the row stays as evidence")
             .Produces<OperatorDeadLetterDto>();
+
+        // ── Analytics projections ───────────────────────────
+        group.MapOperatorGet("/analytics/projections", async (IOperatorProjectionHealth projections, CancellationToken ct) =>
+                Results.Ok(await projections.ListAsync(ct)))
+            .WithName("Operator.Analytics.Projections.List")
+            .WithSummary("Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)")
+            .Produces<IReadOnlyList<ProjectionHealthDto>>();
+
+        // ── Automation ──────────────────────────────────────
+        group.MapOperatorGet("/automation/health", async (IOperatorAutomationHealth automation, CancellationToken ct) =>
+                Results.Ok(await automation.GetAsync(ct)))
+            .WithName("Operator.Automation.Health")
+            .WithSummary("The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only)")
+            .Produces<AutomationHealthDto>();
 
         // ── Audit ───────────────────────────────────────────
         group.MapOperatorGet("/audit", async (Guid? accountId, int? take, OperatorAuditReader audit, CancellationToken ct) =>

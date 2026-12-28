@@ -116,12 +116,12 @@ vi.mock("@notrelix/work-management-state", async (importOriginal) => {
       criteria: undefined,
       isLoading: false,
       persistent: false,
-      save: vi.fn(),
+      changeCriteria: vi.fn(),
       saving: false,
       saveFailed: false,
       retry: vi.fn(),
       columns: {},
-      saveColumns: vi.fn(),
+      changeColumns: vi.fn(),
       columnsSaving: false,
       columnsFailed: false,
       retryColumns: vi.fn(),
@@ -740,6 +740,33 @@ describe("KanbanView item detail through selectedItemId", () => {
       });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(opener));
+    });
+
+    it("leaves the focus, and an open panel with it, when the card arrives and its popup takes the loading one's place", async () => {
+      cardQuery.current = { card: undefined, isLoading: true, error: null };
+      const props = {
+        selectedItemId: "card-item",
+        onSelectedItemChange: vi.fn(),
+      };
+      const { rerender } = renderView(props);
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      const behind = vi.spyOn(
+        screen.getByRole("button", { name: "Item card", hidden: true }),
+        "focus",
+      );
+      cardQuery.current = {
+        card: existingCard(),
+        isLoading: false,
+        error: null,
+      };
+      rerender(scoped(view(props)));
+      const popup = screen.getByRole("dialog", { name: "Item card" });
+      fireEvent.click(within(popup).getByRole("button", { name: "Dates" }));
+      expect(screen.getByRole("dialog", { name: "Dates" })).toBeTruthy();
+      // The loading popup hands its focus over in a task of its own, after the card is on the screen.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(behind).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Dates" })).toBeTruthy();
     });
 
     it("focuses the board region when the opening card no longer exists", async () => {

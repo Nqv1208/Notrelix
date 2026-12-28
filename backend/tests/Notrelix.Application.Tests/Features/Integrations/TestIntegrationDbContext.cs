@@ -44,7 +44,7 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
         {
             entity.HasKey(x => x.Id);
             entity.Ignore(x => x.DomainEvents);
-            entity.Ignore(x => x.Scopes);
+            entity.HasMany(x => x.Scopes).WithOne().HasForeignKey(x => x.ConnectionId);
             entity.Property(x => x.CurrentSecretRef).HasConversion(
                 secret => secret == null ? null : secret.Value,
                 value => value == null ? null : SecretRef.Create(value));
@@ -60,6 +60,8 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
         modelBuilder.Entity<IntegrationScope>(entity =>
         {
             entity.HasKey(x => x.Id);
+            // As in the application context: a scope added to a loaded connection is a new row, though its id is set.
+            entity.Property(x => x.Id).ValueGeneratedNever();
             entity.Ignore(x => x.DomainEvents);
         });
 

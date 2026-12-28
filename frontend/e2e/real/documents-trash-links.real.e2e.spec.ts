@@ -10,7 +10,7 @@ import {
 test.use({ viewport: { width: 1440, height: 900 } });
 test.setTimeout(180_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 const FILE_MENU = /^(Tệp|File)$/;
 const MOVE_TO_TRASH = /^(Chuyển vào thùng rác|Move to trash)$/;

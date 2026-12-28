@@ -48,7 +48,7 @@ test("a board of 5,000 items returns at most 200 items per lane and draws its fi
   // fetched again only when the server refuses it.
   await page.goto("about:blank");
   const seeding = Date.now();
-  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   let token = "";
   const fresh = async () => {
     token = (
@@ -84,13 +84,19 @@ test("a board of 5,000 items returns at most 200 items per lane and draws its fi
       return;
     }
   };
-  // The first twenty are due on day 1..20 of November 2026: the week of 2..8 holds seven of them.
+  // The first twenty are due on day 1..20 of this month, the one the calendar opens on (in the workspace's default
+  // time zone): the days 2..8 hold seven of them.
+  const month = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  })
+    .format(new Date())
+    .slice(0, 7);
+  const dayOfMonth = (day: number) =>
+    `${month}-${String(day).padStart(2, "0")}`;
   for (let index = 0; index < TOTAL; index += 1)
     await seed(
       index,
-      index < 20
-        ? new Date(Date.UTC(2026, 10, index + 1, 12)).toISOString()
-        : undefined,
+      index < 20 ? `${dayOfMonth(index + 1)}T05:00:00.000Z` : undefined,
     );
   console.log(
     `LARGE-BOARD seeded ${TOTAL} items in ${Date.now() - seeding} ms`,
@@ -126,18 +132,18 @@ test("a board of 5,000 items returns at most 200 items per lane and draws its fi
   ).toBe(0);
   expect(none.lists.flatMap((list) => list.boardItems)).toHaveLength(0);
 
-  // A date window reads only the items whose days touch it: the week of 2026-11-02..08 holds seven dated items.
+  // A date window reads only the items whose days touch it: the days 2..8 of this month hold seven dated items.
   const inWeek = 7;
   const windowed = await apiRead<Full>(
     page,
-    `/boards/${board}/full?pageSize=200&filter=${encodeURIComponent("c2:and~%24span.overlaps.2026-11-02.2026-11-08")}`,
+    `/boards/${board}/full?pageSize=200&filter=${encodeURIComponent(`c2:and~%24span.overlaps.${dayOfMonth(2)}.${dayOfMonth(8)}`)}`,
   );
   const windowTotal = (windowed.lanes ?? []).reduce(
     (sum, lane) => sum + lane.filteredCount,
     0,
   );
   console.log(
-    `LARGE-BOARD window 2026-11-02..08 filtered total ${windowTotal} (expected ${inWeek})`,
+    `LARGE-BOARD window ${dayOfMonth(2)}..08 filtered total ${windowTotal} (expected ${inWeek})`,
   );
   expect(windowTotal).toBe(inWeek);
   const emptyWindow = await apiRead<Full>(
@@ -151,7 +157,7 @@ test("a board of 5,000 items returns at most 200 items per lane and draws its fi
     ),
   ).toBe(0);
 
-  // The Calendar on the month of 2026-11 reads that month, not the board.
+  // The Calendar opens on this month and reads that month, not the board.
   const fullReads: string[] = [];
   page.on("request", (request) => {
     if (/\/boards\/[^/]+\/full/.test(request.url()))

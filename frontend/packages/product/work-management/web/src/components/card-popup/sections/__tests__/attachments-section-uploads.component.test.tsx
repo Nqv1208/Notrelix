@@ -56,6 +56,7 @@ describe("item attachments: uploads on their way (UC-COL-B06)", () => {
     ["serverTooLarge", pageCopy.files.serverTooLarge, false],
     ["unsupportedType", pageCopy.files.unsupportedType, false],
     ["limitReached", pageCopy.files.limitReached, true],
+    ["storageFull", pageCopy.files.storageFull, true],
     ["forbidden", pageCopy.files.forbidden, false],
     ["notFound", pageCopy.files.notFound, false],
     ["failed", pageCopy.files.failed, true],

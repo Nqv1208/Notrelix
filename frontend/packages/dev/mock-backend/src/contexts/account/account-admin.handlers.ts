@@ -207,7 +207,7 @@ const BASES = ["Admin", "Member", "Guest"];
 function problem(
   status: number,
   detail: string,
-  codes: { errorCode?: string; ruleCode?: string },
+  codes: { errorCode?: string; ruleCode?: string; planReason?: string },
 ) {
   return {
     status,
@@ -838,6 +838,7 @@ export const accountAdminOperations = [
       if (!customRolesEnabled(store))
         return problem(403, "Custom roles are part of the Enterprise plan.", {
           errorCode: "plan.feature_not_enabled",
+          planReason: "not_included",
         });
       const role = rolesOf(store).find((r) => r.id === body?.roleId);
       if (!role) return problem(404, "The role was not found.", {});

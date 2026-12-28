@@ -9,7 +9,8 @@ namespace Notrelix.Application.Features.WorkManagement.Transfer;
 /// Writes an export as CSV (UTF-8 with a BOM, so Excel reads Vietnamese) or XLSX (inline strings, typed numbers and
 /// dates). Text a person typed is never written as something a spreadsheet would run: a text cell that starts with
 /// <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, tab or CR gets a leading apostrophe. Typed numbers, dates and booleans are
-/// not text and stay as they are.
+/// not text and stay as they are. A <see cref="DateOnly"/> is a plain day. A <see cref="DateTimeOffset"/> is a moment, shown
+/// at the offset it carries: CSV writes that offset, an XLSX cell (a number without a zone) the local time only.
 /// </summary>
 public static class TabularWriter
 {
@@ -46,7 +47,8 @@ public static class TabularWriter
     private static string Format(object value) => value switch
     {
         bool b => b ? "true" : "false",
-        DateTimeOffset d => d.TimeOfDay == TimeSpan.Zero ? d.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTimeOffset d => d.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture),
         decimal m => m.ToString(CultureInfo.InvariantCulture),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? "",
@@ -64,15 +66,26 @@ public static class TabularWriter
         Add(zip, "xl/_rels/workbook.xml.rels",
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
         Add(zip, "xl/styles.xml",
-            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"yyyy\\-mm\\-dd\"/></numFmts><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"3\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs></styleSheet>");
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"yyyy\\-mm\\-dd\"/><numFmt numFmtId=\"165\" formatCode=\"yyyy\\-mm\\-dd\\ hh:mm\"/></numFmts><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>");
 
         var entry = zip.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Fastest);
         using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
-        writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+        writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+        WriteWidths(writer, headers);
+        writer.Write("<sheetData>");
         WriteRow(writer, 1, headers.Select(h => (object?)h), header: true);
         var n = 1;
         foreach (var row in rows) WriteRow(writer, ++n, row, header: false);
         writer.Write("</sheetData></worksheet>");
+    }
+
+    /// <summary>Room for the header and for a time: a sheet shows a date that does not fit as <c>####</c>.</summary>
+    private static void WriteWidths(StreamWriter w, IReadOnlyList<string> headers)
+    {
+        w.Write("<cols>");
+        for (var i = 0; i < headers.Count; i++)
+            w.Write($"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{Math.Clamp(headers[i].Length + 2, 18, 45)}\" customWidth=\"1\"/>");
+        w.Write("</cols>");
     }
 
     private static void WriteRow(StreamWriter w, int number, IEnumerable<object?> cells, bool header)
@@ -89,15 +102,16 @@ public static class TabularWriter
                     w.Write($"<c r=\"{r}\" t=\"inlineStr\"{(header ? " s=\"2\"" : "")}><is><t xml:space=\"preserve\">{Escape(Guard(s))}</t></is></c>");
                     break;
                 case bool b: w.Write($"<c r=\"{r}\" t=\"b\"><v>{(b ? 1 : 0)}</v></c>"); break;
-                case DateTimeOffset d:
-                    w.Write($"<c r=\"{r}\" s=\"1\"><v>{d.UtcDateTime.ToOADate().ToString("R", CultureInfo.InvariantCulture)}</v></c>");
-                    break;
+                case DateOnly d: w.Write($"<c r=\"{r}\" s=\"1\"><v>{Serial(d.ToDateTime(TimeOnly.MinValue))}</v></c>"); break;
+                case DateTimeOffset d: w.Write($"<c r=\"{r}\" s=\"3\"><v>{Serial(d.DateTime)}</v></c>"); break;
                 default: w.Write($"<c r=\"{r}\"><v>{Format(cell)}</v></c>"); break;
             }
         }
 
         w.Write("</row>");
     }
+
+    private static string Serial(DateTime shown) => shown.ToOADate().ToString("R", CultureInfo.InvariantCulture);
 
     private static string ColumnName(int index)
     {

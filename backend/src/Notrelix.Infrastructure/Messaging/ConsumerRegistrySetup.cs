@@ -19,6 +19,16 @@ public static class ConsumerRegistrySetup
             // ── Identity (5) ─────────────────────────────────────────────
             new ConsumerDefinition
             {
+                ConsumerName = "IntegrationConnectionRealtimeConsumer",
+                EventName = "integrations.integration-connection-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-integrations-connection-realtime-v1",
+                BoundedContext = "Integrations",
+                Description = "Tells the open Integrations page of each Owner and Admin to read again (notify-only frame on the per-user stream)",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "UserRegisteredConsumer",
                 EventName = "identity.user-registered",
                 EventVersion = 2,

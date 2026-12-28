@@ -6,7 +6,7 @@
  * and never counted.
  */
 import type { operations } from "@notrelix/contracts";
-import { isoOfMs } from "../../state/clock";
+import { addUtcMonthsMs, isoOfMs, utcWeekdayOfMs } from "../../state/clock";
 import {
   WIDGET_TYPES,
   type MockDashboard,
@@ -35,7 +35,7 @@ const DAY_MS = 86_400_000;
 const OVERDUE_SHOWN = 20;
 const ITEMS_SHOWN = 50;
 
-type Ids = { workspaceId: string; dashboardId: string };
+export type Ids = { workspaceId: string; dashboardId: string };
 type WidgetIds = Ids & { widgetId: string };
 
 const viewerOf = (store: MockStore) => store.getCurrentUser().id;
@@ -46,7 +46,7 @@ const openableBy = (row: MockDashboard, userId: string) =>
   ownedBy(row, userId) ||
   (row.visibility === "Workspace" && row.status === "Active");
 
-const METRIC_OF_TYPE: Readonly<Record<string, string>> = {
+export const METRIC_OF_TYPE: Readonly<Record<string, string>> = {
   ItemsByStatus: "items-by-status",
   CompletedVsCreated: "completed-vs-created",
   OpenItemsPerAssignee: "open-items-per-assignee",
@@ -131,7 +131,7 @@ function readableBoards(store: MockStore, workspaceId: string) {
 }
 
 /** The boards a widget covers for the viewer: what it names that the viewer may read, and whether some were left out. */
-function coveredOf(
+export function coveredOf(
   store: MockStore,
   workspaceId: string,
   widget: MockDashboardWidget,
@@ -156,7 +156,7 @@ function coveredOf(
 }
 
 /** The widget's figures, counted over the boards the viewer may read. */
-function figuresOf(
+export function figuresOf(
   store: MockStore,
   workspaceId: string,
   widget: MockDashboardWidget,
@@ -302,7 +302,7 @@ function detailOf(store: MockStore, row: MockDashboard) {
 }
 
 /** The dashboard to change: the caller's own; anything else answers like a made-up id. */
-function owned(store: MockStore, ids: Ids): MockDashboard | undefined {
+export function owned(store: MockStore, ids: Ids): MockDashboard | undefined {
   const row = store.dashboards.get(ids.dashboardId);
   return row && ownedBy(row, viewerOf(store)) ? row : undefined;
 }
@@ -369,6 +369,60 @@ function exportDto(workspaceId: string, job: MockExport) {
         : null,
   };
 }
+
+/** A schedule the owner made: who gets the dashboard, how often, and the next slot (06:00 UTC; weekly on Monday, monthly on the 1st). */
+interface MockSchedule {
+  id: string;
+  dashboardId: string;
+  cadence: "daily" | "weekly" | "monthly";
+  recipientUserIds: string[];
+  nextRunAt: string;
+  createdAt: string;
+}
+
+const SCHEDULE_MAX = 5;
+const RECIPIENTS_MAX = 20;
+const schedulesByStore = new WeakMap<MockStore, Map<string, MockSchedule>>();
+const schedulesOf = (store: MockStore) => {
+  let rows = schedulesByStore.get(store);
+  if (!rows) schedulesByStore.set(store, (rows = new Map()));
+  return rows;
+};
+
+/** The first 06:00 UTC slot of the cadence strictly after `from`. */
+function nextSlot(cadence: MockSchedule["cadence"], from: Date): string {
+  const day = Date.UTC(
+    from.getUTCFullYear(),
+    from.getUTCMonth(),
+    from.getUTCDate(),
+  );
+  const start =
+    cadence === "daily"
+      ? day
+      : cadence === "weekly"
+        ? day - ((utcWeekdayOfMs(day) + 6) % 7) * DAY_MS
+        : Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1);
+  let slot = start + 6 * 3_600_000;
+  while (slot <= from.getTime()) {
+    slot =
+      cadence === "daily"
+        ? slot + DAY_MS
+        : cadence === "weekly"
+          ? slot + 7 * DAY_MS
+          : addUtcMonthsMs(slot, 1);
+  }
+  return isoOfMs(slot);
+}
+
+const scheduleDto = (row: MockSchedule) => ({
+  id: row.id,
+  dashboardId: row.dashboardId,
+  cadence: row.cadence,
+  recipientUserIds: row.recipientUserIds,
+  nextRunAt: row.nextRunAt,
+  lastRunAt: null,
+  createdAt: row.createdAt,
+});
 
 const kind = (operationId: keyof operations) =>
   ({ kind: "openapi", operationId }) as const;
@@ -484,6 +538,99 @@ export const dashboardsOperations = [
       return ok(
         "widget,metric,metric_version,generated_at,dimension,label,value,detail\r\n",
       );
+    },
+  }),
+
+  defineMockOperation<
+    Ids,
+    { cadence?: unknown; recipientUserIds?: unknown },
+    unknown
+  >({
+    id: "analytics.dashboards.schedule.create",
+    contract: kind("Analytics.Dashboards.CreateSchedule"),
+    method: "POST",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/schedules",
+    async handle({ params, body, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = owned(store, params);
+      if (!row) return notFound();
+      const cadence = body?.cadence;
+      if (cadence !== "daily" && cadence !== "weekly" && cadence !== "monthly")
+        return validationError({
+          Cadence: ["The cadence is daily, weekly or monthly."],
+        });
+      const recipients = Array.isArray(body?.recipientUserIds)
+        ? [
+            ...new Set(
+              body.recipientUserIds.filter((r) => typeof r === "string"),
+            ),
+          ]
+        : [];
+      if (recipients.length < 1 || recipients.length > RECIPIENTS_MAX)
+        return validationError({
+          RecipientUserIds: ["A schedule has 1 to 20 recipients."],
+        });
+      const me = viewerOf(store);
+      if (row.visibility !== "Workspace" && recipients.some((r) => r !== me))
+        return validationError({
+          RecipientUserIds: [
+            "Only the owner may open a private dashboard; share it with the workspace first.",
+          ],
+        });
+      const rows = schedulesOf(store);
+      if (
+        [...rows.values()].filter((s) => s.dashboardId === row.id).length >=
+        SCHEDULE_MAX
+      )
+        return validationError({
+          Schedule: ["A dashboard has at most 5 schedules."],
+        });
+      const now = store.getClock();
+      const schedule: MockSchedule = {
+        id: store.dashboards.nextId("mock-schedule-new"),
+        dashboardId: row.id,
+        cadence,
+        recipientUserIds: recipients as string[],
+        nextRunAt: nextSlot(cadence, now.now()),
+        createdAt: now.isoNow(),
+      };
+      rows.set(schedule.id, schedule);
+      return created(scheduleDto(schedule));
+    },
+  }),
+
+  defineMockOperation<Ids, never, unknown>({
+    id: "analytics.dashboards.schedule.list",
+    contract: kind("Analytics.Dashboards.ListSchedules"),
+    method: "GET",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/schedules",
+    async handle({ params, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = owned(store, params);
+      if (!row) return notFound();
+      return ok(
+        [...schedulesOf(store).values()]
+          .filter((s) => s.dashboardId === row.id)
+          .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt))
+          .map(scheduleDto),
+      );
+    },
+  }),
+
+  defineMockOperation<Ids & { scheduleId: string }, never, unknown>({
+    id: "analytics.dashboards.schedule.delete",
+    contract: kind("Analytics.Dashboards.DeleteSchedule"),
+    method: "DELETE",
+    route:
+      "/workspaces/:workspaceId/dashboards/:dashboardId/schedules/:scheduleId",
+    async handle({ params, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = owned(store, params);
+      const schedule = schedulesOf(store).get(params.scheduleId);
+      if (!row || !schedule || schedule.dashboardId !== row.id)
+        return notFound();
+      schedulesOf(store).delete(schedule.id);
+      return noContent();
     },
   }),
 

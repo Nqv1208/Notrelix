@@ -83,7 +83,7 @@ describe("DocExportDialogSurface", () => {
     );
   });
 
-  it("says it failed with a retry, and cancels", () => {
+  it("FUI[docs.page.screen:export] says it failed with a retry, and cancels", () => {
     const onExportRetry = vi.fn();
     const onExportCancel = vi.fn();
     renderPureUi(

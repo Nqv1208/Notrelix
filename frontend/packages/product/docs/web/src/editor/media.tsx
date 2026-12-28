@@ -59,6 +59,8 @@ function captionRunsOf(runs: readonly Run[] | null, caption: string): Run[] {
 
 const ACTION =
   "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-[8px] border border-line-strong bg-transparent px-2.5 text-compact text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50";
+// In the upload row, a full touch target on a phone.
+const UPLOAD_ACTION = cn(ACTION, "max-sm:min-h-11 max-sm:min-w-11");
 const ICON_ACTION =
   "inline-grid size-8 shrink-0 place-items-center rounded-[8px] border-0 bg-transparent text-muted-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50";
 const FIELD =
@@ -664,7 +666,7 @@ function PlaceholderContent({
         {failed && canRetryUpload(upload.failure) ? (
           <button
             type="button"
-            className={ACTION}
+            className={UPLOAD_ACTION}
             onClick={() => media.uploads.retry(uploadId)}
           >
             {copy.retry}
@@ -672,7 +674,7 @@ function PlaceholderContent({
         ) : null}
         <button
           type="button"
-          className={ACTION}
+          className={UPLOAD_ACTION}
           onClick={() => {
             media.uploads.remove(uploadId);
             removePlaceholder(editor as never, uploadId);

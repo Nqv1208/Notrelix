@@ -57,7 +57,7 @@ public sealed class SlackMessageActionsTests
         return new Harness { Db = db, Connection = connection };
     }
 
-    private static async Task<N8nWebhookDispatchResult> Post(Harness h, Guid? operationId = null, Guid? connectionId = null, string text = "Ship <!channel> & @here")
+    private static async Task<T> With<T>(Harness h, Func<SlackMessageActions, Task<T>> act)
     {
         var secrets = new Mock<IIntegrationSecretStore>();
         secrets.Setup(s => s.ReadAsync(Reference, It.IsAny<CancellationToken>()))
@@ -79,10 +79,17 @@ public sealed class SlackMessageActionsTests
             })),
             new FixedClock(), NullLogger<SlackMessageActions>.Instance);
 
-        return await actions.PostMessageAsync(
-            new SlackMessageRequest(h.WorkspaceId, h.AccountId, operationId ?? Guid.CreateVersion7(), connectionId ?? h.Connection.Id, "#ops", text),
-            CancellationToken.None);
+        return await act(actions);
     }
+
+    private static Task<N8nWebhookDispatchResult?> Reconcile(Harness h, Guid operationId) =>
+        With(h, actions => actions.ReconcileAsync(h.WorkspaceId, operationId, CancellationToken.None));
+
+    private static async Task<N8nWebhookDispatchResult> Post(
+        Harness h, Guid? operationId = null, Guid? connectionId = null, string text = "Ship <!channel> & @here") =>
+        await With(h, actions => actions.PostMessageAsync(
+            new SlackMessageRequest(h.WorkspaceId, h.AccountId, operationId ?? Guid.CreateVersion7(), connectionId ?? h.Connection.Id, "#ops", text),
+            CancellationToken.None));
 
     [Fact]
     public async Task Posts_once_to_the_fixed_address_with_the_text_escaped_and_no_mention_parsing()
@@ -198,6 +205,26 @@ public sealed class SlackMessageActionsTests
         result.Outcome.Should().Be(N8nWebhookOutcome.TerminalFailure);
         result.Error.Should().NotContain(Token).And.Contain("Reconnect");
         (await h.Db.OutboundDeliveryLog.SingleAsync()).FailureClass.Should().Be(OutboundDeliveryFailureClass.GrantRefused);
+    }
+
+    [Fact]
+    public async Task Reconciling_a_send_answers_with_its_record_and_sends_nothing()
+    {
+        var h = Seed();
+        var sent = Guid.CreateVersion7();
+        await Post(h, sent);
+        var silent = Guid.CreateVersion7();
+        var entry = OutboundDeliveryLogEntry.Create(silent, h.AccountId, h.WorkspaceId, h.Connection.Id, "automation.slack_message", Now);
+        entry.StartAttempt(1, Now);
+        h.Db.OutboundDeliveryLog.Add(entry);
+        await h.Db.SaveChangesAsync();
+        h.Urls.Clear();
+
+        (await Reconcile(h, sent))!.Outcome.Should().Be(N8nWebhookOutcome.Succeeded);
+        (await Reconcile(h, silent))!.Outcome.Should().Be(N8nWebhookOutcome.UnknownOutcome);
+        entry.FailureClass.Should().Be(OutboundDeliveryFailureClass.OutcomeUnknown);
+        (await Reconcile(h, Guid.CreateVersion7())).Should().BeNull("this operation is no Slack send");
+        h.Urls.Should().BeEmpty();
     }
 
     [Fact]

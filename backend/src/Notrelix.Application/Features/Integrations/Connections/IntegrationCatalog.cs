@@ -64,8 +64,12 @@ public sealed record IntegrationConnectionDto(
     long Version,
     string? ProviderAccountName = null);
 
-/// <summary>One connection in detail. The base carries the status, the last success and error, and the address; Scopes are the granted scope names.</summary>
-public sealed record IntegrationConnectionDetailDto(IntegrationConnectionDto Connection, IReadOnlyList<string> Scopes);
+/// <summary>
+/// One connection in detail. The base carries the status, the last success and error, and the address; Scopes are the granted
+/// scope names; MissingPermissions are the codes of <see cref="IntegrationPermissions"/> the provider still has to be asked for.
+/// </summary>
+public sealed record IntegrationConnectionDetailDto(
+    IntegrationConnectionDto Connection, IReadOnlyList<string> Scopes, IReadOnlyList<string> MissingPermissions);
 
 public sealed record IntegrationsOverviewDto(
     IReadOnlyList<IntegrationCatalogEntryDto> Catalog,

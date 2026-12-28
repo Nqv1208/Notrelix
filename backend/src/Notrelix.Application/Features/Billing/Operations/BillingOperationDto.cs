@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Invoices;
 using Notrelix.Domain.Billing.Operations;
 
 namespace Notrelix.Application.Features.Billing.Operations;
@@ -30,6 +31,15 @@ public sealed record BillingOperationDto(
             "billing.operation.already-subscribed", "The account already has a subscription: change it in the billing portal.", ApplicationErrorType.Conflict)),
         BillingOperationRequestOutcome.NoCustomer => Result<BillingOperationDto>.Failure(new ApplicationError(
             "billing.operation.no-customer", "The account has no payment customer yet.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.InvoiceNotFound => Result<BillingOperationDto>.Failure(InvoiceErrors.NotFound),
+        BillingOperationRequestOutcome.InvoiceNotPayable => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.invoice.not-payable", "This invoice has nothing left to pay.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.ChangePending => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.subscription.change-pending", "An earlier change of this subscription is still being confirmed. Try again in a moment.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.StaleVersion => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.subscription.stale", "The subscription changed. Reload and try again.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.SubscriptionNotManaged => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.subscription.not-managed", "The account has no running subscription that can be changed here.", ApplicationErrorType.Conflict)),
         _ => Result<BillingOperationDto>.Failure(new ApplicationError(
             "billing.operation.plan-not-purchasable", "This plan cannot be bought online.", ApplicationErrorType.Validation, "planId")),
     };

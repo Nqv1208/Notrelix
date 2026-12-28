@@ -45,6 +45,33 @@ public class MetricsServiceTests
     }
 
     [Fact]
+    public void Automation_gauges_follow_the_queue()
+    {
+        using var service = new MetricsService();
+        using var listener = new MeterListener();
+        var observed = new Dictionary<string, double>();
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (instrument.Name.StartsWith("automation_", StringComparison.Ordinal))
+                meterListener.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<int>((instrument, measurement, _, _) => observed[instrument.Name] = measurement);
+        listener.SetMeasurementEventCallback<double>((instrument, measurement, _, _) => observed[instrument.Name] = measurement);
+        listener.Start();
+
+        service.UpdateAutomationBacklog(queued: 4, TimeSpan.FromSeconds(9), running: 1, TimeSpan.FromSeconds(2));
+        listener.RecordObservableInstruments();
+
+        observed.Should().BeEquivalentTo(new Dictionary<string, double>
+        {
+            ["automation_queued_count"] = 4,
+            ["automation_queued_oldest_age_ms"] = 9000,
+            ["automation_running_count"] = 1,
+            ["automation_running_oldest_age_ms"] = 2000,
+        });
+    }
+
+    [Fact]
     public void Histogram_and_counter_instruments_use_spec_names()
     {
         using var service = new MetricsService();

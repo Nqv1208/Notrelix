@@ -231,6 +231,52 @@ describe("comment on an item (R01)", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it.each([
+    ["archived", "item-archived", en.related.comments.readOnlyItemArchived],
+    ["deleted while open", "gone", en.related.comments.readOnlyGone],
+  ])(
+    "takes no comment, reply or reaction on a card that is %s, and says why",
+    (_, readOnly, reason) => {
+      show({
+        readOnly,
+        updates: [
+          {
+            ...comment,
+            reactions: [
+              { emoji: "👍", count: 1, reactedByMe: false, users: [] },
+            ],
+          },
+        ],
+      });
+      expect(
+        screen.getByText(reason).closest('[aria-disabled="true"]'),
+      ).not.toBeNull();
+      expect(
+        screen.queryByRole("button", {
+          name: en.related.comments.composerPlaceholder,
+        }),
+      ).toBeNull();
+      const row = within(
+        document.querySelector('[data-comment="c-1"]') as HTMLElement,
+      );
+      expect(
+        row.queryByRole("button", { name: en.related.comments.reply }),
+      ).toBeNull();
+      // The reaction stays readable and is no longer a control.
+      const reaction = row.getByText("👍").closest("button");
+      expect(reaction?.getAttribute("aria-disabled")).toBe("true");
+    },
+  );
+
+  it("keeps Edit and Delete on the author's own comment of an archived card, which the server allows", () => {
+    show({ readOnly: "item-archived", viewerUserId: "user-a" });
+    const row = within(
+      document.querySelector('[data-comment="c-1"]') as HTMLElement,
+    );
+    for (const name of [en.related.comments.edit, en.related.comments.delete])
+      expect(row.getByRole("button", { name })).toBeTruthy();
+  });
+
   it("shows the empty state when there is no comment", () => {
     show({ updates: [] });
     expect(screen.getByText(en.related.comments.emptyTitle)).toBeTruthy();

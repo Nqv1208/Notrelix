@@ -1,24 +1,24 @@
 name: Runtime Patched Images
 
-# Builds the derived, security-patched redis and nginx runtime images (infra/redis/Dockerfile and
-# infra/nginx/Dockerfile: the pinned upstream digest plus an OS package upgrade only), proves the runtime contract
+# Builds the derived, security-patched nginx and rabbitmq runtime images (infra/nginx/Dockerfile and
+# infra/rabbitmq/Dockerfile: the pinned upstream digest plus an OS package upgrade only), proves the runtime contract
 # equals the base image, gates each with Trivy WITHOUT any ignore file, and on trusted main publishes + attests it
 # to GHCR as a linux/amd64 + linux/arm64 index (each arch built natively). The published digest is then pinned in
-# delivery/images.lock.toml ([images.redis].ref / [images.nginx].ref). This workflow never edits the lock; a
+# delivery/images.lock.toml ([images.nginx].ref / [images.rabbitmq].ref). This workflow never edits the lock; a
 # reviewed commit does. Same shape as pgbouncer-image.yml, one matrix row per image.
 
 on:
   pull_request:
     branches: [main, develop, 'release/**']
     paths:
-      - infra/redis/Dockerfile
       - infra/nginx/Dockerfile
+      - infra/rabbitmq/Dockerfile
       - .github/workflows/runtime-patched-images.yml
   push:
     branches: [main]
     paths:
-      - infra/redis/Dockerfile
       - infra/nginx/Dockerfile
+      - infra/rabbitmq/Dockerfile
       - .github/workflows/runtime-patched-images.yml
   workflow_dispatch:
 
@@ -40,13 +40,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [redis, nginx]
+        image: [nginx, rabbitmq]
         arch: [amd64, arm64]
         include:
           - {arch: amd64, runner: ubuntu-24.04}
           - {arch: arm64, runner: ubuntu-24.04-arm}
-          - {image: redis, base_arg: REDIS_BASE, version_cmd: 'redis-server --version'}
           - {image: nginx, base_arg: NGINX_BASE, version_cmd: 'nginx -v'}
+          - {image: rabbitmq, base_arg: RABBITMQ_BASE, version_cmd: 'rabbitmqctl version'}
     env:
       IMAGE: notrelix-ci/${{ matrix.image }}:${{ github.sha }}-${{ matrix.arch }}
       DOCKERFILE_DIR: infra/${{ matrix.image }}
@@ -100,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [redis, nginx]
+        image: [nginx, rabbitmq]
     permissions:
       contents: read
       packages: write

@@ -16,6 +16,9 @@ public enum BillingLifecycleAction
 
     /// <summary>A paid subscription that nothing renews ends and the account falls to Free limits.</summary>
     Expire,
+
+    /// <summary>A scheduled cancellation reached the end of its period: the subscription is canceled and the account falls to Free.</summary>
+    Cancel,
 }
 
 /// <summary>The facts the decision needs. Nothing else about a subscription changes what the worker does.</summary>
@@ -30,8 +33,9 @@ public sealed record BillingLifecycleSnapshot(
 /// <summary>
 /// The lifecycle policy of subscriptions the platform manages itself, as one pure function of the subscription and the time.
 /// A subscription linked to the payment provider is the provider's: its renewal, its trial end and its cancellation arrive as
-/// provider events, and the worker never moves its status or period. A scheduled cancellation belongs to the scheduled-change
-/// worker, so the flag keeps a subscription out of this policy. PastDue, Unpaid and Incomplete follow the delinquency rules.
+/// provider events, and the worker never moves its status or period. A scheduled cancellation is applied first and at the boundary
+/// only, whatever the plan: this is where a scheduled plan change joins (it decides before <see cref="BillingLifecycleAction.Renew"/>
+/// and <see cref="BillingLifecycleAction.Expire"/>). PastDue, Unpaid and Incomplete follow the delinquency rules.
 /// </summary>
 public static class BillingLifecycleDecider
 {
@@ -40,11 +44,12 @@ public static class BillingLifecycleDecider
 
     public static BillingLifecycleAction Decide(BillingLifecycleSnapshot subscription, DateTimeOffset now)
     {
-        if (!subscription.AccountLevel || subscription.ProviderLinked || subscription.CancelAtPeriodEnd) return BillingLifecycleAction.None;
+        if (!subscription.AccountLevel || subscription.ProviderLinked) return BillingLifecycleAction.None;
         if (subscription.CurrentPeriodEnd > now) return BillingLifecycleAction.None;
 
         return subscription.Status switch
         {
+            SubscriptionStatus.Trialing or SubscriptionStatus.Active when subscription.CancelAtPeriodEnd => BillingLifecycleAction.Cancel,
             SubscriptionStatus.Trialing => BillingLifecycleAction.EndTrial,
             SubscriptionStatus.Active when subscription.Tier == SubscriptionTier.Free => BillingLifecycleAction.Renew,
             SubscriptionStatus.Active => BillingLifecycleAction.Expire,

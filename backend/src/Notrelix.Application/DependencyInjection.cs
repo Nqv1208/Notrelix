@@ -300,13 +300,26 @@ public static class DependencyInjection
         services.AddScoped<IBillingCapabilityFacts, BillingCapabilityFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingOverdueReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Invoices.InvoicePaymentReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Subscriptions.BillingStandingReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Provider.BillingCustomerProvisioner>();
         services.AddScoped<Notrelix.Application.Features.Billing.Webhooks.BillingWebhookReceiptRecorder>();
+        services.AddScoped<Notrelix.Application.Features.Automation.Public.RunOutcomes.IAutomationRunFacts,
+            Notrelix.Application.Features.Automation.Executions.Services.AutomationRunFactsService>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Public.PageActivity.IPageActivityFacts,
+            Notrelix.Application.Features.Documents.Pages.Services.PageActivityFactsService>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Public.SyncOutcomes.IConnectionSyncFacts,
+            Notrelix.Application.Features.Integrations.Connections.Services.ConnectionSyncFactsService>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Public.Reports.IWorkReportFacts,
             Notrelix.Application.Features.WorkManagement.BoardItems.Services.WorkReportFactsService>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.SpaceSubtree.ISpaceSubtreeFacts,
             Notrelix.Application.Features.Workspaces.Spaces.Services.SpaceSubtreeFacts>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Settings.IWorkspaceTimeZoneFacts,
+            Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts>();
+        services.AddScoped<BillingLimitResolver>();
         services.AddScoped<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate, BillingSeatGate>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate, BillingStorageGate>();
 
         // Producer-owned public capacity action (Billing hard-quota consume/release)
         services.AddScoped<IBillingCapacityActions, BillingCapacityActions>();

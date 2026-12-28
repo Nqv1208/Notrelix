@@ -280,23 +280,32 @@ describe("MFB-FZ-07: Contract Behavior and Conformance Matrix", () => {
       cardId: createdCard.id,
       title: "Pre-Flight Tasks",
     });
-    const chkId = (await checklistApi.getChecklists(createdCard.id))[0]!.id;
+    const readList = async () =>
+      (await checklistApi.getChecklists(createdCard.id))[0]!;
+    const { id: chkId, version: created } = await readList();
     await checklistApi.createChecklistItem({
       checklistId: chkId,
       title: "Verify tests",
-      expectedVersion: 0,
+      expectedVersion: created!,
     });
-    const itemId = (await checklistApi.getChecklists(createdCard.id))[0]!
-      .items[0]!.id;
-    await checklistApi.toggleChecklistItem({ itemId, expectedVersion: 0 });
-    const checklists = await checklistApi.getChecklists(createdCard.id);
-    const foundChk = checklists.find((c) => c.id === chkId);
-    expect(foundChk?.items[0]?.isDone).toBe(true);
-    await checklistApi.deleteChecklistItem({ itemId, expectedVersion: 0 });
-    await checklistApi.deleteChecklist(
-      chkId,
-      (await checklistApi.getChecklists(createdCard.id))[0]!.version ?? 1,
-    );
+    const filled = await readList();
+    const itemId = filled.items[0]!.id;
+    expect(filled.version).toBe(created! + 1);
+    // An older version is refused and changes nothing, as the server does.
+    await expect(
+      checklistApi.toggleChecklistItem({ itemId, expectedVersion: created! }),
+    ).rejects.toMatchObject({ kind: "conflict" });
+    await checklistApi.toggleChecklistItem({
+      itemId,
+      expectedVersion: filled.version!,
+    });
+    const ticked = await readList();
+    expect(ticked.items[0]?.isDone).toBe(true);
+    await checklistApi.deleteChecklistItem({
+      itemId,
+      expectedVersion: ticked.version!,
+    });
+    await checklistApi.deleteChecklist(chkId, (await readList()).version!);
 
     // Comments / Updates
     await commentApi.createCardUpdate({

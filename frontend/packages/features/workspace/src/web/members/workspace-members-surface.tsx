@@ -65,12 +65,12 @@ import {
 import type {
   CreateWorkspaceInvitationInput,
   InvitationEntryInput,
+  InvitationEntryRefusalReason,
   WorkspaceInvitation,
   WorkspaceMember,
   WorkspaceRole,
 } from "../../core/types/workspace";
 import type { InviteManyOutcome } from "../../core/types/workspace";
-import type { InvitationEntryRefusalReason } from "../../core/model/errors";
 import type { SectionState, SurfaceFormatters } from "../home/home-models";
 import { IdentityMark } from "../shell/shell-link";
 import { formatCopy } from "../shell/shell-models";
@@ -80,6 +80,7 @@ import {
 } from "./edit-job-title-dialog";
 import type { WorkspaceMembersCopy } from "./workspace-members.copy";
 import { CustomRoleBulkDialog } from "./member-custom-role-bulk";
+import { InviteSeatsNote, type InviteSeats } from "./invite-seats";
 import { MemberRoleProfile } from "./member-role-profile";
 import {
   CUSTOM_VALUE_PREFIX,
@@ -169,6 +170,8 @@ export interface WorkspaceMembersSurfaceProps {
   readonly customRoles?: MemberCustomRoles | null;
   /** Opens the access check for this member; absent for whoever cannot run it. */
   readonly onExplain?: ((member: WorkspaceMember) => void) | null;
+  /** The plan's seats, shown in the invitation dialog; absent for whoever may not read billing. */
+  readonly inviteSeats?: InviteSeats | null;
 }
 
 type Confirmation =
@@ -848,6 +851,7 @@ function InviteResultsDialog({
 
 function InviteForm({
   copy,
+  inviteSeats,
   inviting,
   inviteError,
   inviteResetKey,
@@ -859,6 +863,7 @@ function InviteForm({
 }: Pick<
   WorkspaceMembersSurfaceProps,
   | "copy"
+  | "inviteSeats"
   | "inviting"
   | "inviteError"
   | "inviteResetKey"
@@ -1008,6 +1013,14 @@ function InviteForm({
             </SelectContent>
           </Select>
         </Field>
+        {inviteSeats ? (
+          <InviteSeatsNote
+            copy={copy.invitations.seats}
+            seats={inviteSeats}
+            role={role}
+            people={parsed.valid.length}
+          />
+        ) : null}
       </div>
       {entryOptions ? (
         <InvitationEntries
@@ -1581,6 +1594,7 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
           <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
             <InviteForm
               copy={copy}
+              inviteSeats={props.inviteSeats}
               inviting={props.inviting}
               inviteError={props.inviteError}
               inviteResetKey={props.inviteResetKey}

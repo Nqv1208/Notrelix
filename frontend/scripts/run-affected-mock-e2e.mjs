@@ -23,7 +23,8 @@ const RULES = [
     /^frontend\/packages\/product\/work-management\//,
     [
       "board-",
-      "item-page",
+      "card-popup-",
+      "item-",
       "table-interaction",
       "work-management",
       "home",
@@ -42,7 +43,7 @@ const RULES = [
   [/^frontend\/apps\/web\/src\/routes\/(sign-in|invite)/, ["auth-flow"]],
   [
     /^frontend\/packages\/dev\/mock-backend\//,
-    ["home", "workspace-shell", "item-page.mock", "board-kanban.mock"],
+    ["home", "workspace-shell", "card-popup-link.mock", "board-kanban.mock"],
   ],
 ];
 

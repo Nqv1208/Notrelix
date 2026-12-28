@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { freshMember } from "./support/fresh-person";
 import { apiRead, apiWrite } from "./support/real-session";
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 // A 1x1 PNG: recognised from its bytes, whatever the file is called.
 const PNG = Buffer.from(

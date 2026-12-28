@@ -17,7 +17,11 @@ import {
   PopoverTrigger,
   cn,
 } from "@notrelix/ui-web";
-import type { Card, CardLabel } from "@notrelix/work-management-core";
+import {
+  dayOf,
+  type Card,
+  type CardLabel,
+} from "@notrelix/work-management-core";
 import { fillCopy, type KanbanCardCopy } from "./kanban-card.copy";
 import type { KanbanCardMove } from "./kanban-card-move-menu";
 
@@ -49,9 +53,9 @@ type Panel = "labels" | "members" | "dates" | "move" | null;
 const ROW =
   "flex h-9 w-full cursor-pointer items-center gap-2 rounded-[8px] border-0 bg-transparent px-2 text-left text-[13.5px] text-foreground hover:bg-state-hover-strong focus-visible:outline-2 focus-visible:outline-primary";
 
-const cardDueDay = (card: Card) => dayOf(card.dueAt ?? card.dueDate);
-const dayOf = (value: string | undefined | null) =>
-  typeof value === "string" ? value.slice(0, 10) : "";
+/** The day a start or due falls on in the board's time zone, as the card face says it. */
+const dayIn = (value: string | undefined | null, timeZone?: string) =>
+  dayOf(value, timeZone) ?? "";
 
 const SIDE =
   "flex h-9 w-full cursor-pointer items-center gap-2 rounded-[8px] border border-line-strong bg-popover px-3 text-left text-[14px] font-medium whitespace-nowrap text-foreground shadow-card-hover hover:bg-state-hover-strong focus-visible:outline-2 focus-visible:outline-primary";
@@ -73,8 +77,11 @@ export function KanbanCardQuickEdit({
   open,
   onOpenChange,
   className,
+  timeZone,
 }: {
   card: Card;
+  /** The board's time zone: the days are read in it. */
+  timeZone?: string;
   copy: KanbanCardCopy;
   edit: KanbanQuickEdit;
   rows: readonly KanbanQuickRow[];
@@ -87,8 +94,10 @@ export function KanbanCardQuickEdit({
   const [rect, setRect] = useState<Rect | null>(null);
   const [title, setTitle] = useState(card.title);
   const [panel, setPanel] = useState<Panel>(null);
-  const [start, setStart] = useState(dayOf(card.startDate));
-  const [due, setDue] = useState(cardDueDay(card));
+  const [start, setStart] = useState(() => dayIn(card.startDate, timeZone));
+  const [due, setDue] = useState(() =>
+    dayIn(card.dueAt ?? card.dueDate, timeZone),
+  );
   const area = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -104,8 +113,8 @@ export function KanbanCardQuickEdit({
     });
     setTitle(card.title);
     setPanel(null);
-    setStart(dayOf(card.startDate));
-    setDue(cardDueDay(card));
+    setStart(dayIn(card.startDate, timeZone));
+    setDue(dayIn(card.dueAt ?? card.dueDate, timeZone));
     // Only when it opens: a pick that changes the card must not reset the name being typed.
   }, [open]);
   useLayoutEffect(() => {

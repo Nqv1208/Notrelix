@@ -65,13 +65,12 @@ public class ActivateMemberCommandHandler : IRequestHandler<ActivateMemberComman
 
         // A suspended member takes a seat again when they return; an active one is a no-op and a
         // removed one is refused by the Domain, so neither asks Billing. Billing owns the decision.
-        if (member.Status == WorkspaceMemberStatus.Suspended
-            && !await _seatGate.CanAdmitAsync(
-                workspace.AccountId, workspace.Id, request.UserId, WorkspaceMemberRules.TakesGuestSeat(member.Role), ct))
+        if (member.Status == WorkspaceMemberStatus.Suspended)
         {
-            throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                Notrelix.Domain.Workspaces.WorkspaceRuleCodes.Workspaces_Member_SeatUnavailable,
-                "No seat of this account's plan is available for this role.");
+            var asGuest = WorkspaceMemberRules.TakesGuestSeat(member.Role);
+            var seat = await _seatGate.AdmitAsync(workspace.AccountId, workspace.Id, request.UserId, asGuest, ct);
+            if (!seat.IsAllowed)
+                throw MemberSeatRefusal.Of(seat, asGuest);
         }
 
         var previousStatus = member.Status;

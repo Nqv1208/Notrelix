@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Notrelix.Domain.Analytics.Sources;
 
 namespace Notrelix.Domain.Analytics.Metrics;
 
@@ -10,7 +11,7 @@ public enum MetricRegistration
 
 /// <summary>
 /// The released Metrics. <see cref="Register"/> validates the frozen shape: every field present (a definition without
-/// a zero rule is refused), one owner per id, and a released <c>id:vN</c> is immutable - registering it again with
+/// a zero rule is refused), a source that was admitted, one owner per id, and a released <c>id:vN</c> is immutable - registering it again with
 /// the same fields is a no-op, with another meaning is refused (the change needs a new version).
 /// </summary>
 public sealed class MetricRegistry
@@ -18,8 +19,11 @@ public sealed class MetricRegistry
     private static readonly Regex IdShape = new("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", RegexOptions.Compiled);
     private static readonly HashSet<string> Units = ["count", "percent", "seconds"];
 
+    private readonly AnalyticalSourceRegistry _sources;
     private readonly Dictionary<string, MetricDefinition> _byKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _ownerById = new(StringComparer.Ordinal);
+
+    public MetricRegistry(AnalyticalSourceRegistry sources) => _sources = sources;
 
     public MetricRegistration Register(MetricDefinition definition)
     {
@@ -49,12 +53,12 @@ public sealed class MetricRegistry
     public IReadOnlyList<MetricDefinition> Latest() =>
         Released().GroupBy(d => d.Id).Select(g => g.MaxBy(d => d.Version)!).ToList();
 
-    private static void Validate(MetricDefinition d)
+    private void Validate(MetricDefinition d)
     {
         if (!IdShape.IsMatch(d.Id ?? "")) throw new ArgumentException($"Metric id '{d.Id}' must be kebab-case.", nameof(d));
         if (d.Version < 1) throw new ArgumentException("A Metric version starts at 1.", nameof(d));
         if (!Units.Contains(d.Unit ?? "")) throw new ArgumentException($"Metric '{d.Id}' has no known unit.", nameof(d));
-        if (!Enum.IsDefined(d.Source)) throw new ArgumentException($"Metric '{d.Id}' has no admitted source.", nameof(d));
+        if (_sources.Find(d.Source) is null) throw new ArgumentException($"Metric '{d.Id}' names '{d.Source}', which is not an admitted source.", nameof(d));
         if (!Enum.IsDefined(d.Freshness)) throw new ArgumentException($"Metric '{d.Id}' has no freshness mode.", nameof(d));
         if (d.Filters is null) throw new ArgumentException($"Metric '{d.Id}' must list its filters (empty when it has none).", nameof(d));
 

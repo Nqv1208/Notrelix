@@ -66,7 +66,7 @@ describe("the public link of the Share dialog (UC-DCT-A15)", () => {
     expect(within(dialog).queryByRole("button", { name: c.create })).toBeNull();
   });
 
-  it("creates a link for the chosen number of days", () => {
+  it("FUI[docs.page.share:public-link] creates a link for the chosen number of days", () => {
     const onPublicLinkCreate = vi.fn();
     const dialog = open(READY, { onPublicLinkCreate });
     fireEvent.keyDown(within(dialog).getByLabelText(c.expiryLabel), {

@@ -84,7 +84,7 @@ public class ChatExportTests
     private ChatExportJob Job(DateTimeOffset? from = null, DateTimeOffset? to = null, Guid? requester = null)
     {
         var job = ChatExportJob.Request(_account, _ws, requester ?? _admin, _subject, from, to, Now);
-        job.Start(Now);
+        job.Start("acc/ws/chat-exports/k", Now);
         _jobs.Add(job);
         return job;
     }
@@ -235,7 +235,7 @@ public class ChatExportTests
     private ChatExportJob Ready(Guid requester)
     {
         var job = Job(requester: requester);
-        job.Complete("acc/ws/chat-exports/k", 5, 1, 1, 0, 0, Now, TimeSpan.FromHours(24));
+        job.Complete(5, 1, 1, 0, 0, Now, TimeSpan.FromHours(24));
         return job;
     }
 

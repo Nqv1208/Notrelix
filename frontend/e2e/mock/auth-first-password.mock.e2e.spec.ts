@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_AUTH } from "../../packages/dev/mock-backend/src/state/mock-auth-directory";
+import { shortTapAreas } from "../support/tap-area";
 
 /**
  * Setting a first password on the security page (UC-IDN-K08), no artboard draws it: a walk of every
@@ -30,20 +31,9 @@ async function frame(page: Page, label: string, width: number) {
     `${label}: page scrolls sideways`,
   ).toBeLessThanOrEqual(0);
   if (width <= 390) {
-    const small = await page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll<HTMLElement>(
-          "main button:not([disabled]), main input:not([disabled]):not([type=hidden])",
-        ),
-      )
-        .filter((el) => el.offsetParent !== null && !el.closest("[inert]"))
-        .map((el) => ({
-          name: (el.getAttribute("aria-label") ?? el.textContent ?? el.id)
-            .trim()
-            .slice(0, 40),
-          height: Math.round(el.getBoundingClientRect().height),
-        }))
-        .filter((el) => el.height < 44),
+    const small = await shortTapAreas(
+      page,
+      "main button:not([disabled]), main input:not([disabled]):not([type=hidden])",
     );
     expect(small, `${label}: targets under 44 px`).toEqual([]);
   }

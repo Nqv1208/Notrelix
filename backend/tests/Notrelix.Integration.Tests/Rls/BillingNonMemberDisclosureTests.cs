@@ -21,7 +21,7 @@ namespace Notrelix.Integration.Tests.Rls;
 [Trait("Category", "RlsAppRole")]
 public sealed class BillingNonMemberDisclosureTests : IAsyncLifetime
 {
-    private static readonly string[] BillingReads = ["billing/plan", "billing/capabilities"];
+    private static readonly string[] BillingReads = ["billing/plan", "billing/capabilities", "billing/subscription/end-preview"];
 
     private readonly AppRoleTestContainer _fixture;
     private AppRoleTenant _a = null!;

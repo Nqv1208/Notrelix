@@ -50,6 +50,7 @@ public static class WorkspaceRuleCodes
     public const string Workspaces_Member_CannotActOnSelf = "Workspaces_Member_CannotActOnSelf";
     public const string Workspaces_Member_NotInAccount = "Workspaces_Member_NotInAccount";
     public const string Workspaces_Member_SeatUnavailable = "Workspaces_Member_SeatUnavailable";
+    public const string Workspaces_Member_SeatsOnHold = "Workspaces_Member_SeatsOnHold";
     public const string Workspaces_Member_CannotSuspendRemoved = "Workspaces_Member_CannotSuspendRemoved";
     public const string Workspaces_Member_CannotEditRemovedProfile = "Workspaces_Member_CannotEditRemovedProfile";
     public const string Workspaces_Member_InvalidJobTitle = "Workspaces_Member_InvalidJobTitle";

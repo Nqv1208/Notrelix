@@ -79,6 +79,8 @@ export interface WorkspaceAutomationsPageProps {
   readonly onOpenRuns: (ruleId: string | null) => void;
   readonly runs: RuleRunsPanel;
   readonly billingHref?: string;
+  /** How many rules hold a place in the plan and how many it allows (UC-AUT-M03); absent while unknown or unlimited. */
+  readonly planLimit?: { readonly used: number; readonly limit: number };
   /** The pause-all switch (UC-AUT-N06): absent where the host does not offer it. */
   readonly pause?: PausePanel;
 }
@@ -254,6 +256,38 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
             </span>
           </Callout>
         ) : null
+      ) : null}
+      {state === "ready" &&
+      props.planLimit &&
+      props.planLimit.used > props.planLimit.limit ? (
+        <Callout
+          icon={TriangleAlert}
+          tone="warning"
+          role="status"
+          className="items-start"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <b className="font-semibold">
+              {fillCopy(t.overLimit.title, {
+                used: String(props.planLimit.used),
+                limit: String(props.planLimit.limit),
+              })}
+            </b>
+            <span>
+              {fillCopy(t.overLimit.body, {
+                limit: String(props.planLimit.limit),
+              })}
+            </span>
+            {props.billingHref ? (
+              <a
+                href={props.billingHref}
+                className="w-fit font-semibold underline max-md:inline-flex max-md:min-h-touch max-md:items-center"
+              >
+                {copy.feedback.upgrade}
+              </a>
+            ) : null}
+          </span>
+        </Callout>
       ) : null}
       {pauseFailure ? (
         <p role="alert" className="m-0 text-item-small text-danger-text">

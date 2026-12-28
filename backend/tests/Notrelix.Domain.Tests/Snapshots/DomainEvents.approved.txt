@@ -222,6 +222,7 @@ billing.invoice-failed|1|Notrelix.Domain.Billing.Payments.Events.InvoiceFailedDo
 billing.invoice-issued|1|Notrelix.Domain.Billing.Payments.Events.InvoiceIssuedDomainEvent|Account|Amount|Notrelix.Domain.SharedKernel.Money|False
 billing.invoice-issued|1|Notrelix.Domain.Billing.Payments.Events.InvoiceIssuedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.invoice-paid|1|Notrelix.Domain.Billing.Payments.Events.InvoicePaidDomainEvent|Account|InvoiceId|System.Guid|False
+billing.invoice-payment-failed|1|Notrelix.Domain.Billing.Payments.Events.InvoicePaymentFailedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.invoice-voided|1|Notrelix.Domain.Billing.Payments.Events.InvoiceVoidedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.payment-method-added|1|Notrelix.Domain.Billing.Payments.Events.PaymentMethodAddedDomainEvent|Workspace|Brand|System.String|False
 billing.payment-method-added|1|Notrelix.Domain.Billing.Payments.Events.PaymentMethodAddedDomainEvent|Workspace|Last4|System.String|False
@@ -242,7 +243,9 @@ billing.subscription-activated|1|Notrelix.Domain.Billing.Subscriptions.Events.Su
 billing.subscription-activated|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionActivatedDomainEvent|Account|SubscriptionId|System.Guid|False
 billing.subscription-canceled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCanceledDomainEvent|Account|SubscriptionId|System.Guid|False
 billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|SubscriptionId|System.Guid|False
-billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|UpdatedBy|System.Guid|False
+billing.subscription-cancellation-scheduled|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationScheduledDomainEvent|Account|UpdatedBy|System.Guid|True
+billing.subscription-cancellation-withdrawn|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationWithdrawnDomainEvent|Account|SubscriptionId|System.Guid|False
+billing.subscription-cancellation-withdrawn|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionCancellationWithdrawnDomainEvent|Account|UpdatedBy|System.Guid|True
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|NewPlanId|System.Guid|False
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|OldPlanId|System.Guid|False
 billing.subscription-changed|1|Notrelix.Domain.Billing.Subscriptions.Events.SubscriptionChangedDomainEvent|Account|SubscriptionId|System.Guid|False
@@ -687,6 +690,7 @@ integrations.calendar-integration-deactivated|1|Notrelix.Domain.Integrations.Cal
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|NewDirection|Notrelix.Domain.Integrations.Calendar.CalendarSyncDirection|False
 integrations.calendar-integration-sync-direction-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarIntegrationSyncDirectionChangedDomainEvent|Workspace|UpdatedBy|System.Guid|False
+integrations.calendar-sync-state-changed|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarSyncStateChangedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.calendar-synced|1|Notrelix.Domain.Integrations.Calendar.Events.CalendarSyncedDomainEvent|Workspace|IntegrationId|System.Guid|False
 integrations.integration-connection-created|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionCreatedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-connection-created|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionCreatedDomainEvent|Workspace|CreatedBy|System.Guid|False
@@ -704,6 +708,7 @@ integrations.integration-connection-restored|1|Notrelix.Domain.Integrations.Conn
 integrations.integration-connection-restored|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRestoredDomainEvent|Workspace|RestoredBy|System.Guid|False
 integrations.integration-connection-revoked|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRevokedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-connection-revoked|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRevokedDomainEvent|Workspace|RevokedBy|System.Guid|False
+integrations.integration-connection-state-changed|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionStateChangedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|AddedBy|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-scope-added|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeAddedDomainEvent|Workspace|Scope|System.String|False

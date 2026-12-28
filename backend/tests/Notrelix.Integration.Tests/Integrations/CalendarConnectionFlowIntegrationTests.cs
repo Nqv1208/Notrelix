@@ -238,6 +238,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
     private async Task<Guid> SeedConnectionAsync(Stack stack, IntegrationProvider provider = IntegrationProvider.Google)
     {
         var connection = IntegrationConnection.Create(stack.AccountId, stack.WorkspaceId, provider, stack.OwnerId, Now);
+        connection.AddScope("https://www.googleapis.com/auth/calendar.events", stack.OwnerId, Now);
         var reference = SecretRef.Create(Guid.NewGuid().ToString());
         connection.RotateSecret("1", reference, stack.OwnerId, Now);
         await using var seed = _db.CreateOwnerContext(SystemTenant());

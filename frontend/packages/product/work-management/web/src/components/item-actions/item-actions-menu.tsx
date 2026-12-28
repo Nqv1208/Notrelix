@@ -169,7 +169,13 @@ export function ItemActionsMenuItems({
           kind={kind}
           icon={<RotateCcw className="size-4" />}
           label={copy.reopen}
-          reason={can.edit ? undefined : copy.reasonEdit}
+          reason={
+            archived
+              ? copy.reasonUnarchiveFirst
+              : !can.edit
+                ? copy.reasonEdit
+                : undefined
+          }
           onSelect={() => on.reopen?.(itemId)}
         />
       ) : null}
@@ -200,6 +206,10 @@ export function ItemActionsMenuItems({
           }
           label={following ? copy.unfollow : copy.follow}
           hint={following ? copy.unfollowHint : copy.followHint}
+          // An archived item takes no new follower; one who follows may still stop.
+          reason={
+            archived && !following ? copy.reasonUnarchiveFirst : undefined
+          }
           onSelect={() => on.follow?.(itemId, !following)}
         />
       ) : null}
@@ -223,7 +233,13 @@ export function ItemActionsMenuItems({
           kind={kind}
           icon={<Copy className="size-4" />}
           label={copy.duplicate}
-          reason={can.create ? undefined : copy.reasonCreate}
+          reason={
+            archived
+              ? copy.reasonUnarchiveFirst
+              : !can.create
+                ? copy.reasonCreate
+                : undefined
+          }
           onSelect={() => on.duplicate?.(itemId)}
         />
       ) : null}
@@ -248,6 +264,7 @@ export function ItemActionsMenuItems({
           kind={kind}
           icon={<ArchiveRestore className="size-4" />}
           label={copy.unarchive}
+          reason={can.remove ? undefined : copy.reasonEdit}
           onSelect={() => on.unarchive?.(itemId)}
         />
       ) : null}

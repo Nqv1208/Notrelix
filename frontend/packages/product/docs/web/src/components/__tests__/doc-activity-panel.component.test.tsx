@@ -60,7 +60,7 @@ describe("the Activity tab of the side panel", () => {
     ).toBeNull();
   });
 
-  it("lists who did what, newest first, with the time", () => {
+  it("FUI[docs.page.side-panel:activity] lists who did what, newest first, with the time", () => {
     show(activity());
     const items = screen.getAllByRole("listitem");
     expect(items[0]!.textContent).toContain("Lan");

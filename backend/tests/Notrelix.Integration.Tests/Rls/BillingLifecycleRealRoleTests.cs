@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using MediatR;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -99,18 +100,15 @@ public sealed class BillingLifecycleRealRoleTests : IAsyncLifetime
         return await handler.Handle(new StartBillingTrialCommand(tenant.WorkspaceId, plan), CancellationToken.None);
     }
 
+    /// <summary>Reads the overview over HTTP, as the account's Owner: what it offers depends on the rights of the request.</summary>
     private static async Task<BillingSubscriptionOverviewDto> OverviewAsync(WebApplicationFactory<Program> factory, AppRoleTenant tenant)
     {
-        using var scope = factory.Services.CreateScope();
-        EnterRequestOfAccount(scope, tenant);
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        await scope.ServiceProvider.GetRequiredService<IRlsSessionContext>().ApplyAsync(CancellationToken.None);
-        var handler = scope.ServiceProvider.GetRequiredService<IRequestHandler<GetWorkspaceBillingSubscriptionQuery, Result<BillingSubscriptionOverviewDto>>>();
-        var result = await handler.Handle(new GetWorkspaceBillingSubscriptionQuery(tenant.WorkspaceId), CancellationToken.None);
-        await transaction.CommitAsync();
-        result.Succeeded.Should().BeTrue();
-        return result.Data!;
+        string token;
+        using (var scope = factory.Services.CreateScope())
+            token = scope.ServiceProvider.GetRequiredService<IJwtService>().GenerateAccessToken(tenant.User);
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        return (await client.GetFromJsonAsync<BillingSubscriptionOverviewDto>($"/api/v1/workspaces/{tenant.WorkspaceId}/billing/subscription"))!;
     }
 
     private async Task<Row[]> RowsAsync(Guid accountId)

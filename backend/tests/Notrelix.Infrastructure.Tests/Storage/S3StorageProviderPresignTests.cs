@@ -31,6 +31,14 @@ public sealed class S3StorageProviderPresignTests
         }),
         NullLogger<S3StorageProvider>.Instance);
 
+    /// <summary>
+    /// The provider sets an absolute expiry and the SDK turns it back into seconds from its own, later clock reading, so a slow machine
+    /// signs a few seconds less than was asked for. It never signs more.
+    /// </summary>
+    private static void ShouldLast(string? signedSeconds, int requestedSeconds) =>
+        int.Parse(signedSeconds!, System.Globalization.CultureInfo.InvariantCulture)
+            .Should().BeInRange(requestedSeconds - 5, requestedSeconds);
+
     [Fact]
     public void The_provider_reports_pre_signed_support()
     {
@@ -55,7 +63,7 @@ public sealed class S3StorageProviderPresignTests
         uri.AbsolutePath.Should().Be($"/{Bucket}/{Key}", "path-style addressing puts the bucket first");
         var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
         query["X-Amz-Algorithm"].Should().Be("AWS4-HMAC-SHA256");
-        query["X-Amz-Expires"].Should().Be("300");
+        ShouldLast(query["X-Amz-Expires"], 300);
         query["X-Amz-Signature"].Should().NotBeNullOrEmpty();
         upload.ExpiresAt.Should().BeCloseTo(before.AddMinutes(5), TimeSpan.FromSeconds(10));
     }
@@ -68,7 +76,7 @@ public sealed class S3StorageProviderPresignTests
         var download = await provider.CreateDownloadUrlAsync(Key, "photo.png", "image/png", inline: true, TimeSpan.FromMinutes(5), CancellationToken.None);
 
         var query = System.Web.HttpUtility.ParseQueryString(new Uri(download.Url).Query);
-        query["X-Amz-Expires"].Should().Be("300");
+        ShouldLast(query["X-Amz-Expires"], 300);
         query["response-content-type"].Should().Be("image/png");
         query["response-content-disposition"].Should().Contain("inline").And.Contain("photo.png");
         download.Url.Should().Contain(Key);
@@ -93,7 +101,7 @@ public sealed class S3StorageProviderPresignTests
 
         var download = await provider.CreateDownloadUrlAsync(Key, "photo.png", "image/png", inline: true, TimeSpan.FromSeconds(60), CancellationToken.None);
 
-        System.Web.HttpUtility.ParseQueryString(new Uri(download.Url).Query)["X-Amz-Expires"].Should().Be("60");
+        ShouldLast(System.Web.HttpUtility.ParseQueryString(new Uri(download.Url).Query)["X-Amz-Expires"], 60);
         download.ExpiresAt.Should().BeCloseTo(before.AddSeconds(60), TimeSpan.FromSeconds(10));
     }
 

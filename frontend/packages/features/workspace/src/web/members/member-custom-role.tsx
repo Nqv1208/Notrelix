@@ -44,7 +44,16 @@ export type RoleTarget =
   | { readonly kind: "builtin"; readonly role: WorkspaceRole };
 
 export type CustomRoleFailure =
-  "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
+  | "gone"
+  | "frozen"
+  | "archived"
+  | "no-seat"
+  | "seats-on-hold"
+  | "forbidden"
+  | "failed";
+
+/** `custom-kept`: the new built-in role is saved, but the custom role could not be taken off and still applies. */
+export type RoleChangeFailure = CustomRoleFailure | "custom-kept";
 
 /** The plan's member seats; `limit` is null when the plan has no limit. */
 export interface SeatCheck {
@@ -87,7 +96,7 @@ export interface MemberCustomRoles {
   readonly onChange: (
     member: WorkspaceMember,
     target: RoleTarget,
-  ) => Promise<CustomRoleFailure | null>;
+  ) => Promise<RoleChangeFailure | null>;
   /** Gives one role to each person on their own; the answer holds each person's outcome by user id. */
   readonly assignMany: (
     members: readonly WorkspaceMember[],
@@ -198,7 +207,7 @@ export function CustomRoleChangeDialog({
 }) {
   const c = copy.customRoles;
   const [working, setWorking] = React.useState(false);
-  const [failure, setFailure] = React.useState<CustomRoleFailure | null>(null);
+  const [failure, setFailure] = React.useState<RoleChangeFailure | null>(null);
   const [seatTicked, setSeatTicked] = React.useState(false);
   React.useEffect(() => {
     setWorking(false);
@@ -342,13 +351,16 @@ export function CustomRoleChangeDialog({
         ) : null}
         {failure && !(seat && failure === "no-seat") ? (
           <p role="alert" className="text-metadata text-danger-text">
-            {c.failed[failure]}
+            {formatCopy(c.failed[failure], values)}
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={working}>{c.cancel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={working} className="max-md:h-touch">
+            {c.cancel}
+          </AlertDialogCancel>
           <Button
             variant={removing ? "destructive" : "default"}
+            className="max-md:h-touch"
             disabled={working || (seat && (full || !seatTicked))}
             onClick={() => void submit()}
           >
@@ -428,7 +440,12 @@ function SeatPanel({
             </span>
           ) : null}
           <span>
-            <Button size="sm" variant="outline" onClick={onRecheck}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="max-md:h-touch"
+              onClick={onRecheck}
+            >
               {c.recheck}
             </Button>
           </span>

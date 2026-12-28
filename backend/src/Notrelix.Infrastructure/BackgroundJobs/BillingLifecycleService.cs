@@ -61,8 +61,8 @@ internal sealed class BillingLifecycleService(
                 if (summary.Total > 0)
                 {
                     logger.LogInformation(
-                        "Billing lifecycle: {Created} default subscriptions created, {TrialsEnded} trials ended, {Renewed} renewed, {Expired} expired, {Failed} failed",
-                        summary.Created, summary.TrialsEnded, summary.Renewed, summary.Expired, summary.Failed);
+                        "Billing lifecycle: {Created} default subscriptions created, {TrialsEnded} trials ended, {Renewed} renewed, {Expired} expired, {Canceled} canceled, {Failed} failed",
+                        summary.Created, summary.TrialsEnded, summary.Renewed, summary.Expired, summary.Canceled, summary.Failed);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -12,8 +12,11 @@ public class UsageMetricTests
         var key = UsageMetricKey.Create("BOARD_COUNT");
         var period = UsagePeriod.Create(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30));
 
-        var metric = UsageMetric.Create(Guid.NewGuid(), workspaceId, key, period, DateTimeOffset.UtcNow);
+        var createdAt = DateTimeOffset.UtcNow;
 
+        var metric = UsageMetric.Create(Guid.NewGuid(), workspaceId, key, period, createdAt);
+
+        metric.CreatedAt.Should().Be(createdAt);
         metric.WorkspaceId.Should().Be(workspaceId);
         metric.Key.Should().Be(key);
         metric.CurrentValue.Should().Be(0);

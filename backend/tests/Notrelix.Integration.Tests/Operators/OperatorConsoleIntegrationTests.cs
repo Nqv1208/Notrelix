@@ -2,10 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.API;
+using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Domain.Operators;
+using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing;
+using Notrelix.Infrastructure.Data;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Rls;
 using Notrelix.Testing.Application.Fakes;
@@ -497,6 +502,71 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         audit.EnumerateArray().Select(e => e.GetProperty("action").GetString()).Should().BeEquivalentTo(["subscription.change-plan", "subscription.terminate"]);
     }
 
+    private sealed class FixedClock(DateTimeOffset now) : IDateTimeProvider
+    {
+        public DateTimeOffset UtcNow { get; } = now;
+    }
+
+    /// <summary>One pass of the subscription lifecycle worker on its own login, at the given time.</summary>
+    private async Task<BillingLifecycleRunSummary> LifecyclePassAsync(DateTimeOffset at)
+    {
+        using var host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
+        {
+            [BillingLifecycleOptions.SectionName + ":Enabled"] = "false",
+        }).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDateTimeProvider>();
+            services.AddSingleton<IDateTimeProvider>(new FixedClock(at));
+        }));
+        await using var scope = host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<BillingLifecycleRunner>().RunOnceAsync(100, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData("enterprise", false)]
+    [InlineData("pro", true)]
+    public async Task A_plan_the_operator_gives_outlives_the_free_month_or_the_trial_it_found(string family, bool onTrial)
+    {
+        // The worker gives every account a Free month; the Owner of one of them has started a trial.
+        (await LifecyclePassAsync(DateTimeOffset.UtcNow)).Created.Should().BeGreaterThanOrEqualTo(1);
+        if (onTrial)
+        {
+            using var tenant = As(TenantToken());
+            using var start = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/workspaces/{_tenant.WorkspaceId}/billing/trial")
+            {
+                Content = JsonContent.Create(new { planCode = family }),
+            };
+            start.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            var trial = await tenant.SendAsync(start);
+            trial.IsSuccessStatusCode.Should().BeTrue(await trial.Content.ReadAsStringAsync());
+        }
+
+        using var op = As(await SignInAsync());
+        var url = $"/operator/v1/accounts/{_tenant.AccountId}/billing";
+        var found = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        found.GetProperty("status").GetString().Should().Be(onTrial ? "Trialing" : "Active");
+        found.GetProperty("endsEarly").GetBoolean().Should().Be(onTrial, "a Free month is renewed, a trial is not");
+        var foundEnd = found.GetProperty("currentPeriodEnd").GetDateTimeOffset();
+        var plan = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
+            .Single(p => p.GetProperty("familyKey").GetString() == family && p.GetProperty("revision").GetInt32() == 1);
+
+        var change = await op.PutAsJsonAsync(url + "/plan", new { planId = plan.GetProperty("id").GetGuid(), reason = "contract" });
+        change.StatusCode.Should().Be(HttpStatusCode.OK, await change.Content.ReadAsStringAsync());
+
+        // The month or the trial that the operator found is over, and the worker runs.
+        var pass = await LifecyclePassAsync(foundEnd.AddDays(1));
+
+        (pass.Expired, pass.TrialsEnded, pass.Failed).Should().Be((0, 0, 0));
+        var kept = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        kept.GetProperty("status").GetString().Should().Be("Active");
+        kept.GetProperty("endsEarly").GetBoolean().Should().BeFalse();
+        kept.GetProperty("planId").GetGuid().Should().Be(plan.GetProperty("id").GetGuid());
+        kept.GetProperty("currentPeriodEnd").GetDateTimeOffset().Should().BeAfter(foundEnd.AddYears(9));
+        (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("isUnlimited").GetBoolean().Should().Be(family == "enterprise");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            $"SELECT count(*) FROM billing.subscriptions WHERE account_id = '{_tenant.AccountId}'")).Should().Be("1");
+    }
+
     [Fact]
     public async Task A_manual_override_wins_over_the_plan_and_revoking_it_returns_the_plan_limit()
     {
@@ -525,6 +595,44 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
             await owner.Database.ExecuteSqlRawAsync("UPDATE billing.entitlements SET expires_at = now() - interval '1 minute'");
 
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32().Should().Be(10, "past its expiry the plan limit applies");
+    }
+
+    /// <summary>
+    /// Overrides granted before the date was stored hold none (<c>-infinity</c>). They lose against every dated one, whatever
+    /// their id, and between two of them the id decides.
+    /// </summary>
+    [Fact]
+    public async Task The_override_granted_last_applies_and_one_without_a_date_loses_to_it()
+    {
+        using var op = As(await SignInAsync());
+        async Task<(int Limit, bool Dated)[]> GrantAsync(int limit)
+        {
+            var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
+                new { featureCode = "MEMBER_SEAT", isUnlimited = false, limit, reason = "pilot" });
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
+                .Select(o => (o.GetProperty("limit").GetInt32(), o.GetProperty("createdAt").ValueKind != JsonValueKind.Null)).ToArray();
+        }
+
+        async Task<int> AppliedAsync() => (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32();
+
+        await GrantAsync(41);
+        await GrantAsync(42);
+        await using (var owner = _fixture.CreateOwnerContext(new FakeCurrentTenantContext()))
+            await owner.Database.ExecuteSqlRawAsync(
+                """
+                UPDATE billing.entitlements
+                   SET created_at = '-infinity', id = ('ffffffff-ffff-7fff-bfff-0000000000' || limit_value)::uuid
+                """);
+        (await AppliedAsync()).Should().Be(42, "neither has a date, so the larger id applies");
+
+        (await GrantAsync(43)).Should().Equal([(43, true), (42, false), (41, false)], "an unknown date is no date, not year 1");
+        (await AppliedAsync()).Should().Be(43, "a dated override wins over one without a date");
+
+        (await GrantAsync(44)).Should().Equal((44, true), (43, true), (42, false), (41, false));
+        (await AppliedAsync()).Should().Be(44, "the override granted last applies");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            "SELECT count(*) FROM billing.entitlements WHERE created_at BETWEEN now() - interval '5 minutes' AND now()")).Should().Be("2");
     }
 
     [Fact]

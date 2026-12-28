@@ -251,7 +251,7 @@ describe("buildCalendarEntries by a Date field", () => {
       today: "2026-10-12",
       copy,
       timeZone: ZONE,
-      dateFieldId: "date-field",
+      dateField: { read: (card) => card.fieldValues["date-field"] },
     });
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({

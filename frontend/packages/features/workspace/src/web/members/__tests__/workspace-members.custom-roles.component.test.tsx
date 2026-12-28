@@ -97,7 +97,7 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe("custom roles on the Members page", () => {
-  it("offers custom roles in their own group and confirms the change with what the person gains and loses", async () => {
+  it("FUI[workspace.members:custom-role] offers custom roles in their own group and confirms the change with what the person gains and loses", async () => {
     const roles = customRoles();
     renderWith(roles);
     fireEvent.keyDown(within(rowOf("Grace Hopper")).getByRole("combobox"), {
@@ -218,7 +218,7 @@ describe("custom roles on the Members page", () => {
       ).toBe(true);
     });
 
-    it("warns about a demoted Admin, holds a Guest until the seat is confirmed, then reports each person", async () => {
+    it("FUI[workspace.members:custom-role-bulk] warns about a demoted Admin, holds a Guest until the seat is confirmed, then reports each person", async () => {
       const assignMany = vi.fn(
         async () =>
           new Map<string, "gone" | null>([
@@ -399,7 +399,7 @@ describe("custom roles on the Members page", () => {
       return screen.getByRole("dialog", { name });
     }
 
-    it("shows the built-in and the custom role as two labelled blocks", () => {
+    it("FUI[workspace.members:role-profile] shows the built-in and the custom role as two labelled blocks", () => {
       renderWith(customRoles({ held: new Map([["u-grace", audit]]) }));
       const sheet = openProfile("Grace Hopper");
       const p = copy.customRoles.profile;

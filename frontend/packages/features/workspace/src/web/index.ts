@@ -240,6 +240,7 @@ export {
   type InvitationEntryOptions,
   type InvitationEntryTarget,
 } from "./members/workspace-members-surface";
+export type { InviteSeats } from "./members/invite-seats";
 export type { JobTitleOutcome } from "./members/edit-job-title-dialog";
 export type {
   CustomRoleChoice,
@@ -414,6 +415,7 @@ export {
 export { useOnboardingCopy } from "./onboarding/use-onboarding-copy";
 export {
   OnboardingSurface,
+  type OnboardingRefusal,
   type OnboardingSurfaceProps,
 } from "./onboarding/onboarding-surface";
 export {
@@ -587,10 +589,30 @@ export {
   type BillingPlanCardState,
 } from "./billing/billing-capabilities-surface";
 export {
+  BillingOverdueBanner,
+  type BillingOverdueBannerProps,
+  type BillingOverdueDto,
+  type BillingOverdueInvoiceDto,
+} from "./billing/billing-past-due-banner";
+export type {
+  BillingEndEffectDto,
+  BillingEndPreviewDto,
+} from "./billing/billing-end-effects";
+export {
   BillingSubscriptionSurface,
+  type BillingCancellationDto,
   type BillingNextChangeDto,
+  type BillingSubscriptionChangeUi,
   type BillingSubscriptionDto,
   type BillingSubscriptionSurfaceProps,
   type BillingTrialOfferDto,
   type BillingTrialState,
 } from "./billing/billing-subscription-surface";
+export {
+  BillingPaymentMethodsSurface,
+  type BillingPaymentMethodBusy,
+  type BillingPaymentMethodDto,
+  type BillingPaymentMethodNotice,
+  type BillingPaymentMethodsDto,
+  type BillingPaymentMethodsSurfaceProps,
+} from "./billing/billing-payment-methods-surface";

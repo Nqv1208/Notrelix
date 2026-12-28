@@ -20,7 +20,8 @@ public sealed record BillingTrialOfferDto(string PlanCode, string PlanName, int 
 /// The subscription of the workspace's account in one read: the plan it is on, its status, its period and its next change, and
 /// the trials it may start. <see cref="PeriodStart"/> and <see cref="PeriodEnd"/> are null before the account has a stored
 /// subscription (it is on the default Free plan). The plan is the one the account is on now: an Expired or Canceled
-/// subscription shows its status and the Free plan.
+/// subscription shows its status and the Free plan. <see cref="Version"/> is what a request to end or keep the subscription names;
+/// <see cref="Overdue"/> is present only while a payment is owed.
 /// </summary>
 public sealed record BillingSubscriptionOverviewDto(
     string PlanCode,
@@ -33,7 +34,10 @@ public sealed record BillingSubscriptionOverviewDto(
     bool CancelAtPeriodEnd,
     bool PaymentFailing,
     BillingSubscriptionNextChangeDto? NextChange,
-    IReadOnlyList<BillingTrialOfferDto> TrialOffers);
+    IReadOnlyList<BillingTrialOfferDto> TrialOffers,
+    long Version,
+    BillingCancellationDto Cancellation,
+    BillingOverdueDto? Overdue);
 
 /// <summary>Reads the account's subscription. Only who holds ViewBilling reads it (the Owner; a custom role may add the right).</summary>
 public record GetWorkspaceBillingSubscriptionQuery(Guid WorkspaceId)
@@ -53,7 +57,7 @@ public static class BillingSubscriptionNextChange
         return subscription.Status switch
         {
             SubscriptionStatus.Trialing => new("TrialEnds", end),
-            SubscriptionStatus.Active when subscription.CancelAtPeriodEnd => new("Cancels", end),
+            SubscriptionStatus.Active or SubscriptionStatus.PastDue when subscription.CancelAtPeriodEnd => new("Cancels", end),
             SubscriptionStatus.Active when subscription.Tier == SubscriptionTier.Free || providerOwned => new("Renews", end),
             SubscriptionStatus.Active => new("Ends", end),
             _ => null,
@@ -65,7 +69,8 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
     BillingPlanResolver resolver,
     BillingPlanCatalogReader catalog,
     IBillingDbContext context,
-    ICurrentRequestContext requestContext)
+    ICurrentRequestContext requestContext,
+    BillingStandingReader standing)
     : IRequestHandler<GetWorkspaceBillingSubscriptionQuery, Result<BillingSubscriptionOverviewDto>>
 {
     private static readonly SubscriptionStatus[] OpenStatuses =
@@ -109,6 +114,9 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
             current?.CancelAtPeriodEnd ?? false,
             current?.Status == SubscriptionStatus.PastDue,
             current is null ? null : BillingSubscriptionNextChange.Of(current),
-            offers));
+            offers,
+            current?.Version ?? 0,
+            await standing.CancellationAsync(current, request.WorkspaceId, cancellationToken),
+            await standing.OverdueAsync(current, request.WorkspaceId, cancellationToken)));
     }
 }

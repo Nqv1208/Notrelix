@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -18,24 +19,31 @@ const webPort = process.env.REAL_E2E_WEB_PORT ?? "5173";
 // The operator console is its own host on its own origin (its origin is in the backend's CORS list).
 const operatorPort = process.env.REAL_E2E_OPERATOR_PORT ?? "5180";
 
-const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "58090";
+// Every fixed port of this stack is below 32768. Linux takes the ports from there up to 60999 for outgoing connections, and one
+// of those can hold a port between the check for free ports and the start of the container.
+const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "28090";
+
+// Signs the payment provider's messages in this stack only: a new value for every run, so none is stored anywhere.
+const stripeWebhookSecret =
+  process.env.REAL_E2E_STRIPE_WEBHOOK_SECRET ?? randomBytes(32).toString("hex");
 
 export const realBackend = {
   project: "notrelix-fe-real-e2e",
-  apiUrl: "http://127.0.0.1:58000/api/v1",
-  healthUrl: "http://127.0.0.1:58000/health/live",
+  apiUrl: "http://127.0.0.1:28000/api/v1",
+  healthUrl: "http://127.0.0.1:28000/health/live",
   // The mail sink shares the backend's network, so its API is published on the backend's ports.
-  mailUrl: "http://127.0.0.1:58025/api/v1/info",
+  mailUrl: "http://127.0.0.1:28025/api/v1/info",
   webPort,
   appUrl: `http://127.0.0.1:${webPort}`,
+  stripeWebhookSecret,
   operatorPort,
   operatorUrl: `http://127.0.0.1:${operatorPort}`,
-  operatorApiUrl: "http://127.0.0.1:58000/operator/v1",
+  operatorApiUrl: "http://127.0.0.1:28000/operator/v1",
   ports: [
-    55432,
-    56379,
-    55672,
-    58000,
+    28432,
+    28379,
+    28672,
+    28000,
     Number(oidcPort),
     Number(webPort),
     Number(operatorPort),
@@ -53,14 +61,15 @@ const composeEnv = {
     process.env.REAL_E2E_APP_DB_PASSWORD ?? "real-e2e-app-password",
   NOTRELIX_WORKER_DB_PASSWORD:
     process.env.REAL_E2E_WORKER_DB_PASSWORD ?? "real-e2e-worker-password",
-  POSTGRES_PORT: "55432",
-  REDIS_PORT: "56379",
-  BACKEND_PORT: "58000",
+  POSTGRES_PORT: "28432",
+  REDIS_PORT: "28379",
+  BACKEND_PORT: "28000",
   REAL_E2E_OIDC_PORT: oidcPort,
   FRONTEND_PORT: webPort,
   REAL_E2E_WEB_PORT: webPort,
   FRONTEND_WEB_PORT: webPort,
   REAL_E2E_OPERATOR_PORT: operatorPort,
+  REAL_E2E_STRIPE_WEBHOOK_SECRET: stripeWebhookSecret,
 };
 
 function run(command, args, options = {}) {

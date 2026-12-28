@@ -33,6 +33,7 @@ export const en = {
       "Too many requests for this email. Try again in a little while.",
     resendFailed:
       "Could not send the link. Check the connection and try again.",
+    goOnIn: "Go on in {{name}}",
     steps: {
       workspace: "Create workspace",
       departments: "Spaces",
@@ -362,6 +363,7 @@ export const vi: OnboardingCopy = {
     resendLimited:
       "Đã yêu cầu quá nhiều lần cho email này. Bạn thử lại sau ít phút.",
     resendFailed: "Chưa gửi được liên kết. Kiểm tra mạng rồi thử lại.",
+    goOnIn: "Tiếp tục trong {{name}}",
     steps: {
       workspace: "Tạo workspace",
       departments: "Không gian",

@@ -11,6 +11,6 @@ public static class ChatExportFiles
     public static string FileName(ChatExportJob job) =>
         $"chat-export-{job.SubjectUserId:N}-{(job.CompletedAt ?? job.CreatedAt):yyyy-MM-dd}.json";
 
-    /// <summary>Where the file lives in object storage: under the tenant prefix, apart from attachments.</summary>
-    public static string StorageKey(ChatExportJob job) => $"{job.AccountId:N}/{job.WorkspaceId:N}/chat-exports/{job.Id:N}";
+    /// <summary>Where one build of a job stores its file: under the tenant prefix, apart from attachments. Every call gives a new key, so two builds never share a file.</summary>
+    public static string NewStorageKey(ChatExportJob job) => $"{job.AccountId:N}/{job.WorkspaceId:N}/chat-exports/{job.Id:N}-{Guid.NewGuid():N}";
 }

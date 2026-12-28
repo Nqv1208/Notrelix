@@ -173,6 +173,20 @@ BatchSize   1000   most snapshots deleted per transaction (1..10000)
 
 The sweep deletes `reporting.reporting_snapshots` rows captured before the cutoff, in every workspace, and nothing else: dashboards, projections and the source contexts are untouched. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-ANA-S03).
 
+## Analytics projection reconcile
+
+Section `Analytics:Projections:Reconcile` (validated on start; hosted sweep, `PlacementReconciliationOptions`):
+
+```text
+Enabled     true    when false no pass runs and the operator keeps seeing the last one
+Interval    24h     time between passes (10 minutes to 7 days)
+Repair      false   when true a workspace that differs is rebuilt in the same pass
+```
+
+A pass compares `reporting.workspace_work_item_placements` with the boards of every workspace over the worker connection, one workspace per transaction, and stores the totals in `analytics.projection_checks`. An item that changed in the last 5 minutes is not counted as a difference. The operator console shows the result under Projections (`GET /operator/v1/analytics/projections`). To repair every workspace, set `Repair` to `true` and restart the worker: a pass that only reported drift makes the next one due at once. To repair one workspace, its Owner or an Admin calls `POST /api/v1/workspaces/{workspaceId}/work-placements/rebuild`.
+
+The first release with this sweep will usually report drift, because until then deleted, restored, unarchived and moved-to-another-board items were not followed. Run it once with `Repair` on.
+
 ## Automation history retention
 
 Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):
@@ -190,7 +204,7 @@ The sweep deletes a finished run (Succeeded, Failed, Cancelled or Skipped) of a 
 
 An Automation Webhook step claims its dispatch in `messaging.processed_events` (consumer `N8nDispatchConsumer`, `status = 'Processing'`) before it calls n8n. The system never calls n8n again by itself for a claim, however old it is: after `N8n:ProviderEffectClaimStaleAfterSeconds` (300 by default) a redelivery may only reconcile the stored state, never fire the call (UC-AUT-G04, UC-AUT-H05, UC-AUT-N03).
 
-1. Find the run: the execution is Running (the redelivery settles it Failed with "outcome unknown, reconciliation required") or Queued with a `Processing` claim older than the stale window (the redelivery leaves it for this procedure).
+1. Find the run. A Running run needs nothing from you to settle: within about a minute after the stale window the worker ends it, with the outcome on record for a Slack message or as Failed with "outcome unknown, reconciliation required" (UC-INT-F07). A Queued run with a `Processing` claim older than the stale window is left for this procedure.
 2. Ask n8n, by the stable operation identity (the execution id), whether the call was received. Never infer it from the claim age.
 3. Decide, and record who decided and why in the incident or change record: **received** means the run is done, so set the claim `Succeeded` and the execution `Succeeded`; **not received** means set the execution `Failed` (a person then repeats the action by hand from the rule, since there is no automatic re-fire) and the claim `Succeeded` so the next delivery is not blocked.
 4. Make the change in one transaction on the owner connection under the change process, and keep the transaction text with the record. There is no in-app operator action in version one; the run log shows the run as "outcome unknown" until the change is made.
@@ -412,6 +426,19 @@ the attachment object reaper removes its row and its object on its next pass (th
 orphan sweep in each pass). A bucket that serves browsers must allow `PUT` and `GET` from the web origin with the
 `Content-Type` and `Content-Length` headers (CORS).
 
+`Billing:Stripe` (Infrastructure, `StripeBillingOptions`) holds the payment provider: `SecretKey` and `WebhookSecret` are secrets and are
+empty by default (every payment action then answers `billing.payments.not-configured`, and a webhook is refused), and `Prices` maps a plan
+family to a provider price. The provider reports to `POST /api/v1/billing/webhooks/stripe`. The endpoint must be subscribed to
+`customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`,
+`invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible`, `payment_method.attached`, `payment_method.detached`,
+`payment_method.updated`, `payment_method.automatically_updated` and `customer.updated`. Without `invoice.finalized` an issued invoice is not
+listed until a payment settles or fails, and without `invoice.voided` or `invoice.marked_uncollectible` it stays payable here. Without the last
+five, a card changed on the provider's own pages is not mirrored. Any other type is stored and ignored.
+
+`Billing:Plans:Grace:PastDueGraceDays` (Application, `BillingPlanGraceOptions`, default 14) is how many whole UTC days after the day of the
+first failed payment an account may still take in new members and guests. 0 stops them at the first failure. It restricts nothing else: an
+overdue account keeps its plan, its data and its members.
+
 `Chat:Calls` (Application, `ChatCallOptions`, validated on start by `ChatCallOptionsValidator`) holds the call settings:
 `Enabled` (default `true`; false answers 503 `chat.calls.unavailable` on every call operation), `SfuUrl`, `TokenTtlSeconds` (60, at most 600),
 `RingSeconds` (45), `EmptyCallSeconds` (60), `Region` (`ap-southeast-1`, copied to `chat.calls.region` by the server; a client never
@@ -458,8 +485,19 @@ deleted and still inside its recovery window is skipped.
 The export of a person's chat data (UC-CHT-H06) uses a worker (`ChatExportService`) with no options of its own: it
 builds the JSON file into platform object storage (`IStorageService`), bounded to 50,000 messages or 20 MiB
 (`ChatLimits.ExportMaxMessages`, `ExportMaxBytes`), keeps it for 24 hours (`ExportLifetimeHours`), and its sweep expires
-files and requeues a job stuck Running for more than 15 minutes. The request is limited by the chat rate limit policy
-`Export` (`RateLimiting:Chat:Export`, default 5 per person and 20 per Workspace per hour).
+files. The request is limited by the chat rate limit policy `Export` (`RateLimiting:Chat:Export`, default 5 per person
+and 20 per Workspace per hour).
+
+The three workers that build a file for a person (`ChatExportService`, `DashboardExportService` and the exports of
+`BoardTransferService`) recover from a stopped process the same way. A build keeps the row of its job locked until it
+commits, and stores its file under a storage key that its claim reserved on the row and no other build uses. The sweep
+(every 5 minutes, when the worker is idle) queues again a job that has been running for more than 15 minutes and whose row
+nobody holds; the next claim deletes the file the stopped build may have stored and builds a new one, with the access check
+run again. A build that is still alive keeps its job however long it takes. When a host disappears without closing its
+connection, the job waits until PostgreSQL drops that connection (`tcp_keepalives_idle` and its companions on the server).
+A board import holds its row the same way, but it is never queued again: after 30 minutes the sweep closes one that nobody
+holds as failed, with nothing created, and deletes its source file. The source file of an import that ended, or that nobody
+confirmed, goes 24 hours after the upload.
 `Chat:Digest` (Infrastructure, `ChatDigestOptions`, validated on start by `ChatDigestOptionsValidator`) configures the missed-mention email digest
 `Chat.Notifications.Digest` (`ChatDigestService`, a hosted service; UC-CHT-H09). Each pass looks at the unread chat notifications
 (mention, direct message, thread reply, broadcast) created in the latest completed window (and the `CatchUpWindows` before it), and for each person who turned the `digest` email
@@ -2146,10 +2184,16 @@ Checks and the roles that need them (tags `role:api`, `role:realtime`, `role:wor
 |---|---|---|---|
 | `database` | `ready`, every role | always | `ApplicationDbContext` cannot reach PostgreSQL |
 | `redis` | `ready`, every role | always | Redis ping fails |
-| `outbox` | `ready`, `role:worker` | the worker role runs | the outbox backlog passes `HealthChecks:Outbox` thresholds |
+| `outbox` | `role:worker` | the worker role runs | the outbox backlog passes `HealthChecks:Outbox` thresholds. An alert, not a dependency: it shows on `/health` only |
+| `automation` | `role:worker` | the worker role runs | Degraded when an Automation run waits, or stays unfinished, for 5 minutes; Unhealthy after 1 hour. An alert like `outbox` |
 | `broker` | `ready`, `role:worker` | the worker role runs and `Messaging:Transport=RabbitMQ` | a TCP connect to `Messaging:RabbitMQ:Host`:`Port` fails within 2 s (reachability only; MassTransit reconnects by itself) |
+| `masstransit-bus` | `ready`, every role | always; MassTransit registers it itself | the bus is not started or has lost its transport |
 
-Readiness is role-aware on purpose: an api process does not go unready because the worker's outbox is behind. Readiness with every role running keeps the earlier set plus the broker probe on RabbitMQ.
+Readiness is role-aware on purpose, and it holds dependencies only: the database, Redis and the broker. A backlog or a dead letter does not stop a worker from working, and taking the worker out makes a backlog worse, so no backlog check carries the `ready` tag.
+
+Alerts: every process runs its own checks each 30 seconds and writes one log line when a check changes state (`Health check outbox went from Healthy to Unhealthy: Dead-letter count: 3`; Warning for Degraded, Error for Unhealthy, Information for a recovery; logger `HealthStatusLog`). A check that stays bad is not repeated. The repository ships no alert receiver: watching this line and sending it to somebody belongs to the monitoring of the installation. `/health` and `/health/ready` ask for the `InternalService` role, and the only credential that carries it is accepted under `/internal/collab` only, so today no caller reads either path and the log line is the signal.
+
+An `outbox` alert for dead letters clears when an operator requeues or discards them on the Dead letters screen of the operator console. The Automation screen shows what the `automation` alert is about; a run that never finishes is settled with the "Stuck provider claim" procedure above.
 
 `/health/startup` is the deploy proof of the database role setup (UC-PLT-D01, D02): in Enforce mode a guard that finds an owner, superuser, BYPASSRLS or worker-fallback login stops the host, so a process that answers 200 has had its application, background and operator logins read back and constrained; the same step logs their role names once (`Runtime database roles are constrained by row-level security`). A startup probe gives a slow start time before the liveness probe may restart it.
 

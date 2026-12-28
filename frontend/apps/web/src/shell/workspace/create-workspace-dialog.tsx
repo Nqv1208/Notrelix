@@ -3,12 +3,7 @@ import {
   createUseCreateWorkspace,
   type WorkspaceShellCopy,
 } from "@notrelix/features-workspace/web";
-import {
-  BILLING_UNAVAILABLE_CODE,
-  describeWorkspaceFailure,
-  WORKSPACE_PLAN_LIMIT_CODE,
-  type WorkspaceSummary,
-} from "@notrelix/features-workspace/core";
+import type { WorkspaceSummary } from "@notrelix/features-workspace/core";
 import { TriangleAlert } from "lucide-react";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import {
@@ -22,28 +17,13 @@ import {
   Input,
   Label,
 } from "@notrelix/ui-web";
+import {
+  createWorkspaceFailureText,
+  createWorkspacePlanStop,
+} from "./create-workspace-refusal";
 
 /** The producer's rule on a workspace name (Workspaces domain). */
 const NAME_MAX = 160;
-
-/** The words the person sees for a refused create: what happened and what to do about it. */
-function failureText(error: unknown, copy: WorkspaceShellCopy): string {
-  const failure = describeWorkspaceFailure(error);
-  if (failure.reason === "email-not-confirmed")
-    return copy.createWorkspace.errorEmailNotConfirmed;
-  if (failure.errorCode === BILLING_UNAVAILABLE_CODE)
-    return copy.createWorkspace.errorBillingUnavailable;
-  if (failure.kind === "forbidden") return copy.createWorkspace.errorForbidden;
-  if (failure.kind === "network") return copy.createWorkspace.errorOffline;
-  if (failure.kind === "validation") return copy.createWorkspace.nameTooLong;
-  return copy.createWorkspace.error;
-}
-
-function isPlanLimit(error: unknown): boolean {
-  return (
-    describeWorkspaceFailure(error).errorCode === WORKSPACE_PLAN_LIMIT_CODE
-  );
-}
 
 /** The one create-workspace dialog (replaces the two switcher copies). */
 export function CreateWorkspaceDialog({
@@ -74,8 +54,9 @@ export function CreateWorkspaceDialog({
   const inputId = useId();
   const errorId = useId();
   const trimmed = name.trim();
-  const planLimited =
-    createWorkspace.isError && isPlanLimit(createWorkspace.error);
+  const stop = createWorkspace.isError
+    ? createWorkspacePlanStop(createWorkspace.error, copy.createWorkspace)
+    : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -126,7 +107,7 @@ export function CreateWorkspaceDialog({
               maxLength={NAME_MAX}
               className="max-md:h-touch"
             />
-            {planLimited ? (
+            {stop ? (
               <div
                 id={errorId}
                 role="alert"
@@ -137,19 +118,15 @@ export function CreateWorkspaceDialog({
                   className="mt-0.5 size-4 shrink-0"
                 />
                 <div className="grid gap-1">
-                  <p className="font-semibold">
-                    {copy.createWorkspace.planLimitTitle}
-                  </p>
-                  <p className="text-metadata">
-                    {copy.createWorkspace.planLimitDescription}
-                  </p>
+                  <p className="font-semibold">{stop.title}</p>
+                  <p className="text-metadata">{stop.description}</p>
                   {onOpenBilling ? (
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       onClick={onOpenBilling}
-                      className="mt-1.5 w-fit"
+                      className="mt-1.5 w-fit max-md:h-touch!"
                     >
                       {copy.createWorkspace.planLimitAction}
                     </Button>
@@ -162,7 +139,10 @@ export function CreateWorkspaceDialog({
                 role="alert"
                 className="text-metadata text-danger-text"
               >
-                {failureText(createWorkspace.error, copy)}
+                {createWorkspaceFailureText(
+                  createWorkspace.error,
+                  copy.createWorkspace,
+                )}
               </p>
             ) : null}
           </div>
@@ -177,8 +157,8 @@ export function CreateWorkspaceDialog({
             </Button>
             <Button
               type="submit"
-              disabled={!trimmed || createWorkspace.isPending || planLimited}
-              aria-describedby={planLimited ? errorId : undefined}
+              disabled={!trimmed || createWorkspace.isPending || stop !== null}
+              aria-describedby={stop ? errorId : undefined}
               className="max-md:h-touch!"
             >
               {createWorkspace.isPending

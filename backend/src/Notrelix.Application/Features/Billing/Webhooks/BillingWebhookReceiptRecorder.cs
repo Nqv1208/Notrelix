@@ -17,7 +17,7 @@ public sealed class BillingWebhookReceiptRecorder(IDateTimeProvider clock)
             verifiedEvent.ProviderEventId,
             verifiedEvent.ProviderEventType,
             mapped ?? BillingEventType.Unmapped,
-            JsonValue.Create(verifiedEvent.RawBody),
+            JsonValue.Create(BillingReceiptPayload.For(mapped, verifiedEvent.RawBody)),
             verifiedEvent.ProviderCreatedAt,
             verifiedEvent.ObjectId,
             receivedAt);

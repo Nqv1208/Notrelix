@@ -6,6 +6,7 @@ using Notrelix.Application.Common.Auditing;
 using Notrelix.Domain.Governance.Permissions;
 using Notrelix.Infrastructure.Auditing;
 using Notrelix.Infrastructure.Data;
+using Notrelix.Infrastructure.Identity.Services;
 
 namespace Notrelix.Infrastructure.Tests.Auditing;
 
@@ -49,6 +50,15 @@ public sealed class DeniedAttemptRecorderTests
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseNpgsql("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2")
             .Options;
+
+        // A request reaches the recorder only after it has read its workspace through these same options, so the EF
+        // model is already built. In a test process nothing has read anything yet, and building it here keeps that
+        // one-time cost out of the bounded write under test.
+        using (var db = new ApplicationDbContext(options, new CurrentTenantContext()))
+        {
+            _ = db.Model;
+        }
+
         var services = new ServiceCollection();
         services.AddSingleton(options);
         services.AddSingleton<IOptions<RlsOptions>>(Microsoft.Extensions.Options.Options.Create(new RlsOptions { SetSessionContext = true }));

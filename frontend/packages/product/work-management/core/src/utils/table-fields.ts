@@ -1,5 +1,6 @@
 import { specOf } from "../field-types/field-type-registry";
 import type { FieldDefinition, FieldType } from "../types/field-types";
+import { findDueField } from "./calendar-days";
 import { findPriorityField, findStatusField } from "./status-lanes";
 
 /** Field types the table shows as a column of its own. */
@@ -43,7 +44,7 @@ export function canEditInTable(
 /**
  * The board's custom fields in column order: every visible, non-system field of a
  * type the table can show, beyond the item's own properties the table has columns
- * for (Status, Priority, the first Person field = Assignee, the first Date field = Due).
+ * for (Status, Priority, the first Person field = Assignee, the due field).
  */
 export function tableCustomFields(
   fields: readonly FieldDefinition[],
@@ -53,7 +54,7 @@ export function tableCustomFields(
       findStatusField(fields),
       findPriorityField(fields),
       fields.find((field) => field.fieldType === "person"),
-      fields.find((field) => field.fieldType === "date"),
+      findDueField(fields),
     ].flatMap((field) => (field ? [field.id] : [])),
   );
   return fields

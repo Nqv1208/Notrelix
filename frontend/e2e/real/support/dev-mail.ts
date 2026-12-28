@@ -7,7 +7,7 @@ const backendContainer = "notrelix-fe-real-e2e-backend";
  * namespace, and publishes its HTTP API on this address. The backend never logs a recipient, so the
  * specs read the sink instead of the log.
  */
-const mailApi = process.env.REAL_E2E_MAIL_URL ?? "http://127.0.0.1:58025";
+const mailApi = process.env.REAL_E2E_MAIL_URL ?? "http://127.0.0.1:28025";
 
 interface MailpitSummary {
   ID: string;

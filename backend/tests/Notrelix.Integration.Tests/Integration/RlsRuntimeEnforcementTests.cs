@@ -514,7 +514,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         clock.Setup(c => c.UtcNow).Returns(FixedTime);
 
         var handler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
+            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts(), Notrelix.Integration.Tests.Workspaces.SeatGates.AlwaysAdmit);
 
         var result = await handler.Handle(new CreateWorkspaceCommand("Runtime Grant Workspace", null, false), default);
         result.Succeeded.Should().BeTrue();
@@ -568,14 +568,14 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         var projection = new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context));
 
         var createHandler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
+            context, requestContext.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts(), Notrelix.Integration.Tests.Workspaces.SeatGates.AlwaysAdmit);
         var created = await createHandler.Handle(new CreateWorkspaceCommand("Runtime Revocation Workspace", null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
         var workspaceId = created.Data;
 
         var addHandler = new AddMemberCommandHandler(
-            context, requestContext.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            context, requestContext.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(Notrelix.Application.Features.Billing.Public.BillingDecision.Allowed)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         var added = await addHandler.Handle(new AddMemberCommand(workspaceId, memberId, WorkspaceRole.Member), default);
         added.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();

@@ -14,7 +14,10 @@ internal sealed class DashboardExportJobs(ApplicationDbContext context) : IDashb
     public const string JobType = "dashboard-csv";
     public const string SourceKind = "analytics.dashboard";
 
-    public void Add(DashboardExportJob job)
+    public void Add(DashboardExportJob job) => AddTo(context, job);
+
+    /// <summary>Queues a job on a context; the worker uses it for the files a schedule asks for.</summary>
+    internal static void AddTo(ApplicationDbContext context, DashboardExportJob job)
     {
         var row = ExportJobRecord.Create(job.Id, job.WorkspaceId, JobType, job.Status, job.Format, Options(job), "{}", job.CreatedAt);
         row.SourceResourceType = SourceKind;
@@ -33,7 +36,7 @@ internal sealed class DashboardExportJobs(ApplicationDbContext context) : IDashb
     }
 
     public static string Options(DashboardExportJob job) =>
-        JsonSerializer.Serialize(new { fileName = job.FileName, size = job.SizeBytes });
+        JsonSerializer.Serialize(new { fileName = job.FileName, size = job.SizeBytes, scheduleId = job.ScheduleId });
 
     public static DashboardExportJob From(ExportJobRecord r)
     {
@@ -48,6 +51,7 @@ internal sealed class DashboardExportJobs(ApplicationDbContext context) : IDashb
             Status = r.Status,
             FileName = options.RootElement.TryGetProperty("fileName", out var name) ? name.GetString() : null,
             SizeBytes = options.RootElement.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0,
+            ScheduleId = options.RootElement.TryGetProperty("scheduleId", out var schedule) && schedule.ValueKind == JsonValueKind.String && schedule.TryGetGuid(out var scheduleId) ? scheduleId : null,
             StorageKey = r.StorageKey,
             FailureCode = r.ErrorMessage,
             CreatedAt = r.CreatedAt,

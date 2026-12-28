@@ -112,6 +112,37 @@ describe("CreateWorkspaceDialog when the account refuses the create", () => {
     expect(submit?.hasAttribute("disabled")).toBe(true);
   });
 
+  it.each([
+    [
+      "Workspaces_Member_SeatUnavailable",
+      "limit_reached",
+      copy.createWorkspace.seatLimitTitle,
+      copy.createWorkspace.seatLimitDescription,
+    ],
+    [
+      "Workspaces_Member_SeatsOnHold",
+      "on_hold",
+      copy.createWorkspace.seatsOnHoldTitle,
+      copy.createWorkspace.seatsOnHoldDescription,
+    ],
+  ])(
+    "says why the creator can take no seat (%s) and who can change it",
+    async (ruleCode, planReason, title, description) => {
+      h.mutation.error = {
+        status: 400,
+        kind: "validation",
+        details: { errorCode: "business_rule.violation", ruleCode, planReason },
+      };
+      await mount(vi.fn());
+
+      const alert = document.body.querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain(title);
+      expect(alert?.textContent).toContain(description);
+      expect(description).toContain("An account owner can");
+      expect(onCreated).not.toHaveBeenCalled();
+    },
+  );
+
   it("says nothing was created when Billing cannot answer", async () => {
     h.mutation.error = {
       status: 503,

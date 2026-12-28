@@ -32,45 +32,41 @@ const surface = (scenario: AuditScenario) => (
     onExport={noop}
   />
 );
-const tags = (state: string) => [
-  "fui-surface--workspace.audit",
-  `fui-state--${state}`,
-];
 
 export const Default: Story = {
   render: () => surface(auditDefaultScenario()),
-  tags: tags("Default"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Default"],
 };
 export const Loading: Story = {
   render: () => surface(auditLoadingScenario()),
-  tags: tags("Loading"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Loading"],
 };
 export const Empty: Story = {
   render: () => surface(auditEmptyScenario()),
-  tags: tags("Empty"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Empty"],
 };
 export const NoMatch: Story = {
   render: () => surface(auditNoMatchScenario()),
-  tags: tags("Empty"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Empty"],
 };
 export const ErrorState: Story = {
   name: "Error",
   render: () => surface(auditErrorScenario()),
-  tags: tags("Error"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Error"],
 };
 export const Forbidden: Story = {
   render: () => surface(auditForbiddenScenario()),
-  tags: tags("PermissionLimited"),
+  tags: ["fui-surface--workspace.audit", "fui-state--PermissionLimited"],
 };
 export const AdminReadOnly: Story = {
   render: () => surface(auditAdminScenario()),
-  tags: tags("ReadOnly"),
+  tags: ["fui-surface--workspace.audit", "fui-state--ReadOnly"],
 };
 export const ExportTooLarge: Story = {
   render: () => surface(auditExportTooLargeScenario()),
-  tags: tags("Error"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Error"],
 };
 export const MoreFailed: Story = {
   render: () => surface(auditMoreErrorScenario()),
-  tags: tags("Error"),
+  tags: ["fui-surface--workspace.audit", "fui-state--Error"],
 };
