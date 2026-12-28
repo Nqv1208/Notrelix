@@ -5,7 +5,7 @@ import { registerPerson } from "./support/fresh-person";
 import { apiWrite } from "./support/real-session";
 import { anonymousApi, uniqueEmail } from "./support/real-workspace";
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 test("ten wrong passwords lock the account; the emailed code resets the password, ends every device and lifts the lock", async ({
   page,

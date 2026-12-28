@@ -13,7 +13,7 @@ import {
 const webEnv = {
   ...process.env,
   VITE_API_URL: realBackend.apiUrl,
-  VITE_WS_URL: "ws://127.0.0.1:58000/api/v1/realtime",
+  VITE_WS_URL: "ws://127.0.0.1:28000/api/v1/realtime",
   VITE_APP_URL: realBackend.appUrl,
   REAL_E2E_BASE_URL: realBackend.appUrl,
   VITE_RELEASE_SHA: "real-e2e",

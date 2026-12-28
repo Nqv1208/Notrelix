@@ -52,7 +52,7 @@ test("a workspace guest's pickers list only the people on the board, with no ema
 
     // The workspace's member list is not a Guest's to read.
     const members = await guest.request.get(
-      `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/workspaces/${workspace.id}/members`,
+      `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/workspaces/${workspace.id}/members`,
     );
     expect(members.status()).toBe(403);
   } finally {

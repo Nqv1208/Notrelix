@@ -11,7 +11,7 @@ import {
 
 test.setTimeout(240_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 interface Problem {
   readonly errorCode?: string;

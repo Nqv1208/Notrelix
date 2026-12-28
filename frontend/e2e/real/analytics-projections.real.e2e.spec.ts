@@ -96,7 +96,7 @@ test("a rebuild clears the differences, board changes reach the projection and t
     .poll(drift, { timeout: 60_000 })
     .toMatchObject(equal(before.sourceRows + 1));
 
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const operatorView = `${new URL(api).origin}/operator/v1/analytics/projections`;
   expect(
     (await page.request.get(operatorView)).status(),

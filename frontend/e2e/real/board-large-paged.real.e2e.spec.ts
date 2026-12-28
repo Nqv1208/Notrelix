@@ -48,7 +48,7 @@ test("a board of 5,000 items returns at most 200 items per lane and draws its fi
   // fetched again only when the server refuses it.
   await page.goto("about:blank");
   const seeding = Date.now();
-  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   let token = "";
   const fresh = async () => {
     token = (

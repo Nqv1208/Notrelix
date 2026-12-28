@@ -338,16 +338,16 @@ test("outsiders, a Member, a Guest, a foreign user, a clashing name and a repeat
   const outsiderPage = await outsider.newPage();
   await signIn(outsiderPage, realUsers.workspaceOwner);
   const unknown = await outsiderPage.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}${base}/${crypto.randomUUID()}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}${base}/${crypto.randomUUID()}`,
   );
   const hidden = await outsiderPage.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}${base}/${teamId}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}${base}/${teamId}`,
   );
   expect(unknown.status()).toBe(hidden.status());
   expect(hidden.status()).toBe(404);
   const elsewhere = await createOwnedWorkspace(page, "Teams elsewhere");
   const crossTenant = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/workspaces/${elsewhere.id}/teams/${teamId}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/workspaces/${elsewhere.id}/teams/${teamId}`,
   );
   expect(crossTenant.status()).toBe(404);
   const crossWrite = await apiWrite(

@@ -154,7 +154,7 @@ test("the operator sees a run finish and a rule stop, without any name of the te
     await operator.context().close();
   }
 
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   expect(
     (
       await page.request.get(

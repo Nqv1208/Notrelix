@@ -72,7 +72,7 @@ test("the response tab counts are the server's totals over all responses, not th
   // A guest cannot read the counts.
   const guest = await signedInAs(browser, realUsers.workspaceGuest);
   const refused = await guest.page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/forms/${form.id}/submissions/counts`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/forms/${form.id}/submissions/counts`,
   );
   expect([403, 404]).toContain(refused.status());
   await guest.context.close();

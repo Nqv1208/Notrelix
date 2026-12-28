@@ -3,7 +3,7 @@ import { freshMember, turnOnTwoFactor } from "./support/fresh-person";
 import { apiRead, apiWrite } from "./support/real-session";
 import { totpCode } from "./support/totp";
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 /** Signs the person in up to the second step on a device of its own. */
 async function toSecondStep(

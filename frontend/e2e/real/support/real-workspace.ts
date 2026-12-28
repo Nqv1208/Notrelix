@@ -128,7 +128,7 @@ export function uniqueEmail(label: string) {
   return `${first}-${label}-${Date.now()}${last}@example.com`;
 }
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 /**
  * A client with no session and no page behind it, for the calls a person with

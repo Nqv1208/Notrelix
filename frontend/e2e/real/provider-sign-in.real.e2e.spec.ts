@@ -13,8 +13,8 @@ import { realUsers } from "./support/real-session";
  * backend checks them as it would Google's; nothing about its validation is relaxed here.
  */
 
-const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "58090";
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "28090";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 async function english(page: Page) {
   await page.addInitScript(() => {

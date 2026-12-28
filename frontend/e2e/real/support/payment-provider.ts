@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 /** The price the stack maps to the Pro plan (`docker-compose.real-e2e.override.yml`). */
 export const PRO_PRICE = "price_real_e2e_pro";
 
-const webhookUrl = `${new URL(process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1").origin}/api/v1/billing/webhooks/stripe`;
+const webhookUrl = `${new URL(process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1").origin}/api/v1/billing/webhooks/stripe`;
 
 /** Provider ids are letters, digits and underscores. */
 export const providerId = (prefix: string) =>

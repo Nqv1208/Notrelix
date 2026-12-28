@@ -77,7 +77,7 @@ test("a person asks for a new sign-in email, the old one keeps working until the
   await devMails(member.email, "(Sign in again with the new address)");
   expect(pendingOf(newEmail)).toBe("-");
   const ended = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/auth/me`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/auth/me`,
   );
   expect(ended.status()).toBe(401);
 
