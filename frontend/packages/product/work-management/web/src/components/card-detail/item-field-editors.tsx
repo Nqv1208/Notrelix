@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@notrelix/ui-web";
 import {
+  findDueField,
   findPriorityField,
   findStatusField,
   type Board,
@@ -68,9 +69,7 @@ export function findItemFields(board: Board) {
     person:
       fields.find((field) => field.fieldType === "person") ??
       byId("field-person"),
-    due:
-      fields.find((field) => field.fieldType === "date") ??
-      byId("field-due-date"),
+    due: findDueField(fields) ?? byId("field-due-date"),
   };
 }
 

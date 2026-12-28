@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 using Notrelix.Application.Features.WorkManagement.Common.DTOs;
 using Notrelix.Application.Features.WorkManagement.Transfer;
@@ -15,10 +16,10 @@ public class BoardExportTests : WorkManagementHandlerTestBase
 {
     private const string ViewFilter = "c2:and~$title.contains.Kho";
 
-    private static BoardItemSummaryDto Summary(BoardItem item, string key) =>
-        new(item.Id, item.Name, 0, [], [], 0, 0, 0, 0, "a0", DateTime.UtcNow, null, 1, ItemKey: key, ParentItemId: item.ParentItemId);
+    private static BoardItemSummaryDto Summary(BoardItem item, string key, Dictionary<string, JsonElement>? values = null) =>
+        new(item.Id, item.Name, 0, [], [], 0, 0, 0, 0, "a0", DateTime.UtcNow, null, 1, ItemKey: key, ParentItemId: item.ParentItemId, FieldValues: values);
 
-    private (BoardExportBuilder Builder, List<BoardItemCriteria> Seen, BoardItem Item) Arrange(Func<Guid, BoardField[]>? fields = null)
+    private (BoardExportBuilder Builder, List<BoardItemCriteria> Seen, BoardItem Item) Arrange(Func<Guid, BoardField[]>? fields = null, Func<Dictionary<string, JsonElement>>? values = null)
     {
         var item = CreateBoardItem();
         SetupBoardItems(item);
@@ -33,7 +34,7 @@ public class BoardExportTests : WorkManagementHandlerTestBase
         var summaries = new Mock<IBoardItemSummaryBuilder>();
         summaries.Setup(b => b.BuildAsync(It.IsAny<IReadOnlyList<BoardField>>(), It.IsAny<IReadOnlyList<BoardItem>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<BoardField> _, IReadOnlyList<BoardItem> items, CancellationToken _) =>
-                items.Select(i => Summary(i, "ERP-1")).ToList());
+                items.Select(i => Summary(i, "ERP-1", values?.Invoke())).ToList());
         return (new BoardExportBuilder(DbContextMock.Object, pages.Object, summaries.Object, Mock.Of<IActorLookupService>()), seen, item);
     }
 
@@ -71,6 +72,22 @@ public class BoardExportTests : WorkManagementHandlerTestBase
         table.Headers.Should().Contain("Effort").And.NotContain("Votes");
         table.Headers.ToList().IndexOf("Effort").Should().Be(11, "the eleven built-in columns come first");
         table.Rows.Should().ContainSingle().Which.Length.Should().Be(table.Headers.Count);
+    }
+
+    [Theory]
+    [InlineData("2026-06-10T00:00:00.000Z", "2026-06-10")]
+    [InlineData("2026-06-10T18:30:00Z", "2026-06-10")]
+    [InlineData("2026-06-11T01:30:00+07:00", "2026-06-11")]
+    public async Task ADateField_IsExportedAsTheDayItWasWrittenWith(string stored, string day)
+    {
+        BoardField? signed = null;
+        var (builder, _, item) = Arrange(
+            boardId => [signed = BoardField.Create(TestAccountId, TestWorkspaceId, boardId, "Signed", FieldType.Date, FieldSettings.Empty(), FractionalIndex.Create("a0"), TestUserId, TestNow)],
+            () => new() { [signed!.Id.ToString()] = JsonSerializer.SerializeToElement(stored) });
+
+        var table = await builder.BuildAsync(item.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
+
+        WriteCsv(table.Headers, table.Rows).Split("\r\n")[1].Split(',')[table.Headers.ToList().IndexOf("Signed")].Should().Be(day);
     }
 
     [Theory]

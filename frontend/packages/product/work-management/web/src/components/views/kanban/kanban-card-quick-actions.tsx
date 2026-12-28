@@ -22,7 +22,7 @@ import {
   cn,
   useMediaQuery,
 } from "@notrelix/ui-web";
-import type { Card } from "@notrelix/work-management-core";
+import { dayOf, type Card } from "@notrelix/work-management-core";
 import {
   CardMoveMenuItem,
   CardMoveSheet,
@@ -66,10 +66,9 @@ export interface KanbanCardActions {
   readonly failureOf?: (cardId: string) => KanbanCardFailure | undefined;
 }
 
-/** `YYYY-MM-DD` of the day the card is due (the backend keeps UTC days). */
-export function cardDueDay(card: Card): string {
-  const due = card.dueAt ?? card.dueDate;
-  return typeof due === "string" ? due.slice(0, 10) : "";
+/** `YYYY-MM-DD` of the day the card is due in the board's time zone, as the card face says it. */
+export function cardDueDay(card: Card, timeZone?: string): string {
+  return dayOf(card.dueAt ?? card.dueDate, timeZone) ?? "";
 }
 
 /** Whether the signed-in member is already one of the card's assignees. */
@@ -110,10 +109,12 @@ export function KanbanCardQuickActions({
   actions,
   dueOpen,
   onDueOpenChange,
+  timeZone,
 }: {
   card: Card;
   copy: KanbanCardCopy;
   actions: KanbanCardActions;
+  timeZone?: string;
   dueOpen: boolean;
   onDueOpenChange: (open: boolean) => void;
 }) {
@@ -188,7 +189,7 @@ export function KanbanCardQuickActions({
     },
   ].filter((row): row is NonNullable<typeof row> => Boolean(row));
   const pinned = dueOpen || menuOpen || editOpen;
-  const day = cardDueDay(card);
+  const day = cardDueDay(card, timeZone);
 
   const moreButton = (
     <Button
@@ -230,6 +231,7 @@ export function KanbanCardQuickActions({
     >
       {canEdit && actions.quickEdit ? (
         <KanbanCardQuickEdit
+          timeZone={timeZone}
           card={card}
           copy={copy}
           edit={actions.quickEdit}
