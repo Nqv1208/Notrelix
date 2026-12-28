@@ -67,11 +67,18 @@ test.describe("Item actions (owner)", () => {
 
     await pages.getByRole("button", { name: /^Tuỳ chọn/ }).click();
     await page.getByRole("menuitem", { name: "Gỡ khỏi thẻ" }).click();
-    // Still linked until it is confirmed.
-    await expect(pages.getByRole("listitem")).toHaveCount(1);
-    await page
-      .getByRole("button", { name: "Gỡ liên kết", exact: true })
-      .click();
+    const confirm = page.getByRole("button", {
+      name: "Gỡ liên kết",
+      exact: true,
+    });
+    await expect(confirm).toBeVisible();
+    // Still linked until it is confirmed (the question hides the popup behind it from roles).
+    await expect(
+      page
+        .getByRole("list", { name: "Tài liệu liên kết", includeHidden: true })
+        .getByRole("listitem", { includeHidden: true }),
+    ).toHaveCount(1);
+    await confirm.click();
     await expect(pages).toHaveCount(0);
   });
 });

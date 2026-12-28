@@ -84,8 +84,10 @@ test.describe("Item states in the card popup (owner)", () => {
     await expect(popup.getByText(/đã lưu trữ/i).first()).toBeVisible();
     await expect(popup.getByText(/^Thẻ ở chế độ chỉ xem/)).toBeVisible();
     await expect(
-      popup.getByText("Thẻ đã lưu trữ nên bình luận đã đóng"),
-    ).toBeVisible();
+      popup
+        .getByText("Thẻ đã lưu trữ nên bình luận đã đóng")
+        .filter({ visible: true }),
+    ).toHaveCount(1);
     const title = popup.getByRole("textbox", { name: "Tên thẻ" });
     await expect(title).toHaveAttribute("readonly", "");
     await expect(
@@ -130,14 +132,17 @@ test.describe("Item states in the card popup (owner)", () => {
       panel.getByRole("list", { name: "Đã giao" }).getByText("Trần Minh Quân"),
     ).toBeVisible();
     const search = panel.getByRole("textbox", { name: "Tìm thành viên" });
-    await search.fill("Đỗ Khánh Linh");
+    await search.fill("Ngọc Anh");
     await expect(
-      panel.getByRole("button", { name: "Giao cho Đỗ Khánh Linh" }),
+      panel.getByRole("button", { name: "Giao cho Phan Ngọc Anh" }),
     ).toBeVisible();
-    await search.fill("Jordan");
-    await expect(
-      panel.getByText("Không có thành viên nào khớp “Jordan”."),
-    ).toBeVisible();
+    // Jordan Lee is in the workspace and not on the board; Đỗ Khánh Linh may only comment on it.
+    for (const outside of ["Jordan", "Đỗ Khánh Linh"]) {
+      await search.fill(outside);
+      await expect(
+        panel.getByText(`Không có thành viên nào khớp “${outside}”.`),
+      ).toBeVisible();
+    }
   });
 
   test("Due: the month with the day it is due, and another day", async ({
