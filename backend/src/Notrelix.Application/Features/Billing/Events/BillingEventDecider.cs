@@ -8,7 +8,7 @@ namespace Notrelix.Application.Features.Billing.Events;
 /// <summary>
 /// The state of the subscription an event refers to, as read under lock by the store. <see cref="OwesAnotherInvoice"/> is true when
 /// an open invoice of the subscription, other than the one the event is about, has a failed payment.
-/// <see cref="NewerStateApplied"/> is false only when no subscription event newer than this one was applied: what is ahead of it is
+/// <see cref="NewerStateSeen"/> is false only when no subscription event newer than this one was read: what is ahead of it is
 /// then an invoice event, which names no plan and no period.
 /// </summary>
 public sealed record SubscriptionSnapshot(
@@ -17,7 +17,7 @@ public sealed record SubscriptionSnapshot(
     string? LastAppliedProviderEventId,
     int LastAppliedProviderEventRank = 0,
     bool OwesAnotherInvoice = false,
-    bool NewerStateApplied = true);
+    bool NewerStateSeen = true);
 
 public enum BillingEventOutcomeKind
 {
@@ -85,7 +85,7 @@ public static class BillingEventDecider
         var current = subscription.Status;
         var ends = type == BillingEventType.SubscriptionDeleted && current is not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired);
         var late = !ends && IsOlder(type, subscription, providerCreatedAt, providerEventId);
-        if (late && (!CarriesState(type) || subscription.NewerStateApplied || current is SubscriptionStatus.Canceled or SubscriptionStatus.Expired
+        if (late && (!CarriesState(type) || subscription.NewerStateSeen || current is SubscriptionStatus.Canceled or SubscriptionStatus.Expired
             // An unpaid state may not widen the plan of a row that is Active: once it is paid, the provider reports it again as active.
             || ProviderEventFacts.MapStatus(facts.ProviderStatus) is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing)))
             return BillingEventDecision.Supersede();

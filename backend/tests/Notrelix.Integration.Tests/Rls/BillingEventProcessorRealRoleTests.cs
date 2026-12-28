@@ -372,6 +372,33 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnOldPaidState_BehindANewerUnpaidOneThatWasDropped_OpensNoPlan()
+    {
+        // Delivered newest first: the invoice, then the unpaid state, then the paid state that came before both.
+        var clock = new MutableClock(T0.AddHours(4));
+        using var factory = Host(clock, "price_pro_test");
+        await SeedFreeSubscriptionAsync(_a);
+        await RecordReceiptAsync(
+            "evt_rev_3", "invoice.paid", BillingEventType.InvoicePaid,
+            InvoiceEvent("evt_rev_3", "invoice.paid", T0.AddHours(3), "sub_rev_1"), "in_evt_rev_3", T0.AddHours(3), T0);
+        await RunPassAsync(factory);
+        await RecordReceiptAsync(
+            "evt_rev_2", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_rev_2", T0.AddHours(2), "sub_rev_1", "past_due", "price_pro_test", T0, T0.AddDays(30)),
+            "sub_rev_1", T0.AddHours(2), T0.AddMinutes(1));
+        await RunPassAsync(factory);
+        await RecordReceiptAsync(
+            "evt_rev_1", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_rev_1", T0.AddHours(1), "sub_rev_1", "active", "price_pro_test", T0, T0.AddDays(30)),
+            "sub_rev_1", T0.AddHours(1), T0.AddMinutes(2));
+        await RunPassAsync(factory);
+
+        (await ReceiptAsync("evt_rev_2")).Status.Should().Be("Superseded");
+        (await ReceiptAsync("evt_rev_1")).Status.Should().Be("Superseded", "a newer state was already read");
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.FreeId);
+    }
+
+    [Fact]
     public async Task AnIncompleteCheckout_OrAnUnmappedPrice_LeavesTheFreePlan()
     {
         var clock = new MutableClock(T0.AddHours(2));

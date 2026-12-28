@@ -228,7 +228,7 @@ public class BillingEventDeciderTests
         BillingEventType type, SubscriptionStatus current)
     {
         var afterInvoice = new SubscriptionSnapshot(
-            current, Created, "evt_9", BillingEventDecider.RankOf(BillingEventType.InvoicePaid), NewerStateApplied: false);
+            current, Created, "evt_9", BillingEventDecider.RankOf(BillingEventType.InvoicePaid), NewerStateSeen: false);
 
         var decision = BillingEventDecider.Decide(type, Subscription("active"), afterInvoice, Created.AddSeconds(-1), "evt_1");
 
@@ -236,7 +236,7 @@ public class BillingEventDeciderTests
         decision.Period.Should().Be(Period);
         decision.TargetStatus.Should().BeNull("the invoice event is newer and already settled the status");
 
-        BillingEventDecider.Decide(type, Subscription("active"), afterInvoice with { NewerStateApplied = true }, Created.AddSeconds(-1), "evt_1")
+        BillingEventDecider.Decide(type, Subscription("active"), afterInvoice with { NewerStateSeen = true }, Created.AddSeconds(-1), "evt_1")
             .Kind.Should().Be(BillingEventOutcomeKind.Superseded);
         BillingEventDecider.Decide(
                 type, Subscription("active"), afterInvoice with { Status = SubscriptionStatus.Canceled }, Created.AddSeconds(-1), "evt_1")
