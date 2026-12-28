@@ -241,6 +241,9 @@ public class BillingEventDeciderTests
         BillingEventDecider.Decide(
                 type, Subscription("active"), afterInvoice with { Status = SubscriptionStatus.Canceled }, Created.AddSeconds(-1), "evt_1")
             .Kind.Should().Be(BillingEventOutcomeKind.Superseded, "an ended subscription does not change");
+        foreach (var unpaid in new[] { "incomplete", "past_due", "unpaid" })
+            BillingEventDecider.Decide(type, Subscription(unpaid), afterInvoice, Created.AddSeconds(-1), "evt_1")
+                .Kind.Should().Be(BillingEventOutcomeKind.Superseded, "an unpaid state never opens a plan late");
     }
 
     [Theory]

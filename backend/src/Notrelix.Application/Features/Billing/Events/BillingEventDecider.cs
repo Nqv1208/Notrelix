@@ -56,7 +56,7 @@ public sealed record BillingEventDecision(
 /// <list type="bullet">
 /// <item>customer.subscription.created, customer.subscription.updated: the provider status, period and cancel flag are applied
 /// when the transition is allowed by the closed table. One that arrives behind a newer invoice event, but behind no newer
-/// subscription event, still gives its plan, period and flag; the status stays.</item>
+/// subscription event, still gives its plan, period and flag when it is active or trialing; the status stays.</item>
 /// <item>customer.subscription.deleted: Canceled, whatever arrived before it: the provider never brings a deleted subscription back,
 /// so an end that reads as out of order still ends it.</item>
 /// <item>invoice.paid: Active, only from PastDue, Unpaid or Incomplete, and only when no other invoice of the subscription is still
@@ -85,7 +85,9 @@ public static class BillingEventDecider
         var current = subscription.Status;
         var ends = type == BillingEventType.SubscriptionDeleted && current is not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired);
         var late = !ends && IsOlder(type, subscription, providerCreatedAt, providerEventId);
-        if (late && (!CarriesState(type) || subscription.NewerStateApplied || current is SubscriptionStatus.Canceled or SubscriptionStatus.Expired))
+        if (late && (!CarriesState(type) || subscription.NewerStateApplied || current is SubscriptionStatus.Canceled or SubscriptionStatus.Expired
+            // An unpaid state may not widen the plan of a row that is Active: once it is paid, the provider reports it again as active.
+            || ProviderEventFacts.MapStatus(facts.ProviderStatus) is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing)))
             return BillingEventDecision.Supersede();
 
         switch (type)
