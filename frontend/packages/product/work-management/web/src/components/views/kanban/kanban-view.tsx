@@ -1697,9 +1697,18 @@ export function KanbanSelectedItem({
   const restoreDeleted = useRestoreDeletedItem(board.workspaceId, board.id);
   const shown =
     gone || moved ? null : failed && !card ? null : (card ?? lastShown.current);
+  // The popup of a card that loads gives way to the one that shows the card, and closes after it is there. That
+  // is not the person leaving: the focus stays, or the panel they have just opened would close with what is in it.
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const restore = (event: Event) => {
     event.preventDefault();
-    onRestoreFocus(lastShown.current?.id ?? cardId);
+    if (!here.current) onRestoreFocus(lastShown.current?.id ?? cardId);
   };
   const withValues = useMemo(
     () =>

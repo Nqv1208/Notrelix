@@ -103,6 +103,7 @@ function ToolMenu({
   return (
     <PanelPopover
       open={open}
+      label={label}
       onOpenChange={setOpen}
       width={width}
       trigger={

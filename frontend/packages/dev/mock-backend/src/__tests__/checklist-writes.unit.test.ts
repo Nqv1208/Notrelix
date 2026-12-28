@@ -37,4 +37,25 @@ describe("checklist writes of the mock world", () => {
     expect(s.toggleChecklistItem("nope")).toBe(false);
     expect(s.moveChecklist("nope", null, null)).toBe(false);
   });
+
+  it("raises the list's version with every change to it or its items, and not when nothing changes", () => {
+    const s = new MockStore({ ...defaultConfig });
+    const list = s.createChecklist(card, "A");
+    const version = () => s.getChecklist(list.id)!.version;
+    expect(version()).toBe(1);
+    const first = s.createChecklistItem(list.id, "x").id;
+    const second = s.createChecklistItem(list.id, "y").id;
+    expect(version()).toBe(3);
+    s.updateChecklistItem(first, { title: "x" });
+    s.updateChecklist(list.id, { title: "A" });
+    s.moveChecklistItem(first, null, second);
+    s.moveChecklist(list.id, null, null);
+    expect(version()).toBe(3);
+    s.toggleChecklistItem(first);
+    s.updateChecklist(list.id, { title: "B" });
+    s.moveChecklistItem(first, second, null);
+    s.deleteChecklistItem(second);
+    expect(version()).toBe(7);
+    expect(s.getChecklistOfItem(first)?.id).toBe(list.id);
+  });
 });
