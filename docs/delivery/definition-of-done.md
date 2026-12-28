@@ -960,7 +960,7 @@ CI is one workflow, `.github/workflows/ci.yml`, with one required check, `CI gat
 
 ```text
 backend-unit         format, build, Domain/Application/Infrastructure/Architecture/Platform/API tests, OpenAPI drift
-backend-integration  integration tests in 3 shards
+backend-integration  integration tests in 14 shards
 frontend             format, typecheck, lint, architecture, i18n, codegen, node and web tests, web build
 dependencies         dependency audit
 ```

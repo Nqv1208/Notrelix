@@ -30,6 +30,21 @@ function byName(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** What the sidebar orders its channels and its categories by. */
+export interface SidebarPlace {
+  readonly position: number;
+  readonly name: string;
+}
+
+/** The rows in sidebar order: position, then name. */
+export function inSidebarOrder<T extends SidebarPlace>(
+  rows: readonly T[],
+): T[] {
+  return [...rows].sort(
+    (a, b) => a.position - b.position || byName(a.name, b.name),
+  );
+}
+
 /**
  * The placements that move one channel to a drop. One placement while the midpoint still fits between its
  * neighbours; when neighbours share a position (or the doubles ran out) the whole run is renumbered.
@@ -113,25 +128,32 @@ export function stepChannel(
   return null;
 }
 
-/** The cache after a placement lands, in sidebar order (position, then name). The version is bumped as the server does. */
+/**
+ * The cache after a placement lands, in sidebar order. The version of a channel that really moves is bumped, as the
+ * server does; one placed where it already is keeps its version there too.
+ */
 export function applyPlacements(
   channels: readonly ChatChannel[],
   placements: readonly ChatChannelPlacement[],
 ): ChatChannel[] {
   const byId = new Map(placements.map((p) => [p.channelId, p]));
-  return channels
-    .map((channel) => {
+  return inSidebarOrder(
+    channels.map((channel) => {
       const placement = byId.get(channel.id);
-      return placement
-        ? {
-            ...channel,
-            groupId: placement.groupId,
-            position: placement.position,
-            version: channel.version + 1,
-          }
-        : channel;
-    })
-    .sort((a, b) => a.position - b.position || byName(a.name, b.name));
+      if (
+        !placement ||
+        (groupOf(channel) === placement.groupId &&
+          channel.position === placement.position)
+      )
+        return channel;
+      return {
+        ...channel,
+        groupId: placement.groupId,
+        position: placement.position,
+        version: channel.version + 1,
+      };
+    }),
+  );
 }
 
 /** A category and its new position. */
@@ -181,23 +203,26 @@ export function stepGroup(
     : undefined;
 }
 
-/** The categories after a move, in order (position, then name). */
+/** The categories after a move or a rename, in sidebar order. Only one that changes gets a new version, as on the server. */
 export function applyGroupMoves(
   groups: readonly ChatChannelGroup[],
-  moves: readonly GroupMove[],
+  moves: readonly (GroupMove & { readonly name?: string })[],
 ): ChatChannelGroup[] {
-  const byId = new Map(moves.map((move) => [move.group.id, move.position]));
-  return groups
-    .map((group) =>
-      byId.has(group.id)
-        ? {
-            ...group,
-            position: byId.get(group.id)!,
-            version: group.version + 1,
-          }
-        : group,
-    )
-    .sort((a, b) => a.position - b.position || byName(a.name, b.name));
+  const byId = new Map(moves.map((move) => [move.group.id, move]));
+  return inSidebarOrder(
+    groups.map((group) => {
+      const move = byId.get(group.id);
+      const name = move?.name ?? group.name;
+      if (!move || (move.position === group.position && name === group.name))
+        return group;
+      return {
+        ...group,
+        name,
+        position: move.position,
+        version: group.version + 1,
+      };
+    }),
+  );
 }
 
 /** One heading of the sidebar with the channels under it. `groupId` is null for the channels outside any category. */
