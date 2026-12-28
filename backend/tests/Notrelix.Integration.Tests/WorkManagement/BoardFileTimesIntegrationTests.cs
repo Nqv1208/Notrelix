@@ -1,16 +1,13 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.Common.Storage;
-using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 using Notrelix.Application.Features.WorkManagement.Ordering;
 using Notrelix.Application.Features.WorkManagement.Transfer;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.BoardGroups;
-using Notrelix.Domain.WorkManagement.Boards;
 using Notrelix.Domain.WorkManagement.Fields;
-using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Workspaces.Workspaces;
 using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Data.Ops;
