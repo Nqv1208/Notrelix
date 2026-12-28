@@ -58,6 +58,19 @@ public static class BoardItemFieldWrites
         }
     }
 
+    /// <summary>
+    /// What a caller of the API gave for the system Due Date field, as the moment to store: a value with <c>Z</c> or an offset
+    /// keeps its instant, a time without one is the Workspace's, and a day alone ends at 17:00 there, as in an import. Text
+    /// that is no date is left as it is, for the field's own rule to refuse.
+    /// </summary>
+    public static FieldValue ReadDue(FieldValue value, WorkspaceClock clock)
+    {
+        using var document = JsonDocument.Parse(value.Data.Value);
+        return document.RootElement.ValueKind == JsonValueKind.String && clock.TryReadDue(document.RootElement.GetString()!, DateForms.Iso, out var due)
+            ? FieldValue.Create(JsonValue.Create(JsonSerializer.Serialize(due.ToString("O", CultureInfo.InvariantCulture))))
+            : value;
+    }
+
     public static void Write(BoardItem item, BoardField field, FieldValue value, BoardField? statusField, Guid actorUserId, DateTimeOffset now)
     {
         if (field.IsSystem && field.Type == FieldType.Date)
@@ -142,7 +155,7 @@ public static class BoardItemFieldWrites
         if (value.IsEmpty) return null;
         using var document = JsonDocument.Parse(value.Data.Value);
         // Stored as an instant: PostgreSQL timestamptz accepts UTC offsets only.
-        return DateTimeOffset.ParseExact(document.RootElement.GetString()!, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        return DateTimeOffset.Parse(document.RootElement.GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
             .ToUniversalTime();
     }
 }

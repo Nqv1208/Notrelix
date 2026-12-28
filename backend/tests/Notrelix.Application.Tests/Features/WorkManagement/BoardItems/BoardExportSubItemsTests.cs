@@ -31,8 +31,8 @@ public class BoardExportSubItemsTests : WorkManagementHandlerTestBase
             .ReturnsAsync((IReadOnlyList<BoardField> _, IReadOnlyList<BoardItem> items, CancellationToken _) =>
                 items.Select(i => Summary(i, i.Id == parent.Id ? "P-1" : "P-2")).ToList());
 
-        var table = await new BoardExportBuilder(DbContextMock.Object, pages.Object, summaries.Object, Mock.Of<IActorLookupService>())
-            .BuildAsync(parent.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
+        var table = await new BoardExportBuilder(DbContextMock.Object, pages.Object, summaries.Object, Mock.Of<IActorLookupService>(), new FixedTimeZone("Asia/Ho_Chi_Minh"))
+            .BuildAsync(parent.WorkspaceId, parent.BoardId, BoardExportBuilder.ScopeAll, null, null, "en", null, CancellationToken.None);
 
         table.Headers[10].Should().Be("Parent");
         table.Rows.Select(r => r[0]).Should().Equal("P-1", "P-2");

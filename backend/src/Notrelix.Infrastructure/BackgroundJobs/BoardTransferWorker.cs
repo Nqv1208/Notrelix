@@ -13,6 +13,7 @@ using ExportOptions = Notrelix.Application.Features.WorkManagement.Transfer.Expo
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Notifications;
 using Notrelix.Infrastructure.Data.Ops;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 
 namespace Notrelix.Infrastructure.BackgroundJobs;
 
@@ -39,6 +40,7 @@ internal sealed class BoardTransferRunner(
     IWorkspaceAccessResolver access,
     IActorLookupService actors,
     IAccountStatusFacts accountStatus,
+    IWorkspaceTimeZoneFacts timeZones,
     ILogger<BoardTransferRunner> logger)
 {
     private static readonly SystemOperationReason Reason = new("WorkManagement", "Run a queued board file import or export for the person who asked");
@@ -108,7 +110,8 @@ internal sealed class BoardTransferRunner(
                     await context.BoardFields.AsNoTracking().Include(f => f.Options).Where(f => f.BoardId == job.BoardId && f.DeletedAt == null).ToListAsync(ct),
                     await context.BoardGroups.AsNoTracking().Where(g => g.BoardId == job.BoardId && g.DeletedAt == null).ToListAsync(ct),
                     people);
-                var evaluation = ImportPlanner.Evaluate(data, schema, options.Mapping ?? [], collectItems: true);
+                var workspaceClock = WorkspaceClock.Of(await timeZones.GetAsync(job.WorkspaceId, ct));
+                var evaluation = ImportPlanner.Evaluate(data, schema, options.Mapping ?? [], workspaceClock, collectItems: true);
                 if (evaluation.ErrorCount > 0)
                 {
                     outcome = new ImportOutcome(0, evaluation.ErrorCount, evaluation.ErrorRows, evaluation.Errors,
@@ -225,10 +228,10 @@ internal sealed class BoardTransferRunner(
                     .Concat(await visibility.VisibleArchivedBoardIdsAsync(job.WorkspaceId, job.UserId, ct)).ToList();
             if (visible.Contains(job.BoardId) && !(await access.ResolveAsync(job.WorkspaceId, job.UserId, ct)).IsGuest)
             {
-                var table = await exports.BuildAsync(job.BoardId, options.Scope, options.Filter, options.Sort, options.Locale,
+                var table = await exports.BuildAsync(job.WorkspaceId, job.BoardId, options.Scope, options.Filter, options.Sort, options.Locale,
                     (done, total) => progress.Set(job.Id, "writing", done, total), ct);
                 using var file = new MemoryStream();
-                TabularWriter.Write(job.Format, table.Headers, table.Rows, file);
+                TabularWriter.Write(job.Format, table.HeadersFor(job.Format), table.Rows, file);
                 var size = file.Length;
                 file.Position = 0;
                 await storage.WriteAsync(job.StorageKey!, file, job.Format == TabularWriter.Xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv", ct);

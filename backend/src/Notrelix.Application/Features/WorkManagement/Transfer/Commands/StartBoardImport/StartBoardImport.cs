@@ -71,7 +71,7 @@ public class StartBoardImportCommandHandler(
 
         var columns = data.Headers.Select((h, i) => new ImportColumnDto(
             i, h, data.Rows.Select(r => r.Cells[i]).Where(c => !string.IsNullOrWhiteSpace(c)).Take(3).Select(c => c!.Length > 60 ? c[..60] : c).ToList())).ToList();
-        return new ImportUploadDto(jobId, null, name, data.Format, bytes.Length, data.TotalRows, data.Headers.Count, columns, targets, ImportPlanner.Suggest(data.Headers, targets));
+        return new ImportUploadDto(jobId, null, name, data.Format, bytes.Length, data.TotalRows, data.Headers.Count, columns, targets, ImportPlanner.Suggest(data.Headers, targets, schema.DueField?.Id));
     }
 
     private static ImportUploadDto Refuse(string name, long size, string code, string format = "", int rows = 0, int columns = 0) =>
