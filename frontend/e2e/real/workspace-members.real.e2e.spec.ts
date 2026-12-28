@@ -189,6 +189,7 @@ test("inviting a person who is already an active member is refused, says so in t
 
   // The invite form shows the catalog copy next to the field and keeps what was typed.
   await page.goto(`/workspaces/${workspace.id}/members?tab=invitations`);
+  await page.getByRole("button", { name: "Invite people" }).first().click();
   const email = page.getByLabel("E-mail address");
   await email.fill(member);
   await page.getByRole("button", { name: "Send invitation" }).click();

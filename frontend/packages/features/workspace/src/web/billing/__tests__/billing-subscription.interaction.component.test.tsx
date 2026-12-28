@@ -12,6 +12,8 @@ import {
   type BillingSubscriptionDto,
   type BillingTrialState,
 } from "../billing-subscription-surface";
+import type { BillingEndPreviewDto } from "../billing-end-effects";
+import type { SectionState } from "../../home/home-models";
 
 const noop = () => undefined;
 
@@ -44,6 +46,11 @@ const PRO: BillingSubscriptionDto = {
   cancellation: { ...FREE.cancellation, canCancel: true },
 };
 
+const FITS: SectionState<BillingEndPreviewDto> = {
+  status: "ready",
+  data: { planName: "Free", effects: [] },
+};
+
 function draw(
   data: BillingSubscriptionDto,
   options: {
@@ -53,6 +60,8 @@ function draw(
     change?: BillingSubscriptionChangeUi;
     onCancel?: () => void;
     onKeep?: () => void;
+    endPreview?: SectionState<BillingEndPreviewDto>;
+    onAskEnd?: () => void;
   } = {},
 ) {
   return renderPureUi(
@@ -66,6 +75,8 @@ function draw(
       change={options.change ?? "idle"}
       onCancel={options.onCancel ?? noop}
       onKeep={options.onKeep ?? noop}
+      endPreview={options.endPreview ?? FITS}
+      onAskEnd={options.onAskEnd ?? noop}
       onRetry={noop}
     />,
   );
@@ -167,6 +178,8 @@ describe("Billing subscription", () => {
         change="idle"
         onCancel={noop}
         onKeep={noop}
+        endPreview={FITS}
+        onAskEnd={noop}
         onRetry={onRetry}
       />,
     );
@@ -194,6 +207,77 @@ describe("Billing subscription", () => {
     const confirm = screen.getByRole("button", { name: end.confirm });
     expect(document.activeElement).toBe(confirm);
     fireEvent.click(confirm);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  const free = (text: string, values: Record<string, string> = {}) =>
+    Object.entries({ plan: "Free", ...values }).reduce(
+      (filled, [name, value]) => filled.replaceAll(`{{${name}}}`, value),
+      text,
+    );
+
+  it("FUI[workspace.billing-subscription:cancel-over-limit] names what the account uses above the Free limits, before the plan is cancelled", () => {
+    const onAskEnd = vi.fn();
+    draw(PRO, {
+      onAskEnd,
+      endPreview: {
+        status: "ready",
+        data: {
+          planName: "Free",
+          effects: [
+            { code: "MEMBER_SEAT", limit: 10, used: 13 },
+            { code: "STORAGE_GB", limit: 2, used: 3.5 },
+            { code: "CUSTOM_ROLES", limit: null, used: 0 },
+          ],
+        },
+      },
+    });
+    expect(onAskEnd).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: end.action }));
+    expect(onAskEnd).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(free(end.effects.title))).toBeTruthy();
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      free(end.effects.over["MEMBER_SEAT"]!, { used: "13", limit: "10" }),
+      free(end.effects.over["STORAGE_GB"]!, {
+        used: formatters.number(3.5),
+        limit: "2",
+      }),
+      free(end.effects.lost["CUSTOM_ROLES"]!),
+    ]);
+    expect(screen.getByText(end.effects.stays)).toBeTruthy();
+  });
+
+  it("FUI[workspace.billing-subscription:cancel-fits] says that everything fits when nothing is over", () => {
+    draw(PRO);
+    fireEvent.click(screen.getByRole("button", { name: end.action }));
+    expect(screen.getByText(free(end.effects.none))).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("FUI[workspace.billing-subscription:cancel-checking] holds the cancellation until the answer is there", () => {
+    const onCancel = vi.fn();
+    draw(PRO, { onCancel, endPreview: { status: "loading" } });
+    fireEvent.click(screen.getByRole("button", { name: end.action }));
+    expect(screen.getByRole("status").textContent).toBe(end.effects.loading);
+    const confirm = screen.getByRole("button", { name: end.confirm });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(confirm);
+    fireEvent.click(confirm);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("FUI[workspace.billing-subscription:cancel-check-failed] never reads a failed check as nothing over, offers it again and still lets the person cancel", () => {
+    const onCancel = vi.fn();
+    const onAskEnd = vi.fn();
+    draw(PRO, { onCancel, onAskEnd, endPreview: { status: "error" } });
+    fireEvent.click(screen.getByRole("button", { name: end.action }));
+    expect(screen.getByRole("alert").textContent).toContain(end.effects.error);
+    expect(screen.queryByText(free(end.effects.none))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: end.effects.retry }));
+    expect(onAskEnd).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: end.confirm }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -273,6 +357,8 @@ describe("Billing subscription", () => {
         change="sending"
         onCancel={noop}
         onKeep={noop}
+        endPreview={FITS}
+        onAskEnd={noop}
         onRetry={noop}
       />,
     );

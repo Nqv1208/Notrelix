@@ -329,7 +329,7 @@ function PanelPopoverDesktop({
   label,
 }: {
   /** The panel's name for assistive technology (the sheet's title on a phone). */
-  label?: string;
+  label: string;
   trigger: ReactNode;
   /** A control elsewhere that opened the panel; it opens under it instead of under `trigger`. */
   anchor?: HTMLElement | null;

@@ -5901,6 +5901,47 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/end-preview": {
+      "get": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing",
+        "operationId": "Billing.Subscription.PreviewEnd",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/billing/subscription/cancel": {
       "post": {
         "tags": [
@@ -54833,6 +54874,59 @@
           "days": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndEffectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "isIncluded": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "used": {
+            "type": "number",
+            "format": "double"
+          },
+          "over": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndPreviewDto": {
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndEffectDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

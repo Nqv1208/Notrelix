@@ -458,6 +458,30 @@ export const en = {
       askOwner: "Only an Owner can cancel or keep the plan.",
       arranged:
         "Notrelix set this plan up for your account. Contact Notrelix to end it.",
+      effects: {
+        loading: "Checking what will not fit after the plan ends",
+        error:
+          "Could not check what will not fit after the plan ends. You can still cancel.",
+        retry: "Check again",
+        none: "What the account uses today fits the {{plan}} plan.",
+        title: "Today the account uses more than {{plan}} gives",
+        over: {
+          AUTOMATION_RULE:
+            "{{used}} automation rules, {{plan}} allows {{limit}}",
+          MEMBER_SEAT: "{{used}} members, {{plan}} allows {{limit}}",
+          GUEST_SEAT: "{{used}} guests, {{plan}} allows {{limit}}",
+          STORAGE_GB: "{{used}} GB of files, {{plan}} allows {{limit}} GB",
+          WORKSPACE_COUNT: "{{used}} workspaces, {{plan}} allows {{limit}}",
+        } as Readonly<Record<string, string>>,
+        overOther: "{{code}}: {{used}}, {{plan}} allows {{limit}}",
+        lost: {
+          CUSTOM_ROLES:
+            "Custom roles are not part of {{plan}}. People keep the custom role they have, but nobody can be given one and no role can be changed.",
+        } as Readonly<Record<string, string>>,
+        lostOther: "{{code}} is not part of {{plan}}",
+        stays:
+          "Everything stays and keeps working. You cannot add more of these until the account is back within the limits.",
+      },
       notices: {
         failed:
           "The payment provider did not take the request. Nothing changed. Try again.",
@@ -993,6 +1017,31 @@ export const vi: BillingCopy = {
       askOwner: "Chỉ Chủ sở hữu mới huỷ hoặc giữ gói được.",
       arranged:
         "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
+      effects: {
+        loading: "Đang kiểm tra phần vượt hạn mức sau khi gói kết thúc",
+        error:
+          "Chưa kiểm tra được phần vượt hạn mức sau khi gói kết thúc. Bạn vẫn huỷ gói được.",
+        retry: "Kiểm tra lại",
+        none: "Mức tài khoản đang dùng nằm trong hạn mức của gói {{plan}}.",
+        title: "Hiện tài khoản đang dùng nhiều hơn mức gói {{plan}} cho phép",
+        over: {
+          AUTOMATION_RULE:
+            "{{used}} quy tắc tự động hoá, gói {{plan}} cho phép {{limit}}",
+          MEMBER_SEAT: "{{used}} thành viên, gói {{plan}} cho phép {{limit}}",
+          GUEST_SEAT: "{{used}} khách, gói {{plan}} cho phép {{limit}}",
+          STORAGE_GB: "{{used}} GB tệp, gói {{plan}} cho phép {{limit}} GB",
+          WORKSPACE_COUNT:
+            "{{used}} workspace, gói {{plan}} cho phép {{limit}}",
+        } as Readonly<Record<string, string>>,
+        overOther: "{{code}}: {{used}}, gói {{plan}} cho phép {{limit}}",
+        lost: {
+          CUSTOM_ROLES:
+            "Gói {{plan}} không có vai trò tuỳ chỉnh. Ai đang giữ vai trò tuỳ chỉnh vẫn giữ nguyên, nhưng không gán thêm và không sửa vai trò được nữa.",
+        } as Readonly<Record<string, string>>,
+        lostOther: "Gói {{plan}} không có {{code}}",
+        stays:
+          "Mọi thứ được giữ nguyên và vẫn dùng được. Bạn chỉ không thêm được nữa cho đến khi tài khoản về trong hạn mức.",
+      },
       notices: {
         failed:
           "Cổng thanh toán chưa nhận yêu cầu. Không có gì thay đổi. Hãy thử lại.",

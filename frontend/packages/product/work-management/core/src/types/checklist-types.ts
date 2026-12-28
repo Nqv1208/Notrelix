@@ -22,6 +22,7 @@ export interface ChecklistDtoApi {
   id: string;
   title: string;
   position: number;
+  version: number;
   items: ChecklistItemDtoApi[];
 }
 

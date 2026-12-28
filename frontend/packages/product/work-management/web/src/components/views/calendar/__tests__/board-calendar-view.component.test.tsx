@@ -42,6 +42,7 @@ vi.mock("sonner", () => ({ toast }));
 /** Monday 12/10/2026 10:40 in Hanoi. */
 const NOW = new Date("2026-10-12T03:40:00.000Z");
 const ZONE = "Asia/Ho_Chi_Minh";
+const SIGNED = "field-signed";
 
 beforeAll(() => {
   // Radix menus measure and scroll items; JSDOM has no layout.
@@ -79,9 +80,38 @@ function fakeServices(
     versioned?: boolean;
     /** The Calendar view's saved `calendarDateField`. */
     savedDateField?: string;
+    /** Adds the board's own Date field "Ngày ký", with these values by item id. */
+    signedOn?: Readonly<Record<string, string>>;
   } = {},
 ) {
   const board = erpBoardScenario();
+  if (overrides.signedOn) {
+    // As on every board of the product: its own Due field, then the board's own Date field.
+    board.fieldDefinitions = [
+      ...board.fieldDefinitions,
+      ...[
+        { id: "field-due", name: "Due Date", isSystemField: true },
+        { id: SIGNED, name: "Ngày ký", isSystemField: false },
+      ].map((field, index) => ({
+        ...field,
+        boardId: board.board.id,
+        fieldType: "date" as const,
+        options: [],
+        position: 90 + index,
+        isHidden: false,
+      })),
+    ];
+    board.board = {
+      ...board.board,
+      fieldDefinitions: board.fieldDefinitions,
+    };
+    for (const card of board.groups.flatMap((group) => group.cards))
+      if (overrides.signedOn[card.id])
+        card.fieldValues = {
+          ...card.fieldValues,
+          [SIGNED]: overrides.signedOn[card.id],
+        };
+  }
   const cards = {
     getCard: vi.fn(async (id: string) => detailOf(board, id)),
     getCardFiles: vi.fn(async () => []),
@@ -97,7 +127,7 @@ function fakeServices(
       }),
     ),
     moveCard: vi.fn(async () => undefined),
-    updateFieldValue: vi.fn(async () => undefined),
+    updateFieldValue: vi.fn(async (_payload: unknown) => undefined),
     updateCard: vi.fn(
       overrides.versioned
         ? async (
@@ -414,7 +444,81 @@ describe("BoardCalendarView on the ERP board", () => {
     await waitFor(() => expect(cards.createCard).toHaveBeenCalledTimes(1));
     expect(cards.createCard.mock.calls[0]?.[1]).toMatchObject({
       title: "Chốt lịch tuần",
-      dueDate: "2026-10-12T00:00:00.000Z",
+      // 17:00 of the shown day in the workspace's zone, as every day picked for a due.
+      dueDate: "2026-10-12T10:00:00.000Z",
+    });
+  });
+
+  describe("laid out by the board's own Date field", () => {
+    const bySigned = (updates: Record<string, string> = {}) =>
+      renderCalendar(erpOwnerAccess(), {
+        savedDateField: SIGNED,
+        signedOn: {
+          [erpItemId("ERP-153")]: "2026-10-20T18:30:00Z",
+          ...updates,
+        },
+      });
+
+    it("shows an item on the day its field was written with, not on the day of the workspace's zone", async () => {
+      const { container } = bySigned();
+      await ready();
+      // 18:30 UTC is already 21/10 in Hanoi; the field holds the 20th.
+      await waitFor(() =>
+        expect(
+          eventOf(container, "ERP-153").getAttribute("aria-label"),
+        ).toMatch(/20\/10/),
+      );
+    });
+
+    it("writes the picked day into the field when an item is dropped on a day, and leaves the due alone", async () => {
+      const { container, cards } = bySigned();
+      await ready();
+      const item = await waitFor(() => {
+        const found = container.querySelector<HTMLElement>(
+          `[data-calendar-undated="${erpItemId("ERP-151")}"]`,
+        );
+        if (!found) throw new Error("no undated item");
+        return found;
+      });
+      fireEvent.dragStart(item, { dataTransfer: dataTransfer() });
+      const target = dayCell(container, "2026-10-22");
+      fireEvent.dragOver(target, { dataTransfer: dataTransfer() });
+      fireEvent.drop(target, { dataTransfer: dataTransfer() });
+      await waitFor(() =>
+        expect(cards.updateFieldValue).toHaveBeenCalledTimes(1),
+      );
+      expect(cards.updateFieldValue.mock.calls[0]?.[0]).toMatchObject({
+        cardId: erpItemId("ERP-151"),
+        fieldDefinitionId: SIGNED,
+        value: "2026-10-22T00:00:00.000Z",
+      });
+      expect(cards.updateCard).not.toHaveBeenCalled();
+    });
+
+    it("creates an item with the picked day in the field and no due", async () => {
+      const { container, cards } = bySigned();
+      await ready();
+      fireEvent.click(dayCell(container, "2026-10-23"));
+      const input = await screen.findByRole("textbox", {
+        name: "Tên công việc mới, Ngày ký 23/10",
+      });
+      fireEvent.change(input, { target: { value: "Ký hợp đồng kho" } });
+      fireEvent.submit(input.closest("form")!);
+      await waitFor(() =>
+        expect(cards.updateFieldValue).toHaveBeenCalledTimes(1),
+      );
+      expect(cards.createCard.mock.calls[0]?.[1]).toMatchObject({
+        title: "Ký hợp đồng kho",
+      });
+      expect(cards.createCard.mock.calls[0]?.[1]).not.toHaveProperty(
+        "dueDate",
+        expect.any(String),
+      );
+      expect(cards.updateFieldValue.mock.calls[0]?.[0]).toMatchObject({
+        cardId: "item-new",
+        fieldDefinitionId: SIGNED,
+        value: "2026-10-23T00:00:00.000Z",
+      });
     });
   });
 

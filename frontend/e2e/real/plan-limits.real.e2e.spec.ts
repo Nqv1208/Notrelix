@@ -87,7 +87,7 @@ test("a file the plan has no storage for is refused and names who can change it,
   await page.reload();
   await attach("second.txt");
   const refusal = page.getByText(
-    /not enough storage left in this account's plan\. An account owner can upgrade it/,
+    /not enough storage left in this account's plan\. Deleted files count until they are erased for good, after 30 days\. An account owner can upgrade the plan/,
   );
   await expect(refusal.first()).toBeVisible();
   const stored = await files();

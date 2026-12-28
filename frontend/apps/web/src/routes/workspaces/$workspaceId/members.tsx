@@ -42,6 +42,7 @@ import {
 import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
+import { useInviteSeats } from "./billing/use-invite-seats";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import {
   toastFailure,
@@ -226,14 +227,18 @@ export function MembersPage() {
     [copy, mutations.updateRole, run],
   );
 
+  const memberRows = viewer.members.data;
   const changeBuiltInRole = useCallback(
-    (member: WorkspaceMember, role: WorkspaceRole) =>
-      mutations.updateRole.mutateAsync({
+    (member: WorkspaceMember, role: WorkspaceRole) => {
+      // On a repeat the row already has the role, at a newer version than the open dialog read.
+      const row = memberRows?.find((m) => m.userId === member.userId);
+      return mutations.updateRole.mutateAsync({
         userId: member.userId,
-        expectedVersion: member.version,
+        expectedVersion: (row?.role === role ? row : member).version,
         role,
-      }),
-    [mutations.updateRole],
+      });
+    },
+    [memberRows, mutations.updateRole],
   );
   const customRoles = useMemberCustomRoles({
     workspaceId,
@@ -244,6 +249,8 @@ export function MembersPage() {
       viewer.role === "owner" ? `/workspaces/${workspaceId}/admin/roles` : null,
     changeBuiltInRole,
   });
+
+  const inviteSeats = useInviteSeats(workspaceId, viewer.role === "owner");
 
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {
@@ -521,6 +528,7 @@ export function MembersPage() {
         }
         onSaveJobTitle={admin ? onSaveJobTitle : undefined}
         entryOptions={entryOptions}
+        inviteSeats={inviteSeats}
         onInvite={onInvite}
         onInviteMany={onInviteMany}
         inviteResults={inviteResults}

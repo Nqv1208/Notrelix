@@ -1,0 +1,51 @@
+{
+  "$comment": "UC-WM-C11 and UC-WM-H14: which day an item falls on. One fixed board that a small board (the web client's filter) and a large board (the server's paged read, PostgresBoardItemPageReader) must filter to the same items, west and east of UTC. A Date field holds a day: the first ten characters as stored, the same in every time zone. An item's due is a moment: its day is the day in the workspace's time zone, also where the board's own Due field shows it. A case with a `preset` holds the condition that the preset gives at `now` in the zone. `expected` lists item keys in board order.",
+  "fields": [
+    { "key": "signed", "type": "date", "name": "Ngày ký" },
+    { "key": "due", "type": "date", "name": "Due Date", "system": true },
+    { "key": "invoice", "type": "date", "name": "Invoice due date" }
+  ],
+  "items": [
+    { "key": "picked-10", "values": { "signed": "2026-06-10T00:00:00.000Z" } },
+    { "key": "late-10", "values": { "signed": "2026-06-10T18:30:00Z" } },
+    { "key": "picked-11", "values": { "signed": "2026-06-11T00:00:00.000Z" } },
+    { "key": "offset-11", "values": { "signed": "2026-06-11T01:30:00+07:00" } },
+    { "key": "picked-sunday", "values": { "signed": "2026-06-14T00:00:00.000Z" } },
+    { "key": "picked-monday", "values": { "signed": "2026-06-15T00:00:00.000Z" } },
+    { "key": "due-morning", "due": "2026-06-10T09:00:00Z", "values": {} },
+    { "key": "due-afternoon", "due": "2026-06-10T18:30:00Z", "values": {} },
+    { "key": "due-evening", "due": "2026-06-11T01:00:00Z", "values": {} },
+    { "key": "invoice-9", "due": "2026-06-20T12:00:00Z", "values": { "invoice": "2026-06-09T00:00:00.000Z" } },
+    { "key": "nothing", "values": {} }
+  ],
+  "zones": [
+    {
+      "timeZone": "America/New_York",
+      "cases": [
+        { "name": "a Date field is 10 June", "condition": ["signed", "equals", "2026-06-10"], "expected": ["picked-10", "late-10"] },
+        { "name": "a Date field in front of the Due field does not show the item's due", "condition": ["signed", "equals", "2026-06-20"], "expected": [] },
+        { "name": "the due is 10 June", "condition": ["due", "equals", "2026-06-10"], "expected": ["due-morning", "due-afternoon", "due-evening"] },
+        { "name": "the due is before 11 June", "condition": ["due", "before", "2026-06-11"], "expected": ["due-morning", "due-afternoon", "due-evening"] },
+        { "name": "a Date field named like a due holds its own day", "condition": ["invoice", "equals", "2026-06-09"], "expected": ["invoice-9"] },
+        { "name": "a Date field named like a due does not show the item's due", "condition": ["invoice", "equals", "2026-06-20"], "expected": [] },
+        { "name": "today on a Date field, 22:30 on 10 June here", "now": "2026-06-11T02:30:00Z", "preset": "today", "condition": ["signed", "equals", "2026-06-10"], "expected": ["picked-10", "late-10"] },
+        { "name": "today on the due, 22:30 on 10 June here", "now": "2026-06-11T02:30:00Z", "preset": "today", "condition": ["due", "equals", "2026-06-10"], "expected": ["due-morning", "due-afternoon", "due-evening"] },
+        { "name": "this week on a Date field, Sunday 14 June 22:00 here", "now": "2026-06-15T02:00:00Z", "preset": "week", "condition": ["signed", "between", "2026-06-08", "2026-06-14"], "expected": ["picked-10", "late-10", "picked-11", "offset-11", "picked-sunday"] }
+      ]
+    },
+    {
+      "timeZone": "Pacific/Kiritimati",
+      "cases": [
+        { "name": "a Date field is 10 June", "condition": ["signed", "equals", "2026-06-10"], "expected": ["picked-10", "late-10"] },
+        { "name": "a Date field in front of the Due field does not show the item's due", "condition": ["signed", "equals", "2026-06-21"], "expected": [] },
+        { "name": "the due is 10 June", "condition": ["due", "equals", "2026-06-10"], "expected": ["due-morning"] },
+        { "name": "the due is before 11 June", "condition": ["due", "before", "2026-06-11"], "expected": ["due-morning"] },
+        { "name": "a Date field named like a due holds its own day", "condition": ["invoice", "equals", "2026-06-09"], "expected": ["invoice-9"] },
+        { "name": "a Date field named like a due does not show the item's due", "condition": ["invoice", "equals", "2026-06-21"], "expected": [] },
+        { "name": "today on a Date field, 16:30 on 11 June here", "now": "2026-06-11T02:30:00Z", "preset": "today", "condition": ["signed", "equals", "2026-06-11"], "expected": ["picked-11", "offset-11"] },
+        { "name": "today on the due, 16:30 on 11 June here", "now": "2026-06-11T02:30:00Z", "preset": "today", "condition": ["due", "equals", "2026-06-11"], "expected": ["due-afternoon", "due-evening"] },
+        { "name": "this week on a Date field, Monday 15 June 16:00 here", "now": "2026-06-15T02:00:00Z", "preset": "week", "condition": ["signed", "between", "2026-06-15", "2026-06-21"], "expected": ["picked-monday"] }
+      ]
+    }
+  ]
+}

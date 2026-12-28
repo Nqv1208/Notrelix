@@ -164,7 +164,7 @@ public sealed class PagedReadFieldTypeParityIntegrationTests : IAsyncLifetime
     private async Task<List<string>> ReadAsync(BoardItemCriteria criteria)
     {
         await using var context = _db.CreateOwnerContext(Tenant());
-        var lanes = await new PostgresBoardItemPageReader(context)
+        var lanes = await new PostgresBoardItemPageReader(context, new Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts(context))
             .ReadAsync(_boardId, [_groupId], null, _criteriaFields, criteria, null, null, 200, CancellationToken.None);
         return lanes.SelectMany(l => l.ItemIds).Select(id => _itemKeys[id]).ToList();
     }

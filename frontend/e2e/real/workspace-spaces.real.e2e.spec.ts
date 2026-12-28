@@ -53,12 +53,14 @@ test("an Admin creates a Department from the tree; a clash, a different body und
   );
   const spacesPath = `/workspaces/${workspace.id}/spaces`;
 
-  // K01 main flow: the tree's Create department button opens the dialog; a Department is Private.
+  // K01 main flow: the tree's Create space button opens the dialog; a Department is Private.
   await page.goto(`/workspaces/${workspace.id}`);
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await nav.getByRole("button", { name: "Create department" }).click();
+  await nav.getByRole("button", { name: "Create space" }).click();
   const create = page.getByRole("dialog", { name: "New Space" });
   await create.getByLabel("Name").fill("IT");
+  await create.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Department" }).click();
   await expect(create.getByRole("radio", { name: /Private/ })).toBeChecked();
   await create.getByRole("button", { name: "Create Space" }).click();
   await expect(
@@ -66,7 +68,7 @@ test("an Admin creates a Department from the tree; a clash, a different body und
   ).toBeVisible();
   await expect(
     nav
-      .getByRole("tree", { name: "Departments" })
+      .getByRole("tree", { name: "Spaces" })
       .getByRole("treeitem", { name: /^IT\b.*Private/ }),
   ).toBeVisible();
   const { rows: made } = await walk<SpaceRow>(page, spacesPath, 50);
@@ -191,7 +193,7 @@ test("the Space tree and list show a Member only what they can reach, in pages; 
   await member.page.goto(`/workspaces/${workspace.id}`);
   const tree = member.page
     .getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("tree", { name: "Departments" });
+    .getByRole("tree", { name: "Spaces" });
   await expect(
     tree.getByRole("treeitem", { name: /^Open space/ }),
   ).toBeVisible();

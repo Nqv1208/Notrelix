@@ -290,12 +290,33 @@ export interface InvitationEntryInput {
   role: "member" | "lead" | "viewer" | "admin";
 }
 
+/** Why an initial Team or Space entry of an invitation was refused (the producer's `entries` extension). */
+export type InvitationEntryRefusalReason =
+  "not-active" | "guest-too-privileged" | "guest-cannot-join-team";
+
 export interface CreateWorkspaceInvitationInput {
   email: string;
   /** Member or Guest only (WSP-026); Admin is granted after joining. */
   role: Extract<WorkspaceRole, "member" | "guest">;
   /** Optional initial Team and Space entries, applied together with the membership on acceptance. */
   initialEntries?: readonly InvitationEntryInput[];
+}
+
+/** A Space that still lists the Team, as the caller may see it. */
+export interface TeamReference {
+  readonly kind: "space";
+  readonly id: string;
+  readonly name: string;
+  readonly spaceType: string;
+}
+
+/**
+ * Why a Team could not be deleted: the Spaces still listing it that the caller can see, and whether others
+ * exist that they cannot (no number, so no count of hidden Spaces reaches the client).
+ */
+export interface TeamReferencesRefusal {
+  readonly references: readonly TeamReference[];
+  readonly moreHidden: boolean;
 }
 
 /** One line of the workspace feed (`WorkspaceActivityEntryDto`). `type` is the stable key; `title` the English fallback. */

@@ -7,12 +7,15 @@ import {
   useBoardPlanItems,
   useBoardView,
   useCreateDatedItem,
+  useCreateItemWithDetails,
   useFullBoard,
   useUpdateCard,
 } from "@notrelix/work-management-state";
 import {
+  fieldWireValue,
   resolveCalendarDateField,
   serializeCompoundFilter,
+  showsItemDue,
   type Card,
 } from "@notrelix/work-management-core";
 import { CardCreatePopup } from "../../card-popup/create/card-create-popup";
@@ -207,6 +210,13 @@ export function BoardCalendarView({
 
   // Phases and milestones belong to nobody: any filter hides them with the
   // items it filters out, as Final-Calendar's empty state shows.
+  // "span" and "due" name no field: the items then sit on their start and due.
+  const basisField = kanban.filterFields.find(
+    (field) => field.id === dateBasis,
+  );
+  // A Date field of the board's own holds the day; the system one shows the due.
+  const dayField =
+    basisField && !showsItemDue(basisField.field) ? basisField.field : null;
   const planItems = useBoardPlanItems(boardId, workspaceId).data?.items;
   const shownPlanItems =
     view.applied.filter.conditions.length > 0 ? undefined : planItems;
@@ -218,10 +228,28 @@ export function BoardCalendarView({
         copy,
         timeZone,
         planItems: shownPlanItems,
-        dateFieldId:
-          dateBasis === "span" || dateBasis === "due" ? undefined : dateBasis,
+        dateField: basisField,
       }),
-    [kanban.lanes, today, copy, timeZone, shownPlanItems, dateBasis],
+    [kanban.lanes, today, copy, timeZone, shownPlanItems, basisField],
+  );
+  // The quick create names the date it writes: the due, or the board's own Date field.
+  const surfaceCopy = useMemo(
+    () =>
+      dayField
+        ? {
+            ...copy,
+            quickCreate: {
+              ...copy.quickCreate,
+              label: fillCopy(copy.quickCreate.fieldLabel, {
+                field: dayField.name,
+              }),
+              hint: fillCopy(copy.quickCreate.fieldHint, {
+                field: dayField.name,
+              }),
+            },
+          }
+        : copy,
+    [copy, dayField],
   );
   // A refused write keeps the new dates on screen until it is retried or the
   // item is reloaded: never a silent revert.
@@ -252,9 +280,14 @@ export function BoardCalendarView({
   );
   const loadedUndated = useMemo(
     () =>
-      buildCalendarEntries({ lanes: kanban.allLanes, today, copy, timeZone })
-        .undated.length,
-    [kanban.allLanes, today, copy, timeZone],
+      buildCalendarEntries({
+        lanes: kanban.allLanes,
+        today,
+        copy,
+        timeZone,
+        dateField: basisField,
+      }).undated.length,
+    [kanban.allLanes, today, copy, timeZone, basisField],
   );
   const undatedTotal = Math.max(kanban.undatedTotal ?? 0, loadedUndated);
   const cardsById = useMemo(
@@ -277,6 +310,8 @@ export function BoardCalendarView({
           fillCopy(copy.quickCreate.failed, { title: input.title }),
       ),
   });
+
+  const createWithDay = useCreateItemWithDetails(boardId, workspaceId);
 
   type DatePatch = { startDate: string | null; dueDate: string | null };
   const nameOf = (card: Card) => card.itemKey ?? card.title;
@@ -418,10 +453,44 @@ export function BoardCalendarView({
     );
   };
 
+  /** The day of the board's own Date field, for an item that had none. */
+  const writeDay = (card: Card, fieldDefinitionId: string, day: DayKey) => {
+    const text = copy.scheduleToast;
+    const key = nameOf(card);
+    const write = (value: DayKey | null) =>
+      kanban.updateFieldValue.mutateAsync({
+        cardId: card.id,
+        fieldDefinitionId,
+        value,
+      });
+    const report = (title: string, retry: () => void) =>
+      toast.error(title, { action: { label: text.retry, onClick: retry } });
+    const undo = () =>
+      void write(null).then(
+        () => toast.success(text.undone),
+        () => report(text.undoFailed, undo),
+      );
+    void write(day).then(
+      () =>
+        toast.success(
+          fillCopy(text.scheduled, { key, day: formatDayMonth(day) }),
+          { duration: 8000, action: { label: text.undo, onClick: undo } },
+        ),
+      () =>
+        report(fillCopy(text.failed, { key }), () =>
+          writeDay(card, fieldDefinitionId, day),
+        ),
+    );
+  };
+
   /** An undated item gets one day: start and due are both that day. */
   const handleSetDue = (id: string, day: DayKey, minutes?: number) => {
     const card = cardsById.get(id);
     if (!card || !canEdit) return;
+    if (dayField) {
+      writeDay(card, dayField.id, day);
+      return;
+    }
     writeDates(
       card,
       {
@@ -470,6 +539,29 @@ export function BoardCalendarView({
     const listId = [...kanban.groups].sort((a, b) => a.position - b.position)[0]
       ?.id;
     if (!listId || !canEdit) return;
+    if (dayField) {
+      const refused = (error?: unknown) =>
+        toast.error(
+          limitMessage(error) ?? fillCopy(copy.quickCreate.failed, { title }),
+        );
+      void createWithDay
+        .mutateAsync({
+          listId,
+          title,
+          fieldValues: [
+            {
+              fieldDefinitionId: dayField.id,
+              value: fieldWireValue(dayField, day),
+            },
+          ],
+        })
+        .then((created) => {
+          // The item exists without its day: say so, it waits among the undated.
+          if (created.failed.length > 0)
+            toast.error(fillCopy(copy.scheduleToast.failed, { key: title }));
+        }, refused);
+      return;
+    }
     createItem.mutate({
       listId,
       title,
@@ -519,7 +611,7 @@ export function BoardCalendarView({
       ) : null}
       <div className={basisFellBack ? "min-h-0 flex-1" : "h-full"}>
         <BoardCalendarSurface
-          copy={copy}
+          copy={surfaceCopy}
           locale={locale}
           range={range}
           onRangeChange={setRange}
@@ -585,7 +677,10 @@ export function BoardCalendarView({
           groups={kanban.groups}
           defaultGroupId={kanban.groups[0]?.id ?? ""}
           defaultStatusId={null}
-          defaultDueDay={createDay ?? undefined}
+          defaultDueDay={dayField ? undefined : (createDay ?? undefined)}
+          defaultFieldValues={
+            dayField && createDay ? { [dayField.id]: createDay } : undefined
+          }
           currentUserId={currentUserId}
           onOpenItem={(id) => onSelectedItemChange?.(id)}
         />

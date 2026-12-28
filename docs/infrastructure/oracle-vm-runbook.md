@@ -69,6 +69,7 @@ Trước khi đóng phiên SSH cũ, mở một phiên mới bằng `ssh -i notre
 - Bí mật: `POSTGRES_PASSWORD`, `NOTRELIX_APP_DB_PASSWORD`, `NOTRELIX_WORKER_DB_PASSWORD`, `REDIS_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `JWT_SECRET`, và tùy chọn `OPERATOR_JWT_SIGNING_KEY`, `OPERATOR_SEED_PASSWORD`. Mật khẩu DB không được chứa `;`, `=` hoặc `"`.
 - Không bí mật, đặt theo domain thật: `JWT_ISSUER`, `JWT_AUDIENCE`, `CORS_ORIGIN`, `FRONTEND_APP_BASE_URL` (đều là URL `https://demo.<domain>`).
 - Không bí mật, đặt cho kiểu một VM sau Caddy: `HTTP_PORT=127.0.0.1:8080` (cổng nginx chỉ nghe loopback), `NGINX_CONF=nginx.prod.conf` (cấu hình nginx cho TLS ở edge, chuyển tiếp scheme công khai là HTTPS).
+- Không bí mật, chỉ cho VM đã chạy stack từ trước khi compose đặt hostname cố định cho broker: `RABBITMQ_HOSTNAME` (mục 3). VM mới thì bỏ trống.
 
 ### 2.4. GitHub
 
@@ -109,6 +110,7 @@ Sau deploy thành công: `https://demo.<domain>/health/live` trả 200; đăng n
 - Nhật ký deploy: `/opt/notrelix/deploy.log` (thời gian, release, sha, người chạy, kết quả, image). Dòng cuối cũng hiện trong summary của job deploy.
 - Backup trước migrate: `/opt/notrelix/backups/pre-migrate/pre-<release>.dump` (định dạng custom của `pg_dump`, giữ 5 bản mới nhất). Backup lỗi thì deploy dừng.
 - Khôi phục thủ công sau migration đổi schema (tự rollback bị chặn theo policy): dừng backend, `pg_restore --clean --if-exists -U <user> -d <db>` từ file dump vào container `postgres`, đặt lại release trước (`.notrelix-release-previous`), `up -d`.
+- Hàng đợi RabbitMQ: broker lưu hàng đợi trong thư mục mang tên hostname của container. Compose đặt hostname cố định, nên container được tạo lại vẫn giữ các message đang chờ. VM đã chạy stack từ trước thì làm một lần, trước lần deploy đầu tiên có thay đổi này: đọc hostname cũ bằng `docker inspect -f '{{.Config.Hostname}}' notrelix-rabbitmq-1`, ghi `RABBITMQ_HOSTNAME=<giá trị>` vào `/opt/notrelix/.env.staging`, và giữ dòng đó chừng nào còn volume `rabbitmq_data`. Bỏ qua bước này thì các message đang chờ trong broker lúc deploy sẽ mất. Chi tiết: [`deployment-runtime.md`](deployment-runtime.md), mục "Host name of the broker".
 - Backup định kỳ ra ngoài VM: mục 3.1. Giám sát uptime và cảnh báo đĩa/RAM chưa nằm trong runbook này.
 
 ### 3.1. Backup hằng đêm lên Object Storage và diễn tập khôi phục

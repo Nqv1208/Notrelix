@@ -1,4 +1,9 @@
 import { planRefusalOf, type PlanRefusal } from "@notrelix/contracts";
+import type {
+  InvitationEntryRefusalReason,
+  TeamReference,
+  TeamReferencesRefusal,
+} from "../types/workspace";
 
 /**
  * Workspace request failures, normalized for presentation (FE-AGENTS §27).
@@ -151,23 +156,6 @@ export function describeWorkspaceFailure(error: unknown): WorkspaceFailure {
 /** The producer's stable code for deleting a Team that Spaces still list (LD-16). */
 export const TEAM_STILL_REFERENCED_CODE = "workspaces.team.still-referenced";
 
-/** A Space that still lists the Team, as the caller may see it. */
-export interface TeamReference {
-  readonly kind: "space";
-  readonly id: string;
-  readonly name: string;
-  readonly spaceType: string;
-}
-
-/**
- * Why a Team could not be deleted: the Spaces still listing it that the caller can see, and whether others
- * exist that they cannot (no number, so no count of hidden Spaces reaches the client).
- */
-export interface TeamReferencesRefusal {
-  readonly references: readonly TeamReference[];
-  readonly moreHidden: boolean;
-}
-
 /** Reads the refusal of a Team delete; `null` for any other failure. */
 export function parseTeamReferencesRefusal(
   error: unknown,
@@ -194,10 +182,6 @@ export function parseTeamReferencesRefusal(
   });
   return { references, moreHidden: body.moreReferencesHidden === true };
 }
-
-/** Why an initial Team or Space entry of an invitation was refused (the producer's `entries` extension). */
-export type InvitationEntryRefusalReason =
-  "not-active" | "guest-too-privileged" | "guest-cannot-join-team";
 
 export interface InvitationEntryRefusal {
   readonly kind: "team" | "space";

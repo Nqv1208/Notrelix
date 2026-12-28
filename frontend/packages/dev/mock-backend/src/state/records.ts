@@ -235,6 +235,8 @@ export interface MockChecklistRecord {
   cardId: string;
   title: string;
   position: number;
+  /** Rises by one with every change to the list or to one of its items. */
+  version: number;
 }
 
 export interface MockChecklistItemRecord {

@@ -14,7 +14,7 @@ const CARD = {
   members: [],
 } as unknown as Card;
 
-function setup() {
+function setup(card: Card = CARD, timeZone?: string) {
   const edit: KanbanQuickEdit = {
     labels: [
       { id: "l1", name: "Bug" },
@@ -30,7 +30,8 @@ function setup() {
   render(
     <article>
       <KanbanCardQuickEdit
-        card={CARD}
+        card={card}
+        timeZone={timeZone}
         copy={en}
         edit={edit}
         rows={[]}
@@ -79,6 +80,18 @@ describe("KanbanCardQuickEdit", () => {
         .disabled,
     ).toBe(true);
     expect(edit.onSetDates).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    // 01:00 UTC on 11 June: still the evening of 10 June in New York, the afternoon of 11 June in Kiritimati.
+    ["America/New_York", "2026-06-10"],
+    ["Pacific/Kiritimati", "2026-06-11"],
+  ])("shows the due day of the workspace in %s", (timeZone, day) => {
+    setup({ ...CARD, dueAt: "2026-06-11T01:00:00Z" } as Card, timeZone);
+    fireEvent.click(screen.getByRole("button", { name: en.editDates }));
+    expect((screen.getByLabelText(en.dueDay) as HTMLInputElement).value).toBe(
+      day,
+    );
   });
 
   it("opens the card in full", () => {

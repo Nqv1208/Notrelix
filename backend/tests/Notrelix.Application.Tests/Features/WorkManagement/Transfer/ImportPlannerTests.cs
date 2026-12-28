@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.WorkManagement.Common;
 using Notrelix.Application.Features.WorkManagement.Transfer;
 using Notrelix.Domain.SharedKernel.Ordering;
 
@@ -43,7 +44,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
     {
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, _number.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["One", "1.234,5"], ["Two", "ba ngày"]), _schema, map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["One", "1.234,5"], ["Two", "ba ngày"]), _schema, map, WorkspaceClock.Default, collectItems: true);
 
         result.Checks.Single(c => c.Target == _number.Id.ToString()).Status.Should().Be("incompatible");
         result.Errors.Should().ContainSingle(e => e.Row == 2 && e.Code == "not-number" && e.Value == "ba ngày");
@@ -56,7 +57,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
     {
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, _assignee.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["", "someone@example.com"], ["Ok", "x"]), _schema, map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["", "someone@example.com"], ["Ok", "x"]), _schema, map, WorkspaceClock.Default, collectItems: true);
 
         result.Errors.Should().ContainSingle(e => e.Row == 1 && e.Code == "required");
         result.Checks.Should().ContainSingle().Which.Target.Should().Be(ImportPlanner.Title);
@@ -91,7 +92,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
     {
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, _assignee.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["One", " Ana@Example.com "]), SchemaWithPeople(), map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["One", " Ana@Example.com "]), SchemaWithPeople(), map, WorkspaceClock.Default, collectItems: true);
 
         result.ErrorCount.Should().Be(0);
         result.UnmatchedPersonRows.Should().BeEmpty();
@@ -105,7 +106,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
 
         var result = ImportPlanner.Evaluate(
             File(["One", "ana@example.com"], ["Two", "stranger@elsewhere.com"], ["Three", "stranger@elsewhere.com"], ["Four", ""]),
-            SchemaWithPeople(), map, collectItems: true);
+            SchemaWithPeople(), map, WorkspaceClock.Default, collectItems: true);
 
         result.ErrorCount.Should().Be(0);
         result.UnmatchedPersonRows.Should().Equal(2, 3);
@@ -120,7 +121,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
     {
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, _assignee.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["One", "ana@example.com"]), _schema, map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["One", "ana@example.com"]), _schema, map, WorkspaceClock.Default, collectItems: true);
 
         result.UnmatchedPersonRows.Should().BeEmpty();
         result.Items.Single().Values.Should().BeEmpty();
@@ -134,7 +135,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
         var schema = new ImportSchema([_title, many], [_group], new Dictionary<string, Guid> { ["ana@example.com"] = Ana, ["binh@example.com"] = Binh });
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, many.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["One", "ana@example.com; binh@example.com; nobody@x.com"]), schema, map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["One", "ana@example.com; binh@example.com; nobody@x.com"]), schema, map, WorkspaceClock.Default, collectItems: true);
 
         result.UnmatchedPersonRows.Should().Equal(1);
         result.Items.Single().Values.Single().Value.Data.Value.Should().Be($"[\"{Ana}\",\"{Binh}\"]");
@@ -147,7 +148,7 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
         var schema = new ImportSchema([_title, code], [_group]);
         var map = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, code.Id.ToString()) };
 
-        var result = ImportPlanner.Evaluate(File(["One", ""], ["Two", "X-2"]), schema, map, collectItems: true);
+        var result = ImportPlanner.Evaluate(File(["One", ""], ["Two", "X-2"]), schema, map, WorkspaceClock.Default, collectItems: true);
 
         result.ErrorCount.Should().Be(0);
         result.Items.Select(i => i.Values.Single().Value.Data.Value).Should().Equal("\"N/A\"", "\"X-2\"");
@@ -162,8 +163,8 @@ public class ImportPlannerTests : WorkManagementHandlerTestBase
         var mapped = new[] { new ColumnMap(0, ImportPlanner.Title), new ColumnMap(1, code.Id.ToString()) };
         var unmapped = new[] { new ColumnMap(0, ImportPlanner.Title) };
 
-        var withColumn = ImportPlanner.Evaluate(File(["One", ""], ["Two", "X-2"]), schema, mapped, collectItems: true);
-        var withoutColumn = ImportPlanner.Evaluate(File(["One", "ignored"]), schema, unmapped, collectItems: true);
+        var withColumn = ImportPlanner.Evaluate(File(["One", ""], ["Two", "X-2"]), schema, mapped, WorkspaceClock.Default, collectItems: true);
+        var withoutColumn = ImportPlanner.Evaluate(File(["One", "ignored"]), schema, unmapped, WorkspaceClock.Default, collectItems: true);
 
         withColumn.Errors.Should().ContainSingle(e => e.Row == 1 && e.Code == "required" && e.Target == code.Id.ToString() && e.Column == "Budget");
         withColumn.Items.Select(i => i.Row).Should().Equal(2);

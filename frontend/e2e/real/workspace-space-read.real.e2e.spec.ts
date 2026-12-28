@@ -14,7 +14,7 @@ const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 const statusOf = async (page: Page, path: string) =>
   (await page.request.get(`${apiUrl}${path}`)).status();
 
-test("the department page shows the live record read by id; an outsider, a missing id and another workspace's department all read as not found", async ({
+test("the space page shows the live record read by id; an outsider, a missing id and another workspace's space all read as not found", async ({
   browser,
   page,
 }) => {
@@ -49,7 +49,7 @@ test("the department page shows the live record read by id; an outsider, a missi
     page.getByRole("heading", { level: 1, name: /^Secret renamed/ }),
   ).toBeVisible();
 
-  // Rejections: an outsider (a private department), a missing id and another workspace's id are the same NotFound.
+  // Rejections: an outsider (a private space), a missing id and another workspace's id are the same NotFound.
   const stranger = await browser.newContext();
   const outsider = await stranger.newPage();
   await signIn(outsider, realUsers.workspaceOwner);
@@ -61,7 +61,7 @@ test("the department page shows the live record read by id; an outsider, a missi
     404,
   );
   await page.goto(`${w}/spaces/${foreign.data as string}`);
-  await expect(page.getByText("This department isn't available")).toBeVisible();
+  await expect(page.getByText("This space isn't available")).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to Home" })).toBeVisible();
   await stranger.close();
 });

@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { cn } from "@notrelix/ui-web";
 import { zoneOffset } from "../../shared/board-clock";
+import { wallDate } from "../../shared/item-display";
 import { fillTableCopy, type MainTableCopy } from "./main-table.copy";
 
-/** A calendar day in the viewer's own zone; `month` counts from 1. */
+/** A calendar day in the board's time zone; `month` counts from 1. */
 interface Day {
   readonly year: number;
   readonly month: number;
@@ -54,8 +55,11 @@ export function TableDuePicker({
   dueAt,
   heading,
   onPick,
+  timeZone,
 }: {
   copy: MainTableCopy;
+  /** The board's time zone: the days and the time are read in it. */
+  timeZone?: string;
   /** The due instant the item has; null = none. */
   dueAt: string | null;
   /** The title line ("Hạn chót" and the item key); absent when a sheet draws its own. */
@@ -66,12 +70,13 @@ export function TableDuePicker({
   const t = copy.duePicker;
   const months = Object.values(t.months);
   const [now] = useState(() => new Date());
-  const today = toDay(now);
-  const due = dueAt ? new Date(dueAt) : null;
-  const selected = due && !Number.isNaN(due.getTime()) ? toDay(due) : null;
-  const [time, setTime] = useState(
-    selected && due ? timeOf(due) : DEFAULT_TIME,
-  );
+  const today = toDay(wallDate(now, timeZone));
+  const due =
+    dueAt && !Number.isNaN(Date.parse(dueAt))
+      ? wallDate(dueAt, timeZone)
+      : null;
+  const selected = due ? toDay(due) : null;
+  const [time, setTime] = useState(due ? timeOf(due) : DEFAULT_TIME);
   const [shown, setShown] = useState<Day>(selected ?? today);
   const firstDay = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -212,7 +217,7 @@ export function TableDuePicker({
         >
           {options.map((option) => (
             <option key={option} value={option}>
-              {option} · {zoneOffset(now)}
+              {option} · {zoneOffset(now, timeZone)}
             </option>
           ))}
         </select>

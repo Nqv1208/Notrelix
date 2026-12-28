@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Notrelix.Application.Features.WorkManagement.Common;
 using DomainJson = Notrelix.Domain.SharedKernel.JsonValue;
 
 namespace Notrelix.Application.Features.WorkManagement.Transfer;
@@ -39,6 +41,9 @@ public sealed record ImportEvaluation(
 public sealed record ImportSchema(IReadOnlyList<BoardField> Fields, IReadOnlyList<BoardGroup> Groups, IReadOnlyDictionary<string, Guid>? People = null)
 {
     public BoardField? TitleField => Fields.FirstOrDefault(f => f.IsSystem && f.Type == FieldType.Text);
+
+    /// <summary>The Item's own due, a moment; every other Date field holds a plain day.</summary>
+    public BoardField? DueField => Fields.FirstOrDefault(f => f.IsSystem && f.Type == FieldType.Date);
 }
 
 /// <summary>
@@ -46,7 +51,7 @@ public sealed record ImportSchema(IReadOnlyList<BoardField> Fields, IReadOnlyLis
 /// import, so the file that previews clean is the file that imports. Every value is turned into the stored form
 /// and checked by the Domain's own field rules; nothing is written here.
 /// </summary>
-public static class ImportPlanner
+public static partial class ImportPlanner
 {
     public const string Title = "$title";
     public const string Group = "$group";
@@ -80,7 +85,8 @@ public static class ImportPlanner
         return targets;
     }
 
-    public static IReadOnlyList<ColumnMap> Suggest(IReadOnlyList<string> headers, IReadOnlyList<ImportTarget> targets)
+    /// <param name="due">The board's own due field: a column that is only called a deadline goes there first.</param>
+    public static IReadOnlyList<ColumnMap> Suggest(IReadOnlyList<string> headers, IReadOnlyList<ImportTarget> targets, Guid? due = null)
     {
         var map = new List<ColumnMap>();
         var used = new HashSet<string>();
@@ -88,10 +94,11 @@ public static class ImportPlanner
         string[] dueWords = ["due", "due date", "deadline", "han", "han chot", "ngay het han"];
         for (var i = 0; i < headers.Count; i++)
         {
-            var h = Fold(headers[i]);
-            var hit = targets.Where(t => t.LockedReason is null && !used.Contains(t.Id)).FirstOrDefault(t => Fold(t.Name) == h)
+            var h = Fold(ReadHeader(headers[i]).Name);
+            var free = targets.Where(t => t.LockedReason is null && !used.Contains(t.Id)).ToList();
+            var hit = free.FirstOrDefault(t => Fold(t.Name) == Fold(headers[i])) ?? free.FirstOrDefault(t => Fold(t.Name) == h)
                 ?? (titleWords.Contains(h) && !used.Contains(Title) ? targets.First(t => t.Id == Title) : null)
-                ?? (dueWords.Contains(h) ? targets.FirstOrDefault(t => t.LockedReason is null && !used.Contains(t.Id) && t.Type == nameof(FieldType.Date)) : null);
+                ?? (dueWords.Contains(h) ? free.Where(t => t.Type == nameof(FieldType.Date)).OrderByDescending(t => t.Id == due?.ToString()).FirstOrDefault() : null);
             if (hit is null) continue;
             used.Add(hit.Id);
             map.Add(new ColumnMap(i, hit.Id));
@@ -100,13 +107,24 @@ public static class ImportPlanner
         return map;
     }
 
+    /// <summary>An exported sheet names the zone of its times in the header, as in <c>Due date (Asia/Ho_Chi_Minh)</c>.</summary>
+    [GeneratedRegex(@"\s*\((?<zone>[A-Za-z0-9_+\-/]+)\)\s*$")]
+    private static partial Regex ZoneSuffix();
+
+    private static (string Name, WorkspaceClock? Clock) ReadHeader(string header) =>
+        ZoneSuffix().Match(header) is { Success: true } suffix && WorkspaceClock.Find(suffix.Groups["zone"].Value) is { } clock
+            ? (header[..suffix.Index], clock)
+            : (header, null);
+
     private static string Fold(string s)
     {
         var d = s.Trim().ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
         return new string(d.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
     }
 
-    public static ImportEvaluation Evaluate(TabularData data, ImportSchema schema, IReadOnlyList<ColumnMap> mapping, bool collectItems)
+    /// <param name="workspace">The clock of a due that names no zone.</param>
+    public static ImportEvaluation Evaluate(
+        TabularData data, ImportSchema schema, IReadOnlyList<ColumnMap> mapping, WorkspaceClock workspace, bool collectItems)
     {
         var targets = Targets(schema).ToDictionary(t => t.Id);
         var fields = schema.Fields.ToDictionary(f => f.Id.ToString());
@@ -118,6 +136,9 @@ public static class ImportPlanner
         if (titleField is not null)
             map = map.Select(m => m.Target == titleField.Id.ToString() ? m with { Target = Title } : m).ToList();
 
+        // The zone a header names wins: its times are shown on that clock, also when the Workspace has another one by now.
+        var dueColumn = map.FirstOrDefault(m => m.Target == schema.DueField?.Id.ToString());
+        var dueClock = (dueColumn is null ? null : ReadHeader(data.Headers[dueColumn.Column]).Clock) ?? workspace;
         var defaultGroup = schema.Groups.Where(g => !g.IsArchived && g.DeletedAt is null).OrderBy(g => g.Position).FirstOrDefault();
         // An imported item is created like any other (WM-008, D78.7): a field the row leaves empty gets the field's
         // default, and a required field with neither a value nor a default fails the row naming the field.
@@ -182,7 +203,7 @@ public static class ImportPlanner
                     continue;
                 }
 
-                var (value, code) = Convert(field, raw);
+                var (value, code) = Convert(field, raw, field.IsSystem ? dueClock : null);
                 if (code is not null) { Fail(m, raw, code); continue; }
                 try { FieldValueValidator.Validate(value!, field.Type, field.Settings); }
                 catch (Notrelix.Domain.Common.Exceptions.BusinessRuleException) { Fail(m, raw, "invalid-value"); continue; }
@@ -252,7 +273,8 @@ public static class ImportPlanner
         return (multiple ? Raw(JsonSerializer.Serialize(ids)) : Json(ids[0]), unmatched);
     }
 
-    private static (FieldValue? Value, string? Code) Convert(BoardField field, string raw)
+    /// <param name="dueClock">Set for the Item's own due, a moment on this clock; a Date field holds the day as it is written.</param>
+    private static (FieldValue? Value, string? Code) Convert(BoardField field, string raw, WorkspaceClock? dueClock)
     {
         switch (field.Type)
         {
@@ -265,7 +287,7 @@ public static class ImportPlanner
             case FieldType.Checkbox:
                 return TryBool(raw, out var b) ? (Raw(b ? "true" : "false"), null) : (null, "not-boolean");
             case FieldType.Date:
-                return TryDate(raw, out var d) ? (Json(d.ToString("O", CultureInfo.InvariantCulture)), null) : (null, "not-date");
+                return TryDate(raw, dueClock, out var d) ? (Json(d.ToString("O", CultureInfo.InvariantCulture)), null) : (null, "not-date");
             case FieldType.Status or FieldType.Select:
                 {
                     var option = FindOption(field, raw);
@@ -316,13 +338,11 @@ public static class ImportPlanner
         }
     }
 
-    private static readonly string[] DateFormats =
-    [
-        "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
-        "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy", "d.M.yyyy", "dd/MM/yyyy HH:mm", "d/M/yyyy H:mm",
-    ];
-
-    private static bool TryDate(string raw, out DateTimeOffset value) =>
-        DateTimeOffset.TryParseExact(raw.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out value)
-        && (value = value.ToUniversalTime()).Year is >= 1900 and <= 2200;
+    private static bool TryDate(string raw, WorkspaceClock? dueClock, out DateTimeOffset value)
+    {
+        if (dueClock is not null) return dueClock.TryReadDue(raw, DateForms.File, out value);
+        var read = WorkspaceClock.TryReadDay(raw, DateForms.File, out var day);
+        value = new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero);
+        return read;
+    }
 }

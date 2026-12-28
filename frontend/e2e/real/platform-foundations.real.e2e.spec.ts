@@ -22,13 +22,14 @@ async function probe(page: Page, path: string) {
   return { status: response.status(), text: await response.text() };
 }
 
-/** A NotFound body with the ids and the trace removed: what is left must not tell hidden from missing. */
+/** A NotFound body with the ids and the numbers of the single request removed: what is left must not tell hidden from missing. */
 function shape(text: string, ...ids: string[]) {
   let out = text;
   for (const id of ids) out = out.split(id).join("<id>");
   const body = JSON.parse(out) as Record<string, unknown>;
   delete body.traceId;
   delete body.requestId;
+  delete body.correlationId;
   delete body.instance;
   return body;
 }
@@ -551,9 +552,6 @@ test("with Redis down every authenticated request is refused with a retryable 50
   await expect(
     page.getByRole("heading", { level: 1, name: s.board.title }),
   ).toBeVisible();
-  const csrf = (await (
-    await page.request.get(`${apiUrl}/auth/csrf`)
-  ).json()) as { token: string };
   const item = `/board-items/${s.itemId}`;
   const seen = await apiRead<{ version: number }>(page, item);
   const boardBefore = JSON.stringify(
@@ -570,10 +568,16 @@ test("with Redis down every authenticated request is refused with a retryable 50
       status: 503,
       errorCode: "auth.revocation_unavailable",
     });
+    // The open page rotates the token cookie when it writes or reconnects: send the one the jar holds now, or the refusal
+    // is about the token and says nothing about Redis. The jar keeps the value escaped, the header takes it plain.
+    const cookies = await page.context().cookies(apiUrl);
+    const held = cookies.find((cookie) => cookie.name === "csrf_token");
+    const token = decodeURIComponent(held?.value ?? "");
+    expect(token).not.toBe("");
     const write = await page.request.fetch(`${apiUrl}${item}`, {
       method: "PATCH",
       headers: {
-        "X-CSRF-Token": csrf.token,
+        "X-CSRF-Token": token,
         "Idempotency-Key": crypto.randomUUID(),
         "Content-Type": "application/json",
       },
@@ -582,7 +586,7 @@ test("with Redis down every authenticated request is refused with a retryable 50
         expectedVersion: seen.version,
       }),
     });
-    expect(write.status()).toBe(503);
+    expect(write.status(), await write.text()).toBe(503);
 
     // The app keeps the person signed in and offers a retry instead of a sign-in page or a blank screen.
     await page.reload();
