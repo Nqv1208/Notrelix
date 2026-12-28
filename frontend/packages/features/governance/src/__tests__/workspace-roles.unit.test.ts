@@ -99,6 +99,19 @@ describe("workspace custom roles", () => {
     expect(
       assignFailureOf({ status: 422, ruleCode: "Governance_Role_SeatsOnHold" }),
     ).toBe("seats-on-hold");
+    // The same reasons when the refused role is a built-in one.
+    expect(
+      assignFailureOf({
+        status: 400,
+        details: { ruleCode: "Workspaces_Member_SeatUnavailable" },
+      }),
+    ).toBe("no-seat");
+    expect(
+      assignFailureOf({
+        status: 400,
+        details: { ruleCode: "Workspaces_Member_SeatsOnHold" },
+      }),
+    ).toBe("seats-on-hold");
     expect(
       assignFailureOf({
         status: 422,

@@ -226,14 +226,18 @@ export function MembersPage() {
     [copy, mutations.updateRole, run],
   );
 
+  const memberRows = viewer.members.data;
   const changeBuiltInRole = useCallback(
-    (member: WorkspaceMember, role: WorkspaceRole) =>
-      mutations.updateRole.mutateAsync({
+    (member: WorkspaceMember, role: WorkspaceRole) => {
+      // On a repeat the row already has the role, at a newer version than the open dialog read.
+      const row = memberRows?.find((m) => m.userId === member.userId);
+      return mutations.updateRole.mutateAsync({
         userId: member.userId,
-        expectedVersion: member.version,
+        expectedVersion: (row?.role === role ? row : member).version,
         role,
-      }),
-    [mutations.updateRole],
+      });
+    },
+    [memberRows, mutations.updateRole],
   );
   const customRoles = useMemberCustomRoles({
     workspaceId,

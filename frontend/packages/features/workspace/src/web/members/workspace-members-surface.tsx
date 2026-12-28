@@ -65,12 +65,12 @@ import {
 import type {
   CreateWorkspaceInvitationInput,
   InvitationEntryInput,
+  InvitationEntryRefusalReason,
   WorkspaceInvitation,
   WorkspaceMember,
   WorkspaceRole,
 } from "../../core/types/workspace";
 import type { InviteManyOutcome } from "../../core/types/workspace";
-import type { InvitationEntryRefusalReason } from "../../core/model/errors";
 import type { SectionState, SurfaceFormatters } from "../home/home-models";
 import { IdentityMark } from "../shell/shell-link";
 import { formatCopy } from "../shell/shell-models";

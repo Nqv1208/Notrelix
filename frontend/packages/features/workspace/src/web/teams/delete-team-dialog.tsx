@@ -6,7 +6,7 @@ import {
   DialogTitle,
   cn,
 } from "@notrelix/ui-web";
-import type { TeamReferencesRefusal } from "../../core/model/errors";
+import type { TeamReferencesRefusal } from "../../core/types/workspace";
 import { formatCopy } from "../shell/shell-models";
 import { BTN, BTN_PRIMARY, FOCUS } from "../spaces/space-page-parts";
 import type { WorkspaceTeamsCopy } from "./workspace-teams.copy";
