@@ -1,17 +1,16 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AccountScopeProvider } from "@notrelix/query";
 import { I18nProvider } from "@notrelix/i18n";
 import { ThemeProvider } from "@notrelix/ui-web";
 import { endpoints } from "@notrelix/contracts";
-import {
-  fireEvent,
-  renderPureUi,
-  screen,
-  waitFor,
-  within,
-} from "@notrelix/testing";
 import { webCatalogs } from "../i18n/catalogs";
+
+(
+  globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 interface Row {
   id: string;
@@ -101,9 +100,30 @@ beforeAll(() => {
   Element.prototype.hasPointerCapture = () => false;
   Element.prototype.releasePointerCapture = () => undefined;
 });
+let root: Root | null = null;
 afterEach(() => {
+  act(() => root?.unmount());
+  document.body.innerHTML = "";
+  root = null;
   h.toasts.length = 0;
 });
+
+/** Looks again after each turn of the page until `look` finds something. */
+async function shown<T>(what: string, look: () => T | null | undefined) {
+  for (let turn = 0; turn < 100; turn += 1) {
+    const found = look();
+    if (found) return found;
+    await act(() => new Promise<void>((next) => setTimeout(next, 10)));
+  }
+  throw new Error(`Not on the page: ${what}`);
+}
+const byText = (within: ParentNode, selector: string, text: string) =>
+  [...within.querySelectorAll<HTMLElement>(selector)].find((node) =>
+    node.textContent?.trim().startsWith(text),
+  );
+const alertText = async () =>
+  (await shown("an alert", () => document.querySelector('[role="alert"]')))
+    .textContent;
 
 /** A producer that keeps the member's role, version and custom role, and answers a stale version with 412. */
 function open(refuse: { role?: () => unknown; removal?: () => unknown } = {}) {
@@ -157,7 +177,9 @@ function open(refuse: { role?: () => unknown; removal?: () => unknown } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  renderPureUi(
+  const host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+  const page = (
     <QueryClientProvider client={client}>
       <AccountScopeProvider accountId="acc-test">
         <I18nProvider catalogs={webCatalogs} initialLocale="en">
@@ -166,27 +188,37 @@ function open(refuse: { role?: () => unknown; removal?: () => unknown } = {}) {
           </ThemeProvider>
         </I18nProvider>
       </AccountScopeProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  act(() => root?.render(page));
   return { calls, stillHeld: () => held };
 }
 
 async function chooseMember() {
-  const row = await screen.findByRole("row", { name: /Gina Guest/ });
-  await waitFor(() =>
-    expect(within(row).getByRole("combobox").textContent).toContain("Partner"),
+  const picker = await shown("the custom role of Gina Guest", () => {
+    const row = [...document.querySelectorAll("tr, [role=row]")].find((node) =>
+      node.textContent?.includes("Gina Guest"),
+    );
+    return row && byText(row, '[role="combobox"]', "Partner");
+  });
+  await act(async () => {
+    picker.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  const option = await shown("the role Member", () =>
+    byText(document, '[role="option"]', "Member"),
   );
-  fireEvent.keyDown(within(row).getByRole("combobox"), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("option", { name: /^Member/ }));
+  await act(async () => option.click());
   await confirm();
 }
 
-const confirm = async () =>
-  fireEvent.click(
-    within(await screen.findByRole("alertdialog")).getByRole("button", {
-      name: "Change role",
-    }),
+const confirm = async () => {
+  const button = await shown("Change role", () =>
+    byText(document, '[role="alertdialog"] button', "Change role"),
   );
+  await act(async () => button.click());
+};
 
 const refusal = (ruleCode: string) => () =>
   Object.assign(new Error("rule"), {
@@ -199,7 +231,8 @@ describe("Members: a built-in role for a person who holds a custom one", () => {
     const { calls, stillHeld } = open();
     await chooseMember();
 
-    await waitFor(() => expect(h.toasts).toHaveLength(1));
+    await shown("the confirmation", () => h.toasts[0]);
+    expect(h.toasts).toHaveLength(1);
     expect(calls).toEqual([
       "built-in role, version 7",
       "take the custom role off",
@@ -222,7 +255,7 @@ describe("Members: a built-in role for a person who holds a custom one", () => {
       const { calls, stillHeld } = open({ role: refusal(code) });
       await chooseMember();
 
-      expect((await screen.findByRole("alert")).textContent).toBe(words);
+      expect(await alertText()).toBe(words);
       expect(calls).toEqual(["built-in role, version 7"]);
       expect(stillHeld()).toBe(true);
       expect(h.toasts).toEqual([]);
@@ -236,15 +269,14 @@ describe("Members: a built-in role for a person who holds a custom one", () => {
     });
     await chooseMember();
 
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(
+    expect(await alertText()).toBe(
       "“Partner” still applies, so Gina Guest's permissions are the same as before. The new role is saved and takes over once “Partner” is taken off. Try again.",
     );
     expect(h.toasts).toEqual([]);
 
     failing = false;
     await confirm();
-    await waitFor(() => expect(h.toasts).toHaveLength(1));
+    await shown("the confirmation", () => h.toasts[0]);
     // The repeat quotes the version the first write left behind, so it is not refused as stale.
     expect(calls).toEqual([
       "built-in role, version 7",
