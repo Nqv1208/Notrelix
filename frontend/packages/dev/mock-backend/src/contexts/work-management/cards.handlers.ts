@@ -421,6 +421,8 @@ function projectCardDto(c: MockCardRecord, store: MockStore): CardDtoApi {
       ),
       name: c.title,
       groupId: c.listId,
+      // An archived item is on no board read: its own read is where the next write takes the version from.
+      version: c.version ?? 1,
       isArchived: c.isArchived === true,
       archivedAt: c.isArchived ? (c.archivedAt ?? null) : null,
       archivedByName: c.isArchived ? nameOf(c.archivedByUserId) : null,

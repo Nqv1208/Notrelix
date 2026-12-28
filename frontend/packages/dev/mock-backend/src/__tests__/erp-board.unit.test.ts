@@ -52,6 +52,20 @@ describe("ERP board in the mock world", () => {
     expect(card.members).toEqual([]);
   });
 
+  it("an archived item is read with its version and comes back with the next one", async () => {
+    const { client } = clientFor();
+    const id = "mock-erp-item-118";
+    const archived = await createCardApi(client).getCard(id);
+    expect(archived).toMatchObject({ isArchived: true, version: 1 });
+    await expect(
+      createItemExtrasApi(client).restoreItem(id, archived.version!),
+    ).resolves.toEqual({ version: 2 });
+    expect(await createCardApi(client).getCard(id)).toMatchObject({
+      isArchived: false,
+      version: 2,
+    });
+  });
+
   it("serves /full in the generated contract shape", async () => {
     const { client } = clientFor();
     const dto = await client.api.get<GeneratedFullBoardDto>(
