@@ -62,7 +62,7 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
 
     /// <summary>
     /// Tables without a workspace column whose read policy takes the rule from the parent row, with the query that gives each
-    /// row's parent pair. 054_item_value_read_fast_path.sql gives their read policy the same first arm.
+    /// row's parent pair. 054_item_value_read_fast_path.sql gives their read policy the same first arm; the five tables of 057 are in ChildRowReadPolicyTests.
     /// </summary>
     private static readonly Dictionary<string, string> ParentScoped = new()
     {
@@ -326,8 +326,8 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
             while (await r.ReadAsync()) withFastPath.Add(r.GetString(0));
 
         withFastPath.Should().BeEquivalentTo(
-            [.. All, .. ParentScoped.Keys, .. ChildRowReadPolicyTests.Tables],
-            "031 touches exactly the plain-rule tables, 054 the two parent-scoped ones above and 057 the five of ChildRowReadPolicyTests, and every one of them was rewritten");
+            [.. All, .. ChildRowReadPolicyTests.Tables],
+            "031 touches exactly the plain-rule tables, 054 and 057 the seven of ChildRowReadPolicyTests, and every one of them was rewritten");
 
         // Every application policy of a class A table is the fast rule in full: no policy was left half rewritten.
         await using var halves = new NpgsqlCommand(
