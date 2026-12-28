@@ -1,7 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
-import { createServer, type IncomingHttpHeaders } from "node:http";
-import type { AddressInfo } from "node:net";
-import { networkInterfaces } from "node:os";
+import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import { isIPv4, type AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import {
   apiRead,
@@ -19,12 +19,46 @@ interface Received {
 }
 
 /**
- * Where the receiver listens: only on the address `host.docker.internal` leads to, so nothing else on the network
- * reaches it. That is Docker's own bridge on Linux; Docker Desktop has none here and forwards to the loopback.
+ * Where `host.docker.internal` leads to: the gateway of Docker's default network. Docker is asked, because Node leaves
+ * the `docker0` interface out of its list while no container uses that network.
  */
-const receiverHost =
-  networkInterfaces().docker0?.find((entry) => entry.family === "IPv4")
-    ?.address ?? "127.0.0.1";
+function dockerGateway(): string {
+  const gateways = execFileSync(
+    "docker",
+    [
+      "network",
+      "inspect",
+      "bridge",
+      "--format",
+      "{{range .IPAM.Config}}{{println .Gateway}}{{end}}",
+    ],
+    { encoding: "utf8" },
+  );
+  const gateway = gateways.split("\n").find((line) => isIPv4(line.trim()));
+  if (!gateway) throw new Error("Docker's default network has no gateway.");
+  return gateway.trim();
+}
+
+/**
+ * Listens only on that address, so nothing else on the network reaches the receiver. Docker Desktop keeps the address
+ * inside its own machine and forwards to the loopback instead.
+ */
+async function listenForDocker(server: Server): Promise<void> {
+  const listen = (host: string) =>
+    new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, host, () => {
+        server.off("error", reject);
+        resolve();
+      });
+    });
+  try {
+    await listen(dockerGateway());
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EADDRNOTAVAIL") throw error;
+    await listen("127.0.0.1");
+  }
+}
 
 /** A receiver on this machine: the backend (in Docker) reaches it as host.docker.internal. */
 async function startReceiver() {
@@ -40,7 +74,7 @@ async function startReceiver() {
       response.writeHead(204).end();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, receiverHost, resolve));
+  await listenForDocker(server);
   const { port } = server.address() as AddressInfo;
   return {
     received,
