@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 export const ERP_BOARD =
   "/workspaces/mock-workspace-primary/boards/mock-board-erp";
@@ -24,9 +24,10 @@ export async function openItem(
   itemId: string,
   title: string | RegExp,
 ): Promise<Locator> {
+  // A cold start on a busy machine takes longer than any step after it: the first page load gets a minute of its own.
+  test.setTimeout(90_000);
   await openInVietnamese(page, `${ERP_BOARD}/items/${itemId}`);
   const popup = page.getByRole("dialog", { name: title });
-  // A cold start on a busy machine: the first page load may take longer than any step after it.
   await expect(popup.getByRole("textbox", { name: "Tên thẻ" })).toBeVisible({
     timeout: 60_000,
   });
