@@ -257,9 +257,14 @@ describe("Feature availability", () => {
         onContactSales={vi.fn()}
         checkout="idle"
         onSubscribe={onSubscribe}
+        memberCount={5}
         onRetry={vi.fn()}
       />,
     );
+    // The price is per member, so the total of the people in the account is said before the checkout.
+    expect(
+      screen.getByText("Members now: 5. Total: 495,000 VND per month"),
+    ).toBeTruthy();
     // One button: the paid plan. Free is the current plan and Enterprise is contact sales.
     fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(onSubscribe).toHaveBeenCalledWith("pro");

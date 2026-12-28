@@ -73,13 +73,19 @@ internal sealed class BillingOperationWorkStore(
                 .Select(s => s.ProviderSubscriptionId)
                 .SingleOrDefaultAsync(cancellationToken)
             : null;
+        // The people who take a member seat now are the ones the checkout charges for; an account always pays for at least one.
+        var memberSeats = operation.Kind == BillingOperationKind.Checkout
+            ? await context.Database
+                .SqlQuery<int>($"SELECT GREATEST(member_seats, 1) AS \"Value\" FROM ops.billing_account_usage({operation.AccountId}, NULL)")
+                .SingleAsync(cancellationToken)
+            : 1;
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return claimed
             ? new ClaimedBillingOperation(
                 operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts,
-                providerInvoiceId, providerSubscriptionId)
+                providerInvoiceId, providerSubscriptionId, memberSeats)
             : null;
     }
 
