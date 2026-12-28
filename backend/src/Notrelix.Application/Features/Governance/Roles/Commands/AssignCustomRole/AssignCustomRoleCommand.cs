@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Billing.Public.Seats;
@@ -38,11 +39,12 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
     private readonly IWorkspaceMemberFacts _members;
     private readonly CustomRoleChangeRecorder _recorder;
     private readonly IAccessChangeSignal _access;
+    private readonly IAccountMembershipFacts _accounts;
 
     public AssignCustomRoleCommandHandler(
         IGovernanceDbContext context, ICurrentRequestContext request, IDateTimeProvider clock,
         IBillingCapabilityFacts billing, IBillingSeatGate seats, IWorkspaceMemberFacts members,
-        CustomRoleChangeRecorder recorder, IAccessChangeSignal access)
+        CustomRoleChangeRecorder recorder, IAccessChangeSignal access, IAccountMembershipFacts accounts)
     {
         _context = context;
         _request = request;
@@ -52,6 +54,7 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
         _members = members;
         _recorder = recorder;
         _access = access;
+        _accounts = accounts;
     }
 
     public async Task<Result> Handle(AssignCustomRoleCommand command, CancellationToken cancellationToken)
@@ -85,6 +88,11 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
         if (current?.CustomRoleId == role.Id)
         {
             return Result.Success();
+        }
+
+        if (CustomRoleRules.BillingOf(role.AddedActions).Length > 0)
+        {
+            await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
         }
 
         // A Guest given a Member-or-higher base takes a member seat.

@@ -13232,6 +13232,12 @@ export interface components {
             paymentPending?: boolean;
             canPay?: boolean;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto": {
+            /** Format: uuid */
+            userId?: string;
+            name?: string | null;
+            isOwner?: boolean;
+        };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
             kind?: string | null;
             /** Format: date-time */
@@ -13256,6 +13262,7 @@ export interface components {
             version?: number;
             cancellation?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto"];
             overdue?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"];
+            managers?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"][] | null;
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto": {
             planCode?: string | null;

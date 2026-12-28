@@ -257,6 +257,40 @@ public sealed class CustomRolePipelineIntegrationTests : IAsyncLifetime
         (await RolesOfAsync(stack.AccountId)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ABillingRole_IsWrittenAndGivenByAnAccountOwnerOnly_AndManagingIncludesSeeing()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var admin = await AddAccountMemberAsync(stack, AccountRole.Admin, "Admin");
+        var member = await _host.AddMemberAsync(stack, WorkspaceRole.Member);
+        using var asAdmin = As(stack.AccountId, admin);
+        using var asOwner = As(stack.AccountId, stack.OwnerId);
+
+        var refused = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
+            asAdmin, Create("Pays", added: ["ManageBilling"], removed: [])));
+        refused.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
+        (await RolesOfAsync(stack.AccountId)).Should().BeEmpty();
+
+        var pays = await SendRoleAsync(asOwner, Create("Pays", added: ["ManageBilling"], removed: []));
+        pays.AddedActions.Should().BeEquivalentTo("ManageBilling", "ViewBilling");
+
+        // The Admin renames it, but cannot take the billing actions out of it.
+        var renamed = await SendRoleAsync(asAdmin, new UpdateCustomRoleCommand(pays.Id, pays.Version, "Payers", null, ["ManageBilling"], None));
+        var taken = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
+            asAdmin, new UpdateCustomRoleCommand(pays.Id, renamed.Version, "Payers", null, None, ["CreateBoard"])));
+        taken.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
+
+        var workspaceOwner = await _host.AddMemberAsync(stack, WorkspaceRole.Owner, "Workspace owner, account member");
+        using var asWorkspaceOwner = As(stack.AccountId, workspaceOwner);
+        var given = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
+            asWorkspaceOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, pays.Id)));
+        given.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
+        (await AssignmentsAsync(stack.WorkspaceId)).Should().BeEmpty();
+
+        await OrgTreeTestHost.SendIdempotentAsync(asOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, pays.Id));
+        (await AssignmentsAsync(stack.WorkspaceId)).Should().ContainSingle();
+    }
+
     // ── UC-GOV-C02: change ──────────────────────────────────────────────────
 
     [Fact]

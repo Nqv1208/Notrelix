@@ -54783,6 +54783,23 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
         "type": "object",
         "properties": {
@@ -54856,6 +54873,13 @@
           },
           "overdue": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"
+          },
+          "managers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

@@ -37,7 +37,8 @@ public class ArchiveCustomRoleHandlerTests
             context.Object, request.Object, clock.Object,
             new Mock<IIntegrationEventCollector>().Object, new Mock<IAuditService>().Object);
         return new ArchiveCustomRoleCommandHandler(
-            context.Object, request.Object, clock.Object, recorder, new Mock<IAccessChangeSignal>().Object);
+            context.Object, request.Object, clock.Object, recorder, new Mock<IAccessChangeSignal>().Object,
+            Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>());
     }
 
     private CustomRole Role(string name, CustomRoleBase baseRole = CustomRoleBase.Member)

@@ -56,6 +56,8 @@ export interface BillingCatalogSurfaceProps {
   readonly state: SectionState<BillingCatalogDto>;
   readonly contact: BillingContactState;
   readonly onContactSales: () => void;
+  /** The reader sees billing without managing it: nothing here asks sales or starts a checkout. */
+  readonly readOnly?: boolean;
   /** Where the checkout of a paid plan stands; omitted when the page offers no checkout. */
   readonly checkout?: BillingOperationUi;
   /** Starts the checkout of the plan with this catalog code. */
@@ -305,7 +307,7 @@ export function BillingCatalogSurface(props: BillingCatalogSurfaceProps) {
                   <small role="status" className={SMALL}>
                     {formatCopy(c.contactRequested, { day: requestedDay })}
                   </small>
-                ) : plan.contractPriced ? (
+                ) : plan.contractPriced && !props.readOnly ? (
                   <>
                     <button
                       type="button"
