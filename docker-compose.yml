@@ -65,6 +65,10 @@ services:
   # profile prevents a release from becoming healthy without its broker.
   rabbitmq:
     image: ${NOTRELIX_RABBITMQ_IMAGE:-rabbitmq:4.3-management}
+    # RabbitMQ keeps its queues in a folder named after the host name. Without a fixed name a new container starts with an empty
+    # folder, and every message that still waited in the old one is lost. A server that ran before this line needs its old
+    # name here once: see "Host name of the broker" in docs/infrastructure/deployment-runtime.md.
+    hostname: ${RABBITMQ_HOSTNAME:-rabbitmq}
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required}
@@ -73,7 +77,9 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      # As the broker's own user: a check that runs as root before the server is up creates the cookie file that the server then may
+      # not read, and the broker exits.
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "ping"]
       interval: 15s
       timeout: 10s
       retries: 5

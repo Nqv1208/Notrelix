@@ -107,6 +107,8 @@ Reassessment condition: drop the derived image and pin the official digest again
 
 `[images.nginx]` and `[images.rabbitmq]` follow the same pattern when the official digest lags OS security fixes: `infra/nginx/Dockerfile` (`apk upgrade`) and `infra/rabbitmq/Dockerfile` (named `apt-get install --only-upgrade` packages) are built, scanned without an ignore file and published to `ghcr.io/<owner>/notrelix-nginx` / `notrelix-rabbitmq` by `.github/workflows/runtime-patched-images.yml` on `main`. The lock keeps the official digest until the published index digest is pinned in a reviewed commit (also the `FALLBACK_*` copies where they exist). Rebuild obligation and reassessment condition match the postgres image: bump `NGINX_BASE` / `RABBITMQ_BASE` with each new official digest, drop the derived image once an official digest passes the runtime-image gate unaided. `[images.redis]` met that condition in December 2026 and pins the official digest again.
 
+A new RabbitMQ digest makes Compose create the broker container again. On a server that ran a broker before the fixed host name, set `RABBITMQ_HOSTNAME` first, or the waiting messages are lost: see "Host name of the broker" in [`deployment-runtime.md`](../infrastructure/deployment-runtime.md).
+
 ## 9. Production operations
 
 Development builds remain available through Make. Staging/production build/deploy targets intentionally fail; operators use Release Candidate / Promote Staging-Verified Release workflows so production bytes always come from a sealed manifest.
