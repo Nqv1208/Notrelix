@@ -161,6 +161,36 @@ describe("ItemActionsMenuItems", () => {
     ).toContain(en.reasonUnarchiveFirst);
   });
 
+  it("FUI[wm.item-lifecycle:menu-archived] locks what the server refuses on an archived item until it is unarchived", () => {
+    const on = { reopen: vi.fn(), follow: vi.fn(), duplicate: vi.fn() };
+    renderMenu({
+      item: { itemId: "i1", archived: true, completed: true, following: false },
+      on,
+    });
+    for (const label of [en.reopen, en.follow, en.duplicate]) {
+      const entry = screen.getByRole("menuitem", {
+        name: new RegExp(`^${label}`),
+      });
+      expect(entry.getAttribute("aria-disabled")).toBe("true");
+      expect(entry.textContent).toContain(en.reasonUnarchiveFirst);
+      fireEvent.click(entry);
+    }
+    for (const handler of Object.values(on))
+      expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("FUI[wm.watch:menu-archived] lets a follower of an archived item stop following", () => {
+    const follow = vi.fn();
+    renderMenu({
+      item: { itemId: "i1", archived: true, completed: false, following: true },
+      on: { follow },
+    });
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: new RegExp(`^${en.unfollow}`) }),
+    );
+    expect(follow).toHaveBeenCalledWith("i1", false);
+  });
+
   it("FUI[wm.item-lifecycle:menu-unarchive] unarchives an archived item for someone who can edit", () => {
     const on = renderMenu({
       item: { itemId: "i1", archived: true, completed: false },
