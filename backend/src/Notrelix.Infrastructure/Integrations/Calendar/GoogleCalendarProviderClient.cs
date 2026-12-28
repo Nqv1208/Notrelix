@@ -122,8 +122,8 @@ internal sealed class GoogleCalendarProviderClient(HttpClient http, ILogger<Goog
             summary = title,
             // An event deleted at the provider and not yet read back is kept there as cancelled; a change must bring it back.
             status = "confirmed",
-            start = new { date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
-            end = new { date = day.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            start = AllDay(day, upsert.ExternalEventId is not null),
+            end = AllDay(day.AddDays(1), upsert.ExternalEventId is not null),
             extendedProperties = new
             {
                 @private = new Dictionary<string, string>
@@ -146,6 +146,17 @@ internal sealed class GoogleCalendarProviderClient(HttpClient http, ILogger<Goog
                 ? new(ProviderOutcome.Terminal)
                 : new(ProviderOutcome.Success, new ProviderEventWritten(id, Text(document.RootElement, "etag"), Plain(Text(document.RootElement, "summary")), DueOf(document.RootElement)));
         }
+    }
+
+    /// <summary>
+    /// An all-day start or end. A change merges into the stored object, so the time of an event that was made timed at the
+    /// provider is cleared with nulls; an event may not hold both a date and a dateTime.
+    /// </summary>
+    private static Dictionary<string, string?> AllDay(DateTime day, bool change)
+    {
+        var value = new Dictionary<string, string?> { ["date"] = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+        if (change) value["dateTime"] = value["timeZone"] = null;
+        return value;
     }
 
     /// <summary>The date the event starts: an all-day `date` or the `dateTime` of a timed event, as UTC.</summary>

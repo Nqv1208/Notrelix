@@ -56,7 +56,7 @@ public sealed class PushItemToCalendarCommandHandler(
         if (facts is null || !seen.Contains(facts.BoardId)) throw new NotFoundException(ItemKind, request.ItemId);
         if (facts.IsArchived)
             throw new DomainRule(IntegrationRuleCodes.Integrations_Calendar_ItemArchived, "An archived item is not written to a calendar.");
-        if (facts.DueAt is not { } due)
+        if (facts.DueDay is not { } due)
             throw new DomainRule(IntegrationRuleCodes.Integrations_Calendar_ItemNeedsDate, "Give the item a due date before adding it to a calendar.");
 
         var connection = await IntegrationConnectionLookup.RequireAsync(context, request.WorkspaceId, integration.ConnectionId, cancellationToken);
@@ -70,7 +70,7 @@ public sealed class PushItemToCalendarCommandHandler(
         var existing = link is { ProviderDeletedAt: null } ? link.ExternalEventId : null;
         var written = await provider.PutEventAsync(
             connection.Provider, token, integration.ExternalCalendarId,
-            new ProviderEventUpsert(existing, facts.Title, due.UtcDateTime.Date, ItemKind, request.ItemId), cancellationToken);
+            new ProviderEventUpsert(existing, facts.Title, due.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ItemKind, request.ItemId), cancellationToken);
         if (!written.Succeeded)
             throw new DomainRule(IntegrationRuleCodes.Integrations_Calendar_ProviderWrite, "The provider could not take the item now.");
 

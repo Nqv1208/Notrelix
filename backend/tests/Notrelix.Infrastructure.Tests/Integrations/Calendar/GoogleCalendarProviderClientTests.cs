@@ -157,10 +157,23 @@ public class GoogleCalendarProviderClientTests
         sent.Should().Contain(ItemId.ToString("D")).And.Contain("work-management.board-item");
         post.Headers.Authorization!.Parameter.Should().Be(Token);
 
-        var (patchClient, patches) = ClientAnswering(HttpStatusCode.OK, """{ "id": "ev1", "etag": "\"8\"" }""");
+        sent.Should().NotContain("dateTime");
+
+        var changes = new List<string>();
+        var (patchClient, patches) = ClientAnswering(HttpStatusCode.OK, """{ "id": "ev1", "etag": "\"8\"" }""",
+            capture: request => changes.Add(request.Content!.ReadAsStringAsync().Result));
         await patchClient.PutEventAsync(IntegrationProvider.Google, Token, "team@example.com", upsert with { ExternalEventId = "ev/1" }, default);
         patches.Single().Method.Should().Be(HttpMethod.Patch);
         patches.Single().RequestUri!.AbsoluteUri.Should().EndWith("/events/ev%2F1");
+        // The event may have been made timed at the provider: a change clears the time, or Google keeps both and refuses.
+        using var change = System.Text.Json.JsonDocument.Parse(changes.Single());
+        foreach (var (name, date) in new[] { ("start", "2026-12-01"), ("end", "2026-12-02") })
+        {
+            var value = change.RootElement.GetProperty(name);
+            value.GetProperty("date").GetString().Should().Be(date);
+            value.GetProperty("dateTime").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+            value.GetProperty("timeZone").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+        }
     }
 
     [Theory]

@@ -10,6 +10,6 @@ public interface IWorkItemCalendarFacts
     Task<WorkItemCalendarFacts?> FindAsync(Guid workspaceId, Guid itemId, CancellationToken cancellationToken);
 }
 
-/// <param name="DueAt">The Item's due moment, or null when it has none.</param>
+/// <param name="DueDay">The day the Item is due on the Workspace's clock, or null when it has none.</param>
 /// <param name="IsArchived">The Item is archived: it stays readable and is not written to a calendar.</param>
-public sealed record WorkItemCalendarFacts(Guid BoardId, string Title, DateTimeOffset? DueAt, bool IsArchived);
+public sealed record WorkItemCalendarFacts(Guid BoardId, string Title, DateOnly? DueDay, bool IsArchived);

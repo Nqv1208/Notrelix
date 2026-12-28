@@ -357,7 +357,7 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
     }
 
     private async Task<CalendarItemLinkDto> PushAsync(
-        Guid integrationId, Guid itemId, FakeProvider provider, string title = "Close books", DateTimeOffset? due = null, bool seen = true, bool archived = false)
+        Guid integrationId, Guid itemId, FakeProvider provider, string title = "Close books", DateOnly? due = null, bool seen = true, bool archived = false)
     {
         var tenant = Tenant(_a);
         await using var db = _fixture.CreateAppContext(tenant);
@@ -371,7 +371,7 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
         var boardId = Guid.NewGuid();
         var facts = new Moq.Mock<IWorkItemCalendarFacts>();
         facts.Setup(f => f.FindAsync(_a.WorkspaceId, itemId, Moq.It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new WorkItemCalendarFacts(boardId, title, due ?? new DateTimeOffset(2026, 11, 20, 17, 30, 0, TimeSpan.Zero), archived));
+            .ReturnsAsync(new WorkItemCalendarFacts(boardId, title, due ?? new DateOnly(2026, 11, 20), archived));
         var visibility = new Moq.Mock<IResourceVisibility>();
         visibility.Setup(v => v.VisibleBoardIdsAsync(_a.WorkspaceId, _a.User.Id, Moq.It.IsAny<CancellationToken>()))
             .ReturnsAsync(seen ? [boardId] : []);
@@ -397,7 +397,7 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
         await PushAsync(id, item, provider, "Close books renamed");
 
         provider.Writes.Select(w => w.ExternalEventId).Should().Equal(null, "made-1");
-        provider.Writes[0].DueDate.Should().Be(new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc), "the day is the UTC day of the due moment, the day an inbound change would set");
+        provider.Writes[0].DueDate.Should().Be(new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc), "the day Work Management says the item is due");
         provider.TokensSeen.Should().OnlyContain(t => t == AccessToken);
         var binding = await ReadBindingAsync(id);
         var link = binding.EventLinks.Should().ContainSingle().Subject;
