@@ -8,6 +8,7 @@ import {
   type CreateItemWithDetailsInput,
 } from "@notrelix/work-management-state";
 import {
+  fieldWireValue,
   personInitials,
   type Board,
   type CardDetail,
@@ -69,6 +70,8 @@ export interface CardDraftDefaults {
   readonly startDate?: string | null;
   readonly dueDate?: string | null;
   readonly assigneeIds?: readonly string[];
+  /** Custom field values by field id (the Calendar's own Date field). */
+  readonly fieldValues?: Readonly<Record<string, unknown>>;
 }
 
 function emptyDraft(defaults: CardDraftDefaults): CardDraft {
@@ -82,7 +85,7 @@ function emptyDraft(defaults: CardDraftDefaults): CardDraft {
     dueDate: defaults.dueDate ?? null,
     assigneeIds: defaults.assigneeIds ?? [],
     labelIds: [],
-    fieldValues: {},
+    fieldValues: defaults.fieldValues ?? {},
     checklists: [],
     links: [],
     files: [],
@@ -564,7 +567,13 @@ export function useCardDraft({
       .filter(
         ([, value]) => value !== null && value !== undefined && value !== "",
       )
-      .map(([fieldDefinitionId, value]) => ({ fieldDefinitionId, value })),
+      .map(([fieldDefinitionId, value]) => ({
+        fieldDefinitionId,
+        value: fieldWireValue(
+          board.fieldDefinitions.find((f) => f.id === fieldDefinitionId),
+          value,
+        ),
+      })),
     checklists: draft.checklists
       .filter((list) => list.title.trim() !== "")
       .map((list) => ({

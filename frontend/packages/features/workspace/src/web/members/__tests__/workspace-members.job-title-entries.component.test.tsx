@@ -13,10 +13,8 @@ import {
   membersDefaultScenario,
   membersInvitationsScenario,
 } from "../../../verification/workspace-members-fixtures";
-import {
-  parseInvitationEntryRefusals,
-  type InvitationEntryRefusalReason,
-} from "../../../core/model/errors";
+import { parseInvitationEntryRefusals } from "../../../core/model/errors";
+import type { InvitationEntryRefusalReason } from "../../../core/types/workspace";
 import type { JobTitleOutcome } from "../edit-job-title-dialog";
 import {
   WorkspaceMembersSurface,

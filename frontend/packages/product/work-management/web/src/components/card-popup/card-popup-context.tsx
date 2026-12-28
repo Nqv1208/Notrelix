@@ -5,11 +5,12 @@ import type {
   CardDetail,
   FieldDefinition,
 } from "@notrelix/work-management-core";
-import type {
-  ItemSheetGroup,
-  TaskDetailCallbacks,
-  TaskDetailCapabilities,
-  TaskDetailData,
+import {
+  canWriteComment,
+  type ItemSheetGroup,
+  type TaskDetailCallbacks,
+  type TaskDetailCapabilities,
+  type TaskDetailData,
 } from "../card-detail/task-detail-types";
 import type { findItemFields } from "../card-detail/item-field-editors";
 import type { CardPopupCopy } from "./card-popup.copy";
@@ -205,6 +206,23 @@ export function useCardPopup(): CardPopupModel {
 export function useCanEdit(): boolean {
   const { readOnly, capabilities } = useCardPopup();
   return readOnly === null && capabilities.canEditFields;
+}
+
+/**
+ * Whether the card takes a new comment, reply, reaction or vote: the person has
+ * the right to comment, and the card is there and not archived (the server
+ * refuses each of these on an archived card; editing, deleting and resolving a
+ * comment that is there goes on).
+ */
+export function canAddToCard({
+  capabilities,
+  readOnly,
+}: Pick<CardPopupModel, "capabilities" | "readOnly">): boolean {
+  return (
+    canWriteComment(capabilities) &&
+    readOnly !== "item-archived" &&
+    readOnly !== "gone"
+  );
 }
 
 /** The chips keep their editable look while a new card is on its way (they are inert then): Kanban-CardPopup-Create-States. */

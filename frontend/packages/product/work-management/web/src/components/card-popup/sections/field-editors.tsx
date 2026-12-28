@@ -718,6 +718,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={312}
@@ -747,6 +748,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={340}
@@ -794,6 +796,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={240}
@@ -888,6 +891,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={220}
@@ -953,6 +957,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={240}
@@ -1024,6 +1029,7 @@ function FieldControlBody({
     return (
       <PanelPopover
         fieldSheet
+        label={field.name}
         open={open}
         onOpenChange={setOpen}
         width={240}

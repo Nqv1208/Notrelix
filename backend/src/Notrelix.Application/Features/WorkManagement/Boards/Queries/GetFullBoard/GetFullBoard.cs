@@ -69,7 +69,7 @@ public class GetFullBoardQueryHandler : IRequestHandler<GetFullBoardQuery, Resul
     internal static List<CriteriaField> CriteriaFieldsOf(IReadOnlyList<BoardField> fields)
     {
         var live = fields.Where(f => f.DeletedAt == null).OrderBy(f => f.Position).ToList();
-        var dueId = live.Where(f => f.Type == FieldType.Date).Select(f => (Guid?)f.Id).FirstOrDefault();
+        var dueId = live.Where(f => f.Type == FieldType.Date).OrderByDescending(f => f.IsSystem).Select(f => (Guid?)f.Id).FirstOrDefault();
         // The client's own reading of people: the first field that names an owner or assignee (or holds people)
         // mirrors the Item's members; the first Person field falls back to them.
         static bool NamesPerson(BoardField f)
@@ -83,7 +83,6 @@ public class GetFullBoardQueryHandler : IRequestHandler<GetFullBoardQuery, Resul
         return live
             .Select(f =>
             {
-                var name = f.Name.Trim().ToLowerInvariant();
                 var person = f.Id == mirrorsPeopleId && f.Type == FieldType.Person ? PersonSource.Members
                     : f.Id == firstPersonId ? PersonSource.StoredOrMembers
                     : PersonSource.Stored;
@@ -91,7 +90,7 @@ public class GetFullBoardQueryHandler : IRequestHandler<GetFullBoardQuery, Resul
                     f.Id,
                     f.Type,
                     f.Id == dueId,
-                    name.Contains("due") && name.Contains("date"),
+                    f.IsSystem && f.Type == FieldType.Date,
                     person,
                     f.Options.OrderBy(option => option.Position).ThenBy(option => option.Id).Select(option => option.Id).ToList());
             })

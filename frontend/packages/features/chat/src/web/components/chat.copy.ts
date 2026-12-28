@@ -590,7 +590,7 @@ export const en = {
       limit:
         "{{name}} was not uploaded: a message holds at most {{max}} files.",
       storage:
-        "{{name}} was not uploaded: there is not enough storage left in this account's plan. An account owner can upgrade it.",
+        "{{name}} was not uploaded: there is not enough storage left in this account's plan. Deleted files count until they are erased for good, after 30 days. An account owner can upgrade the plan.",
       invalid:
         "{{name}} was not uploaded: the file could not be read (is it empty?).",
       unavailable:
@@ -1760,7 +1760,7 @@ export const vi: ChatCopy = {
       blocked: "Chưa tải lên {{name}}: không đính kèm được loại tệp này.",
       limit: "Chưa tải lên {{name}}: mỗi tin nhắn có tối đa {{max}} tệp.",
       storage:
-        "Chưa tải lên {{name}}: gói của tài khoản không còn đủ dung lượng. Chủ tài khoản có thể nâng cấp gói.",
+        "Chưa tải lên {{name}}: gói của tài khoản không còn đủ dung lượng. Tệp đã xóa vẫn tính cho tới khi bị xóa hẳn, sau 30 ngày. Chủ tài khoản có thể nâng cấp gói.",
       invalid: "Chưa tải lên {{name}}: không đọc được tệp (có thể tệp trống).",
       unavailable:
         "Chưa tải lên {{name}}: tin nhắn này không nhận thêm tệp được nữa.",

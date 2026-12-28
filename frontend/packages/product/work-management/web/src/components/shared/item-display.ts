@@ -4,6 +4,12 @@
  * always injected. Calendar days use an optional IANA `timeZone`; without
  * one the runtime time zone is used, the same default everywhere.
  */
+import {
+  calendarParts,
+  type CalendarParts,
+} from "@notrelix/work-management-core";
+
+export { calendarParts };
 
 // ─── Person mark tone ───────────────────────────────────────────────────────
 
@@ -176,14 +182,6 @@ export function itemLabelTone(label: {
 
 // ─── Calendar days ──────────────────────────────────────────────────────────
 
-export interface CalendarParts {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
-  readonly hour: number;
-  readonly minute: number;
-}
-
 const DAY_MS = 86_400_000;
 
 export function toValidDate(value: string | Date): Date | null {
@@ -191,26 +189,19 @@ export function toValidDate(value: string | Date): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Wall-clock parts of `date` in `timeZone` (the runtime zone when omitted). */
-export function calendarParts(date: Date, timeZone?: string): CalendarParts {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return {
-    year: value("year"),
-    month: value("month"),
-    day: value("day"),
-    hour: value("hour"),
-    minute: value("minute"),
-  };
+/**
+ * A moment as the clock on the wall of `timeZone` shows it, for a calendar that
+ * draws local dates: its own day and time are those of the zone. Never send it.
+ */
+export function wallDate(value: string | Date, timeZone?: string): Date {
+  const parts = calendarParts(new Date(value), timeZone);
+  return new Date(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+  );
 }
 
 function dayNumber(parts: CalendarParts): number {

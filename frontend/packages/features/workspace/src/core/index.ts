@@ -30,6 +30,9 @@ export type {
   WorkspaceFigures,
   WorkspaceSettings,
   CreateWorkspaceInvitationInput,
+  InvitationEntryRefusalReason,
+  TeamReference,
+  TeamReferencesRefusal,
 } from "./types/workspace";
 
 export {

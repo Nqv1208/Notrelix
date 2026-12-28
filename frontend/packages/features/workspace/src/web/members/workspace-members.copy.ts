@@ -227,9 +227,12 @@ export const en = {
       frozen: "Custom roles are frozen on this plan. Nothing changed.",
       archived: "That role was just archived. Nothing changed.",
       gone: "This person is no longer in the workspace. Nothing changed.",
-      "no-seat": "No member seat is free for this role. Nothing changed.",
+      "no-seat":
+        "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
       "seats-on-hold":
-        "New members are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
+        "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
+      "custom-kept":
+        "“{{role}}” still applies, so {{name}}'s permissions are the same as before. The new role is saved and takes over once “{{role}}” is taken off. Try again.",
       forbidden: "Only the workspace Owner can give custom roles.",
       failed: "The role couldn't be changed. Nothing changed; try again.",
     },
@@ -693,9 +696,11 @@ export const vi: WorkspaceMembersCopy = {
       archived: "Vai trò đó vừa được lưu trữ. Chưa có gì thay đổi.",
       gone: "Người này không còn ở workspace. Chưa có gì thay đổi.",
       "no-seat":
-        "Không còn ghế thành viên cho vai trò này. Chưa có gì thay đổi.",
+        "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người. Chưa có gì thay đổi.",
       "seats-on-hold":
-        "Chưa thêm được thành viên mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
+        "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
+      "custom-kept":
+        "“{{role}}” vẫn đang áp dụng nên quyền của {{name}} vẫn như cũ. Vai trò mới đã lưu và có hiệu lực khi gỡ xong “{{role}}”. Thử lại nhé.",
       forbidden: "Chỉ Chủ sở hữu workspace gán được vai trò tuỳ chỉnh.",
       failed: "Không đổi được vai trò. Chưa có gì thay đổi; thử lại nhé.",
     },

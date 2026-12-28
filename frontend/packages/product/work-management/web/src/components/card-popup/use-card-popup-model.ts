@@ -16,6 +16,7 @@ import type {
   TaskDetailData,
 } from "../card-detail/task-detail-types";
 import {
+  canAddToCard,
   type CardPopupActions,
   type CardPopupMode,
   type CardPopupReadOnly,
@@ -152,7 +153,7 @@ export function useCardPopupModel(input: CardPopupModelInput): CardPopupModel {
     board: input.board,
     exists: input.mode === "view",
     canEdit: readOnly === null,
-    canVote: input.capabilities.canComment ?? input.capabilities.canEditFields,
+    canVote: canAddToCard({ capabilities: input.capabilities, readOnly }),
   });
   const slots = useMemo(
     () => ({ ...capabilitySlots, ...(input.slots ?? NO_SLOTS) }),

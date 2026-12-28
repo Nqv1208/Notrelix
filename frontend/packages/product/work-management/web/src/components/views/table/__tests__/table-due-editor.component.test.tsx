@@ -27,6 +27,33 @@ function editor(onPick: (day: string | null) => void | Promise<boolean>) {
 }
 
 describe("DueEditor (the table's due calendar)", () => {
+  it.each([
+    // 01:00 UTC on 11 June: still the evening of 10 June in New York, the afternoon of 11 June in Kiritimati.
+    ["America/New_York", "10"],
+    ["Pacific/Kiritimati", "11"],
+  ])(
+    "marks the due day of the workspace in %s, whatever zone the browser is in",
+    (timeZone, day) => {
+      renderPureUi(
+        <DueEditor
+          copy={copy}
+          timeZone={timeZone}
+          dueAt="2026-06-11T01:00:00Z"
+          startAt={null}
+          label="Change due date of ERP-1"
+          onPick={vi.fn()}
+        >
+          <span>Due</span>
+        </DueEditor>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Change due date/ }));
+      const selected = screen
+        .getByRole("grid")
+        .querySelector("[aria-selected=true]");
+      expect(selected?.textContent).toBe(day);
+    },
+  );
+
   it("offers no day before the start date", () => {
     editor(vi.fn());
     const days = [...screen.getByRole("grid").querySelectorAll("button")];

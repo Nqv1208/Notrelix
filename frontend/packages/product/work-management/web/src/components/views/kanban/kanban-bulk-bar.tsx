@@ -10,6 +10,7 @@ import {
 } from "@notrelix/work-management-state";
 import {
   BULK_ITEM_LIMIT,
+  dueOnDay,
   findStatusField,
   orderByKey,
   type Board,
@@ -28,11 +29,6 @@ import {
 import { useArchiveUndoWindow } from "../table/use-archive-undo-window";
 import { useLimitMessage } from "../../shared/use-limit-message";
 
-/** "YYYY-MM-DD" as an instant at 17:00 of that local day. */
-function dueInstant(day: string): string {
-  return new Date(`${day}T17:00:00`).toISOString();
-}
-
 /**
  * The bulk bar of the Kanban: the Table's own bar over the cards picked on
  * the board. Status, assignee, due date and priority go as one request (all
@@ -50,7 +46,10 @@ export function KanbanBulkBar({
   selectedIds,
   onClear,
   onPendingArchiveChange,
+  timeZone,
 }: {
+  /** The board's time zone: a due day is a day there. */
+  timeZone?: string;
   boardId: string;
   workspaceId: string;
   board: Board;
@@ -233,7 +232,7 @@ export function KanbanBulkBar({
         onDue={(day) =>
           settle(
             day
-              ? { type: "set-due-date", dueDate: dueInstant(day) }
+              ? { type: "set-due-date", dueDate: dueOnDay(day, timeZone) }
               : { type: "clear-due-date" },
           )
         }
