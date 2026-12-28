@@ -17,6 +17,10 @@ public class PaymentMethodConfiguration : IEntityTypeConfiguration<PaymentMethod
         builder.Property(x => x.ProviderMethodId).HasColumnName("provider_method_id").IsRequired().HasMaxLength(256);
         builder.Property(x => x.Last4).HasColumnName("last4").IsRequired().HasMaxLength(4);
         builder.Property(x => x.Brand).HasColumnName("brand").IsRequired().HasMaxLength(50);
+        builder.Property(x => x.ExpiryMonth).HasColumnName("expiry_month").IsRequired();
+        builder.Property(x => x.ExpiryYear).HasColumnName("expiry_year").IsRequired();
+        builder.Property(x => x.DeclinedAt).HasColumnName("declined_at");
+        builder.Property(x => x.NoticeKey).HasColumnName("notice_key").HasMaxLength(64);
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().IsRequired().HasMaxLength(50);
         builder.Property(x => x.IsDefault).HasColumnName("is_default");
 
@@ -26,5 +30,10 @@ public class PaymentMethodConfiguration : IEntityTypeConfiguration<PaymentMethod
         builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
 
         builder.HasIndex(x => x.WorkspaceId).HasDatabaseName("idx_payment_methods_workspace_id");
+        // One provider method is one row, and an account has at most one active default: the bounded functions keep to it, the
+        // indexes make a bypass fail instead of leaving two defaults.
+        builder.HasIndex(x => new { x.Provider, x.ProviderMethodId }).IsUnique().HasDatabaseName("ux_payment_methods_provider_method");
+        builder.HasIndex(x => x.AccountId).IsUnique().HasDatabaseName("ux_payment_methods_account_default")
+            .HasFilter("is_default AND status = 'Active'");
     }
 }

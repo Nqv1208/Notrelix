@@ -4,11 +4,13 @@ using Notrelix.Application.Events.Automation;
 using Notrelix.Application.Features.Automation.DTOs;
 using Notrelix.Application.Features.Automation.Executions.Commands.RerunAutomationStep;
 using Notrelix.Application.Features.Automation.Executions.Services;
+using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Domain.Automation;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
+using Notrelix.Domain.Automation.RulesEngine;
 using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
 namespace Notrelix.Application.Tests.Features.Automation.Executions;
@@ -118,6 +120,37 @@ public sealed class RerunAutomationStepTests
         kept.Status.Should().Be(AutomationExecutionStatus.Failed);
         kept.Version.Should().Be(versionBefore);
         kept.RerunOfExecutionId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ASlackStep_IsRerunThroughItsProvider_NotAsABoardAction()
+    {
+        using var context = NewContext();
+        var rule = AutomationRule.Create(
+            Account, Workspace, "rule",
+            AutomationConfiguration.Create(
+                AutomationTriggerDefinition.Create("ItemCreated"),
+                AutomationActionDefinition.Create(
+                    "SlackMessage", $$"""{"connectionId":"{{Guid.CreateVersion7()}}","channel":"#ops","text":"Shipped"}""")),
+            Runner, T0);
+        rule.Enable(Runner, T0);
+        context.AutomationRules.Add(rule);
+        var run = AutomationExecution.Create(
+            Account, Workspace, rule.Id, Guid.CreateVersion7(), T0, null, 0, rule.ConfigurationVersion,
+            AutomationRuleSnapshot.From(rule).Serialize(), Item, Actor);
+        run.Start(T0);
+        run.Fail(AutomationFailureClass.OutcomeUnknown, "Slack gave no answer", T0);
+        context.AutomationExecutions.Add(run);
+        await context.SaveChangesAsync();
+        var events = new Mock<IIntegrationEventCollector>();
+        var handler = new RerunAutomationStepCommandHandler(
+            context, events.Object, new Clock(T0.AddHours(1)),
+            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>(), Mock.Of<IAutomationSlackConnectionCheck>()));
+
+        await handler.Handle(new RerunAutomationStepCommand(rule.Id, run.Id, 0), default);
+
+        events.Verify(e => e.Add(It.IsAny<N8nDispatchRequestedV1>()), Times.Once);
+        events.Verify(e => e.Add(It.IsAny<AutomationMoveItemRequestedV1>()), Times.Never);
     }
 
     [Fact]

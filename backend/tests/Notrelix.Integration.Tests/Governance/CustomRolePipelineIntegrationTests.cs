@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Realtime;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Governance.Roles;
@@ -78,8 +79,8 @@ public sealed class CustomRolePipelineIntegrationTests : IAsyncLifetime
             f.GetCapabilityAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())
             == Task.FromResult<BillingCapabilityFact?>(new BillingCapabilityFact(_enterprise, null, 0, null))));
         services.AddSingleton(Mock.Of<IBillingSeatGate>(g =>
-            g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())
-            == Task.FromResult(_seatFree)));
+            g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())
+            == Task.FromResult(_seatFree ? BillingDecision.Allowed : BillingDecision.Refused(BillingRefusal.LimitReached))));
         services.AddScoped<CustomRoleChangeRecorder>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Members.Services.IWorkspaceGrantProjectionService,
             Notrelix.Infrastructure.Data.Authz.WorkspaceGrantProjectionServiceAdapter>();

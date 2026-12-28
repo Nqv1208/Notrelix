@@ -54,7 +54,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | N | Dashboard/report frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | Filters/date/timezone semantics | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| Q | Export | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| Q | Export | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 15 | 5 | 0 | 0 | 41 | 0 |
+|  | Total | 61 | 14 | 5 | 0 | 0 | 42 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -70,7 +70,7 @@ The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the pla
 
 - Two read-only endpoints serve a work report: `GET /api/v1/boards/{boardId}/report` and `GET /api/v1/workspaces/{workspaceId}/work-report`. Work Management aggregates the figures (`IWorkReportFacts`); Analytics filters by Governance visibility and maps names. There is no Metric registry, no stored Dashboard API, no export, no snapshot API.
 - Domain has `Dashboard`, `DashboardSource`, `DashboardWidget`, `ReportingSnapshot` and rules `AnalyticsRuleCodes`, with Domain tests and EF persistence and RLS. No Application handler or endpoint uses them (`AR-GAP-02`).
-- One production-hardened projection: `WorkspaceWorkItemPlacementProjection`, fed by three consumers, rebuilt by `RebuildWorkspacePlacementsCommand`, read by `GetWorkspacePlacementsQuery` (internal, no route).
+- Two projections: `WorkspaceWorkItemPlacementProjection`, made equal to the boards by seven consumers, rebuilt by F01, compared with the boards every day (V01) and read by `GET .../work-placements` and `GET .../metrics/work-item-count`; and the daily usage rollup of G02, fed by six consumers. The operator console shows the lag and the drift of both (U01).
 - Frontend: `/workspaces/$workspaceId/reports` shows the dashboard list and one dashboard on both backends (`dashboards-api.ts` over `Analytics.Dashboards.*`; the mock backend serves the same routes from `frontend/packages/dev/mock-backend/src/contexts/analytics/dashboards.handlers.ts`); the read-only work report, with a person filter, is at `?view=work`. The mock report builder (eight kinds, layouts, export, drill-down) is retired. Dashboards offer starting layouts, reload and drill-down from a workload row; there is no filter bar (a widget's saved scope is its filter) and export is Q01.
 
 ## 1.3 The ten most important gaps
@@ -83,18 +83,15 @@ The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the pla
 6. Two widget vocabularies coexist: `DashboardWidgetType` and `Widgets.WidgetType`, and widget config is only checked for JSON kind (`AR-GAP-04`, `AR-GAP-05`). M06, W02, W03.
 7. `ReportingSnapshot` is an architecture legacy gap with no lineage (Metric version, source cutoff) and no retention lifecycle (`AR-GAP-06`, `AR-GAP-15`). S01 to S04.
 8. Only Work Management feeds an analytical projection; Documents, Collaboration, Automation, Integrations and Billing have none (`AR-GAP-08`). I01 to K01, L01.
-9. No Analytics observability or data-quality signal: no projection lag, divergence or report latency metric (`AR-GAP-16`). U01, V01.
+9. Closed 2026-12-24: projection lag, failures and drift are on the operator console (`AR-GAP-16`). U01, V01.
 10. The workspace report is authorized with `ViewWorkspace` (and `ManageSpaces` for a space), not with a report permission from Governance; there is no read-only "report viewer" decision (ARREQ049). R01, H03.
 
 ## 1.4 Defects in shipped code
 
 - Missing report permission: `backend/src/Notrelix.Application/Features/Analytics/Reports/Queries/GetWorkspaceReport/GetWorkspaceReport.cs` uses `PermissionAction.ViewWorkspace`; `PermissionAction` has no report action. A guest with workspace view reads aggregate counts of the boards visible to them only because the handler filters by visibility. Acceptable today, fragile when more sources join.
-- Missing authorization pipeline on the internal placement query and command: `GetWorkspacePlacements.cs` and `RebuildWorkspacePlacements.cs` carry `IRequirePermission`, but no endpoint maps them; the rebuild has no operator trigger and no audit (dead code from the product point of view).
-- Unbounded read risk: `GetWorkspacePlacementsQuery` returns every placement row of a workspace as a list with no page or limit (`Placements/Queries/GetWorkspacePlacements/GetWorkspacePlacements.cs`). It is internal now; exposing it as is would be an unbounded read.
 - Mock-only frontend paths: `report-list-surface.tsx`, `report-dashboard-surface.tsx`, `report-widgets.tsx`, `report-dialogs.tsx`, `report-drill-sheet.tsx` and `reports-api.ts` call operations (`reports.list`, `reports.create`, `reports.widgets.save`, `reports.export.start`, and so on) that have no producer; on the real backend the page falls back to the work report (`frontend/apps/web/src/routes/workspaces/$workspaceId/reports.tsx`).
 - No expected version on competing writes: the Dashboard aggregate has a version but no handler passes it; a future update API must require it (ARREQ044).
 - No idempotency: no mutation exists, so a future create, export start or refresh must carry an idempotency key (ARREQ097).
-- Dead code: `WorkspaceUsageDaily` and `FeatureUsageDaily` persistence types have no producer (`AR-GAP-07`, no-growth by the spec).
 - Report period is clamped by validators (`WorkReportPeriod`, 1 to 26 weeks), which is correct; the response always buckets weeks in UTC, which the UI does not disclose.
 
 ## 1.5 Enterprise baseline
@@ -110,14 +107,14 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-ANA-A01 | Register an analytical source contract | A | Source context team, Analytics team | no | no | n/a | no | DEFINED | no source handoff record |
-| UC-ANA-A02 | Receive Work Management placement facts | A | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | only Work source |
+| UC-ANA-A01 | Register an analytical source contract | A | Source context team, Analytics team | yes | n/a | n/a | no | DONE | ten admitted sources, kept equal to the code by a test |
+| UC-ANA-A02 | Receive Work Management placement facts | A | Platform consumer | yes | n/a | n/a | yes | DONE | seven placement facts followed |
 | UC-ANA-B01 | Publish a Metric definition version | B | Analytics team | yes | n/a | n/a | no | DONE | DONE (this PR): code registry validates the frozen shape; a definition without a zero rule is refused, a repeat is a no-op, a changed meaning needs a new version |
 | UC-ANA-B02 | Browse the Metric catalog | B | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): catalog endpoint, hidden when the source is unreadable, the widget picker offers the released Metrics with the server meaning |
-| UC-ANA-C01 | Keep a projection current from source events | C | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
+| UC-ANA-C01 | Keep a projection current from source events | C | Platform consumer | yes | n/a | n/a | yes | DONE | placements and daily usage |
 | UC-ANA-C02 | Read a projection locally | C | Workspace member | yes | n/a | n/a | no | DONE | DONE (this PR): no screen by lead decision; Integration class passed locally |
-| UC-ANA-D01 | A duplicate or replayed fact has no second effect | D | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
-| UC-ANA-E01 | A late or out-of-order fact is ignored | E | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
+| UC-ANA-D01 | A duplicate or replayed fact has no second effect | D | Platform consumer | yes | n/a | n/a | no | DONE | both projections |
+| UC-ANA-E01 | A late or out-of-order fact is ignored | E | Platform consumer | yes | n/a | n/a | no | DONE | both projections |
 | UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): route, audit record with who ran it, refusal for a member and a Guest proved on the application role |
 | UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): the revision rule is the cutover rule; the same route backfills one workspace at a time, resumable by re-running |
 | UC-ANA-G01 | Workspace activity and membership metrics | G | Workspace admin | no | no | Final-Reports | no | DEFINED | no source handoff |
@@ -127,10 +124,10 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | DONE | DONE (this PR): space narrowing, refusal drawn as the forbidden state |
 | UC-ANA-H04 | Choose the report period in weeks | H | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): fixed period choices, UTC week rule stated under the figures |
 | UC-ANA-H05 | Count work items by placement (work-item-count v1) | H | Workspace member | yes | n/a | Final-Reports | no | DONE | DONE (this PR): `work-item-count:v1` is released in the catalog and read by route, readable Boards only, unavailable when the projection is empty; no screen by decision |
-| UC-ANA-I01 | Documents activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
-| UC-ANA-I02 | Collaboration activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
-| UC-ANA-J01 | Automation run outcome report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
-| UC-ANA-J02 | Integration sync health report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
+| UC-ANA-I01 | Documents activity report | I | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): pages created and edited per week over the readable pages, read live through a published Documents fact; the screen waits for a drawn board |
+| UC-ANA-I02 | Collaboration activity report | I | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): comments and mentions per week on the readable pages and board items, counts only, read live through a published Collaboration fact; the screen waits for a drawn board |
+| UC-ANA-J01 | Automation run outcome report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): counts of finished runs by outcome and failure class over the last weeks, read live through a published Automation fact, Owner and Admin only; the screen waits for a drawn board |
+| UC-ANA-J02 | Integration sync health report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): finished and failed deliveries and the last success per connection, Owner and Admin only; a calendar connection has no count because no row is kept per run; the screen waits for a drawn board |
 | UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner | no | no | none | no | DEFINED | no source contract |
 | UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | no | no | none | no | DEFINED | no composer |
 | UC-ANA-M01 | List the dashboards and reports I may open | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
@@ -154,18 +151,18 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | yes | yes | Final-Reports | no | DONE | reload re-reads the dashboard |
 | UC-ANA-Q01 | Export a report to a file | Q | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): CSV download of a dashboard, same access and figures as the screen |
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | yes | yes | Final-Reports | no | DONE | job on `ops.export_jobs`, file kept 24 hours |
-| UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
+| UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | yes | n/a | none | no | DONE | DONE (this PR): the owner schedules a dashboard daily, weekly or monthly for up to 20 members; each gets a file of what they may read at send time and an Inbox notice; the screen waits for a drawn board |
 | UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | DONE | DONE (this PR): restricted member and Guest proven on the application role |
 | UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): a person with items only on a board the viewer cannot read is absent from the assignee rows, proved red then green on a real database |
 | UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | DONE | DONE (this PR): report and placement isolation ran green on the application role |
 | UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | yes | n/a | n/a | no | DONE | DONE (this PR): the only key builder refuses a missing tenant, Metric, period or audience; no report cache exists yet and any later one must use it |
 | UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | DONE | lineage and producer built |
-| UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
+| UC-ANA-S02 | Read a historical snapshot by schema version | S | Dashboard owner | yes | n/a | none | no | DONE | capture, list and read routes; the screen waits for a drawn board |
 | UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | yes | n/a | n/a | no | DONE | DONE (this PR): hosted sweep over the worker connection, 400 day default, operator disables or tunes it by configuration; no per-workspace legal hold exists to honour |
-| UC-ANA-S04 | Handle deletion of a source | S | System | no | no | n/a | no | DEFINED | no rule built |
-| UC-ANA-T01 | A report stays bounded on a large workspace | T | Workspace member | yes | no | n/a | no | IMPLEMENTING | no scale proof |
-| UC-ANA-U01 | Operator sees projection lag and failures | U | Operator | no | n/a | n/a | no | DEFINED | no signals |
-| UC-ANA-V01 | Reconcile a projection with its source | V | Operator | partial | n/a | n/a | no | DEFINED | no divergence report |
+| UC-ANA-S04 | Handle deletion of a source | S | System | yes | n/a | n/a | no | DONE | live figures drop it, a snapshot keeps its figures and says so |
+| UC-ANA-T01 | A report stays bounded on a large workspace | T | Workspace member | yes | yes | n/a | yes | DONE | 10 000 items and 200 boards inside the 3 s budget |
+| UC-ANA-U01 | Operator sees projection lag and failures | U | Operator | yes | yes | n/a | yes | DONE | operator console, Projections |
+| UC-ANA-V01 | Reconcile a projection with its source | V | Operator | yes | yes | n/a | yes | DONE | daily comparison and a route per workspace; repair is separate |
 | UC-ANA-W01 | Publish a breaking Metric version | W | Analytics team | yes | yes | n/a | no | DONE | DONE (this PR): v2 sits beside v1 in the registry, a widget keeps its Metric version until moved, the widget shows its version and says when a newer one is not comparable |
 | UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | yes | n/a | n/a | no | DONE | DONE (this PR): widget config schema 2 beside schema 1, one reader gives both the current shape, an unknown schema fails clearly; snapshot payloads read by their schema |
 | UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | yes | n/a | no | DONE | DONE (this PR): enum merged, frontend kinds mapped to the four, mock builder retired |
@@ -191,22 +188,22 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: product ANA005; ARREQ009 to ARREQ016.
 - Acceptance: Given a source with no deletion semantics, When it is proposed, Then it is refused as not admitted. Given an admitted source, When a Metric names it, Then the registry accepts the reference.
-- Evidence: BE none · FE none · Design n/a · Tests none · Real e2e none
-- State: DEFINED — the inventory lives only in the team spec (section 7); it has no machine-readable form.
+- Evidence: BE `Domain/Analytics/Sources/AnalyticalSource.cs`, `AnalyticalSourceRegistry.cs`, `AnalyticalSourceCatalog.cs`, and `MetricRegistry`, which refuses a Metric whose source is not admitted · FE n/a · Design n/a · Tests `AnalyticalSourceRegistryTests` (each missing answer is refused, deletion and correction included; an id is admitted once; a Metric may name an admitted source and no other), `AnalyticalSourceAdmissionArchitectureTests` (every facts contract and event Analytics uses belongs to an admitted source, every entry is used, and the owner named is the context of the contract) · Real e2e none
+- State: DONE (2026-12-24). Ten sources are admitted: five read live and five fed by events. A source is one owner, its public contracts, identity, scope, correction, deletion and security class; it has no runtime effect. Private tables stay out by `CrossContextPersistenceBoundaryTests`. No real end-to-end run: it is a design-time record, as B01.
 
 ### UC-ANA-A02 Receive Work Management placement facts
 - Capability: A, ANA-001
 - Actors and permission: the Platform consumer host acting as the system, with the workspace tenant context restored from the event.
-- Preconditions: Work Management published `BoardItemCreated`, `BoardItemMoved` or `BoardItemArchived` V2 with account id, workspace id and revision.
+- Preconditions: Work Management published one of the seven facts that change a placement: item created, moved, moved to another board, archived, unarchived, deleted, restored.
 - Input: the integration event envelope.
 - Output: a placement row per item in `reporting.workspace_work_item_placements`.
-- Main flow: 1. The consumer claims the message. 2. It restores tenant context. 3. `WorkspaceWorkItemPlacementService` writes the row. 4. It completes the claim.
-- No-op / rejection / concurrency / retry: a missing account id falls back to the restored tenant; a missing snapshot leaves the projection unchanged and the message retries; a failed projection recovers by replay.
+- Main flow: 1. The consumer claims the message. 2. It restores tenant context. 3. `WorkspaceWorkItemPlacementService` takes the item's lock, reads the item's current placement through `IWorkItemProjectionSource` and makes the row equal to it: added, corrected or removed. A move to another board does the same for the sub-items, which raise no fact of their own. 4. It completes the claim in the same transaction.
+- No-op / rejection / concurrency / retry: an item the producer no longer has leaves no row, whatever the fact says; a failed consumer retries and the claim and the row roll back together; two facts about one item wait for each other, facts about different items do not.
 - UI states: none.
 - Rules: ARREQ033 to ARREQ040; platform-and-messaging contract for consumers.
-- Acceptance: Given a created item, When its event is consumed, Then one placement row exists. Given a consumer failure, When it is retried, Then no duplicate row exists.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Messaging/Consumers/Analytics/WorkItemPlacementConsumers.cs` · FE n/a · Design n/a · Tests `WorkspacePlacementProjectionIntegrationTests.cs` (MovedConsumer, CreatedConsumer, ArchivedConsumer), `backend/tests/Notrelix.Integration.Tests/Messaging/BoardItemMovedPlacementFailureRecoveryRuntimeTests.cs` · Real e2e none
-- State: IMPLEMENTING — the consumer path works, but only Work Management feeds Analytics and nothing reads the rows over HTTP.
+- Acceptance: Given a created item, When its event is consumed, Then one placement row exists. Given a consumer failure, When it is retried, Then no duplicate row exists. Given a deleted, restored, unarchived or moved item, When its fact is consumed, Then the row says what the board says.
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Messaging/Consumers/Analytics/WorkItemPlacementConsumers.cs`, `WorkspaceWorkItemPlacementService.cs`, `PostgresPlacementProjectionLock.cs` · FE n/a · Design n/a · Tests `AnalyticsPlacementLiveFactsAppRoleTests` (HTTP on the application role, outbox, worker: archive, unarchive, delete, restore, move to another board with sub-items, group deletion; red on the previous code), `WorkItemPlacementFactsIntegrationTests`, `BoardItemMovedPlacementFailureRecoveryRuntimeTests`, `AnalyticsProjectionSourceOwnershipArchitectureTests.PlacementConsumers_DependOnlyOnThePlacementService` · Real e2e `analytics-projections.real.e2e.spec.ts` (1 passed on 2026-12-24: the owner compares and rebuilds, a new and a deleted item reach the projection, the operator sees the facts applied, an outsider and a workspace session are refused)
+- State: DONE (2026-12-24). The rows are read by `GET .../work-placements` (C02) and `GET .../metrics/work-item-count` (H05). The usage facts of G02 are the second set of facts Analytics receives; D01 and E01 cover them.
 
 ## Capability B: Metric definition registry
 
@@ -246,13 +243,13 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Preconditions: the projection names its authoritative source and derived key.
 - Input: source facts with identity, scope and revision.
 - Output: derived rows scoped to one workspace.
-- Main flow: 1. Consumer receives a fact. 2. Service compares revision. 3. Row is written under RLS.
-- No-op / rejection / concurrency / retry: a fact with the same or older revision changes nothing; a failed write retries the message.
+- Main flow: 1. Consumer receives a fact. 2. A projection that mirrors current state (placements) makes the row equal to its source; a projection that counts (daily usage) adds one to the day the fact happened. 3. Rows are written on the worker login inside the dedup transaction.
+- No-op / rejection / concurrency / retry: a fact that finds the row already right changes nothing; a repeated fact is dropped by its event identity; a failed write retries the message.
 - UI states: none.
 - Rules: ANA018; ARREQ025 to ARREQ032.
-- Acceptance: Given facts for two workspaces, When consumed, Then each workspace sees only its own rows (`WorkspaceScopes_StayIsolated`).
-- Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Projections/WorkItemPlacement/WorkspaceWorkItemPlacementProjection.cs`, `Placements/Services/WorkspaceWorkItemPlacementService.cs` · FE n/a · Design n/a · Tests `WorkspacePlacementProjectionIntegrationTests.cs` · Real e2e none
-- State: IMPLEMENTING — one reference projection; no generic foundation for the others.
+- Acceptance: Given facts for two workspaces, When consumed, Then each workspace sees only its own rows (`WorkspaceScopes_StayIsolated`, `ARepeatedLateOrOutOfOrderFact_LeavesTheRightNumberOnTheRightDay`).
+- Evidence: BE placements: `WorkspaceWorkItemPlacementProjection.cs`, `WorkspaceWorkItemPlacementService.cs`; daily usage: `UsageRollupConsumers.cs`, `UsageRollupWriter.cs`; both are declared in `AnalyticsProjections.cs`, and an architecture test fails when an Analytics consumer belongs to neither · FE n/a · Design n/a · Tests `WorkspacePlacementProjectionIntegrationTests`, `AnalyticsPlacementLiveFactsAppRoleTests`, `AnalyticsUsageLiveFactsAppRoleTests`, `AnalyticsUsageRollupRealRoleTests` · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
+- State: DONE (2026-12-24). Two projections exist, placements and daily usage, and both follow their facts on the production message graph. A generic projection layer is not built: each has its own rule, and two do not need one (see Lane decisions).
 
 ### UC-ANA-C02 Read a projection locally
 - Capability: C, ANA-003
@@ -273,42 +270,42 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 ### UC-ANA-D01 A duplicate or replayed fact has no second effect
 - Capability: D, ANA-004 Projection identity/idempotency
 - Actors and permission: Platform consumer (system).
-- Preconditions: the fact carries a stable item identity and revision.
+- Preconditions: the fact carries a stable event identity.
 - Input: the same event delivered twice, or replayed after a crash.
-- Output: one row, unchanged.
-- Main flow: 1. Consumer reads the fact. 2. Dedup claim by event and consumer. 3. Service finds equal revision. 4. Nothing is written.
+- Output: the same row, or the same count.
+- Main flow: 1. Consumer reads the fact. 2. Dedup claim by event and consumer, in the transaction of the effect. 3. A repeat finds the claim and stops. 4. For placements a repeat that got past it would still end at the same row, because the row is made equal to the source.
 - No-op / rejection / concurrency / retry: duplicate is a semantic no-op; a crash before commit leaves the claim for reclaim.
 - UI states: none.
 - Rules: ANA019; ARREQ026; PFREQ051 to PFREQ057 (consumer dedup).
-- Acceptance: Given a delivered fact, When it is delivered again, Then the row and revision are unchanged.
-- Evidence: BE `WorkspaceWorkItemPlacementService.cs` · FE n/a · Design n/a · Tests `StaleOrDuplicateFact_DoesNotRegressProjection`, `Rebuild_Duplicate_IsIdempotent` · Real e2e none
-- State: IMPLEMENTING — proven for placement only.
+- Acceptance: Given a delivered fact, When it is delivered again, once or many times at once, Then the row or the count is unchanged.
+- Evidence: BE `DeduplicationConsumeFilter.cs`, `WorkspaceWorkItemPlacementService.cs`, `UsageRollupWriter.cs` · FE n/a · Design n/a · Tests `WorkItemPlacementFactsIntegrationTests.TheSameFacts_InAnyOrderRepeatedOrMissing_EndAtTheSameRow`, `AnalyticsUsageLiveFactsAppRoleTests` (one fact delivered three times, and eight times at once, is counted once; every delivery is seen to arrive), `Rebuild_Duplicate_IsIdempotent` · Real e2e none
+- State: DONE (2026-12-24). Proven for both projections on the production message graph. No real end-to-end run: it is background work with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
 
 ## Capability E: Projection ordering/late-event policy
 
 ### UC-ANA-E01 A late or out-of-order fact is ignored
 - Capability: E, ANA-005 Projection ordering/late-event policy
 - Actors and permission: Platform consumer (system).
-- Preconditions: producer revision is the ordering authority.
-- Input: a fact whose revision is older than the stored one.
-- Output: row keeps the newer state.
-- Main flow: 1. Fact arrives late. 2. Service compares revisions. 3. It discards the older fact.
-- No-op / rejection / concurrency / retry: concurrent newer live fact during rebuild wins at the database (`Rebuild_ConcurrentNewerLiveFact_ConflictsAtDatabase`).
+- Preconditions: the source is readable (placements), or the fact carries the time it happened (daily usage).
+- Input: a fact that arrives after newer ones, or not at all.
+- Output: the figure is what it would have been in order.
+- Main flow: 1. Fact arrives late. 2. Placements: the row is made equal to the source's current state, so an old fact cannot bring back an old value, and the next fact repairs one that never came. Daily usage: the count goes to the day in the fact, not to the day of delivery.
+- No-op / rejection / concurrency / retry: a rebuild and a live fact never interleave: the rebuild holds the workspace lock from before it reads the source until it commits, and readers keep the old rows until then. A fact that read an item before its deletion cannot write it back afterwards.
 - UI states: none.
 - Rules: ARREQ027; ANA020.
-- Acceptance: Given revision 5 stored, When revision 3 arrives, Then revision 5 stays.
-- Evidence: BE `WorkspaceWorkItemPlacementService.cs` · FE n/a · Design n/a · Tests `MovedFact_UpdatesProjection_LastWriteWins`, `Rebuild_OlderSnapshot_PreservesNewerLiveState` · Real e2e none
-- State: IMPLEMENTING — one projection; the late-event policy for other sources is undefined.
+- Acceptance: Given a moved and then archived item, When the facts arrive in any order, repeated or with one missing, Then the row is the archived item in its new group. Given a fact of Monday that arrives on Wednesday, Then Monday counts it.
+- Evidence: BE `WorkspaceWorkItemPlacementService.cs`, `PostgresPlacementProjectionLock.cs`, `UsageRollupWriter.cs` · FE n/a · Design n/a · Tests `WorkItemPlacementFactsIntegrationTests` (five orders, a late fact after a deletion, a fact and a rebuild racing a deletion), `AnalyticsUsageLiveFactsAppRoleTests.ARepeatedLateOrOutOfOrderFact_LeavesTheRightNumberOnTheRightDay` · Real e2e none
+- State: DONE (2026-12-24). A usage fact that never arrives cannot be recounted from a source, so it stays visible to the operator as not applied or discarded (U01). No real end-to-end run: it is background work with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
 
 ## Capability F: Projection rebuild/backfill
 
 ### UC-ANA-F01 Rebuild a workspace placement projection
 - Capability: F, ANA-006 Projection rebuild/backfill
-- Actors and permission: platform operator (Lead decision: a system principal, see Part 4); today only an Application command.
+- Actors and permission: workspace Owner or Admin (`ManageWorkspaceSettings`, see Lane decisions).
 - Preconditions: Work Management public `IWorkItemProjectionSource` is available.
 - Input: workspace id.
 - Output: projection equals producer truth; count of rows touched.
-- Main flow: 1. Command reads the producer snapshot. 2. Service reconciles rows (insert, update, remove missing). 3. Returns count.
+- Main flow: 1. Command takes the workspace lock. 2. It reads the producer snapshot. 3. Service reconciles rows (insert, update, remove missing). 4. Returns count.
 - No-op / rejection / concurrency / retry: producer unavailable fails without mutation and a retry completes; running twice is idempotent; other workspaces are untouched.
 - UI states: none (operator tooling).
 - Rules: ANA019; ARREQ028, ARREQ033 to ARREQ040.
@@ -445,8 +442,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, permission denied, stale.
 - Rules: product section 58; ARREQ073 to ARREQ080.
 - Acceptance: Given ten edits on a private page, When another member views the report, Then those edits are not counted.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — no source contract; no artboard. Build order (2026-12-13): Documents publishes a pages-created-and-edited-per-week fact that takes the page ids the caller may read (the Work report pattern), then a board is drawn.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/documents-report?weeks=` (`GetDocumentsActivityReportEndpoint.cs`, `GetDocumentsActivityReportQuery`, permission `ViewWorkspace`, then `IResourceVisibility.VisiblePageIdsAsync`), the published fact `IPageActivityFacts` (`Features/Documents/Public/PageActivity`) and its Documents-owned implementation `PageActivityFactsService` (two GROUP BY reads over the given pages), migration `AddActivityReportIndexes` · FE `work-report-api.ts` `documentsActivity`, mock handler in `activity-report.handlers.ts` on the mock clock; no screen (see Lane decisions) · Design none · Tests `ActivityReportQueryTests` (only the readable pages are asked for, a quiet week is zero, Monday window, permission and period bounds), Integration `Rls/DocumentsActivityReportAppRoleTests.cs` (application role: ten edits on a page of a Private Space are not counted for a member and are for its owner, as one edited page; a page in the trash and an edit older than the window are not counted; a Guest with nothing shared reads zeros; another workspace never shows and its report is refused; weeks 27 is refused), mock `activity-report.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-24). A member reads, for each of the last 1 to 26 weeks (Monday 00:00 UTC), how many pages were created and how many were edited, over the pages they may read and that are not in the trash. A page counts once a week as edited, in the week its history got an entry: Documents stores no row per save, so an edit shows at most about ten minutes after it is made, and naming a version counts as an edit. A live co-edited page writes no history entry yet, so its edits are not counted until it does. The screen waits for a drawn Final-Reports board.
 
 ### UC-ANA-I02 Collaboration activity report
 - Capability: I, ANA-009
@@ -459,8 +456,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, stale.
 - Rules: product section 59, section 106.
 - Acceptance: Given comments on a hidden board, When the report opens, Then they are excluded.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED. Build order (2026-12-13): Collaboration publishes comment and mention counts per week over the channels and pages the caller may read, then a board is drawn.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/collaboration-report?weeks=` (`GetCollaborationActivityReportEndpoint.cs`, `GetCollaborationActivityReportQuery`, permission `ViewWorkspace`, then the readable page and board ids of `IResourceVisibility`), the published fact `ICommentActivityFacts` (`Features/Collaboration/Public/CommentActivity`) and `CommentActivityFactsAdapter` (two GROUP BY reads), which shares the readable-target rule `ReadableCommentTargets` with comment search, migration `AddActivityReportIndexes` · FE `work-report-api.ts` `collaborationActivity`, mock handler in `activity-report.handlers.ts` on the mock clock; no screen (see Lane decisions) · Design none · Tests `ActivityReportQueryTests` (only the readable pages and boards are asked for, a quiet week is zero, permission and period bounds), Integration `Rls/CollaborationActivityReportAppRoleTests.cs` (application role: comments and mentions on an item of a Private Board and on a page of a Private Space are not counted for a member and are for the owner; a deleted comment, a comment on a deleted item and one older than the window are not counted; no comment text in the answer; a Guest with nothing shared reads zeros; another workspace never shows and its report is refused), mock `activity-report.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-24). A member reads, for each of the last 1 to 26 weeks (Monday 00:00 UTC), how many comments were written and how many times a person was mentioned, on the pages and board items they may read. Counts only: no text, author, mentioned person or place. A deleted comment is not counted; a mention stays counted when its comment is deleted later, because a mention does not record its comment. Chat is a context of its own and its messages are not in this report. The screen waits for a drawn Final-Reports board.
 
 ## Capability J: Automation/Integrations analytics
 
@@ -475,8 +472,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, permission denied, stale.
 - Rules: product section 60; ARREQ073 to ARREQ080.
 - Acceptance: Given two failed and eight successful runs, When opened, Then the failure rate is 20 percent.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED. Build order (2026-12-13): Automation publishes run counts by outcome and failure category (no payload, no secret), then a board is drawn.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/automation-report?weeks=&ruleId=` (`GetAutomationRunReportEndpoint.cs`, `GetAutomationRunReportQuery`, permission `ManageAutomation`), the published fact `IAutomationRunFacts` (`Features/Automation/Public/RunOutcomes`) and its Automation-owned implementation `AutomationRunFactsService` (two GROUP BY reads over the Workspace's executions) · FE `work-report-api.ts` `automationRuns`, mock handler on the mock clock; no screen (see Lane decisions) · Design none · Tests `GetAutomationRunReportTests` (two failed and eight successful runs read 20 percent, no finished run has no rate, rounding, Monday window, a rule narrows it, permission and period bounds), Integration `Rls/AutomationRunReportAppRoleTests.cs` (application role: 8 and 2 runs read 20 percent with the failed ones grouped by class; a queued run, a skipped run and a run older than the window are not counted; a rule narrows it; weeks 27 is refused; a Member is refused; another workspace's runs never show and its Owner cannot read this workspace), mock `work-report.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-14). Owner and Admin read how many runs of the Workspace finished in the last 1 to 26 weeks (Monday 00:00 UTC), as succeeded, failed or cancelled, the failure rate (failed against succeeded plus failed, whole percent, null when no run finished) and the failed runs by the stable failure class. A skipped execution is not a run and one still queued or running is not counted yet. The report carries counts only: no payload, no error text, no response and no secret. Automation stays the owner of the run truth and the report never retries or changes a run. The screen waits for a drawn Final-Reports board.
 
 ### UC-ANA-J02 Integration sync health report
 - Capability: J, ANA-010
@@ -489,8 +486,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, stale.
 - Rules: product section 61.
 - Acceptance: Given a connection failing for two days, When opened, Then it shows two days since last success.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED. Build order (2026-12-13): Integrations publishes sync count, failure count and last success per connection (no token, no payload), then a board is drawn.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/integration-report?weeks=&connectionId=` (`GetIntegrationSyncReportEndpoint.cs`, `GetIntegrationSyncReportQuery`, permission `ManageIntegrations`), the published fact `IConnectionSyncFacts` (`Features/Integrations/Public/SyncOutcomes`) and its Integrations-owned implementation `ConnectionSyncFactsService` (the listed connections, their calendars, one GROUP BY over the delivery log) · FE `work-report-api.ts` `integrationSync`, mock handler in `activity-report.handlers.ts` on the mock clock; no screen (see Lane decisions) · Design none · Tests `GetIntegrationSyncReportTests` (a connection failing for two days shows two days since its last success, never succeeded and not counted stay null, permission and period bounds), Integration `Rls/IntegrationSyncReportAppRoleTests.cs` (application role: five finished deliveries with two failed; a waiting, retrying, skipped or older delivery is not counted; a disconnected connection is gone; a calendar connection has null counts, its last good sync and its failed state; no secret reference, address or error text in the answer; a Member is refused; another workspace never shows; weeks 27 is refused), mock `activity-report.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-24). Owner and Admin read, for each connection the integrations screen lists, how many syncs finished and how many failed in the last 1 to 26 weeks (from Monday 00:00 UTC), when one last succeeded, the whole days since then, and the sync health word that screen shows. A sync is one outgoing delivery (webhook or Slack) once it is delivered or given up on. A calendar connection has no counts (null, never zero): Integrations keeps only the state of its last run, so its last success and health are shown and its number of runs is unknown until a run history exists. The report carries no token, secret, address, error text or payload and never retries a sync. The screen waits for a drawn Final-Reports board.
 
 ## Capability K: Billing/usage analytics
 
@@ -827,7 +824,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: queued, running, completed, failed, expired.
 - Rules: ANA026; product sections 102, 103; ARREQ100 to ARREQ104.
 - Acceptance: Given a large report, When started, Then it completes into a link only the requester can use.
-- Evidence: BE `DashboardExportJobEndpoints.cs` (`POST .../dashboards/{dashboardId}/exports` with Idempotency-Key, `GET .../exports/{exportId}`, `GET .../exports/{exportId}/content`), `StartDashboardExport.cs`, `GetDashboardExport.cs`, `GetDashboardExportContent.cs`, `DashboardOpener` (opens a dashboard for a named viewer, shared with the screen), `DashboardExportJobs.cs` (job rows on `ops.export_jobs`, job type `dashboard-csv`), `DashboardExportWorker.cs` (claim, build, expiry sweep) · FE `dashboards-api.ts` (`startExport`, `getExport`), the export dialog states queued, running, done, failed, expired · Design Final-Reports · Tests `DashboardExportJobTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardExportRunnerIntegrationTests.cs` and `Rls/DashboardExportJobAppRoleTests.cs` (run in CI, need Docker), `dashboards-api.unit.test.ts`, `dashboards.unit.test.ts` (mock backend) · Real e2e none
+- Evidence: BE `DashboardExportJobEndpoints.cs` (`POST .../dashboards/{dashboardId}/exports` with Idempotency-Key, `GET .../exports/{exportId}`, `GET .../exports/{exportId}/content`), `StartDashboardExport.cs`, `GetDashboardExport.cs`, `GetDashboardExportContent.cs`, `DashboardOpener` (opens a dashboard for a named viewer, shared with the screen), `DashboardExportJobs.cs` (job rows on `ops.export_jobs`, job type `dashboard-csv`), `DashboardExportWorker.cs` (claim, build, expiry sweep, rebuild after a stopped worker) · FE `dashboards-api.ts` (`startExport`, `getExport`), the export dialog states queued, running, done, failed, expired · Design Final-Reports · Tests `DashboardExportJobTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardExportRunnerIntegrationTests.cs`, `Analytics/DashboardExportRecoveryTests.cs` and `Rls/DashboardExportJobAppRoleTests.cs` (run in CI, need Docker), `dashboards-api.unit.test.ts`, `dashboards.unit.test.ts` (mock backend) · Real e2e none
 - State: DONE (2026-12-13). Any member who may open a dashboard starts a csv job; a retry under the same key returns the same job. A worker builds the file as the person who asked would see the dashboard (same opening as the screen, so never a board they may not read), stores it for 24 hours and the job moves queued, running, completed, or failed with a code (`no-access` when the person left or lost the dashboard). Only the requester reads the job or downloads the file, the download checks again that the person may still open the dashboard, and an expired file reads as expired and is deleted by the sweep. Proof on the application role: a member who is not the requester, a private dashboard, a person outside the Workspace and an expired file all answer like a made-up id.
 
 ### UC-ANA-Q03 Schedule a recurring report (enterprise baseline)
@@ -841,8 +838,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: success, validation error, permission denied.
 - Rules: product section 75; ANA015.
 - Acceptance: Given a weekly schedule, When a recipient loses board access, Then the next report omits that board.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — delivery owner is undecided between Collaboration and Platform (Part 4).
+- Evidence: BE `ReportScheduleEndpoints.cs` (`POST/GET .../dashboards/{dashboardId}/schedules`, `DELETE .../schedules/{scheduleId}`), `CreateReportSchedule.cs`, `DeleteReportSchedule.cs`, `ListReportSchedules.cs`, domain `ReportSchedule`/`ReportCadences`, table `reporting.report_schedules` (migration `AddReportSchedules`, RLS in 008 and the fast path in 031), `DashboardExportRunner.QueueDueSchedulesAsync` and `NotifyScheduledFile` in `DashboardExportWorker.cs` (the same hosted loop as the file export, so no new worker) · FE `dashboards-api.ts` (`createSchedule`, `listSchedules`, `deleteSchedule`), mock handlers on the mock clock; no screen (see Lane decisions) · Design none · Tests `ReportScheduleTests` (cadence slots, distinct and bounded recipients, a long stop replays no slot), `ReportScheduleCommandTests`, Integration `Analytics/ReportScheduleRunnerIntegrationTests.cs` (a due weekly schedule queues one file per recipient and moves to the next Monday, the same slot never queues a second file, a built file ends with one Inbox notice for its recipient, a recipient who left is skipped with no file and no notice while the others still get theirs, a dashboard turned private reaches its owner only) and `Rls/ReportScheduleAppRoleTests.cs` (application role: owner only, outsider answered like a made-up workspace, recipients must be active members, private goes to the owner, five per dashboard, retry under one key returns the first schedule, deleting the dashboard removes its schedules), mock `dashboards.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-14). The owner of a dashboard schedules it daily, weekly (Monday) or monthly (the 1st) at 06:00 UTC for 1 to 20 active members. At each slot the worker queues one file job per recipient, asked for by that recipient, so the file is cut by the same opening of the dashboard as that person's screen and never holds a board they may no longer read; a recipient who left the Workspace or lost the dashboard is skipped (the job ends `no-access`, no file, no notice). A finished file ends with one Inbox notice that opens the dashboard and keeps the file for 24 hours. The job id is made from the schedule, the slot and the recipient, so a retry of a slot never makes a second file; a long stop replays no missed slot. Email is not sent (no mail provider). The owner schedules through the API; the screen for it waits for a drawn Final-Reports board.
 
 ## Capability R: Authorization/visibility
 
@@ -920,7 +917,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 
 ### UC-ANA-S02 Read a historical snapshot by schema version
 - Capability: S, ANA-019
-- Actors and permission: viewer of the report that created it.
+- Actors and permission: the owner of the dashboard it was made from.
 - Preconditions: snapshot retained.
 - Input: snapshot id.
 - Output: the payload read with its original schema; a notice if Metric version differs from today.
@@ -929,8 +926,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, success, expired, permission denied.
 - Rules: ANA016, ANA028, ANA038.
 - Acceptance: Given a v1 snapshot, When read after v2 ships, Then it renders as v1.
-- Evidence: BE round-trip tests only · FE none · Design none · Tests `SchemaV1Snapshot_RoundTrips_AsVersion1`, `LegacyRowWithoutSchemaVersion_LoadsAsVersion1` · Real e2e none
-- State: DEFINED — no read path.
+- Evidence: BE `DashboardSnapshotEndpoints.cs` (`POST/GET .../dashboards/{dashboardId}/snapshots`, `GET .../snapshots/{snapshotId}`), `ListDashboardSnapshots.cs`, `GetDashboardSnapshot.cs`, `DashboardWidgetSnapshot.cs` (one reader and one private shape per schema version) · FE `dashboards-api.ts` (`captureSnapshots`, `listSnapshots`, `getSnapshot`), mock `dashboard-snapshots.handlers.ts` · Design none · Tests `DashboardWidgetSnapshotTests` (a schema 1 row reads as schema 1, an unknown schema or type is refused), `DashboardSnapshotAppRoleTests` on the application role (owner only even when shared, another account and a made-up id alike, a schema 1 row beside schema 2, 422 for an unknown schema, a board the owner lost hides the figures, a repeat stores once, paging) · Real e2e none
+- State: DONE (2026-12-24). The dashboard owner keeps the figures of every widget with one call, lists the snapshots and reads one with the schema it was stored with; `MetricVersionChanged` says when the Metric means something else today. An expired snapshot answers like a made-up id. No screen: it waits for a drawn board, accepted as for J01, I01 and Q03, with client functions and mock handlers in place.
 
 ### UC-ANA-S03 Purge snapshots by retention and privacy
 - Capability: S, ANA-019
@@ -957,8 +954,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA017, ANA038; ARREQ013.
 - Acceptance: Given a deleted board, When the report opens, Then it is not counted; the old snapshot still shows its recorded figures with a note.
-- Evidence: BE `Rebuild_RowMissingFromSnapshot...` tests · FE none · Design n/a · Tests as listed · Real e2e none
-- State: DEFINED — snapshot policy undecided.
+- Evidence: BE `GetDashboardSnapshot.cs` (`SourceDeleted`, `SourcesNotRecorded`), `DashboardWidgetSnapshot.cs` (schema 2 records the counted boards), the readable-board rule of every live figure, the placement facts of A02 · FE n/a · Design n/a · Tests `DashboardSnapshotAppRoleTests.ADeletedBoard_LeavesTheLiveFigures_AndTheOldSnapshotKeepsItsOwnWithANote` (dashboard, work report and item count drop the board; the snapshot keeps every figure) and `NoForeignKeyCarriesADeletionFromASourceIntoAnalytics`, `AnalyticsPlacementLiveFactsAppRoleTests` (a deleted and a restored item), `WorkItemPlacementFactsIntegrationTests` (a repeated deletion) · Real e2e none
+- State: DONE (2026-12-24). The policy is decided (Lane decisions). A deleted board is noted; a single deleted item is not, because a snapshot holds totals and not items. No real end-to-end run: it is a system rule with no screen, accepted under the 2026-11-19 coordinator DoD as for F01, F02 and S03.
 
 ## Capability T: Performance/storage strategy
 
@@ -973,40 +970,40 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, error.
 - Rules: ANA021; ARREQ105 to ARREQ112.
 - Acceptance: Given 10 000 items, When the report opens, Then it answers within the agreed budget (Part 4).
-- Evidence: BE `GetBoardReport.cs` (no item load), `WorkReportPeriod.MaxWeeks` · FE none · Design n/a · Tests `WorkReportFactsIntegrationTests` (correctness, not scale) · Real e2e none
-- State: IMPLEMENTING — no scale test or latency budget.
+- Evidence: BE `WorkReportFactsService.cs` (every measure is one aggregate query), `WorkReportPeriod.MaxWeeks`, `054_item_value_read_fast_path.sql` · FE `work-report-surface.tsx` (H01) · Design n/a · Tests `WorkReportScaleIntegrationTests` (10 000 items on 200 boards beside a workspace of 30 000 items, over HTTP on the application role: right totals, the same number of queries as a workspace with 8 items, no read wider than the status options; it writes the times and does not assert them), `TenantPolicyFastPathRlsTests.TheReadPolicyOfAParentScopedTableAgreesWithTheOriginalFunctionOnTheParentRowForRow`, `WorkReportFactsIntegrationTests` · Real e2e `work-report.real.e2e.spec.ts` (the report of H01, at seed size)
+- State: DONE (2026-12-24). Measured at the agreed size over HTTP on the application role, 40 requests each, on a busy development machine: workspace report p95 516 ms (7 295 ms before the policy change), one person p95 727 ms (2 301 ms before), one board p95 125 ms, the item count of H05 p95 62 ms. Screen states and the real end-to-end run are those of H01, which draws the same report (`work-report.real.e2e.spec.ts`).
 
 ## Capability U: Observability
 
 ### UC-ANA-U01 Operator sees projection lag and failures
 - Capability: U, ANA-021 Observability
 - Actors and permission: platform operator.
-- Preconditions: telemetry enabled.
+- Preconditions: none; the state is read from the delivery records.
 - Input: none.
-- Output: metrics for projection lag, consumer failures, rebuild runs, report latency.
-- Main flow: components emit metrics with tenant-safe tags.
-- No-op / rejection / concurrency / retry: no figure values or personal data in logs.
-- UI states: none.
+- Output: per projection: a state (Current, Lagging, Drifted, Stalled), the age of the oldest fact it has not applied, per fact how many wait, are dead-lettered, were sent but not applied or were discarded, when it last applied one, and the last reconcile (V01).
+- Main flow: 1. The operator opens Projections in the console. 2. The operator login calls two owner-defined functions that count over the outbox and the dedup records. 3. A dead-lettered count links to Dead letters, where the operator settles it (UC-PLT-H05).
+- No-op / rejection / concurrency / retry: read only. No workspace, person, payload or figure is returned; the operator login gains no table privilege. Facts older than 7 days are not searched.
+- UI states: loading, error, success; a projection with nothing outstanding says so.
 - Rules: ANA035; ARREQ109 to ARREQ112.
-- Acceptance: Given a stalled consumer, When lag exceeds the threshold, Then an alert condition is visible.
-- Evidence: BE targeted logs in the placement service only · FE none · Design n/a · Tests none · Real e2e none
-- State: DEFINED — `AR-GAP-16`.
+- Acceptance: Given a stalled consumer, When the oldest fact it has not applied is older than 5 minutes, Then the projection is Lagging, and after 1 hour, or at once for a dead letter, Stalled. Given the consumer catches up, Then it is Current again.
+- Evidence: BE `GET /operator/v1/analytics/projections`, `OperatorProjectionHealth.cs`, `053_analytics_projection_health.sql`, `AnalyticsProjections.cs` · FE `frontend/apps/operator/src/screens/projections.tsx` · Design no artboard, built from the console components · Tests `OperatorProjectionHealthIntegrationTests` (stopped consumer, waiting fact, dead letter and discard, drift, no table privilege and no tenant data) · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
+- State: DONE (2026-12-24). A fact older than 7 days is outside the lag; a dead letter that old is still on the Dead letters screen.
 
 ## Capability V: Data quality/reconciliation
 
 ### UC-ANA-V01 Reconcile a projection with its source
 - Capability: V, ANA-022 Data quality/reconciliation
-- Actors and permission: platform operator.
-- Preconditions: producer snapshot available.
-- Input: workspace id.
-- Output: a divergence report (missing, extra, stale rows) before any repair.
-- Main flow: compare projection with the producer snapshot; report; optionally rebuild (F01).
-- No-op / rejection / concurrency / retry: read only until repair.
-- UI states: none.
+- Actors and permission: the worker for every workspace, the platform operator who reads the totals, and a workspace Owner or Admin (`ManageWorkspaceSettings`) for one workspace.
+- Preconditions: the producer is readable.
+- Input: none for the daily pass; a workspace id for the route.
+- Output: counts of missing, extra and stale rows, and for one workspace the rows by name (at most 100, only on boards the caller may read).
+- Main flow: 1. Once a day the worker compares each workspace with its boards, one transaction per workspace, and stores the totals. 2. The operator sees them under Projections. 3. The workspace route names the rows. 4. Repair is separate: the rebuild of F01 for one workspace, or the setting `Analytics:Projections:Reconcile:Repair` for all.
+- No-op / rejection / concurrency / retry: a comparison changes nothing. An item that changed in the last 5 minutes is counted as settling, not as drift. A workspace that cannot be read is counted and does not stop the others.
+- UI states: the operator screen of U01; no workspace screen until a board is drawn.
 - Rules: ANA019; ARREQ109.
-- Acceptance: Given one missing row, When reconciled, Then the report names it.
-- Evidence: BE rebuild reconciles but does not report drift · FE none · Design n/a · Tests `Rebuild_*` · Real e2e none
-- State: DEFINED.
+- Acceptance: Given one missing row, one row of a deleted item and one in the wrong group, When reconciled, Then the report names each with its kind and nothing changes. Given a rebuild, Then the next report is clean.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/work-placements/drift` (`GetPlacementDrift.cs`), `PlacementReconciliation.cs`, `backend/docs/operations/configuration-and-runtime.md` · FE the last comparison on `projections.tsx` · Design n/a · Tests `PlacementReconciliationIntegrationTests` (worker and application logins: report only, repair, settling, due, one failing workspace, names per readable board, member and other account refused) · Real e2e `analytics-projections.real.e2e.spec.ts` (as in A02)
+- State: DONE (2026-12-24). Rows written before this change can already differ; the first run with `Repair` on puts them right (see Lane decisions).
 
 ## Capability W: Migration/versioning
 
@@ -1035,7 +1032,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA016; ARREQ113.
 - Acceptance: Given mixed v1 and v2 rows, When read, Then both load.
-- Evidence: BE `WidgetConfigSchema.Read` (schema 1 has no `schemaVersion` and reads as Metric version 1; schema 2 names it; reading is idempotent and never rewrites a stored row), `ReportSnapshotPayloadReader.Read` (a snapshot payload is read by the schema it was written under; an unknown schema fails with a clear error) · FE n/a · Design n/a · Tests `WidgetConfigSchemaTests` (mixed schema 1 and 2 rows both load, unknown schema fails), `ReportingSnapshotPayloadTests.cs` · Real e2e none
+- Evidence: BE `WidgetConfigSchema.Read` (schema 1 has no `schemaVersion` and reads as Metric version 1; schema 2 names it; reading is idempotent and never rewrites a stored row), `DashboardWidgetSnapshot.Read` (a snapshot payload is read by the schema it was written under; an unknown schema fails with a clear error) · FE n/a · Design n/a · Tests `WidgetConfigSchemaTests` (mixed schema 1 and 2 rows both load, unknown schema fails), `DashboardWidgetSnapshotTests` (the same for snapshots), `ReportingSnapshotPayloadTests.cs` · Real e2e none
 - State: DONE (2026-12-12). No stored value is rewritten, so there is no destructive step; the dashboard read answers every widget in the current schema.
 
 ### UC-ANA-W03 Retire the duplicate widget vocabulary
@@ -1188,3 +1185,26 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-14 · UC-ANA-S03 · A privacy request reaches snapshots through workspace deletion, not through a per-snapshot trigger. · The deleted-workspace purge already deletes every table keyed by `workspace_id`, so a second path would only duplicate it.
 - 2026-12-14 · UC-ANA-H05 · `work-item-count:v1` is a fifth catalog Metric with no widget kind and no screen; it is read by `GET .../metrics/work-item-count` from the placement projection. The Metric catalog is no longer only "one per widget kind" (B01). · Placement counts need no dashboard widget today, and the lead decision of 2026-12-06 keeps the placement read without a screen, so a route and a catalog entry close the use case without drawing a board.
 - 2026-12-14 · UC-ANA-H05 · A workspace whose placement projection holds no row answers `Unavailable` with no counts; once it holds rows, an empty readable set is a real 0. A date range (`from`, `to`) and an unknown archive state or grouping are validation errors. Rows carry board and group ids, not names. · The projection has no "built" marker, so an empty projection is the one signal that cannot be told from a never-built one and must not read as 0 (P02); names would need a Work Management read the placement list does not make either.
+- 2026-12-14 · UC-ANA-Q03 · A schedule reuses the dashboard file job: at each slot the worker queues one `dashboard-csv` job per recipient, asked for by that recipient, and the job's existing build (active member, same opening as the screen) decides what they get. The "snapshot" is that file, cut at send time; no `reporting_snapshots` row is written. The schedule lives in a new tenant table `reporting.report_schedules` with RLS, and the queueing runs in the existing file export hosted loop (no new worker). · The access re-check at send time is the job's own, so a lost board or lost membership is handled once, and a lineage row per recipient would store a figure the file already carries.
+- 2026-12-14 · UC-ANA-Q03 · Cadences are daily, weekly (Monday) and monthly (the 1st), always 06:00 UTC, like the UTC report week (O02); 1 to 20 recipients who are active members; 5 schedules per dashboard; only the owner creates, lists and stops; a private dashboard can be sent to its owner alone; a long stop replays no missed slot. · No time-zone or custom cron input is asked for, a fixed slot keeps the scan one indexed read, and the caps bound one owner's load.
+- 2026-12-14 · UC-ANA-Q03 · Delivery is an Inbox notice only (type `work.export.ready`, opens the dashboard, 24 hours), with the file route in its data; no email until a mail provider exists, and Collaboration owns no code for it because the worker writes the notice in the same transaction as the finished job, as the board export does. · The 2026-12-12 decision named Collaboration delivery without an owner to build it; the board export already sets the pattern for a worker that writes the notice itself.
+- 2026-12-14 · UC-ANA-Q03 · No schedule screen is built; the API, client functions and mock handlers exist, the screen waits for a drawn Final-Reports board. · The owner rule is that a screen matches a drawn board, and none shows a schedule dialog.
+- 2026-12-14 · UC-ANA-J01 · The report counts live from the Workspace's automation executions through a published Automation fact, not from a projection: Automation owns the implementation, Analytics holds the question and the percentage. Only a finished run counts (succeeded, failed, cancelled); a skipped or in-flight execution does not; the failure rate is failed against succeeded plus failed, null when none finished; failure reasons are the stable failure class names (`Unclassified` for a run before classes were recorded), never error text; the window is the last 1 to 26 weeks from Monday 00:00 UTC, eight by default. · Every fact already exists on the execution row, so a projection and its consumer would copy a row Automation already keeps; a class name is safe to show while an error line could carry a payload.
+- 2026-12-14 · UC-ANA-J01 · The report needs `ManageAutomation` (Owner and Admin), the permission that opens the rules and their runs, and no screen is built; the route, client function and mock handler exist and a screen waits for a drawn Final-Reports board. · It is the permission an admin already needs to see these runs, so the report can never show more than the runs list, and the owner rule is that a screen matches a drawn board.
+- 2026-12-24 · UC-ANA-I01 · "Edited" means a page whose history got at least one entry in the week, each page once; the report reads the pages and their history live through a published Documents fact, over the page ids Governance says the caller may read. · Documents stores no row per save, and the history entry is the only dated trace of an edit; an edit table or a projection only for this figure would copy content activity Documents already dates, and a count of pages does not depend on how often the history is cut.
+- 2026-12-24 · UC-ANA-I02 · Comments and mentions count on pages and board items only, not in chat, which corrects the "channels" of the 2026-12-13 build order; the rule for which target a comment may be counted on is the one comment search uses, moved to one shared place. · Chat messages belong to the Chat context, which publishes no such fact, and a second visibility rule could drift from the first and leak the volume of private content.
+- 2026-12-24 · UC-ANA-J02 · A sync is a finished outgoing delivery (sent or failed); the counts of a calendar connection are null. No run history table is added for calendars. · The delivery log has a row per delivery, while a calendar keeps only its last run; a zero would read as "no syncs" and a table only for this figure is an Integrations decision.
+- 2026-12-24 · UC-ANA-J02 · The report needs `ManageIntegrations` (Owner and Admin) and lists the connections of the integrations screen, without their address or error text. · It is the permission that already opens the connections and their history, so the report never shows more than those screens.
+- 2026-12-24 · UC-ANA-I01 and UC-ANA-I02 · Migration `AddActivityReportIndexes` adds a workspace-and-time index to comments, mentions and page history, built concurrently; no table and no projection is added. · Comments and mentions had no index by workspace, so a report scanned the rows of every workspace, and page history was read whole for the workspace. Measured on synthetic data (a workspace with 1 row in 50 of 1,000,000 comments, 1,000,000 mentions and 500,000 history rows, eight weeks): comments about 175 ms to 75 ms, mentions about 170 ms to 75 ms, history about 37 ms to 3 ms. For a workspace that holds most of the table the indexes save nothing.
+- 2026-12-24 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J02 · No screen is built; the routes, client functions and mock handlers exist and the screens wait for a drawn Final-Reports board, as UC-ANA-J01. · The owner rule is that a screen matches a drawn board.
+- 2026-12-24 · UC-ANA-A02 · A placement fact only names the item; the projection then reads the item's present placement through `IWorkItemProjectionSource` and makes the row equal to it. The payload is no longer applied. · Each fact carries a part of the placement and several raise no revision, so applying payloads in the wrong order kept half of each for good; reading the source is right in any order and repairs a fact that never came.
+- 2026-12-24 · UC-ANA-C01 · No generic projection layer is built. What the two projections share is a declaration (`AnalyticsProjections.cs`) that names the facts and consumers of each, for the operator view and an architecture test. · One mirrors current state and the other counts, so a common writer would serve neither.
+- 2026-12-24 · UC-ANA-U01 · Lagging from 5 minutes, Stalled from 1 hour or at once for a dead letter, over the facts of the last 7 days; the state is computed from the outbox and the dedup records when the operator asks. No new metric or alert rule is added: report latency is in the existing request-duration histogram and a rebuild is in the audit trail. · Delivery already records what was applied and when, so a second store of the same signal could only disagree with it.
+- 2026-12-24 · UC-ANA-V01 · The worker compares every workspace once a day and only reports; repair is `Analytics:Projections:Reconcile:Repair`, off by default. A workspace Owner or Admin reads the difference of one workspace and repairs it with the rebuild of F01. An item that changed in the last 5 minutes is settling, not drift. · A comparison that repairs hides the defect that caused the drift; the setting is there for the first run after this release, because rows written by the earlier consumers can already be wrong.
+- 2026-12-24 · UC-ANA-V01 · The operator sees the totals of the comparison and never a workspace id. · The console shows health; which workspace differs is in the worker log and in that workspace's own route.
+- 2026-12-24 · UC-ANA-T01 · The read policies of `work.board_item_values` and `work.field_options` get the fast path the other work tables have since `031_tenant_policy_fast_path.sql`; what a caller may read does not change. · The status breakdown called the access function once per item, which was nearly all the time of the report at the agreed size.
+- 2026-12-24 · UC-ANA-A01 · The source record is code beside the Metric registry, and a test compares it with the contracts and events Analytics really uses. · A document would drift; the test makes a new source impossible to use before its owner, scope, correction and deletion are written down.
+- 2026-12-24 · UC-ANA-S02 · Only the dashboard owner captures, lists and reads snapshots, also when the dashboard is shared. · The figures were counted over the boards the owner may read, so another viewer could learn about boards hidden from them.
+- 2026-12-24 · UC-ANA-S02 · A snapshot whose counted boards include one the owner can no longer read shows no figure (`NotReadable`). · Losing access must also close the past figures; a total cannot be split per board afterwards.
+- 2026-12-24 · UC-ANA-S04 · A snapshot keeps numbers and ids: no name of a person, no item name, no list of items. A name is looked up when the snapshot is read. · A snapshot lives up to 400 days, so it must not outlive the deletion of a person or an item with their name in it.
+- 2026-12-24 · UC-ANA-S04 · After a deletion the recorded figures stay and the read says how many counted boards are gone. A schema 1 row over the whole workspace did not record its boards and says that instead. · What was reported then and what is true now may differ (ANA-038), and the reader must see why.

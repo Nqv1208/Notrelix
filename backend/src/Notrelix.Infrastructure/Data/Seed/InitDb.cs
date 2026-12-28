@@ -1,6 +1,10 @@
+using System.Text.Json;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Billing.Entitlements;
+using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Collaboration.Comments;
 using Notrelix.Domain.Documents.Blocks;
 using Notrelix.Domain.Documents.Pages;
@@ -9,6 +13,7 @@ using Notrelix.Domain.Identity.Profiles;
 using Notrelix.Domain.Identity.Sessions;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Infrastructure.Data.Notifications;
+using Notrelix.Domain.Operators;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.Boards;
 using Notrelix.Domain.WorkManagement.BoardGroups;
@@ -78,6 +83,7 @@ internal static class InitDb
         ApplicationDbContext context,
         SeedTargets targets,
         IPasswordHasher passwordHasher,
+        DateTimeOffset now,
         CancellationToken ct = default)
     {
         var result = new SeedResult();
@@ -96,6 +102,7 @@ internal static class InitDb
         var account = await CreateAccountAsync(context, users, ct);
 
         await GrantSeedEntitlementsAsync(context, account, ct);
+        await GrantWorkspaceOverrideAsync(context, account.Id, now, ct);
 
         var workspaces = await CreateWorkspacesAsync(context, targets, account, users, ct);
         result = result with { WorkspacesCreated = workspaces.Count };
@@ -153,6 +160,46 @@ internal static class InitDb
 
         context.Subscriptions.Add(PlanCatalogSeed.CreateProSubscription(account.Id, Epoch, Epoch.AddYears(10)));
         await ClearAndSaveAsync(context, ct);
+    }
+
+    /// <summary>
+    /// Pro allows five workspaces; the small seed makes five and the larger ones more, which no Pro customer could do alone.
+    /// So the account gets what an operator gives such a customer: an unlimited workspace count, with the audit entry the
+    /// operator console writes for a grant when there is an operator to name. An account that has or had an override of
+    /// this capability is left alone, so one that an operator revoked does not come back.
+    /// </summary>
+    internal static async Task<bool> GrantWorkspaceOverrideAsync(
+        ApplicationDbContext context, Guid accountId, DateTimeOffset now, CancellationToken ct)
+    {
+        var feature = FeatureCode.Create(BillingCapabilityCode.WorkspaceCount);
+        if (await context.Entitlements.AnyAsync(e => e.AccountId == accountId && e.Feature == feature, ct))
+        {
+            return false;
+        }
+
+        var granted = Entitlement.Create(accountId, feature, 0, EntitlementSource.Manual, now, isUnlimited: true);
+        context.Entitlements.Add(granted);
+
+        var operatorId = await context.OperatorAccounts
+            .OrderBy(o => o.CreatedAt).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct);
+        if (operatorId is { } grantedBy)
+        {
+            context.OperatorAudit.Add(OperatorAuditEntry.Record(
+                grantedBy, "entitlement.grant", "entitlement", granted.Id, accountId,
+                "Seed data: the seeded workspaces fill the Pro plan.",
+                beforeJson: null,
+                JsonSerializer.Serialize(new
+                {
+                    feature = feature.Code,
+                    limit = (int?)null,
+                    unlimited = true,
+                    expiresAt = (DateTimeOffset?)null,
+                }),
+                now));
+        }
+
+        await ClearAndSaveAsync(context, ct);
+        return true;
     }
 
     private static async Task ClearAndSaveAsync(ApplicationDbContext context, CancellationToken ct)

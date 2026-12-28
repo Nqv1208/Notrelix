@@ -80,7 +80,7 @@ describe("DocTemplatesDialogSurface", () => {
     ).toHaveLength(0);
   });
 
-  it("renames in place with a trimmed name and refuses an empty one", () => {
+  it("FUI[docs.page.screen:templates] renames in place with a trimmed name and refuses an empty one", () => {
     const onTemplateRename = vi.fn();
     renderPureUi(
       <DocTemplatesDialogSurface

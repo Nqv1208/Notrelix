@@ -1,10 +1,12 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Governance.Public.Visibility;
 using Notrelix.Domain.Analytics.Metrics;
+using Notrelix.Domain.Analytics.Sources;
 
 namespace Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics;
 
 /// <param name="Id">Metric id, for example <c>items-by-status</c>; with <paramref name="Version"/> it names the meaning.</param>
+/// <param name="Source">The context that owns the facts, for example <c>WorkManagement</c>.</param>
 /// <param name="Freshness"><c>Live</c> or <c>Projected</c>.</param>
 public sealed record MetricDto(
     string Id,
@@ -48,20 +50,22 @@ public class ListMetricsQueryHandler : IRequestHandler<ListMetricsQuery, Result<
     public async Task<Result<MetricCatalogDto>> Handle(ListMetricsQuery request, CancellationToken ct)
     {
         var boards = await _visibility.VisibleBoardIdsAsync(request.WorkspaceId, _requestContext.UserId, ct);
-        var readable = new HashSet<MetricSource>();
-        if (boards.Count > 0) readable.Add(MetricSource.WorkManagement);
+        var readable = new HashSet<string>();
+        if (boards.Count > 0) readable.Add("WorkManagement");
 
         var search = request.Search?.Trim();
         var metrics = MetricCatalog.Registry.Latest()
-            .Where(d => readable.Contains(d.Source))
+            .Where(d => readable.Contains(OwnerOf(d)))
             .Where(d => string.IsNullOrEmpty(search)
                 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || d.Meaning.Contains(search, StringComparison.OrdinalIgnoreCase))
             .Select(d => new MetricDto(
-                d.Id, d.Version, d.Name, d.Meaning, d.Unit, d.Source.ToString(), d.Aggregation, d.Filters,
+                d.Id, d.Version, d.Name, d.Meaning, d.Unit, OwnerOf(d), d.Aggregation, d.Filters,
                 d.TimeBasis, d.TimeZone, d.Freshness.ToString(), d.ZeroRule))
             .ToList();
 
         return Result<MetricCatalogDto>.Success(new MetricCatalogDto(metrics));
     }
+
+    private static string OwnerOf(MetricDefinition metric) => AnalyticalSourceCatalog.Registry.Find(metric.Source)!.Owner;
 }

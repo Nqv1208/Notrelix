@@ -69,12 +69,14 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
     /// The application host on the real roles, with the hosted processing loop off (the passes below drive it) and the clock
     /// replaced by <paramref name="clock"/>.
     /// </summary>
-    private WebApplicationFactory<Program> Host(MutableClock clock)
+    private WebApplicationFactory<Program> Host(MutableClock clock, string? proPrice = null)
     {
-        var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
+        var settings = new Dictionary<string, string?>
         {
             [BillingEventProcessingOptions.SectionName + ":Enabled"] = "false",
-        });
+        };
+        if (proPrice is not null) settings["Billing:Stripe:Prices:pro"] = proPrice;
+        var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, settings);
         return factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IDateTimeProvider>();
@@ -173,6 +175,51 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
             },
         });
 
+    private static string PricedSubscriptionEvent(
+        string eventId, DateTimeOffset created, string subscriptionId, string status, string priceId,
+        DateTimeOffset periodStart, DateTimeOffset periodEnd) =>
+        JsonSerializer.Serialize(new
+        {
+            id = eventId,
+            type = "customer.subscription.updated",
+            created = created.ToUnixTimeSeconds(),
+            data = new
+            {
+                @object = new
+                {
+                    @object = "subscription",
+                    id = subscriptionId,
+                    customer = CustomerId,
+                    status,
+                    cancel_at_period_end = false,
+                    items = new { data = new[] { new { price = new { id = priceId } } } },
+                    current_period_start = periodStart.ToUnixTimeSeconds(),
+                    current_period_end = periodEnd.ToUnixTimeSeconds(),
+                },
+            },
+        });
+
+    private async Task SeedFreeSubscriptionAsync(AppRoleTenant tenant)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.BillingCustomers.Add(BillingCustomer.Create(tenant.AccountId, CustomerId, null, T0.AddDays(-31)));
+        owner.Subscriptions.Add(Subscription.Create(
+            tenant.AccountId, PlanCatalogSeed.FreeId, SubscriptionTier.Free, T0.AddDays(-5), T0.AddDays(25), tenant.User.Id, T0.AddDays(-5)));
+        await owner.SaveChangesAsync();
+    }
+
+    private async Task<Guid> PlanIdOfAsync(Guid accountId)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT plan_id FROM billing.subscriptions WHERE account_id = @a AND workspace_id IS NULL", connection);
+        command.Parameters.AddWithValue("a", accountId);
+        return (Guid)(await command.ExecuteScalarAsync())!;
+    }
+
     private static string InvoiceEvent(string eventId, string type, DateTimeOffset created, string subscriptionId) =>
         JsonSerializer.Serialize(new
         {
@@ -262,6 +309,53 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
         row.LastAppliedEventId.Should().Be("evt_proc_update_1");
         (await ReceiptAsync("evt_proc_update_1")).Status.Should().Be("Processed");
         (await SubscriptionAuditRowsAsync(_a.AccountId)).Should().Be(1, "the changed terms are audited once on the account");
+    }
+
+    [Fact]
+    public async Task ASettledCheckout_MovesAFreeRowToTheMappedPaidPlan_OnceAndAuditsIt()
+    {
+        var clock = new MutableClock(T0.AddHours(2));
+        using var factory = Host(clock, "price_pro_test");
+        await SeedFreeSubscriptionAsync(_a);
+        await RecordReceiptAsync(
+            "evt_plan_1", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_plan_1", T0.AddHours(1), "sub_plan_1", "active", "price_pro_test", T0, T0.AddDays(30)),
+            "sub_plan_1", T0.AddHours(1), T0);
+
+        (await RunPassAsync(factory)).Applied.Should().Be(1);
+
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.ProId, "the paid subscription is on the plan of its price");
+        (await ReadPlanAsync(factory, _a)).CurrentPlan.Code.Should().Be("pro");
+        (await SubscriptionAuditRowsAsync(_a.AccountId)).Should().Be(1);
+
+        // The same state again changes nothing: a second delivery of the settled subscription is not a second change.
+        await RecordReceiptAsync(
+            "evt_plan_2", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_plan_2", T0.AddHours(1.5), "sub_plan_1", "active", "price_pro_test", T0, T0.AddDays(30)),
+            "sub_plan_1", T0.AddHours(1.5), T0.AddHours(1));
+        (await RunPassAsync(factory)).Applied.Should().Be(1);
+        (await SubscriptionAuditRowsAsync(_a.AccountId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AnIncompleteCheckout_OrAnUnmappedPrice_LeavesTheFreePlan()
+    {
+        var clock = new MutableClock(T0.AddHours(2));
+        using var factory = Host(clock, "price_pro_test");
+        await SeedFreeSubscriptionAsync(_a);
+        await RecordReceiptAsync(
+            "evt_plan_inc", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_plan_inc", T0.AddHours(1), "sub_plan_2", "incomplete", "price_pro_test", T0, T0.AddDays(30)),
+            "sub_plan_2", T0.AddHours(1), T0);
+        await RunPassAsync(factory);
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.FreeId, "an unpaid checkout widens nothing");
+
+        await RecordReceiptAsync(
+            "evt_plan_unmapped", "customer.subscription.updated", BillingEventType.SubscriptionUpdated,
+            PricedSubscriptionEvent("evt_plan_unmapped", T0.AddHours(1.5), "sub_plan_2", "active", "price_unknown", T0, T0.AddDays(30)),
+            "sub_plan_2", T0.AddHours(1.5), T0.AddHours(1));
+        await RunPassAsync(factory);
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.FreeId, "a price with no mapping never picks a plan");
     }
 
     [Fact]
@@ -410,18 +504,20 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
         repeated.PastDueSince.Should().Be(T0.AddHours(1), "a repeated failure does not restart the grace");
         (await ReceiptAsync("evt_pd_fail_2")).Status.Should().Be("Processed");
 
-        // The paid plan keeps its place inside the grace and is dropped once the grace has run out.
+        // The paid plan holds inside the grace and after it, while its period lasts: an overdue payment stops new members only.
         (await ReadPlanAsync(factory, _a)).CurrentPlan.Code.Should().Be("pro", "inside the grace the paid plan holds");
-        clock.UtcNow = T0.AddDays(8);
-        var expired = await ReadPlanAsync(factory, _a);
-        expired.CurrentPlan.Code.Should().Be("free", "after the seven-day grace the account is on the default plan");
-        expired.Subscription.Should().BeNull("a PastDue subscription past its grace is not the current subscription");
+        clock.UtcNow = T0.AddDays(20);
+        var overdue = await ReadPlanAsync(factory, _a);
+        overdue.CurrentPlan.Code.Should().Be("pro", "after the grace the account keeps what it has");
+        overdue.Subscription!.PaymentFailing.Should().BeTrue();
+        clock.UtcNow = T0.AddDays(60);
+        (await ReadPlanAsync(factory, _a)).CurrentPlan.Code.Should().Be("free", "the period was never paid for beyond its end");
 
-        clock.UtcNow = T0.AddDays(9);
+        clock.UtcNow = T0.AddDays(21);
         await RecordReceiptAsync(
             "evt_pd_paid", "invoice.paid", BillingEventType.InvoicePaid,
-            InvoiceEvent("evt_pd_paid", "invoice.paid", T0.AddDays(9), "sub_pd_1"),
-            "in_evt_pd_paid", T0.AddDays(9), T0.AddDays(9));
+            InvoiceEvent("evt_pd_paid", "invoice.paid", T0.AddDays(21), "sub_pd_1"),
+            "in_evt_pd_paid", T0.AddDays(21), T0.AddDays(21));
         (await RunPassAsync(factory)).Applied.Should().Be(1);
 
         var paid = await SubscriptionAsync(_a.AccountId);

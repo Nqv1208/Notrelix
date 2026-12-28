@@ -161,6 +161,7 @@ export const onboardingOperations = [
             status: 422,
             detail: `Your plan allows ${cap} ${cap === 1 ? "workspace" : "workspaces"}. Upgrade the plan to create another.`,
             errorCode: "workspaces.workspace.plan-limit",
+            planReason: "limit_reached",
           },
         } as MockHttpResult<unknown>;
       if (slugTaken(store)(slug)) return conflict("Address already taken");

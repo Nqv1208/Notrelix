@@ -36,12 +36,18 @@ import {
   parseInvitationEntryRefusals,
   type InvitationEntryRefusalReason,
   PENDING_INVITATION_EXISTS_CODE,
+  SEAT_UNAVAILABLE_RULE,
+  SEATS_ON_HOLD_RULE,
 } from "@notrelix/features-workspace/core";
 import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
+import { useInviteSeats } from "./billing/use-invite-seats";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
-import { toastFailure } from "@/shell/workspace/failure-toast";
+import {
+  toastFailure,
+  toastNamedFailure,
+} from "@/shell/workspace/failure-toast";
 import { sectionState } from "@/shell/workspace/section-state";
 import { useIdSet } from "@/shell/workspace/use-id-set";
 import { useNow } from "@/shell/workspace/use-now";
@@ -188,15 +194,21 @@ export function MembersPage() {
           toast.success(formatCopy(messages.success, { name: member.name })),
         )
         .catch((error: unknown) =>
-          toastFailure(
+          toastNamedFailure(
             formatCopy(messages.failure, { name: member.name }),
             error,
+            (failure) =>
+              failure.ruleCode === SEATS_ON_HOLD_RULE
+                ? copy.toasts.seatsOnHold
+                : failure.ruleCode === SEAT_UNAVAILABLE_RULE
+                  ? copy.toasts.seatUnavailable
+                  : null,
             hint,
           ),
         )
         .finally(() => pendingMembers.remove(member.userId));
     },
-    [hint, pendingMembers],
+    [copy, hint, pendingMembers],
   );
 
   const onChangeRole = useCallback(
@@ -215,14 +227,18 @@ export function MembersPage() {
     [copy, mutations.updateRole, run],
   );
 
+  const memberRows = viewer.members.data;
   const changeBuiltInRole = useCallback(
-    (member: WorkspaceMember, role: WorkspaceRole) =>
-      mutations.updateRole.mutateAsync({
+    (member: WorkspaceMember, role: WorkspaceRole) => {
+      // On a repeat the row already has the role, at a newer version than the open dialog read.
+      const row = memberRows?.find((m) => m.userId === member.userId);
+      return mutations.updateRole.mutateAsync({
         userId: member.userId,
-        expectedVersion: member.version,
+        expectedVersion: (row?.role === role ? row : member).version,
         role,
-      }),
-    [mutations.updateRole],
+      });
+    },
+    [memberRows, mutations.updateRole],
   );
   const customRoles = useMemberCustomRoles({
     workspaceId,
@@ -233,6 +249,8 @@ export function MembersPage() {
       viewer.role === "owner" ? `/workspaces/${workspaceId}/admin/roles` : null,
     changeBuiltInRole,
   });
+
+  const inviteSeats = useInviteSeats(workspaceId, viewer.role === "owner");
 
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {
@@ -510,6 +528,7 @@ export function MembersPage() {
         }
         onSaveJobTitle={admin ? onSaveJobTitle : undefined}
         entryOptions={entryOptions}
+        inviteSeats={inviteSeats}
         onInvite={onInvite}
         onInviteMany={onInviteMany}
         inviteResults={inviteResults}

@@ -1,5 +1,7 @@
 using Notrelix.Application.Common.Storage;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
+using Notrelix.Application.Features.WorkManagement.Common;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 
 namespace Notrelix.Application.Features.WorkManagement.Transfer;
 
@@ -13,7 +15,8 @@ public record PreviewBoardImportQuery(Guid BoardId, Guid JobId, IReadOnlyList<Co
 }
 
 public class PreviewBoardImportQueryHandler(
-    IWorkManagementDbContext context, IBoardTransferJobs jobs, IStorageService storage, ICurrentRequestContext me, ImportPeopleDirectory directory)
+    IWorkManagementDbContext context, IBoardTransferJobs jobs, IStorageService storage, ICurrentRequestContext me, ImportPeopleDirectory directory,
+    IWorkspaceTimeZoneFacts timeZones)
     : IRequestHandler<PreviewBoardImportQuery, ImportPreviewDto>
 {
     public async Task<ImportPreviewDto> Handle(PreviewBoardImportQuery request, CancellationToken ct)
@@ -23,8 +26,9 @@ public class PreviewBoardImportQueryHandler(
         var data = await ImportJobs.ReadAsync(storage, job.Options<ImportOptions>(), ct);
         var people = await directory.ResolveAsync(me.RequireWorkspaceId(), request.BoardId, me.UserId, data, ct);
         var schema = await ImportJobs.SchemaAsync(context, request.BoardId, ct, people);
+        var clock = WorkspaceClock.Of(await timeZones.GetAsync(me.RequireWorkspaceId(), ct));
         var missing = !request.Mapping.Any(m => m.Target == ImportPlanner.Title || (schema.TitleField is { } t && m.Target == t.Id.ToString()));
-        var result = ImportPlanner.Evaluate(data, schema, request.Mapping, collectItems: false);
+        var result = ImportPlanner.Evaluate(data, schema, request.Mapping, clock, collectItems: false);
         return new ImportPreviewDto(
             data.TotalRows, missing, result.Checks, result.ErrorCount, result.ErrorRows, result.Errors.Take(request.AllErrors ? ImportPlanner.MaxStoredErrors : 20).ToList(), result.Sample, result.UnmatchedPersonRows);
     }

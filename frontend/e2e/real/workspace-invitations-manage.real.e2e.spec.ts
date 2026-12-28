@@ -11,7 +11,7 @@ import {
 
 test.setTimeout(240_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 interface Problem {
   readonly errorCode?: string;
@@ -77,6 +77,7 @@ test("an Owner invites by e-mail, lists and re-roles the invitations; a retry, a
   // G01 main flow: the form sends one invitation, the list shows it, one e-mail is written.
   const email = uniqueEmail("invitee");
   await page.goto(`/workspaces/${workspace.id}/members?tab=invitations`);
+  await page.getByRole("button", { name: "Invite people" }).first().click();
   await page.getByLabel("E-mail address").fill(email);
   await page.getByRole("button", { name: "Send invitation" }).click();
   await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible();

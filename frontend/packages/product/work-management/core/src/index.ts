@@ -29,6 +29,7 @@ export * from "./utils/status-lanes";
 export * from "./utils/automation-schedule";
 export * from "./utils/board-limit";
 export * from "./utils/bulk";
+export * from "./utils/calendar-days";
 export * from "./utils/fractional-index";
 export * from "./utils/board-cache-updaters";
 export * from "./utils/table-projection";

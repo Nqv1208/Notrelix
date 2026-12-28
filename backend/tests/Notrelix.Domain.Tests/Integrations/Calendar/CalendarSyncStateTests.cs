@@ -47,7 +47,7 @@ public class CalendarSyncStateTests
         var run = Guid.NewGuid();
         binding.TryBeginSync(run, Now, Stale);
 
-        binding.FailSync(run, "rate_limited", Now.AddMinutes(2));
+        binding.FailSync(run, "rate_limited", Now.AddMinutes(2), Now);
 
         binding.SyncStatus.Should().Be(SyncStatus.Failed);
         binding.LastSyncErrorCode.Should().Be("rate_limited");

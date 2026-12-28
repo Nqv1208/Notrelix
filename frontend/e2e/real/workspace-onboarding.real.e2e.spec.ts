@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { freshMember } from "./support/fresh-person";
 import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
 import {
   createOwnedWorkspace,
@@ -48,7 +49,7 @@ const slugCheck = (page: Page, accountId: string, slug: string) =>
     `/accounts/${accountId}/workspaces/slug-check?slug=${encodeURIComponent(slug)}`,
   );
 
-test("a new company is set up in four steps: a taken or reserved address is refused, the draft resumes after Save and exit, the workspace, departments, invitation and board exist, and the card on Home is dismissed for this person only", async ({
+test("a new company is set up in four steps: a taken or reserved address is refused, the draft resumes after Save and exit, the workspace, spaces, invitation and board exist, and the card on Home is dismissed for this person only", async ({
   browser,
   page,
 }) => {
@@ -110,7 +111,7 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your departments" }),
+    page.getByRole("heading", { level: 1, name: "Your spaces" }),
   ).toBeVisible();
   const workspaces = await apiRead<WorkspaceRow[]>(page, "/workspaces");
   const made = workspaces.find((row) => row.slug === address);
@@ -127,11 +128,11 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   });
   await page.goto("/onboarding");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your departments" }),
+    page.getByRole("heading", { level: 1, name: "Your spaces" }),
   ).toBeVisible();
 
-  // Step 2: the suggested departments are created once, Private.
-  await page.getByRole("button", { name: /^Create \d+ departments?$/ }).click();
+  // Step 2: the suggested spaces are created once, Private.
+  await page.getByRole("button", { name: /^Create \d+ spaces?$/ }).click();
   const invitee = uniqueEmail("onb-invitee");
   await expect(
     page.getByRole("textbox", { name: /^Email \d/ }).first(),
@@ -186,7 +187,7 @@ test("a new company is set up in four steps: a taken or reserved address is refu
   const outsider = await outsiderContext.newPage();
   await signIn(outsider, realUsers.guest);
   const refused = await outsider.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/workspaces/${workspaceId}/getting-started`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/workspaces/${workspaceId}/getting-started`,
   );
   expect(refused.status()).toBe(404);
   await outsiderContext.close();
@@ -219,6 +220,40 @@ test("a new company is set up in four steps: a taken or reserved address is refu
     "the dismissal is the owner's only",
   ).toEqual([true, false]);
   await member.context.close();
+});
+
+test("a person whose Free plan has no room for another workspace reads that reason, goes on in the workspace they have, and finds what they typed again", async ({
+  page,
+}) => {
+  // Signing up makes the personal workspace, and it uses the one place of the Free plan.
+  const person = await freshMember(page, "onb-free");
+  const own = await apiRead<WorkspaceRow>(
+    page,
+    `/workspaces/${person.workspaceId}`,
+  );
+  const company = `Second Co ${`${Date.now()}`.slice(-9)}`;
+
+  await page.goto("/onboarding");
+  await page.getByLabel("Company name").fill(company);
+  await expect(page.getByText(/\.notrelix\.vn is available$/)).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const reason = page.getByRole("alert");
+  await expect(reason).toContainText(
+    "Your plan has no room for another workspace.",
+  );
+  await expect(page.getByText(/ is taken/)).toBeHidden();
+  expect(await apiRead<WorkspaceRow[]>(page, "/workspaces")).toHaveLength(1);
+
+  await reason.getByRole("button", { name: `Go on in ${own.name}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${own.id}`));
+
+  // The setup kept the name; from the same reason the plans open too.
+  await page.goto("/onboarding");
+  await expect(page.getByLabel("Company name")).toHaveValue(company);
+  await expect(page.getByText(/\.notrelix\.vn is available$/)).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await reason.getByRole("button", { name: "See plans" }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${own.id}/billing`));
 });
 
 test("an invited person joins, sets a name and the mail choice, and the profile and the notification matrix hold them; an empty name is refused", async ({

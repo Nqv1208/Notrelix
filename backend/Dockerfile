@@ -35,8 +35,21 @@ WORKDIR /app
 # The pinned runtime base can lag a Debian security archive between .NET patch
 # releases; explicitly installing the patched package keeps the runtime image
 # remediated without an ignore, a threshold change, or an unpinned base.
+# The first line is what the app needs. Every other line names all the packages
+# the base installs from one Debian source, because a fix is released per source.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends wget ca-certificates tzdata libpcre2-8-0 perl-base apt libapt-pkg6.0 libssl3 openssl libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 zlib1g \
+    && apt-get install -y --no-install-recommends \
+        wget ca-certificates tzdata \
+        apt libapt-pkg6.0 \
+        bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra \
+        libc-bin libc6 \
+        libpam0g libpam-modules libpam-modules-bin libpam-runtime \
+        libpcre2-8-0 \
+        libssl3 openssl \
+        libzstd1 \
+        login passwd \
+        perl-base \
+        zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system notrelix \
     && useradd --system --gid notrelix --no-create-home --shell /usr/sbin/nologin notrelix \

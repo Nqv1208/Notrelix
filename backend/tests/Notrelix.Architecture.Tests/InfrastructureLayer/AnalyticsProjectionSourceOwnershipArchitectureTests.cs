@@ -10,8 +10,8 @@ namespace Notrelix.Architecture.Tests.InfrastructureLayer;
 /// producer-source ownership and delegate-only anti-regression gates:
 /// the Analytics-Infrastructure adapter may only delegate to the producer
 /// Public contract; only the WorkManagement producer implementation may read
-/// Work persistence; and consumers that already hold every fact in the event
-/// must not depend on the projection-source port at all.
+/// Work persistence; and the consumers must not depend on the projection-source
+/// port at all.
 /// </summary>
 public class AnalyticsProjectionSourceOwnershipArchitectureTests
 {
@@ -101,27 +101,22 @@ public class AnalyticsProjectionSourceOwnershipArchitectureTests
             "the producer implementation must read the producer's own persistence");
     }
 
-    // ── TAC-AR-002: event-sufficient consumers must not touch the source ─
+    // ── TAC-AR-002: consumers must not touch the source themselves ──────
 
     [Fact]
-    public void EventSufficientConsumers_DoNotDependOnProjectionSourcePort()
+    public void PlacementConsumers_DependOnlyOnThePlacementService()
     {
-        var moved = typeof(Notrelix.Infrastructure.Messaging.Consumers.Analytics.BoardItemMovedPlacementConsumer);
+        var consumers = ConcreteTypes(InfrastructureAssembly)
+            .Where(t => t.Namespace == "Notrelix.Infrastructure.Messaging.Consumers.Analytics" && t.Name.EndsWith("PlacementConsumer", StringComparison.Ordinal))
+            .ToArray();
 
-        AssertNoParameterTypes(
-            moved,
-            forbidden: p => p == typeof(IWorkItemProjectionSourceAdapter)
-                         || p == typeof(IWorkItemProjectionSource)
-                         || p == typeof(IWorkManagementDbContext),
-            rule: "TAC-AR-002 (event data sufficient → consumer → Analytics projection service)");
-
-        var archived = typeof(Notrelix.Infrastructure.Messaging.Consumers.Analytics.BoardItemArchivedPlacementConsumer);
-        AssertNoParameterTypes(
-            archived,
-            forbidden: p => p == typeof(IWorkItemProjectionSourceAdapter)
-                         || p == typeof(IWorkItemProjectionSource)
-                         || p == typeof(IWorkManagementDbContext),
-            rule: "TAC-AR-002");
+        consumers.Should().HaveCount(7, "one consumer per Work fact that changes a placement");
+        foreach (var consumer in consumers)
+        {
+            ConstructorParameterTypes(consumer).Should().Equal(
+                [typeof(Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService)],
+                $"TAC-AR-002: {consumer.Name} names the item that changed; only the placement service reads the producer, under its lock");
+        }
     }
 
     [Fact]
@@ -135,6 +130,33 @@ public class AnalyticsProjectionSourceOwnershipArchitectureTests
                 forbidden: p => p == typeof(IWorkManagementDbContext),
                 rule: "TAC-AR-002 forbidden: consumer/adapter -> IWorkManagementDbContext");
         }
+    }
+
+    // ── Observability: the operator's list of projections is the list that is delivered ──
+
+    [Fact]
+    public void EveryAnalyticsConsumer_BelongsToExactlyOneProjectionTheOperatorSees()
+    {
+        var consumers = ConcreteTypes(InfrastructureAssembly)
+            .Where(t => t.Namespace == "Notrelix.Infrastructure.Messaging.Consumers.Analytics"
+                && t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(MassTransit.IConsumer<>)))
+            .ToArray();
+        consumers.Should().NotBeEmpty();
+
+        Notrelix.Infrastructure.Messaging.Consumers.Analytics.AnalyticsProjection.All.SelectMany(p => p.Consumers)
+            .Should().BeEquivalentTo(consumers,
+                "a consumer outside the declaration could fail without the projection health showing it");
+
+        foreach (var consumer in consumers)
+        {
+            InfrastructureAssembly.GetTypes()
+                .Where(t => t is { IsAbstract: false } && typeof(MassTransit.IConsumerDefinition).IsAssignableFrom(t)
+                    && t.BaseType is { IsGenericType: true } b && b.GetGenericArguments()[0] == consumer)
+                .Should().BeEmpty($"{consumer.Name} would then have another endpoint name than the declaration computes");
+        }
+
+        Notrelix.Infrastructure.Messaging.Consumers.Analytics.AnalyticsProjection.All.SelectMany(p => p.Facts).Select(f => f.Consumer)
+            .Should().OnlyHaveUniqueItems().And.Contain(["notrelix-board-item-moved-placement", "notrelix-board-created-usage"]);
     }
 
     // ── AR-FLOW-02: local read handler owns exactly the Analytics port ───
@@ -161,8 +183,8 @@ public class AnalyticsProjectionSourceOwnershipArchitectureTests
         var service = typeof(Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService);
 
         ConstructorParameterTypes(service).Should().BeEquivalentTo(
-            [typeof(IReportingDbContext), typeof(IWorkItemProjectionSourceAdapter)],
+            [typeof(IReportingDbContext), typeof(IWorkItemProjectionSourceAdapter), typeof(IPlacementProjectionLock)],
             "TAC-XC-B: Analytics placement maintenance composes only the Analytics-local " +
-            "reporting context and the Analytics-owned source/rebuild Port");
+            "reporting context, the Analytics-owned source/rebuild Port and the Analytics-owned writer lock");
     }
 }

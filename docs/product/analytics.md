@@ -278,6 +278,8 @@ Every projection/metric must be traceable to approved source facts/contracts.
 
 A manually edited analytics table is not a source-of-truth shortcut.
 
+A source is admitted before a metric or a projection uses it. The record names its owner context, public contracts, identity, scope, correction, deletion and security class; a source that leaves one of them open is refused. `AnalyticalSourceCatalog` holds the admitted sources, and an architecture test keeps it equal to the code.
+
 ---
 
 # 15. Dashboard
@@ -678,6 +680,10 @@ as required.
 Projection consumers assume duplicate/replay.
 
 Updates must be idempotent/version-aware.
+
+A fact of another context says that a resource changed; it rarely carries the whole derived row. A projection that mirrors a current state (work item placement) therefore reads the source's current state through its published contract when a fact arrives, under a lock per item, and never applies a partial payload. Any order, repeat or late delivery then ends at the same row, and the next fact repairs a missed one. A projection that counts facts (daily usage) adds once per event identity, on the day the fact happened.
+
+Whether a projection is current is visible to the platform operator: the facts it has not applied, and what the last comparison with the source found. A comparison reports and changes nothing; a rebuild is a separate, explicit step.
 
 ---
 
@@ -1247,6 +1253,13 @@ Projection/snapshot retention can differ from source active-state retention, but
 If source data is deleted/anonymized, rebuilding old metrics may produce different results.
 
 Historical retention semantics must explain whether retained snapshot remains canonical historical report.
+
+The policy for dashboard snapshots:
+
+- live figures leave a deleted source out from the next read on;
+- a retained snapshot keeps the figures it recorded until retention removes it, and says when a board it counted was deleted;
+- a snapshot holds numbers and ids, never the name of a person or an item, so a deletion or anonymization needs no rewrite of history;
+- only the owner of the dashboard reads its snapshots, and one that counts a board the owner can no longer read shows no figure.
 
 ---
 

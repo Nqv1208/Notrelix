@@ -52,6 +52,20 @@ describe("ERP board in the mock world", () => {
     expect(card.members).toEqual([]);
   });
 
+  it("an archived item is read with its version and comes back with the next one", async () => {
+    const { client } = clientFor();
+    const id = "mock-erp-item-118";
+    const archived = await createCardApi(client).getCard(id);
+    expect(archived).toMatchObject({ isArchived: true, version: 1 });
+    await expect(
+      createItemExtrasApi(client).restoreItem(id, archived.version!),
+    ).resolves.toEqual({ version: 2 });
+    expect(await createCardApi(client).getCard(id)).toMatchObject({
+      isArchived: false,
+      version: 2,
+    });
+  });
+
   it("serves /full in the generated contract shape", async () => {
     const { client } = clientFor();
     const dto = await client.api.get<GeneratedFullBoardDto>(
@@ -332,6 +346,36 @@ describe("ERP board in the mock world", () => {
         json({ status: "mock-erp-status-doing" }, "status-key-2"),
       );
       expect(denied.status).toBe(403);
+    });
+
+    it("a field edit stands in the item's history with both values, and the same value again does not", async () => {
+      const { store, fetch } = rawFetch();
+      const item = erpCard(store, "ERP-142");
+      const estimate = store
+        .getColumns(boardId)
+        .find((column) => column.name === "Ước lượng")!;
+      const before = store.getFieldValues(item.id)[estimate.id];
+      const lines = () =>
+        store
+          .getActivity(item.id)
+          .filter((line) => line.change?.fieldName === "Ước lượng");
+      expect(lines()).toHaveLength(0);
+      const url = `${BASE}/board-items/${item.id}/values/${estimate.id}`;
+      expect(
+        (await fetch(url, json({ value: 56 }, "value-key-1"))).status,
+      ).toBe(200);
+      expect(lines()).toEqual([
+        expect.objectContaining({
+          type: "work.item-field-changed",
+          change: {
+            fieldName: "Ước lượng",
+            from: String(before),
+            to: "56",
+          },
+        }),
+      ]);
+      await fetch(url, json({ value: 56 }, "value-key-2"));
+      expect(lines()).toHaveLength(1);
     });
 
     it("a viewer (a guest with a view entry) reads the board and cannot write", async () => {

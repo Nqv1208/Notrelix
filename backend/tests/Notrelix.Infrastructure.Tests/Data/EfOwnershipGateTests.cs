@@ -77,6 +77,7 @@ public sealed class EfOwnershipGateTests
         // ReadModels/Analytics
         [typeof(WorkspaceUsageDaily)] = "ReadModels/Analytics",
         [typeof(FeatureUsageDaily)] = "ReadModels/Analytics",
+        [typeof(ProjectionCheck)] = "ReadModels/Analytics",
 
         // Authz technical projection
         [typeof(ResourcePermissionInheritanceCacheEntry)] = "AuthzProjection",

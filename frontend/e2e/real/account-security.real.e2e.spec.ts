@@ -69,7 +69,7 @@ test("the security page shows the person's own summary and activity, and a passw
     page.getByRole("region", { name: "Password changed" }),
   ).toBeVisible();
   const deviceBRead = await deviceB.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/auth/me`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/auth/me`,
   );
   expect(deviceBRead.status()).toBe(401);
   const old = await apiWrite(deviceB, "POST", "/auth/login", {

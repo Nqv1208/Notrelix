@@ -34,6 +34,7 @@ import {
   type BulkItemChange,
 } from "@notrelix/work-management-state";
 import {
+  dueOnDay,
   generatePosition,
   isOptimisticOptionId,
   orderByKey,
@@ -44,6 +45,7 @@ import {
   projectTableLanes,
   serializeCompoundFilter,
   sortCardsByLevels,
+  zonedInstant,
   type Card,
   type FieldContext,
   type KanbanStatusLane,
@@ -169,9 +171,15 @@ function isRefusedValue(error: unknown): boolean {
   return e?.status === 400 || e?.kind === "validation";
 }
 
-/** "YYYY-MM-DD" as an instant at `time` ("HH:MM", 17:00 by default) of that local day. */
-function dueInstant(day: string, time = "17:00"): string {
-  return new Date(`${day}T${time}:00`).toISOString();
+/** "YYYY-MM-DD" as the moment `time` ("HH:MM", 17:00 when none) of that day is in the board's time zone. */
+function dueInstant(
+  day: string,
+  time: string | undefined,
+  timeZone: string | undefined,
+): string {
+  if (!time) return dueOnDay(day, timeZone);
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  return zonedInstant(day, hour, minute, timeZone);
 }
 
 /**
@@ -643,6 +651,7 @@ export function MainTableView({
           {
             now,
             copy,
+            timeZone,
             statuses: statusById,
             customFields: table.customFields,
           },
@@ -653,6 +662,7 @@ export function MainTableView({
       isStatusGrouping,
       copy,
       now,
+      timeZone,
       statusById,
       table.customFields,
     ],
@@ -978,7 +988,7 @@ export function MainTableView({
     time?: string,
   ): Promise<boolean> => {
     noteTitle(cardId);
-    const dueDate = day ? dueInstant(day, time) : null;
+    const dueDate = day ? dueInstant(day, time, timeZone) : null;
     try {
       await updateCard.mutateAsync({ cardId, patch: { dueDate } });
       return true;
@@ -1049,6 +1059,7 @@ export function MainTableView({
   };
   const editors: TableEditors | undefined = itemFields.person
     ? {
+        timeZone,
         members,
         priorities: (itemFields.priority?.options ?? []).map((option) => ({
           id: option.id,
@@ -1432,7 +1443,7 @@ export function MainTableView({
           onBulkDue={(day) =>
             bulkWrite(
               day
-                ? { type: "set-due-date", dueDate: dueInstant(day) }
+                ? { type: "set-due-date", dueDate: dueOnDay(day, timeZone) }
                 : { type: "clear-due-date" },
             )
           }

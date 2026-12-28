@@ -1,3 +1,4 @@
+using Notrelix.Domain.Analytics.Sources;
 using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Domain.Analytics.Metrics;
@@ -30,7 +31,7 @@ public static class MetricCatalog
 
     private static MetricRegistry Build()
     {
-        var registry = new MetricRegistry();
+        var registry = new MetricRegistry(AnalyticalSourceCatalog.Registry);
         registry.Register(Work(
             "items-by-status", "Items by status",
             "How many live Items sit in each status category (Todo, In progress, Review, Done, none).",
@@ -50,7 +51,7 @@ public static class MetricCatalog
         registry.Register(new MetricDefinition(
             WorkItemCountId, 1, Owner, "Work item count",
             "How many Items sit on each Board and Group, active and archived, from the placement projection.",
-            "count", MetricSource.WorkManagement, WorkScope, "count of Items grouped by Board and Group, active or archived",
+            "count", AnalyticalSourceCatalog.ItemPlacement, WorkScope, "count of Items grouped by Board and Group, active or archived",
             ["archive", "board", "group"], "none", "UTC", MetricFreshness.Projected,
             "0 is shown only when the projection has been built for the workspace; an unbuilt, unreadable or unavailable projection is unavailable, never 0",
             WorkAuthorization));
@@ -59,6 +60,6 @@ public static class MetricCatalog
 
     private static MetricDefinition Work(
         string id, string name, string meaning, string unit, string aggregation, string[] filters, string timeBasis, MetricFreshness freshness) =>
-        new(id, 1, Owner, name, meaning, unit, MetricSource.WorkManagement, WorkScope, aggregation, filters,
+        new(id, 1, Owner, name, meaning, unit, AnalyticalSourceCatalog.WorkReport, WorkScope, aggregation, filters,
             timeBasis, "UTC", freshness, WorkZero, WorkAuthorization);
 }

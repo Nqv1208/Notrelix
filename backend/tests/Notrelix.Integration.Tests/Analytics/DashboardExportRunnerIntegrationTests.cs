@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.Common.Storage;
@@ -12,6 +11,7 @@ using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Ops;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Workspaces.OrgTree;
+using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Integration.Tests.Analytics;
 
@@ -27,34 +27,6 @@ public sealed class DashboardExportRunnerIntegrationTests
     private readonly OrgTreeTestHost _host;
 
     public DashboardExportRunnerIntegrationTests(PostgresTestContainer db) => _host = new OrgTreeTestHost(db);
-
-    private sealed class MemoryStorage : IStorageService
-    {
-        public ConcurrentDictionary<string, byte[]> Files { get; } = new();
-
-        public async Task WriteAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
-        {
-            using var copy = new MemoryStream();
-            await content.CopyToAsync(copy, cancellationToken);
-            Files[key] = copy.ToArray();
-        }
-
-        public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) =>
-            Task.FromResult<Stream?>(Files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
-
-        public async IAsyncEnumerable<StorageObjectInfo> ListAsync(string prefix, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
-        {
-            foreach (var key in Files.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)))
-                yield return new StorageObjectInfo(key, DateTimeOffset.UtcNow);
-            await Task.CompletedTask;
-        }
-
-        public Task DeleteAsync(string key, CancellationToken cancellationToken)
-        {
-            Files.TryRemove(key, out _);
-            return Task.CompletedTask;
-        }
-    }
 
     private async Task<(OrgStack Stack, DashboardExportJob Job)> QueueAsync(bool dashboardExists = true)
     {
@@ -77,7 +49,7 @@ public sealed class DashboardExportRunnerIntegrationTests
         return (stack, job);
     }
 
-    private ServiceProvider Provider(OrgStack stack, MemoryStorage storage, bool activeRequester) =>
+    private ServiceProvider Provider(OrgStack stack, InMemoryStorageService storage, bool activeRequester) =>
         _host.CreateProvider(stack.AccountId, stack.OwnerId, services =>
         {
             services.AddScoped<IReportingDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
@@ -97,7 +69,7 @@ public sealed class DashboardExportRunnerIntegrationTests
     public async Task AQueuedJobIsBuiltIntoAFileThatExpiresAfterADay_AndNothingIsLeftToClaim()
     {
         var (stack, job) = await QueueAsync();
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage, activeRequester: true);
 
         using (var scope = provider.CreateScope())
@@ -120,7 +92,7 @@ public sealed class DashboardExportRunnerIntegrationTests
     public async Task ARequesterWhoIsNoLongerAnActiveMemberGetsNoFile()
     {
         var (stack, job) = await QueueAsync();
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage, activeRequester: false);
 
         using (var scope = provider.CreateScope())
@@ -136,7 +108,7 @@ public sealed class DashboardExportRunnerIntegrationTests
     public async Task ADashboardTheRequesterCannotOpenFailsTheJobWithNoFile()
     {
         var (stack, job) = await QueueAsync(dashboardExists: false);
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage, activeRequester: true);
 
         using (var scope = provider.CreateScope())
@@ -151,7 +123,7 @@ public sealed class DashboardExportRunnerIntegrationTests
     public async Task TheSweepDeletesTheFileOfAnExpiredJob()
     {
         var (stack, job) = await QueueAsync();
-        var storage = new MemoryStorage();
+        var storage = new InMemoryStorageService();
         using var provider = Provider(stack, storage, activeRequester: true);
         using (var scope = provider.CreateScope())
             await scope.ServiceProvider.GetRequiredService<DashboardExportRunner>().RunNextAsync(CancellationToken.None);

@@ -30,6 +30,7 @@ function PickerButton({
   return (
     <PanelPopover
       open={open}
+      label={label}
       anchor={pickerAnchor}
       onOpenChange={(next) =>
         openPicker(next ? id : null, next ? null : undefined)

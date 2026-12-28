@@ -177,33 +177,83 @@ export interface BillingPlansDto {
   readonly plans: readonly BillingPlanRowDto[];
 }
 
-export interface BillingInvoicesDto {
-  readonly email: string;
-  readonly invoices: readonly BillingInvoiceSummaryDto[];
+/**
+ * An invoice as the producer serves it. Moments are ISO, amounts are in `currency` units. `status` is `Paid` only once the
+ * payment provider reported the settlement; while an attempt has no known result `paymentPending` is true.
+ */
+export interface BillingInvoiceRowDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: string;
+  readonly overdue: boolean;
+  readonly issuedAt: string;
+  readonly dueAt: string | null;
+  readonly paidAt: string | null;
+  readonly lastPaymentFailedAt: string | null;
+  readonly paymentPending: boolean;
+  readonly canPay: boolean;
+  readonly total: number;
+  readonly currency: string;
+  /** Of the first line, as the provider worded it. */
+  readonly description: string | null;
+  readonly periodStart: string | null;
+  readonly periodEnd: string | null;
+  readonly lineCount: number;
 }
 
-export interface BillingInvoiceDetailDto extends BillingInvoiceSummaryDto {
-  readonly paidAt: string | null;
-  readonly method: { brand: string; last4: string } | null;
-  readonly buyer: BillingInvoiceProfileDto;
-  readonly line: {
-    readonly kind: BillingInvoiceKind;
-    readonly quantity: number;
-    readonly unitPrice: number;
-    readonly from: string;
-    readonly to: string;
-    readonly days: number;
-    readonly yearDays: number;
-    readonly months: number;
-    readonly amount: number;
-  };
-  readonly subtotal: number;
-  readonly vat: number;
-  readonly vatPercent: number;
-  readonly total: number;
-  readonly emailedTo: string;
-  readonly emailedAt: string;
+export interface BillingInvoicesDto {
+  readonly invoices: readonly BillingInvoiceRowDto[];
+  readonly hasMore: boolean;
 }
+
+export interface BillingInvoiceLineDto {
+  readonly description: string;
+  readonly quantity: number | null;
+  readonly unitAmount: number | null;
+  /** Negative for a credit. */
+  readonly amount: number;
+  readonly periodStart: string | null;
+  readonly periodEnd: string | null;
+}
+
+/** `tax` and `discount` are what the provider reports; `null` when it reports none. Nothing is computed here. */
+export interface BillingInvoiceDetailDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: string;
+  readonly overdue: boolean;
+  readonly issuedAt: string;
+  readonly dueAt: string | null;
+  readonly paidAt: string | null;
+  readonly lastPaymentFailedAt: string | null;
+  readonly paymentPending: boolean;
+  readonly canPay: boolean;
+  readonly currency: string;
+  readonly total: number;
+  /** What a payment charges: the total after the balance the provider holds for the account. */
+  readonly amountDue: number;
+  readonly subtotal: number | null;
+  readonly discount: number | null;
+  readonly tax: number | null;
+  readonly buyerName: string | null;
+  readonly buyerTaxId: string | null;
+  readonly lines: readonly BillingInvoiceLineDto[];
+  readonly linesTruncated: boolean;
+}
+
+/**
+ * Where a payment attempt stands for the person who clicked. The attempt being taken is not the invoice being paid: `sent`
+ * lasts until the provider reports the result, and `action` means the bank wants the person on the provider's page.
+ */
+export type BillingPaymentUi =
+  | "idle"
+  | "sending"
+  | "sent"
+  | "action"
+  | "declined"
+  | "unknown"
+  | "notPayable"
+  | "failed";
 
 export interface BillingDowngradeDto {
   readonly from: BillingPlanTier;
@@ -272,6 +322,22 @@ export const monthYear = (month: string): string =>
 /** "10" of a `YYYY-MM` month (the calendar month number). */
 export const monthNumber = (month: string): string =>
   String(Number(month.slice(5, 7)));
+
+/** A `YYYY-MM-DD` day of a moment the provider reported, in UTC like the subscription's period. */
+export const utcDay = (moment: string): string =>
+  new Date(moment).toISOString().slice(0, 10);
+
+/** An amount in its own currency: the locale's dong template for VND, the currency's own form otherwise. */
+export function currencyLabel(
+  f: BillingFormatters,
+  template: string,
+  amount: number,
+  currency: string,
+): string {
+  return currency === "VND"
+    ? moneyLabel(f, template, amount)
+    : f.number(amount, { style: "currency", currency });
+}
 
 /** Fills the locale's money template with a grouped amount. */
 export function moneyLabel(

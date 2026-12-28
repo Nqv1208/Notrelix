@@ -64,6 +64,7 @@ public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarComm
                 $"Provider '{connection.Provider}' is not a calendar provider."),
         };
         CalendarSyncRules.EnsureConnectionActive(connection.Status == IntegrationConnectionStatus.Active);
+        await IntegrationPermissions.RequireAsync(_context, connection, IntegrationPermissions.ReadEvents, cancellationToken);
 
         var calendarId = request.ExternalCalendarId.Trim();
         var existing = await _context.CalendarIntegrations

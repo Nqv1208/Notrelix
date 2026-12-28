@@ -33,6 +33,7 @@ public sealed class ListProviderCalendarsQueryHandler(
         if (connection.Provider is not (IntegrationProvider.Google or IntegrationProvider.Microsoft))
             throw new NotFoundException(nameof(IntegrationConnection), request.ConnectionId);
         CalendarSyncRules.EnsureConnectionActive(connection.Status == IntegrationConnectionStatus.Active);
+        await IntegrationPermissions.RequireAsync(context, connection, IntegrationPermissions.ListCalendars, cancellationToken);
 
         var token = await IntegrationAccessTokens.ReadAsync(context, secrets, connection, cancellationToken);
         if (token is null)

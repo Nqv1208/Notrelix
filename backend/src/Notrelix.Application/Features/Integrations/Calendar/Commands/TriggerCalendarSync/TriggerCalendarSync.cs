@@ -4,6 +4,7 @@ using Notrelix.Domain.Integrations;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Calendar.DTOs;
+using Notrelix.Application.Features.Integrations.Connections;
 
 namespace Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
 
@@ -44,6 +45,10 @@ public class TriggerCalendarSyncCommandHandler(
                 IntegrationRuleCodes.Integrations_Calendar_SyncNeedsPull, "Sync now reads the provider calendar, so the binding must pull.");
         if (string.IsNullOrWhiteSpace(integration.ExternalCalendarId))
             throw new DomainRule(IntegrationRuleCodes.Integrations_Calendar_SyncNeedsCalendar, "Choose a calendar before syncing.");
+        var connection = await context.IntegrationConnections.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == integration.ConnectionId, cancellationToken)
+            ?? throw new NotFoundException(nameof(IntegrationConnection), integration.ConnectionId);
+        await IntegrationPermissions.RequireAsync(context, connection, IntegrationPermissions.ReadEvents, cancellationToken);
 
         var runId = Guid.CreateVersion7();
         if (integration.TryBeginSync(runId, now, StaleAfter))

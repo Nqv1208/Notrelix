@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Automation.Ports;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Execution;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
@@ -38,7 +39,6 @@ internal sealed class SlackMessageActions : ISlackMessageActions
     internal const string PostMessageUrl = "https://slack.com/api/chat.postMessage";
 
     internal const string EventType = "automation.slack_message";
-    internal const string ChatWriteScope = "chat:write";
 
     /// <summary>The most times a rate-limited message is tried again before the step is failed.</summary>
     internal const int MaxAttempts = 5;
@@ -95,6 +95,29 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         return await InScopeAsync(() => SettleAsync(prepared, answer, cancellationToken), cancellationToken);
     }
 
+    public async Task<N8nWebhookDispatchResult?> ReconcileAsync(Guid workspaceId, Guid operationId, CancellationToken cancellationToken)
+    {
+        var log = await _db.OutboundDeliveryLog.FirstOrDefaultAsync(
+            d => d.Id == operationId && d.WorkspaceId == workspaceId, cancellationToken);
+        if (log is null) return null;
+        if (log.IsTerminal) return Settled(log);
+        if (log.Status == OutboundDeliveryStatus.Retrying)
+        {
+            // Slack answered with a rate limit, so it did not post the message.
+            log.RecordFailed(log.ResponseStatusCode, OutboundDeliveryFailureClass.RateLimited, _clock.UtcNow);
+            return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.RateLimitedOut);
+        }
+
+        return Interrupted(log);
+    }
+
+    /// <summary>An attempt is on record and no outcome followed: Slack may have posted the message, so it is never sent again.</summary>
+    private N8nWebhookDispatchResult Interrupted(OutboundDeliveryLogEntry log)
+    {
+        log.RecordFailed(null, OutboundDeliveryFailureClass.OutcomeUnknown, _clock.UtcNow);
+        return new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, SkipText.Interrupted);
+    }
+
     /// <summary>
     /// Runs one database phase in its own transaction with the tenant scope applied, and commits it. The session settings
     /// are transaction-local, so every phase applies them again. Without a relational provider (unit tests) the phase runs as is.
@@ -128,11 +151,9 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         }
         else if (log.Status == OutboundDeliveryStatus.Pending && log.AttemptCount >= 1)
         {
-            // An attempt was recorded and no outcome followed: the process stopped during the call. Slack may have posted it,
-            // so the step settles as unknown and is never sent again.
-            log.RecordFailed(null, OutboundDeliveryFailureClass.OutcomeUnknown, now);
+            var interrupted = Interrupted(log);
             await _db.SaveChangesAsync(cancellationToken);
-            return Prepared.Done(new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, SkipText.Interrupted));
+            return Prepared.Done(interrupted);
         }
 
         if (!(await _accountStatus.GetAsync(request.AccountId, cancellationToken)).IsOperating())
@@ -163,7 +184,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
             return Prepared.Done(await SkipAsync(log, reason, SkipText.Principal, cancellationToken));
         }
 
-        if (!connection.Scopes.Any(s => s.Scope == ChatWriteScope))
+        if (!IntegrationPermissions.Granted(connection, IntegrationPermissions.SendMessages))
         {
             log.RecordFailed(null, OutboundDeliveryFailureClass.ScopeMissing, now);
             await _db.SaveChangesAsync(cancellationToken);
@@ -392,7 +413,7 @@ internal sealed class AutomationSlackConnectionCheck : IAutomationSlackConnectio
         if (connection is null) return AutomationRuleCodes.Automation_Action_SlackConnectionNotFound;
         if (connection.Status != IntegrationConnectionStatus.Active) return AutomationRuleCodes.Automation_Action_SlackConnectionNotActive;
         if (connection.ExpiresAt <= _clock.UtcNow) return AutomationRuleCodes.Automation_Action_SlackConnectionExpired;
-        if (!connection.Scopes.Any(s => s.Scope == SlackMessageActions.ChatWriteScope))
+        if (!IntegrationPermissions.Granted(connection, IntegrationPermissions.SendMessages))
             return AutomationRuleCodes.Automation_Action_SlackConnectionNotGranted;
         return null;
     }

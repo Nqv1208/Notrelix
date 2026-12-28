@@ -1,7 +1,10 @@
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
+using Notrelix.Application.Features.Workspaces.Members;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 using Notrelix.Domain.Workspaces.Rules;
 
@@ -37,8 +40,13 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
 
     private readonly IAuditService _audit;
     private readonly IBillingCapabilityFacts _billing;
-    public CreateWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IAuditService audit, IBillingCapabilityFacts billing)
+    private readonly IBillingSeatGate _seatGate;
+
+    public CreateWorkspaceCommandHandler(
+        IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider,
+        IWorkspaceGrantProjectionService grantProjection, IAuditService audit, IBillingCapabilityFacts billing, IBillingSeatGate seatGate)
     {
+        _seatGate = seatGate;
         _billing = billing;
         _audit = audit;
         _context = context;
@@ -50,7 +58,15 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
     public async Task<Result<Guid>> Handle(CreateWorkspaceCommand request, CancellationToken ct)
     {
         var accountId = _requestContext.RequireAccountId();
+
+        // The creator becomes the first member. Someone who works in no workspace of the account yet takes a member seat like
+        // anybody who joins. The seat is asked first: it serialises the account, so two workspaces created at once cannot
+        // both take the last place either.
+        var seat = await _seatGate.AdmitAsync(accountId, workspaceId: null, _requestContext.UserId, asGuest: false, ct);
+        if (!seat.IsAllowed)
+            throw MemberSeatRefusal.Of(seat, asGuest: false);
         await EnsureWithinPlanLimitAsync(accountId, ct);
+
         var finalSlug = string.IsNullOrWhiteSpace(request.Slug)
             ? await DeriveSlugAsync(accountId, request.Name, ct)
             : await EnsureChosenSlugFreeAsync(accountId, request.Slug, ct);
@@ -98,12 +114,15 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
 
         if (fact is null)
             throw new BillingUnavailableException();
-        if (!fact.IsAvailable)
+        if (fact.WhyRefused() is { } refusal)
         {
             var allowed = fact.Limit ?? 0;
             throw new UnprocessableException(
                 $"Your plan allows {allowed} {(allowed == 1 ? "workspace" : "workspaces")}. Upgrade the plan to create another.",
-                PlanLimitErrorCode);
+                PlanLimitErrorCode)
+            {
+                Extensions = BillingRefusalReasons.Details(refusal),
+            };
         }
     }
 

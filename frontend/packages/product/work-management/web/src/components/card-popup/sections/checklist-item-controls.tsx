@@ -82,6 +82,7 @@ export function ItemAssignButton({
   return (
     <PanelPopover
       open={open}
+      label={label}
       onOpenChange={setOpen}
       width={300}
       trigger={
@@ -222,9 +223,11 @@ export function ItemDueButton({
     onDue(day ? zonedInstant(day, DUE_HOUR, 0, timeZone).toISOString() : null);
     setOpen(false);
   };
+  const label = item.title ? `${t.dueItem}: ${item.title}` : t.dueItem;
   return (
     <PanelPopover
       open={open}
+      label={label}
       onOpenChange={(next) => {
         setOpen(next);
         if (next) {
@@ -238,9 +241,7 @@ export function ItemDueButton({
           {labelled ? (
             <button
               type="button"
-              aria-label={
-                item.title ? `${t.dueItem}: ${item.title}` : t.dueItem
-              }
+              aria-label={label}
               aria-haspopup="dialog"
               className={TEXT_TRIGGER}
             >
@@ -254,7 +255,7 @@ export function ItemDueButton({
           ) : (
             <IconBtn
               small
-              aria-label={`${t.dueItem}: ${item.title}`}
+              aria-label={label}
               title={t.dueItem}
               aria-haspopup="dialog"
             >

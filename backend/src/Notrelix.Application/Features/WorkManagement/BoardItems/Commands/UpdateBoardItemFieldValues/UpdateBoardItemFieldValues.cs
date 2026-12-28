@@ -3,6 +3,8 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
 using Notrelix.Application.Features.WorkManagement.Boards.Services;
+using Notrelix.Application.Features.WorkManagement.Common;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 
 namespace Notrelix.Application.Features.WorkManagement.BoardItems.Commands.UpdateBoardItemFieldValues;
 
@@ -28,6 +30,7 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly IActorLookupService? _actors;
     private readonly IWorkspaceAccessResolver? _workspaceAccess;
+    private readonly IWorkspaceTimeZoneFacts? _timeZones;
 
     public UpdateBoardItemFieldValuesCommandHandler(
         IWorkManagementDbContext context,
@@ -36,8 +39,10 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
         IResourceLocator resourceLocator,
         IBoardRealtimeNotifier? realtime = null,
         IActorLookupService? actors = null,
-        IWorkspaceAccessResolver? workspaceAccess = null)
+        IWorkspaceAccessResolver? workspaceAccess = null,
+        IWorkspaceTimeZoneFacts? timeZones = null)
     {
+        _timeZones = timeZones;
         _workspaceAccess = workspaceAccess;
         _actors = actors;
         _realtime = realtime;
@@ -124,12 +129,9 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
                     }
                 case "due_date":
                     {
-                        var dt = ReadDateTime(value);
-                        card.SetTimeline(
-                            card.StartedAt,
-                            dt.HasValue ? new DateTimeOffset(dt.Value, TimeSpan.Zero) : null,
-                            _requestContext.UserId,
-                            now);
+                        var due = FieldValue.Create(JsonValue.Create(JsonSerializer.Serialize(NormalizeStoredValue(value))));
+                        due = BoardItemFieldWrites.ReadDue(due, await WorkspaceClock.ReadAsync(_timeZones, card.WorkspaceId, ct));
+                        BoardItemFieldWrites.Write(card, column, due, statusField, _requestContext.UserId, now);
                         break;
                     }
                 case "linked_page":
@@ -223,11 +225,13 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
 
     private static string ResolveSemanticField(BoardField column)
     {
+        // The Item's own due is the system field, whatever its name; a Date field that is only called a due keeps its own value.
+        if (column.Type == FieldType.Date) return column.IsSystem ? "due_date" : "date";
+
         var normalizedName = Normalize(column.Name);
         var normalizedType = Normalize(column.Type.ToString());
 
         if (normalizedName is "task" or "title" or "name") return "title";
-        if (normalizedName.Contains("due") && normalizedName.Contains("date")) return "due_date";
         if (normalizedName.Contains("linked") && (normalizedName.Contains("doc") || normalizedName.Contains("page"))) return "linked_page";
         if (normalizedName.Contains("assignee") || normalizedName.Contains("owner") || normalizedType is "person" or "people") return "assignees";
 
@@ -286,18 +290,6 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
 
         var single = ReadGuid(value);
         return single.HasValue ? [single.Value] : [];
-    }
-
-    private static DateTime? ReadDateTime(object? value)
-    {
-        if (value is null) return null;
-        if (value is DateTime dateTime) return dateTime;
-        if (value is JsonElement element)
-        {
-            if (element.ValueKind == JsonValueKind.Null) return null;
-            if (element.ValueKind == JsonValueKind.String && DateTime.TryParse(element.GetString(), out var parsedElementDate)) return parsedElementDate;
-        }
-        return DateTime.TryParse(value.ToString(), out var parsed) ? parsed : null;
     }
 
     private static object? NormalizeStoredValue(object? value)

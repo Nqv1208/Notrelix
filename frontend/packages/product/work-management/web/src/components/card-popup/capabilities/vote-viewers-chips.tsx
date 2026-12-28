@@ -85,6 +85,7 @@ export function VoteChip({
         </ChipBtn>
         <PanelPopover
           open={voteOpen}
+          label={copy.vote.panel}
           onOpenChange={setVoteOpen}
           width={300}
           trigger={
@@ -164,6 +165,7 @@ export function ViewersChip({
     <FieldGroup label={copy.viewers.label}>
       <PanelPopover
         open={open}
+        label={copy.viewers.label}
         onOpenChange={setOpen}
         width={320}
         trigger={

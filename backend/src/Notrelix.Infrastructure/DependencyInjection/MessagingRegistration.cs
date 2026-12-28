@@ -8,6 +8,8 @@ namespace Notrelix.Infrastructure;
 
 public static class MessagingRegistration
 {
+    internal static readonly TimeSpan MaxRetryInterval = TimeSpan.FromSeconds(10);
+
     /// <summary>
     /// Bus wiring. Consumers are registered only with the <c>worker</c> role, so an api or realtime
     /// process publishes through the bus but creates no receive endpoints.
@@ -55,6 +57,7 @@ public static class MessagingRegistration
         services.AddScoped<IIntegrationEventMapper, Notrelix.Application.EventMappers.WorkManagement.FormSubmissionEventMapper>();
         services.AddScoped<IIntegrationEventMapper, Notrelix.Application.EventMappers.Integrations.IntegrationConnectionEventMapper>();
         services.AddScoped<IIntegrationEventMapper, Notrelix.Application.EventMappers.Integrations.IntegrationConnectionExpiredEventMapper>();
+        services.AddScoped<IIntegrationEventMapper, Notrelix.Application.EventMappers.Integrations.IntegrationConnectionChangedEventMapper>();
         services.AddScoped<IIntegrationEventMapper, CompositeIntegrationEventMapper>();
 
         // Integration event catalog (immutable, throws on unknown types).
@@ -148,7 +151,7 @@ public static class MessagingRegistration
                             r.Exponential(
                                 retryLimit: opts.RetryCount,
                                 minInterval: TimeSpan.FromMilliseconds(opts.RetryIntervalMs),
-                                maxInterval: TimeSpan.FromSeconds(10),
+                                maxInterval: MaxRetryInterval,
                                 intervalDelta: TimeSpan.FromSeconds(2));
                             r.Ignore<ArgumentException>();
                             r.Ignore<DomainException>();

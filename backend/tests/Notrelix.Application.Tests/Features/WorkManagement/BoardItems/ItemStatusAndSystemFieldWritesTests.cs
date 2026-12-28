@@ -124,6 +124,61 @@ public class ItemStatusAndSystemFieldWritesTests : WorkManagementHandlerTestBase
         _item.FieldValues.Should().BeEmpty();
     }
 
+    /// <summary>A caller may give the due as a day (17:00) or as a time without a zone: both are the Workspace's.</summary>
+    [Theory]
+    [InlineData("America/New_York", "2026-06-10", "2026-06-10T21:00:00Z")]
+    [InlineData("America/New_York", "2026-06-10T09:30:00", "2026-06-10T13:30:00Z")]
+    [InlineData("America/New_York", "2026-06-10T00:00:00Z", "2026-06-10T00:00:00Z")]
+    [InlineData("Asia/Ho_Chi_Minh", "2026-06-10", "2026-06-10T10:00:00Z")]
+    [InlineData("Asia/Ho_Chi_Minh", "2026-06-10T09:30:00", "2026-06-10T02:30:00Z")]
+    [InlineData("Asia/Ho_Chi_Minh", "2026-06-10T09:30:00.000-04:00", "2026-06-10T13:30:00Z")]
+    public async Task TheSystemDueDate_IsReadOnTheWorkspacesClock_ByBothWrites(string zone, string given, string due)
+    {
+        SetupBoardFields(_status, _dueDate, _title);
+        var zones = new FixedTimeZone(zone);
+
+        await new UpdateBoardItemFieldValueCommandHandler(DbContextMock.Object, _currentUser.Object, DateTimeProviderMock.Object, timeZones: zones)
+            .Handle(new UpdateBoardItemFieldValueCommand(_item.Id, _dueDate.Id, given, 1), CancellationToken.None);
+        _item.DueAt.Should().Be(DateTimeOffset.Parse(due, System.Globalization.CultureInfo.InvariantCulture));
+
+        _item.SetTimeline(null, null, TestUserId, TestNow);
+        await ManyValues(zones).Handle(new UpdateBoardItemFieldValuesCommand(_item.Id, new() { [_dueDate.Id] = given }, 1), CancellationToken.None);
+        _item.DueAt.Should().Be(DateTimeOffset.Parse(due, System.Globalization.CultureInfo.InvariantCulture));
+        _item.FieldValues.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SeveralValues_ADueThatIsNoDateIsRefused_AndNullClearsIt()
+    {
+        SetupBoardFields(_status, _dueDate, _title);
+        _item.SetTimeline(null, TestNow.AddDays(2), TestUserId, TestNow);
+
+        var act = () => ManyValues().Handle(new UpdateBoardItemFieldValuesCommand(_item.Id, new() { [_dueDate.Id] = "soon" }, 1), CancellationToken.None);
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
+            .Which.RuleCode.Should().Be(WorkManagementRuleCodes.WorkManagement_FieldValue_InvalidDateValue);
+        _item.DueAt.Should().Be(TestNow.AddDays(2));
+
+        await ManyValues().Handle(new UpdateBoardItemFieldValuesCommand(_item.Id, new() { [_dueDate.Id] = null }, 1), CancellationToken.None);
+        _item.DueAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SeveralValues_ADateFieldThatIsOnlyNamedLikeADue_KeepsItsOwnDay_AndLeavesTheDueAlone()
+    {
+        var invoice = BoardField.Create(TestAccountId, TestWorkspaceId, _board.Id, "Invoice due date", FieldType.Date,
+            FieldSettings.Empty(), FractionalIndex.Create("a6"), TestUserId, TestNow);
+        SetupBoardFields(_status, _dueDate, _title, invoice);
+        _item.SetTimeline(null, TestNow.AddDays(2), TestUserId, TestNow);
+
+        await ManyValues().Handle(new UpdateBoardItemFieldValuesCommand(_item.Id, new() { [invoice.Id] = "2026-06-10T00:00:00Z" }, 1), CancellationToken.None);
+
+        _item.DueAt.Should().Be(TestNow.AddDays(2));
+        _item.FieldValues.Should().ContainSingle().Which.FieldId.Should().Be(invoice.Id);
+    }
+
+    private UpdateBoardItemFieldValuesCommandHandler ManyValues(FixedTimeZone? zones = null) =>
+        new(DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, Mock.Of<IResourceLocator>(), timeZones: zones);
+
     [Fact]
     public async Task FieldValue_OnTheSystemTitle_IsRejected()
     {

@@ -43,8 +43,8 @@ public enum N8nDispatchResidueOutcome
 {
     /// <summary>Nothing to do (e.g. execution already terminal).</summary>
     NothingToDo,
-    /// <summary>The interrupted attempt was settled as a terminal failure requiring reconciliation.</summary>
-    SettledAsFailed,
+    /// <summary>The interrupted attempt was settled: with the outcome on record, or as unknown when there is none.</summary>
+    Settled,
     /// <summary>The execution is Queued with a stale Processing claim — an operator sweep is required.</summary>
     RequiresOperatorSweep,
 }
@@ -111,15 +111,11 @@ public sealed class N8nDispatchUseCase
 
         if (execution.Status == AutomationExecutionStatus.Running)
         {
-            // Interrupted attempt whose provider outcome is unknown. Unlike a
-            // fresh Queued execution this must NEVER auto re-fire — settling it
-            // as a terminal failure is the reconciliation-safe outcome. (The
-            // durable rule: a Running execution is only re-queued by retryable
-            // evidence in SettleAttemptAsync, never by redelivery alone.)
-            execution.Fail(
-                AutomationFailureClass.OutcomeUnknown,
-                "Dispatch attempt interrupted — provider outcome unknown — reconciliation required",
-                _clock.UtcNow);
+            // Interrupted attempt. Unlike a fresh Queued execution this must
+            // NEVER auto re-fire. (The durable rule: a Running execution is only
+            // re-queued by retryable evidence in SettleAttemptAsync, never by
+            // redelivery alone.)
+            await ReconcileInterruptedAsync(execution, cancellationToken);
             return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.NothingToProgress);
         }
 
@@ -212,11 +208,16 @@ public sealed class N8nDispatchUseCase
         if (execution is null)
             return true; // nothing to progress; caller completes
 
+        if (result.Outcome == N8nWebhookOutcome.Succeeded) execution.SetPayload(BuildPayload(message));
+        return Settle(execution, result);
+    }
+
+    private bool Settle(AutomationExecution execution, N8nWebhookDispatchResult result)
+    {
         var now = _clock.UtcNow;
         switch (result.Outcome)
         {
             case N8nWebhookOutcome.Succeeded:
-                execution.SetPayload(BuildPayload(message));
                 execution.Succeed(now);
                 return true;
 
@@ -251,10 +252,21 @@ public sealed class N8nDispatchUseCase
     }
 
     /// <summary>
+    /// Settles a run whose attempt stopped between the send and its outcome (UC-INT-F07), and sends nothing. A Slack send keeps
+    /// its own record, so the run takes the outcome found there. n8n gives no way to look a call up, and a Slack send without a
+    /// recorded answer has none either: those end as an unknown outcome, and a person decides whether to rerun the step.
+    /// </summary>
+    public async Task ReconcileInterruptedAsync(AutomationExecution execution, CancellationToken cancellationToken) =>
+        Settle(
+            execution,
+            await _slackMessageActions.ReconcileAsync(execution.WorkspaceId, execution.Id, cancellationToken)
+                ?? new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, "Dispatch attempt interrupted — provider outcome unknown"));
+
+    /// <summary>
     /// Reconciles a residual <c>Processing</c> claim using only the durable
-    /// execution state. Guarantees no provider re-fire: a Running execution
-    /// (crash between the two durable transactions) is settled as a terminal
-    /// failure with a reconciliation marker, a terminal execution needs no
+    /// state. Guarantees no provider re-fire: a Running execution (crash
+    /// between the two durable transactions) is settled with the outcome on
+    /// record or as unknown, a terminal execution needs no
     /// change, and a Queued execution with a stale claim is left for an
     /// operator sweep instead of being re-run blindly.
     /// </summary>
@@ -275,11 +287,8 @@ public sealed class N8nDispatchUseCase
 
         if (execution.Status == AutomationExecutionStatus.Running)
         {
-            execution.Fail(
-                AutomationFailureClass.OutcomeUnknown,
-                "Dispatch attempt interrupted — provider outcome unknown — reconciliation required",
-                _clock.UtcNow);
-            return N8nDispatchResidueOutcome.SettledAsFailed;
+            await ReconcileInterruptedAsync(execution, cancellationToken);
+            return N8nDispatchResidueOutcome.Settled;
         }
 
         return N8nDispatchResidueOutcome.RequiresOperatorSweep;

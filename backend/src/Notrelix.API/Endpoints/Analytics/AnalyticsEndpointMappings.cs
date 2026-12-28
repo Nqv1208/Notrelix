@@ -1,6 +1,8 @@
 using Notrelix.API.Endpoints.Analytics.Dashboards.Commands;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Exports;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Queries;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Schedules;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Snapshots;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Widgets;
 using Notrelix.API.Endpoints.Analytics.Metrics;
 using Notrelix.API.Endpoints.Analytics.Placements.Commands;
@@ -18,6 +20,26 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetBoardReport();
 
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/automation-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetAutomationRunReport();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/documents-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetDocumentsActivityReport();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/collaboration-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetCollaborationActivityReport();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/integration-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetIntegrationSyncReport();
+
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-report")
             .WithTags("Analytics")
             .WithOpenApi()
@@ -33,6 +55,7 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapListWorkspacePlacements()
+            .MapGetPlacementDrift()
             .MapRebuildWorkspacePlacements();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards")
@@ -57,6 +80,16 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapDashboardExportJobs();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/schedules")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapReportSchedules();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/snapshots")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapDashboardSnapshots();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets")
             .WithTags("Analytics")

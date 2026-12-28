@@ -205,7 +205,7 @@ export function AddLinkPanel({ onClose }: { onClose: () => void }) {
       ["related", t.groupRelated],
     ];
   return (
-    <div role="dialog" aria-label={t.popTitle}>
+    <div>
       <PanelHead
         title={t.popTitle}
         onClose={onClose}
@@ -340,6 +340,7 @@ function AddLinkButton({ quiet }: { quiet?: boolean }) {
   return (
     <PanelPopover
       open={open}
+      label={copy.related.links.popTitle}
       onOpenChange={setOpen}
       width={380}
       trigger={

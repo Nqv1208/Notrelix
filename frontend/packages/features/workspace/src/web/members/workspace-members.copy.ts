@@ -216,6 +216,8 @@ export const en = {
         frozen: "custom roles are frozen on this plan.",
         archived: "the role was just archived.",
         "no-seat": "no member seat is free.",
+        "seats-on-hold":
+          "new members are on hold until an overdue payment is settled.",
         forbidden: "you can't give this role.",
         failed: "it couldn't be saved; try again later.",
       },
@@ -225,7 +227,12 @@ export const en = {
       frozen: "Custom roles are frozen on this plan. Nothing changed.",
       archived: "That role was just archived. Nothing changed.",
       gone: "This person is no longer in the workspace. Nothing changed.",
-      "no-seat": "No member seat is free for this role. Nothing changed.",
+      "no-seat":
+        "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
+      "seats-on-hold":
+        "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
+      "custom-kept":
+        "“{{role}}” still applies, so {{name}}'s permissions are the same as before. The new role is saved and takes over once “{{role}}” is taken off. Try again.",
       forbidden: "Only the workspace Owner can give custom roles.",
       failed: "The role couldn't be changed. Nothing changed; try again.",
     },
@@ -357,6 +364,32 @@ export const en = {
     guestInvitesOff:
       "Guest invites are off in this workspace. Ask the Owner to turn them on.",
     roleLabel: "Role",
+    seats: {
+      free: {
+        member: "{{left}} of {{limit}} member seats are free.",
+        guest: "{{left}} of {{limit}} guest seats are free.",
+      },
+      one: {
+        member: "1 of {{limit}} member seats is free.",
+        guest: "1 of {{limit}} guest seats is free.",
+      },
+      short: {
+        member:
+          "Only {{left}} of {{limit}} member seats are free. Other new people can join once more seats are free.",
+        guest:
+          "Only {{left}} of {{limit}} guest seats are free. Other new guests can join once more seats are free.",
+      },
+      none: {
+        member:
+          "No member seat is free: all {{limit}} are taken. You can send the invitation, but a new person can join only once a seat is free.",
+        guest:
+          "No guest seat is free: all {{limit}} are taken. You can send the invitation, but a new guest can join only once a seat is free.",
+      },
+      onHold:
+        "A payment is overdue, so nobody new can join until it is paid. You can still send the invitation.",
+      openPlans: "See plans",
+      openBilling: "Open billing",
+    },
     send: "Send invitation",
     sending: "Sending…",
     pendingTitle: "Pending invitations",
@@ -413,6 +446,10 @@ export const en = {
     suspendFailed: "{{name}}'s access wasn't suspended.",
     activated: "{{name}}'s access is active again.",
     activateFailed: "{{name}}'s access wasn't reactivated.",
+    seatUnavailable:
+      "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone.",
+    seatsOnHold:
+      "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing.",
     invited: "Invitation sent to {{email}}.",
     inviteFailed: "The invitation to {{email}} wasn't sent.",
     revoked: "The invitation to {{email}} was revoked.",
@@ -646,6 +683,8 @@ export const vi: WorkspaceMembersCopy = {
         frozen: "vai trò tuỳ chỉnh đang đóng băng ở gói này.",
         archived: "vai trò vừa được lưu trữ.",
         "no-seat": "không còn chỗ thành viên trong gói.",
+        "seats-on-hold":
+          "chưa thêm được thành viên mới cho tới khi thanh toán xong khoản quá hạn.",
         forbidden: "bạn không gán được vai trò này.",
         failed: "chưa lưu được, thử lại sau.",
       },
@@ -657,7 +696,11 @@ export const vi: WorkspaceMembersCopy = {
       archived: "Vai trò đó vừa được lưu trữ. Chưa có gì thay đổi.",
       gone: "Người này không còn ở workspace. Chưa có gì thay đổi.",
       "no-seat":
-        "Không còn ghế thành viên cho vai trò này. Chưa có gì thay đổi.",
+        "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người. Chưa có gì thay đổi.",
+      "seats-on-hold":
+        "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
+      "custom-kept":
+        "“{{role}}” vẫn đang áp dụng nên quyền của {{name}} vẫn như cũ. Vai trò mới đã lưu và có hiệu lực khi gỡ xong “{{role}}”. Thử lại nhé.",
       forbidden: "Chỉ Chủ sở hữu workspace gán được vai trò tuỳ chỉnh.",
       failed: "Không đổi được vai trò. Chưa có gì thay đổi; thử lại nhé.",
     },
@@ -795,6 +838,32 @@ export const vi: WorkspaceMembersCopy = {
     guestInvitesOff:
       "Không gian làm việc này đang tắt lời mời khách. Hãy nhờ Chủ sở hữu bật lên.",
     roleLabel: "Vai trò",
+    seats: {
+      free: {
+        member: "Còn {{left}} trên {{limit}} chỗ thành viên.",
+        guest: "Còn {{left}} trên {{limit}} chỗ khách.",
+      },
+      one: {
+        member: "Còn 1 trên {{limit}} chỗ thành viên.",
+        guest: "Còn 1 trên {{limit}} chỗ khách.",
+      },
+      short: {
+        member:
+          "Chỉ còn {{left}} trên {{limit}} chỗ thành viên. Những người mới còn lại vào được khi có thêm chỗ trống.",
+        guest:
+          "Chỉ còn {{left}} trên {{limit}} chỗ khách. Những khách mới còn lại vào được khi có thêm chỗ trống.",
+      },
+      none: {
+        member:
+          "Đã hết chỗ thành viên: cả {{limit}} chỗ đều có người. Bạn vẫn gửi được lời mời, nhưng người mới chỉ vào được khi có chỗ trống.",
+        guest:
+          "Đã hết chỗ khách: cả {{limit}} chỗ đều có người. Bạn vẫn gửi được lời mời, nhưng khách mới chỉ vào được khi có chỗ trống.",
+      },
+      onHold:
+        "Có khoản thanh toán quá hạn nên chưa ai mới vào được cho đến khi thanh toán xong. Bạn vẫn gửi được lời mời.",
+      openPlans: "Xem các gói",
+      openBilling: "Mở trang thanh toán",
+    },
     send: "Gửi lời mời",
     sending: "Đang gửi…",
     pendingTitle: "Lời mời đang chờ",
@@ -852,6 +921,10 @@ export const vi: WorkspaceMembersCopy = {
     suspendFailed: "Chưa tạm ngưng được truy cập của {{name}}.",
     activated: "Đã kích hoạt lại truy cập của {{name}}.",
     activateFailed: "Chưa kích hoạt lại được truy cập của {{name}}.",
+    seatUnavailable:
+      "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người.",
+    seatsOnHold:
+      "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán.",
     invited: "Đã gửi lời mời tới {{email}}.",
     inviteFailed: "Chưa gửi được lời mời tới {{email}}.",
     revoked: "Đã thu hồi lời mời gửi {{email}}.",

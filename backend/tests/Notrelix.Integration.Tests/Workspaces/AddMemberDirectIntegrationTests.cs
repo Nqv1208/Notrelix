@@ -2,16 +2,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Seats;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.WorkManagement.Public.ItemPlacement;
 using Notrelix.Application.Features.Workspaces.Members.Commands.AddMember;
 using Notrelix.Application.Features.Workspaces.Members.Commands.RemoveMember;
 using Notrelix.Application.Features.Workspaces.Members.Commands.SuspendMember;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 using Notrelix.Application.Features.Workspaces.Workspaces.Commands.ArchiveWorkspace;
-using Notrelix.Domain.Workspaces;
 using Notrelix.Domain.Workspaces.Members;
-using Notrelix.Infrastructure.Data;
+using Notrelix.Domain.Workspaces;
 using Notrelix.Infrastructure.Data.Authz;
+using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Workspaces.Members;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Workspaces.OrgTree;
@@ -50,14 +51,11 @@ public sealed class AddMemberDirectIntegrationTests : IAsyncLifetime
     {
         public List<bool> AskedAsGuest { get; } = [];
 
-        public Task<bool> CanAdmitAsync(Guid accountId, Guid workspaceId, Guid userId, bool asGuest, CancellationToken cancellationToken)
+        public Task<BillingDecision> AdmitAsync(Guid accountId, Guid? workspaceId, Guid userId, bool asGuest, CancellationToken cancellationToken)
         {
             AskedAsGuest.Add(asGuest);
-            return Task.FromResult(admit);
+            return Task.FromResult(admit ? BillingDecision.Allowed : BillingDecision.Refused(BillingRefusal.LimitReached));
         }
-
-        public Task<bool> HasFreeSeatAsync(Guid accountId, Guid workspaceId, bool asGuest, CancellationToken cancellationToken) =>
-            Task.FromResult(admit);
     }
 
     private static void RegisterServices(IServiceCollection services, IBillingSeatGate seatGate)
@@ -73,6 +71,7 @@ public sealed class AddMemberDirectIntegrationTests : IAsyncLifetime
             .ReturnsAsync(Array.Empty<WorkItemPlacementSnapshot>());
         services.AddSingleton(source.Object);
         services.AddScoped<Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService>();
+        services.AddScoped<IPlacementProjectionLock, Notrelix.Infrastructure.Data.Analytics.PostgresPlacementProjectionLock>();
 
         services.AddScoped<IIntegrationEventCollector, IntegrationEventCollector>();
         services.AddSingleton(seatGate);

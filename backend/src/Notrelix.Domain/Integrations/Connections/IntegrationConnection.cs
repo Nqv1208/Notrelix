@@ -170,6 +170,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Status = IntegrationConnectionStatus.Paused;
         ApplyAuditUpdate(pending);
         IncrementVersion();
+        RaiseStateChanged(occurredAt);
     }
 
     /// <summary>Lets a paused connection work again; it is active until a delivery fails.</summary>
@@ -182,6 +183,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Status = IntegrationConnectionStatus.Active;
         ApplyAuditUpdate(pending);
         IncrementVersion();
+        RaiseStateChanged(occurredAt);
     }
 
     /// <summary>
@@ -205,6 +207,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         RateLimitedUntil = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
+        RaiseStateChanged(occurredAt);
     }
 
     /// <summary>A delivery reached the target: a failing connection is healthy again; a paused one stays paused.</summary>
@@ -214,10 +217,12 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
         if (LastSuccessAt.HasValue && LastSuccessAt.Value >= occurredAt && Status != IntegrationConnectionStatus.Error) return;
 
+        var recovered = LastSuccessAt is null || LastDeliveryFailed || RateLimitedUntil is not null || Status == IntegrationConnectionStatus.Error;
         LastSuccessAt = occurredAt;
         RateLimitedUntil = null;
         if (Status == IntegrationConnectionStatus.Error) Status = IntegrationConnectionStatus.Active;
         IncrementVersion();
+        if (recovered) RaiseStateChanged(occurredAt);
     }
 
     /// <summary>
@@ -230,8 +235,10 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
         if (RateLimitedUntil is { } current && current >= until) return;
 
+        var started = RateLimitedUntil is null;
         RateLimitedUntil = until;
         IncrementVersion();
+        if (started) RaiseStateChanged(occurredAt);
     }
 
     /// <summary>The last delivery failed and no delivery has succeeded since: the sync health is Failed while the status stays as it was.</summary>
@@ -247,11 +254,17 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Guard.NotNullOrWhiteSpace(error);
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
 
-        ErrorDetail = error.Trim();
+        var detail = error.Trim();
+        var news = !LastDeliveryFailed || ErrorDetail != detail;
+        ErrorDetail = detail;
         LastErrorAt = occurredAt;
         RateLimitedUntil = null;
         IncrementVersion();
+        if (news) RaiseStateChanged(occurredAt);
     }
+
+    private void RaiseStateChanged(DateTimeOffset occurredAt) =>
+        RaiseDomainEvent(new IntegrationConnectionStateChangedDomainEvent(AccountId, WorkspaceId, Id, occurredAt));
 
     public void Reconnect(
         string? providerAccountId, DateTimeOffset? expiresAt, Guid updatedBy, DateTimeOffset occurredAt, string? providerAccountName = null)

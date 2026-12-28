@@ -94,7 +94,7 @@ describe.each([
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("picks with Enter without sending, then sends the id", () => {
+  it("FUI[docs.page.side-panel:comment-mention] picks with Enter without sending, then sends the id", () => {
     const onCommentCreate = vi.fn();
     panel(ok(), { onCommentCreate });
     const input = field() as HTMLTextAreaElement;

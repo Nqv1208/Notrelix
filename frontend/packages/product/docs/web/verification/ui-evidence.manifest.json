@@ -45,7 +45,11 @@
         "src/components/doc-page-ui.tsx",
         "src/components/doc-dialogs-surface.tsx",
         "src/components/doc-history-dialogs-surface.tsx",
-        "src/components/doc-tools-dialogs-surface.tsx"
+        "src/components/doc-tools-dialogs-surface.tsx",
+        "src/components/doc-access-notice-surface.tsx",
+        "src/components/doc-export-dialog-surface.tsx",
+        "src/components/doc-templates-dialog-surface.tsx",
+        "src/components/doc-version-compare-surface.tsx"
       ],
       "stories": [
         {
@@ -302,6 +306,18 @@
         {
           "id": "panel",
           "testFile": "src/components/__tests__/doc-page-surfaces.interaction.component.test.tsx"
+        },
+        {
+          "id": "export",
+          "testFile": "src/components/__tests__/doc-export-zip.interaction.component.test.tsx"
+        },
+        {
+          "id": "templates",
+          "testFile": "src/components/__tests__/doc-templates-dialog.interaction.component.test.tsx"
+        },
+        {
+          "id": "version-compare",
+          "testFile": "src/components/__tests__/doc-version-compare.interaction.component.test.tsx"
         }
       ]
     },
@@ -310,7 +326,7 @@
       "owner": "@notrelix/docs-web",
       "surfaceKind": "shell",
       "pureEntry": "src/components/doc-page-bar-surface.tsx",
-      "coveredSources": [],
+      "coveredSources": ["src/components/doc-more-sheet-surface.tsx"],
       "stories": [
         {
           "id": "docs-page-surfaces--bar-default",
@@ -360,6 +376,10 @@
         {
           "id": "actions",
           "testFile": "src/components/__tests__/doc-page-surfaces.interaction.component.test.tsx"
+        },
+        {
+          "id": "phone-more",
+          "testFile": "src/components/__tests__/doc-phone-bar.component.test.tsx"
         }
       ]
     },
@@ -451,7 +471,8 @@
         "src/editor/mark-chips.tsx",
         "src/editor/mention-trigger.tsx",
         "src/editor/slash-menu.tsx",
-        "src/editor/table-menu.tsx"
+        "src/editor/table-menu.tsx",
+        "src/components/doc-page-icon-surface.tsx"
       ],
       "stories": [
         {
@@ -561,7 +582,12 @@
       "owner": "@notrelix/docs-web",
       "surfaceKind": "composition",
       "pureEntry": "src/components/doc-side-panel-surface.tsx",
-      "coveredSources": [],
+      "coveredSources": [
+        "src/components/doc-reaction-bar.tsx",
+        "src/components/doc-comment-mention.tsx",
+        "src/components/doc-activity-panel-surface.tsx",
+        "src/components/doc-files-panel-surface.tsx"
+      ],
       "stories": [
         {
           "id": "docs-page-surfaces--side-panel-links",
@@ -660,6 +686,18 @@
         {
           "id": "comment-resolved-hidden",
           "testFile": "src/components/__tests__/doc-comment-threads.interaction.component.test.tsx"
+        },
+        {
+          "id": "comment-mention",
+          "testFile": "src/components/__tests__/doc-comment-mention.interaction.component.test.tsx"
+        },
+        {
+          "id": "activity",
+          "testFile": "src/components/__tests__/doc-activity-panel.component.test.tsx"
+        },
+        {
+          "id": "files",
+          "testFile": "src/components/__tests__/doc-files-panel.component.test.tsx"
         }
       ]
     },
@@ -731,7 +769,7 @@
       "owner": "@notrelix/docs-web",
       "surfaceKind": "composition",
       "pureEntry": "src/components/doc-share-dialog-surface.tsx",
-      "coveredSources": [],
+      "coveredSources": ["src/components/doc-public-link-section.tsx"],
       "stories": [
         {
           "id": "docs-page-surfaces--share-default",
@@ -776,6 +814,10 @@
         {
           "id": "dialog",
           "testFile": "src/components/__tests__/doc-page-surfaces.interaction.component.test.tsx"
+        },
+        {
+          "id": "public-link",
+          "testFile": "src/components/__tests__/doc-public-link.interaction.component.test.tsx"
         }
       ]
     }

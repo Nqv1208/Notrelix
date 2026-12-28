@@ -199,6 +199,7 @@ public class CalendarIntegration : SoftDeletableAggregateRoot, IWorkspaceScoped
         SyncStartedAt = now;
         LastSyncErrorCode = null;
         SyncRetryAfter = null;
+        RaiseDomainEvent(new CalendarSyncStateChangedDomainEvent(AccountId, WorkspaceId, Id, now));
         return true;
     }
 
@@ -211,13 +212,14 @@ public class CalendarIntegration : SoftDeletableAggregateRoot, IWorkspaceScoped
         RaiseDomainEvent(new CalendarSyncedDomainEvent(AccountId, WorkspaceId, Id, now));
     }
 
-    public void FailSync(Guid runId, string errorCode, DateTimeOffset? retryAfter)
+    public void FailSync(Guid runId, string errorCode, DateTimeOffset? retryAfter, DateTimeOffset now)
     {
         if (SyncRunId != runId || SyncStatus != SyncStatus.InProgress) return;
         Guard.NotNullOrWhiteSpace(errorCode);
         SyncStatus = SyncStatus.Failed;
         LastSyncErrorCode = errorCode;
         SyncRetryAfter = retryAfter;
+        RaiseDomainEvent(new CalendarSyncStateChangedDomainEvent(AccountId, WorkspaceId, Id, now));
     }
 
     public void LinkEvent(Guid internalEventId, string externalEventId, string? eTag = null)

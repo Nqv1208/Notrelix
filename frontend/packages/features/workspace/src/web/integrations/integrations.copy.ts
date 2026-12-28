@@ -208,6 +208,16 @@ export const en = {
     unknownMember: "A member",
     webhookEvents: "Work and comment events",
     webhookScope: "Workspace",
+    permission: {
+      title: "Approve what {{name}} still needs",
+      body: "This connection does not have every permission, so these features stay off until you approve them: {{list}}.",
+      cta: "Review and approve",
+      names: {
+        "list-calendars": "see the list of your calendars",
+        "read-events": "read calendar events",
+        "send-messages": "post messages to channels",
+      },
+    },
     errorTitle: "The last delivery failed",
     errorBody:
       "{{error}}. Notrelix tried again before giving up; the connection works again after the next delivery succeeds.",
@@ -621,6 +631,16 @@ export const vi: IntegrationsCopy = {
     unknownMember: "Một thành viên",
     webhookEvents: "Sự kiện công việc và bình luận",
     webhookScope: "Workspace",
+    permission: {
+      title: "Cấp thêm quyền cho {{name}}",
+      body: "Kết nối này chưa có đủ quyền, nên các tính năng sau còn tắt cho tới khi bạn đồng ý: {{list}}.",
+      cta: "Xem và đồng ý",
+      names: {
+        "list-calendars": "xem danh sách lịch của bạn",
+        "read-events": "đọc sự kiện lịch",
+        "send-messages": "gửi tin nhắn vào kênh",
+      },
+    },
     errorTitle: "Lần gửi gần nhất bị lỗi",
     errorBody:
       "{{error}}. Notrelix đã thử lại trước khi bỏ qua; kết nối hoạt động lại sau lần gửi thành công kế tiếp.",

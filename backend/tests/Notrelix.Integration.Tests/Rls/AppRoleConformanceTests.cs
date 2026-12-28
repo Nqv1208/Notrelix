@@ -257,6 +257,7 @@ public sealed class AppRoleConformanceTests : IAsyncLifetime
     [InlineData("messaging", "stream_sequences")]
     [InlineData("messaging", "consumer_stream_cursors")]
     [InlineData("messaging", "parked_events")]
+    [InlineData("analytics", "projection_checks")]
     [InlineData("notifications", "email_outbox")]
     [InlineData("ops", "job_locks")]
     public async Task WorkerInternalTables_AreReadOnlyByTheWorkerLogin_NotTheApplicationLogin(string schema, string table)

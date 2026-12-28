@@ -42,7 +42,7 @@ public static class MapChatAttachmentEndpoints
             .WithIdempotencyKey()
             .WithName("Chat.Attachments.Upload")
             .WithSummary("Attach a file to your own message (multipart/form-data, streamed)")
-            .WithDescription("Only the author of the message, as an active member of its space, attaches. Optional small fields before the file part make it a voice message (voice=true, durationMs hint, waveform as comma-separated peaks; UC-CHT-I04): one audio file within the Workspace voice limit, else 413 voice-too-long or 400 voice-invalid. The shared file policy applies: a blocked extension or an executable file is 415 before any byte is stored, a file over the size cap is 413, a message with the maximum number of files is 409 attachment.limit_exceeded; an empty file is 400. A system or deleted message is 409; an archived channel is 409 channel-archived; another person's message is 403; a space the caller is not a member of is 404. An upload is counted per person and per space (chat.upload): over the limit the answer is 429 with Retry-After and ruleCode rate-limited, before any byte is stored.")
+            .WithDescription("Only the author of the message, as an active member of its space, attaches. Optional small fields before the file part make it a voice message (voice=true, durationMs hint, waveform as comma-separated peaks; UC-CHT-I04): one audio file within the Workspace voice limit, else 413 voice-too-long or 400 voice-invalid. The shared file policy applies: a blocked extension or an executable file is 415 before any byte is stored, a file over the size cap is 413, a message with the maximum number of files is 409 attachment.limit_exceeded; an empty file is 400. A file the storage of the account's plan has no room for is 422 attachment.storage_limit_reached with planReason. A system or deleted message is 409; an archived channel is 409 channel-archived; another person's message is 403; a space the caller is not a member of is 404. An upload is counted per person and per space (chat.upload): over the limit the answer is 429 with Retry-After and ruleCode rate-limited, before any byte is stored.")
             .Accepts<UploadChatAttachmentForm>("multipart/form-data")
             .Produces<MessageAttachmentDto>(StatusCodes.Status201Created, "application/json")
             .ProducesProblems(
@@ -52,6 +52,7 @@ public static class MapChatAttachmentEndpoints
                 StatusCodes.Status409Conflict,
                 StatusCodes.Status413PayloadTooLarge,
                 StatusCodes.Status415UnsupportedMediaType,
+                StatusCodes.Status422UnprocessableEntity,
                 StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspaceGet("/messages/{messageId:guid}/attachments/{attachmentId:guid}/content", GetContentAsync)
@@ -64,7 +65,7 @@ public static class MapChatAttachmentEndpoints
         group.MapWorkspacePost("/messages/{messageId:guid}/attachments/uploads", CreateUploadAsync)
             .WithName("Chat.Attachments.CreateUpload")
             .WithSummary("Start a two-step upload of a file to your own message (pre-signed PUT)")
-            .WithDescription("Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a message at its file limit 400, and a rate-limited sender 429.")
+            .WithDescription("Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a size the storage of the account's plan has no room for 422 attachment.storage_limit_reached with planReason, a message at its file limit 400, and a rate-limited sender 429.")
             .Accepts<CreateChatAttachmentUploadRequest>("application/json")
             .Produces<MessageAttachmentUploadDto>(StatusCodes.Status201Created, "application/json")
             .ProducesProblems(
@@ -74,12 +75,13 @@ public static class MapChatAttachmentEndpoints
                 StatusCodes.Status409Conflict,
                 StatusCodes.Status413PayloadTooLarge,
                 StatusCodes.Status415UnsupportedMediaType,
+                StatusCodes.Status422UnprocessableEntity,
                 StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspacePost("/messages/{messageId:guid}/attachments/uploads/{uploadId:guid}/commit", CommitUploadAsync)
             .WithName("Chat.Attachments.CommitUpload")
             .WithSummary("Commit a two-step upload: verify the stored bytes and attach the file")
-            .WithDescription("Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.")
+            .WithDescription("Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400, and 422 when the storage of the account's plan was used up meanwhile). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.")
             .Produces<MessageAttachmentDto>(StatusCodes.Status201Created, "application/json")
             .ProducesProblems(
                 StatusCodes.Status400BadRequest,
@@ -87,7 +89,8 @@ public static class MapChatAttachmentEndpoints
                 StatusCodes.Status404NotFound,
                 StatusCodes.Status409Conflict,
                 StatusCodes.Status413PayloadTooLarge,
-                StatusCodes.Status415UnsupportedMediaType);
+                StatusCodes.Status415UnsupportedMediaType,
+                StatusCodes.Status422UnprocessableEntity);
 
         group.MapWorkspaceGet("/messages/{messageId:guid}/attachments/{attachmentId:guid}/url", GetUrlAsync)
             .WithName("Chat.Attachments.GetUrl")

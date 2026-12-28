@@ -1,6 +1,8 @@
 using Notrelix.Application.Features.Billing.Abstractions;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Capacity;
 using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Domain.Billing;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Usage;
 
@@ -52,7 +54,19 @@ public sealed class BillingCapacityActions : IBillingCapacityActions
 
         var usage = await LoadOrCreateUsageAsync(op, cancellationToken);
 
-        usage.Consume(op.Amount, op.ActorUserId, op.OccurredAt);
+        try
+        {
+            usage.Consume(op.Amount, op.ActorUserId, op.OccurredAt);
+        }
+        catch (Notrelix.Domain.Common.Exceptions.BusinessRuleException ex)
+            when (ex.RuleCode == BillingRuleCodes.Billing_Usage_FeatureLimitExceeded)
+        {
+            // The same rule, with the reason every commercial refusal carries.
+            throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
+                ex.RuleCode,
+                ex.Message,
+                BillingRefusalReasons.Details(usage.HardLimit > 0 ? BillingRefusal.LimitReached : BillingRefusal.NotIncluded));
+        }
 
         _context.FeatureUsageLedger.Add(FeatureUsageLedger.Create(
             op.AccountId,

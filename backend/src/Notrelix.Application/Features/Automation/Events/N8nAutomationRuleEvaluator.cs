@@ -38,6 +38,9 @@ public sealed class N8nAutomationRuleEvaluator
 
     private const string NoExecutorReason = "The rule has no executor and cannot run; recreate it.";
 
+    /// <summary>The reason of the circuit breaker, for this number of failures.</summary>
+    internal static string RepeatedFailuresReason(string failures) => $"Disabled after {failures} consecutive failed executions.";
+
     /// <summary>UC-AUT-B05: the most items one board occurrence runs. Items beyond it are not run and one skipped record says so.</summary>
     public const int MaxItemsPerScheduledOccurrence = 500;
 
@@ -684,7 +687,7 @@ public sealed class N8nAutomationRuleEvaluator
         if (recent.Count >= _guards.ConsecutiveFailureLimit
             && recent.All(status => status == AutomationExecutionStatus.Failed))
         {
-            var reason = $"Disabled after {_guards.ConsecutiveFailureLimit} consecutive failed executions.";
+            var reason = RepeatedFailuresReason($"{_guards.ConsecutiveFailureLimit}");
             await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, reason, _clock.UtcNow, cancellationToken);
             await NotifyRunnerAsync(rule, trigger, reason, cancellationToken);
             _logger.LogWarning(

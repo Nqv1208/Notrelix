@@ -161,6 +161,46 @@ describe("the detail", () => {
     expect(detail.callout?.cta).toBe(copy.reauthorize);
   });
 
+  it("asks for a permission the connection lacks, in words, and offers the consent (UC-INT-C05)", () => {
+    const callout = detailOf(
+      connection({ provider: "google-calendar" }),
+      copy,
+      {
+        ...options,
+        missingPermissions: ["list-calendars"],
+      },
+    ).callout;
+    expect(callout?.body).toContain(
+      copy.real.permission.names["list-calendars"],
+    );
+    expect(callout?.cta).toBe(copy.real.permission.cta);
+  });
+
+  it("asks to re-authorize first when the grant has ended, because that consent asks for everything", () => {
+    const detail = detailOf(
+      connection({
+        provider: "google-calendar",
+        syncHealth: "reauthorization-required",
+      }),
+      copy,
+      { ...options, missingPermissions: ["list-calendars"] },
+    );
+    expect(detail.callout?.cta).toBe(copy.reauthorize);
+  });
+
+  it("does not say that a Slack message was tried again", () => {
+    const detail = detailOf(
+      connection({
+        provider: "slack",
+        syncHealth: "failed",
+        lastError: "Slack gave no answer",
+      }),
+      copy,
+      options,
+    );
+    expect(detail.callout?.body).toBe("Slack gave no answer");
+  });
+
   it("carries the delivery log for a webhook only", () => {
     const log = {
       rows: [entry({})],

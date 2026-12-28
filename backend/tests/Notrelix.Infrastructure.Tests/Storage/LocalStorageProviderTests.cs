@@ -79,6 +79,36 @@ public sealed class LocalStorageProviderTests : IDisposable
         read!.ReadByte().Should().Be(1);
     }
 
+    [Fact]
+    public async Task Write_WhileAnotherWriteToTheKeyIsInFlight_Fails_AndLeavesThatWriteAlone()
+    {
+        var partway = new TaskCompletionSource();
+        var goOn = new TaskCompletionSource();
+        var first = _provider.WriteAsync(Key, new ReadHookStream([1, 2, 3], async () => { partway.SetResult(); await goOn.Task; }), "x", default);
+        await partway.Task;
+
+        var second = () => _provider.WriteAsync(Key, new MemoryStream([9]), "x", default);
+
+        await second.Should().ThrowAsync<IOException>();
+        goOn.SetResult();
+        await first;
+        (await ReadAllAsync(Key)).Should().Equal(1, 2, 3);
+        Directory.GetFiles(_root, "*", SearchOption.AllDirectories).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Write_ThatFindsTheObjectOfAnotherWriterAtTheEnd_Fails_AndKeepsThatObject()
+    {
+        // The other writer's object lands after this write found the key free.
+        var content = new ReadHookStream([9], () => File.WriteAllBytesAsync(Path.Combine(_root, "acc", "ws", "attachments", "obj1"), [1, 2, 3]));
+
+        var act = () => _provider.WriteAsync(Key, content, "x", default);
+
+        await act.Should().ThrowAsync<IOException>();
+        (await ReadAllAsync(Key)).Should().Equal(1, 2, 3);
+        Directory.GetFiles(_root, "*", SearchOption.AllDirectories).Should().ContainSingle();
+    }
+
     [Theory]
     [InlineData("../escape")]
     [InlineData("a/../../escape")]
@@ -140,6 +170,32 @@ public sealed class LocalStorageProviderTests : IDisposable
         var act = async () => await ToListAsync(_provider.ListAsync(prefix, default));
 
         await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    private async Task<byte[]?> ReadAllAsync(string key)
+    {
+        await using var read = await _provider.OpenReadAsync(key, default);
+        if (read is null) return null;
+        using var all = new MemoryStream();
+        await read.CopyToAsync(all);
+        return all.ToArray();
+    }
+
+    /// <summary>Content that runs a step of another writer when it is read for the first time.</summary>
+    private sealed class ReadHookStream(byte[] content, Func<Task> onFirstRead) : MemoryStream(content)
+    {
+        private bool _read;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (!_read)
+            {
+                _read = true;
+                await onFirstRead();
+            }
+
+            return await base.ReadAsync(buffer, cancellationToken);
+        }
     }
 
     private static async Task<List<StorageObjectInfo>> ToListAsync(IAsyncEnumerable<StorageObjectInfo> source)

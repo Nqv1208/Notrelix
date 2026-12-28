@@ -4,6 +4,7 @@ using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
 using Notrelix.Domain.Integrations;
 using Notrelix.Domain.Integrations.Calendar;
+using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Testing.Application.Fakes;
 using BusinessRule = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
@@ -27,10 +28,15 @@ public class TriggerCalendarSyncHandlerTests : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    private CalendarIntegration Seed(CalendarSyncDirection direction = CalendarSyncDirection.Both, string? calendar = "primary")
+    private CalendarIntegration Seed(
+        CalendarSyncDirection direction = CalendarSyncDirection.Both, string? calendar = "primary",
+        string scope = "https://www.googleapis.com/auth/calendar.events")
     {
+        var connection = IntegrationConnection.Create(AccountId, WorkspaceId, IntegrationProvider.Google, UserId, Now);
+        connection.AddScope(scope, UserId, Now);
+        _context.IntegrationConnections.Add(connection);
         var binding = CalendarIntegration.Create(
-            AccountId, WorkspaceId, Guid.NewGuid(), "path", CalendarProvider.Google, direction, UserId, Now, calendar);
+            AccountId, WorkspaceId, connection.Id, "path", CalendarProvider.Google, direction, UserId, Now, calendar);
         _context.CalendarIntegrations.Add(binding);
         _context.SaveChanges();
         return binding;
@@ -74,7 +80,7 @@ public class TriggerCalendarSyncHandlerTests : IDisposable
     {
         var binding = Seed();
         var first = await Press(binding.Id);
-        binding.FailSync(first.Data!.RunId!.Value, "rate_limited", Now.AddMinutes(2));
+        binding.FailSync(first.Data!.RunId!.Value, "rate_limited", Now.AddMinutes(2), Now);
         _context.SaveChanges();
 
         var again = await Press(binding.Id, Now.AddMinutes(1));
@@ -82,6 +88,18 @@ public class TriggerCalendarSyncHandlerTests : IDisposable
         again.Data!.SyncStatus.Should().Be("rate-limited");
         again.Data.RunId.Should().Be(first.Data.RunId);
         _events.CapturePending().Events.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task AGrantThatNoLongerCoversTheEvents_IsRefused_BeforeARunStarts()
+    {
+        var binding = Seed(scope: "openid");
+
+        var act = () => Press(binding.Id);
+
+        (await act.Should().ThrowAsync<BusinessRule>()).Which.RuleCode.Should().Be(IntegrationRuleCodes.Integrations_Connection_PermissionMissing);
+        binding.SyncRunId.Should().BeNull();
+        _events.CapturePending().Events.Should().BeEmpty();
     }
 
     [Fact]

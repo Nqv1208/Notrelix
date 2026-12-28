@@ -4,4 +4,7 @@ namespace Notrelix.Application.Common.Exceptions;
 public class UnprocessableException(string message, string errorCode) : Exception(message)
 {
     public string ErrorCode { get; } = errorCode;
+
+    /// <summary>Extra members of the public problem (for example why the plan refuses the request).</summary>
+    public IReadOnlyDictionary<string, object?> Extensions { get; init; } = new Dictionary<string, object?>();
 }

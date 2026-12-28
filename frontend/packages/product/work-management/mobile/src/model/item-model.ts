@@ -2,6 +2,7 @@ import {
   findPriorityField,
   findStatusField,
   priorityFromOptionName,
+  writtenDay,
   type CardDetail,
   type CardMember,
   type FieldDefinition,
@@ -120,10 +121,15 @@ export function propertyValues(
         ? [field.unit ? `${value} ${field.unit}` : String(value)]
         : [];
     case "date": {
-      const time = Date.parse(String(value));
-      return Number.isNaN(time)
-        ? []
-        : [new Date(time).toLocaleDateString("vi-VN")];
+      // The day as it was written, whatever zone the phone is in.
+      const day = writtenDay(value);
+      return day
+        ? [
+            new Date(`${day}T00:00:00Z`).toLocaleDateString("vi-VN", {
+              timeZone: "UTC",
+            }),
+          ]
+        : [];
     }
     case "text":
     case "long_text":

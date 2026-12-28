@@ -235,7 +235,10 @@ describe("workspace plan cap", () => {
       ),
     ).rejects.toMatchObject({
       status: 422,
-      details: { errorCode: "workspaces.workspace.plan-limit" },
+      details: {
+        errorCode: "workspaces.workspace.plan-limit",
+        planReason: "limit_reached",
+      },
     });
     expect(store.getWorkspaces()).toHaveLength(held);
   });

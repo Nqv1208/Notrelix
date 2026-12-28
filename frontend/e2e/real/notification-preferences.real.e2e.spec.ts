@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { freshMember } from "./support/fresh-person";
+import { setAccountLimit } from "./support/operator-console";
 import { apiRead } from "./support/real-session";
 import { createOwnedWorkspace } from "./support/real-workspace";
 
@@ -11,6 +12,7 @@ interface Matrix {
 const mentionInApp = /^(Mentions|Nhắc tên): (In the app|Trong ứng dụng)$/;
 
 test("a person's notification choices are read, saved once and the same in every workspace", async ({
+  browser,
   page,
 }) => {
   const member = await freshMember(page, "prefs");
@@ -48,6 +50,11 @@ test("a person's notification choices are read, saved once and the same in every
   ).not.toBeChecked();
 
   // ... and it is the same matrix in a second workspace of the same person.
+  const { accountId } = await apiRead<{ accountId: string }>(
+    page,
+    "/auth/bootstrap",
+  );
+  await setAccountLimit(browser, accountId, "WORKSPACE_COUNT", 2);
   const second = await createOwnedWorkspace(page, "prefs-two");
   await page.goto(`/workspaces/${second.id}/account/notifications`);
   await expect(

@@ -124,6 +124,7 @@ export function CoverPicker({
   return (
     <PanelPopover
       open={open}
+      label={copy.cover.title}
       onOpenChange={setOpen}
       width={328}
       align="end"

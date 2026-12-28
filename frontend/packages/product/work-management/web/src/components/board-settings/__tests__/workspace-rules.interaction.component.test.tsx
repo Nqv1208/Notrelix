@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
   renderPureUi,
@@ -74,6 +74,16 @@ function choose(trigger: HTMLElement, option: string | RegExp) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(screen.getByRole("option", { name: option }));
 }
+
+// The runtime knows more than 400 time zones and the schedule draws an option for each: three show the same.
+beforeEach(() => {
+  vi.spyOn(Intl, "supportedValuesOf").mockReturnValue([
+    "Asia/Saigon",
+    "Asia/Singapore",
+    "Europe/Berlin",
+  ]);
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe.each([
   ["vi", viCopy],
@@ -1077,10 +1087,18 @@ describe.each([
     const onCreate = vi.fn().mockResolvedValue({ ok: true });
     const form = openScheduleForm({ onCreate });
     const group = within(form).getByRole("group", { name: sch.group });
-    choose(
-      within(group).getByLabelText(sch.zone),
-      sch.zoneNames["Asia/Ho_Chi_Minh"]!,
-    );
+    const hanoi = sch.zoneNames["Asia/Ho_Chi_Minh"]!;
+    fireEvent.keyDown(within(group).getByLabelText(sch.zone), { key: "Enter" });
+    // The two named zones first, then the runtime's, without its old name for Hanoi.
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      hanoi,
+      sch.zoneNames["Asia/Singapore"],
+      "Europe/Berlin",
+      sch.zoneNames.UTC ?? "UTC",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: hanoi }));
     expect(within(group).getByLabelText(sch.time)).toHaveProperty(
       "value",
       "09:00",

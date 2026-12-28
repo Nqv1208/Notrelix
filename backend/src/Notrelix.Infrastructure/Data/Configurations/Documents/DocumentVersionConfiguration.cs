@@ -26,5 +26,11 @@ public class DocumentVersionConfiguration : IEntityTypeConfiguration<DocumentVer
 
         builder.HasIndex(x => new { x.PageId, x.VersionNumber }).IsUnique().HasDatabaseName("idx_document_versions_page_version");
         builder.HasIndex(x => x.WorkspaceId).HasDatabaseName("idx_document_versions_workspace_id");
+
+        // The pages of a Workspace edited over a window (the documents activity report), answered from the index alone: a history
+        // row carries the whole page content. Built CONCURRENTLY by the migration.
+        builder.HasIndex(x => new { x.WorkspaceId, x.CreatedAt })
+            .IncludeProperties(x => x.PageId)
+            .HasDatabaseName("ix_document_versions_workspace_created_at");
     }
 }

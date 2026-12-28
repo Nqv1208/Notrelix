@@ -88,6 +88,9 @@ public class HandleBillingWebhookCommandTests
     [InlineData("customer.subscription.updated", BillingEventType.SubscriptionUpdated)]
     [InlineData("customer.subscription.deleted", BillingEventType.SubscriptionDeleted)]
     [InlineData("invoice.paid", BillingEventType.InvoicePaid)]
+    [InlineData("invoice.finalized", BillingEventType.InvoiceFinalized)]
+    [InlineData("invoice.voided", BillingEventType.InvoiceVoided)]
+    [InlineData("invoice.marked_uncollectible", BillingEventType.InvoiceUncollectible)]
     [InlineData("invoice.payment_failed", BillingEventType.InvoicePaymentFailed)]
     public void AKnownProviderEventType_MapsToItsBillingType(string providerType, BillingEventType expected) =>
         BillingEventTypeMap.Map(providerType).Should().Be(expected);

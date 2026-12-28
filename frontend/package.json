@@ -107,14 +107,17 @@
       "shell-quote": "^1.11.0",
       "@modelcontextprotocol/sdk": "^1.31.0",
       "tinypool": "^2.1.2",
-      "vite@7": "^7.3.7",
-      "vite@8": "~8.2.4",
+      "vite@7": "~7.3.8",
+      "vite@8": "~8.2.5",
       "zod@4": "^4.6.6",
       "body-parser@2": "^2.4.0",
       "cross-spawn@7": "^7.1.2",
       "ws@7": "^7.5.14",
       "ws@8": "^8.23.1",
-      "node-forge@1": "^1.4.1"
+      "node-forge@1": "^1.4.1",
+      "parse5@7": "^8.1.1",
+      "plist@3": "^5.0.1",
+      "domutils@3": "^4.1.0"
     },
     "auditConfig": {
       "ignoreGhsas": [

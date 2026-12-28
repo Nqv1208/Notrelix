@@ -17,12 +17,18 @@ public sealed record BillingOperationRunSummary(int Succeeded, int Failed, int R
 public sealed class BillingOperationRunner(
     IBillingOperationWorkStore store,
     IBillingProvider provider,
+    IBillingInvoiceProvider invoices,
+    IBillingSubscriptionProvider subscriptions,
     IDateTimeProvider clock,
     ILogger<BillingOperationRunner> logger)
 {
     public const string OperationKeyPrefix = "notrelix-billing-operation-";
 
     public const string NoCustomerCode = "billing.operation.no-customer";
+
+    public const string NoInvoiceCode = "billing.operation.no-invoice";
+
+    public const string NoSubscriptionCode = "billing.operation.no-subscription";
 
     public async Task<BillingOperationRunSummary> RunOnceAsync(int batchSize, CancellationToken cancellationToken)
     {
@@ -64,6 +70,11 @@ public sealed class BillingOperationRunner(
         var claim = await store.ClaimAsync(id, cancellationToken);
         if (claim is null) return Step.Skipped;
 
+        if (claim.Kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
+            return await ProcessInvoiceAsync(claim, cancellationToken);
+        if (claim.Kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
+            return await ProcessSubscriptionAsync(claim, cancellationToken);
+
         var customerId = await store.FindCustomerAsync(claim.AccountId, cancellationToken);
         if (customerId is null)
         {
@@ -91,6 +102,59 @@ public sealed class BillingOperationRunner(
         if (!session.Succeeded) return await SettleFailureAsync(id, session.ErrorCode!, session.Retryable, cancellationToken);
 
         await store.SucceedAsync(id, session.Value!.Url, cancellationToken);
+        return Step.Succeeded;
+    }
+
+    /// <summary>
+    /// A payment attempt or a document link of an invoice the provider issued. The invoice is not marked paid here, whatever the
+    /// provider answers: the settlement is recorded once, from the provider's own event.
+    /// </summary>
+    private async Task<Step> ProcessInvoiceAsync(ClaimedBillingOperation claim, CancellationToken cancellationToken)
+    {
+        if (claim.ProviderInvoiceId is not { } providerInvoiceId)
+        {
+            await store.FailAsync(claim.Id, NoInvoiceCode, cancellationToken);
+            return Step.Failed;
+        }
+
+        string? url;
+        if (claim.Kind == BillingOperationKind.InvoicePayment)
+        {
+            var paid = await invoices.PayInvoiceAsync(
+                new PayProviderInvoice(OperationKeyPrefix + claim.Id.ToString("D"), providerInvoiceId), cancellationToken);
+            if (!paid.Succeeded) return await SettleFailureAsync(claim.Id, paid.ErrorCode!, paid.Retryable, cancellationToken);
+            url = paid.Value!.ActionUrl;
+        }
+        else
+        {
+            var document = await invoices.GetInvoiceDocumentAsync(providerInvoiceId, cancellationToken);
+            if (!document.Succeeded) return await SettleFailureAsync(claim.Id, document.ErrorCode!, document.Retryable, cancellationToken);
+            url = document.Value!.Url;
+        }
+
+        await store.SucceedAsync(claim.Id, url, cancellationToken);
+        return Step.Succeeded;
+    }
+
+    /// <summary>
+    /// The end of a subscription with its period, or its withdrawal. The subscription does not change here, whatever the provider
+    /// answers: its cancel flag follows the provider's own event, like a change made on the provider's billing page.
+    /// </summary>
+    private async Task<Step> ProcessSubscriptionAsync(ClaimedBillingOperation claim, CancellationToken cancellationToken)
+    {
+        if (claim.ProviderSubscriptionId is not { } providerSubscriptionId)
+        {
+            await store.FailAsync(claim.Id, NoSubscriptionCode, cancellationToken);
+            return Step.Failed;
+        }
+
+        var changed = await subscriptions.SetCancelAtPeriodEndAsync(
+            new SetProviderCancellation(
+                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel),
+            cancellationToken);
+        if (!changed.Succeeded) return await SettleFailureAsync(claim.Id, changed.ErrorCode!, changed.Retryable, cancellationToken);
+
+        await store.SucceedAsync(claim.Id, null, cancellationToken);
         return Step.Succeeded;
     }
 

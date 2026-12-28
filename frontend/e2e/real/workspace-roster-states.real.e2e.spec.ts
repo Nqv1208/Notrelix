@@ -121,6 +121,7 @@ test("the invitation rows report a version conflict and an offline write, and wo
   const workspace = await createOwnedWorkspace(page, "Invitation states");
   const email = uniqueEmail("states");
   await page.goto(`/workspaces/${workspace.id}/members?tab=invitations`);
+  await page.getByRole("button", { name: "Invite people" }).first().click();
   await page.getByLabel("E-mail address").fill(email);
   await page.getByRole("button", { name: "Send invitation" }).click();
   await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible();

@@ -115,7 +115,7 @@ describe("Feature availability", () => {
     expect(
       screen.getByRole("meter", { name: "Quy tắc tự động hoá" }),
     ).toBeTruthy();
-    expect(screen.getByText(/hoá đơn và phương thức thanh toán/)).toBeTruthy();
+    expect(screen.getByText(/Mua thêm chỗ chưa khả dụng/)).toBeTruthy();
   });
 
   it("FUI[workspace.billing-capabilities:states] retries a failed load and tells a member why the page is closed", () => {
@@ -413,6 +413,25 @@ describe("Feature availability", () => {
       "STORAGE_GB",
       "CUSTOM_ROLES",
     ]);
+  });
+
+  it("names the workspace limit of a plan in both languages and lists it after the seats", () => {
+    const data = {
+      ...catalog(),
+      current: plan("free", "Free", 1, 0, [
+        { code: "WORKSPACE_COUNT", isUnlimited: false, limit: 1 },
+        { code: "STORAGE_GB", isUnlimited: false, limit: 2 },
+        { code: "MEMBER_SEAT", isUnlimited: false, limit: 10 },
+      ]),
+      plans: [],
+    };
+    expect(catalogCapabilityCodes(catalogColumns(data))).toEqual([
+      "MEMBER_SEAT",
+      "WORKSPACE_COUNT",
+      "STORAGE_GB",
+    ]);
+    expect(en.billing.capabilities.WORKSPACE_COUNT).toBe("Workspaces");
+    expect(copy.billing.capabilities.WORKSPACE_COUNT).toBe("Workspace");
   });
 
   it("FUI[workspace.work-report:report] draws the figures, the status split, the assignees and the weekly bars", () => {

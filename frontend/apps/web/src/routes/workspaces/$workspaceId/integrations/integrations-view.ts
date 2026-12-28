@@ -473,6 +473,8 @@ export function detailOf(
     readonly members: ReadonlyMap<string, string>;
     /** The scopes the detail endpoint reports, when it has answered. */
     readonly scopes?: readonly string[];
+    /** What the provider still has to be asked for, as the detail endpoint reports it. */
+    readonly missingPermissions?: readonly string[];
     /** The webhook's delivery log, when this is a webhook. */
     readonly deliveries?: DeliveryLogInput;
     /** The activity, used-by and impact reads, when the page has asked for them. */
@@ -486,6 +488,11 @@ export function detailOf(
     options.members.get(connection.connectedBy ?? "") ??
     copy.real.unknownMember;
   const webhook = connection.provider === "webhook";
+  const permissionNames: Readonly<Record<string, string>> =
+    copy.real.permission.names;
+  const missing = (options.missingPermissions ?? []).map(
+    (code) => permissionNames[code] ?? code,
+  );
   const overview = [
     { k: copy.real.connectedBy, v: who },
     {
@@ -542,17 +549,30 @@ export function detailOf(
             : null,
           cta: webhook ? null : copy.reauthorize,
         }
-      : (connection.status === "error" || connection.syncHealth === "failed") &&
-          connection.lastError
+      : missing.length > 0
         ? {
-            title: copy.real.errorTitle,
-            body: formatCopy(copy.real.errorBody, {
-              error: connection.lastError,
+            title: formatCopy(copy.real.permission.title, { name }),
+            body: formatCopy(copy.real.permission.body, {
+              list: missing.join("; "),
             }),
             hint: null,
-            cta: webhook ? null : copy.reauthorize,
+            cta: copy.real.permission.cta,
           }
-        : null,
+        : (connection.status === "error" ||
+              connection.syncHealth === "failed") &&
+            connection.lastError
+          ? {
+              title: copy.real.errorTitle,
+              // Only a webhook is tried again; any other error text says itself what happened.
+              body: webhook
+                ? formatCopy(copy.real.errorBody, {
+                    error: connection.lastError,
+                  })
+                : connection.lastError,
+              hint: null,
+              cta: webhook ? null : copy.reauthorize,
+            }
+          : null,
     pending: null,
     who: null,
     usedIn:

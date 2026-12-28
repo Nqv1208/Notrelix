@@ -55,6 +55,7 @@ public class UpdateBoardItemCommandHandler : IRequestHandler<UpdateBoardItemComm
             card.SetTimeline(start, due, _currentUser.UserId, now);
         }
 
-        return Result.Success();
+        // A next change made right after this one names the version it left.
+        return VersionedResult.Success(card.Version);
     }
 }

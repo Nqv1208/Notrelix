@@ -145,7 +145,7 @@ test("a page is created once per key, renamed against its version, shown under i
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
   await signIn(guest, realUsers.workspaceGuest);
-  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const answer = async (id: string) => {
     const response = await guest.request.get(`${apiUrl}/pages/${id}`);
     // Only the per-request trace and correlation ids may differ.
@@ -220,7 +220,7 @@ test("a page of 1 100 blocks opens its first 1 000 at once and the web reads the
   expect(window2.items).toHaveLength(100);
   expect(window2.nextCursor).toBeNull();
   const tooMany = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/pages/${doc}/blocks?limit=1001`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/pages/${doc}/blocks?limit=1001`,
   );
   expect(tooMany.status()).toBe(400);
 

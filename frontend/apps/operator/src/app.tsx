@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Button, cn } from "@notrelix/ui-web";
 import { onSessionEnded, setToken, type Session } from "./api";
 import { Audit } from "./screens/audit";
+import { Automation } from "./screens/automation";
 import { DeadLetters } from "./screens/dead-letters";
 import { Plans } from "./screens/plans";
+import { Projections } from "./screens/projections";
 import { SignIn } from "./screens/sign-in";
 import { TenantDetail } from "./screens/tenant-detail";
 import { Tenants } from "./screens/tenants";
@@ -13,6 +15,8 @@ const NAV = [
   { path: "/", label: "Tenants" },
   { path: "/plans", label: "Plan catalog" },
   { path: "/dead-letters", label: "Dead letters" },
+  { path: "/projections", label: "Projections" },
+  { path: "/automation", label: "Automation" },
   { path: "/audit", label: "Audit trail" },
 ] as const;
 
@@ -33,7 +37,10 @@ export function App() {
     <div className="grid min-h-svh grid-cols-1 bg-background text-foreground md:grid-cols-[220px_1fr]">
       <aside className="flex flex-col gap-6 border-b bg-surface-sidebar p-4 md:border-r md:border-b-0">
         <div className="text-subheading">Notrelix operator</div>
-        <nav aria-label="Operator console" className="flex gap-1 md:flex-col">
+        <nav
+          aria-label="Operator console"
+          className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap"
+        >
           {NAV.map((item) => (
             <a
               key={item.path}
@@ -71,6 +78,10 @@ export function App() {
           <Plans />
         ) : route === "/dead-letters" ? (
           <DeadLetters />
+        ) : route === "/projections" ? (
+          <Projections />
+        ) : route === "/automation" ? (
+          <Automation />
         ) : route === "/audit" ? (
           <Audit />
         ) : (

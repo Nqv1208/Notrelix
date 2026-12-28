@@ -67,17 +67,27 @@ test("a manager adds a member by picking them in the sheet and takes the add bac
     expect((await revoked).status()).toBeLessThan(300);
     await expect(row).toHaveCount(0);
 
-    // A member who does not manage the board: the add field stays shut.
+    // A member who does not manage the board has no Share button. The access chip opens the sheet, with the keyboard
+    // too, and so do the faces; the add field stays shut.
     await member.page.setViewportSize({ width: 390, height: 844 });
     await member.page.goto(board);
+    const chip = member.page.getByRole("button", { name: /^Whole workspace/ });
+    await expect(chip).toBeInViewport();
+    await expect(
+      member.page.getByRole("button", { name: /^Share/ }),
+    ).toHaveCount(0);
+    await chip.focus();
+    await member.page.keyboard.press("Enter");
+    await expect(member.page.locator('[data-f="dlg"]')).toBeVisible();
+    await member.page.keyboard.press("Escape");
+    await expect(member.page.locator('[data-f="dlg"]')).toHaveCount(0);
     await member.page
-      .getByRole("button", { name: /^Share/ })
-      .first()
+      .getByRole("button", { name: /can open this board/ })
       .click();
     await expect(member.page.locator('[data-f="dlg"]')).toBeVisible();
     await expect(
       member.page.locator('[data-f="dlg"]').getByRole("combobox"),
-    ).toHaveAttribute("aria-disabled", "true");
+    ).toBeDisabled();
   } finally {
     await member.context.close();
   }
