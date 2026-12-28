@@ -805,6 +805,13 @@ How they work together:
   tries to set `deleted_at`. The worker policy is unchanged, so the purge job still finds the row. Child content tables keep
   their own policies; the Application refuses every request on a deleted workspace (`AccessPolicyEngine`). Deploy:
   run `--rls-apply`; no schema migration, since `deleted_at`, `deleted_by` and `delete_reason` already exist.
+- A table without `account_id`/`workspace_id` takes its scope from the parent row. Its read policy asks for the parent as a
+  value, `COALESCE((SELECT <access to the parent's workspace> FROM parent WHERE parent.id = row.parent_id), false)`, and not
+  with `EXISTS` (`RlsSqlScripts/054_item_value_read_fast_path.sql`, `057_child_row_read_fast_path.sql`). PostgreSQL may answer
+  `EXISTS` by reading every parent of every customer once, with one access call for each row of a workspace the caller is not
+  in; the value can only be looked up by key, one row at a time. A condition on a second parent belongs in the answer, not in
+  a join. `ChildRowReadPolicyTests` compares the rows with the original rule for twelve kinds of caller and counts the parents
+  read and the access calls. Several derived-scope tables of `016` still have the `EXISTS` form. Deploy: run `--rls-apply`.
 - `enter_registration_scope(user)` is refused for an id that already exists. A registration may insert exactly
   that user (and, when it carries an invitation binding, only with the invited address) and exactly the one
   account named by its first grant. Whether an address is already registered is answered by
