@@ -217,8 +217,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Part | Real | No | No | IMPLEMENTING | The tenant plan card and the operator console read the catalog from the API; the dead package stub (`features-billing`, prices that match nothing) is still there |
-| UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant tests for the plan, capability and invoice reads. Remaining: worker and transactional policy split for billing tables not proven |
-| UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
+| UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | HARDENING | Request paths and every seeded billing table proven across accounts on the real roles; operator routes not covered here |
+| UC-BIL-X02 | Never touch card data or secrets | X | System | Yes | No | No | No | HARDENING | Card forms are the provider's; no member of ours can hold a card; logs tested. Not proven by a Stripe sandbox flow |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
 | UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Every billing change writes an account audit entry, shown only to who holds ViewBilling. Missing: a plan change made at the provider names both tiers but not the person; operator plan changes are in the operator audit only |
 | UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | Yes | No | No | No | HARDENING | No run against the provider; the subscription ends with its period, not at once |
@@ -1587,8 +1587,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Permission denied.
 - Rules: Product §96; spec BILREQ082-084; RULE tenant isolation (`NRX-003`, `NRX-004`).
 - Acceptance: Given a user of account A, when they read account B billing, then NotFound.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Billing/BillingUsageReader.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsagePolicyTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/BillingNonMemberDisclosureTests.cs` · Real e2e none
-- State: IMPLEMENTING — Built: `BillingNonMemberDisclosureTests` runs each tenant billing read (`billing/plan`, `billing/capabilities`) for a person of another account, a same-account outsider and an account admin without a seat; an existing and a made-up workspace must answer the same, as 403 or 404. Not built: the worker and transactional policy split for billing tables is proven only at grant level (`DatabaseAccessTightening.BillingAndAccount.cs`). The operator routes use their own principal and are not covered here. Integration tests need Docker and were not run locally.
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Billing/BillingUsageReader.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsagePolicyTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/BillingNonMemberDisclosureTests.cs`, `BillingTableIsolationRealRoleTests` · Real e2e none
+- State: HARDENING — Built: `BillingNonMemberDisclosureTests` runs each tenant billing read (`billing/plan`, `billing/capabilities`) for a person of another account, a same-account outsider and an account admin without a seat; an existing and a made-up workspace answer the same. `BillingTableIsolationRealRoleTests` proves the policy split on the real database logins: the application login reads no row of another account in any table the test seeds and may write only what a request consumes (the usage ledger and the per-workspace usage counters, never those of another account), the worker login reads every account, and a new table of the schema fails the test until it is decided on. The operator routes use their own principal and are not covered here.
 
 ### UC-BIL-X02 Never touch card data or secrets
 - Capability: X. BIL-024 Hardening/security
@@ -1601,8 +1601,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §64 BIL-023, §65; spec BILREQ077, BILREQ101.
 - Acceptance: Given a full payment flow, then no log or table holds a card number.
-- Evidence: BE none (no payment code yet; `PaymentMethod` stores brand and last 4 only) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No redaction test.
+- Evidence: BE `BillingReceiptPayload` (card, customer and unmapped events keep ids only), `PaymentMethod` (brand and last 4), `StripeBillingProvider` (logs status codes only) · FE none (no card field) · Design none · Tests `CardDataArchitectureTests`, `BillingReceiptPayloadTests`, `StripeBillingProviderTests.NothingTheProviderAnswers_IsLogged` · Real e2e none
+- State: HARDENING — Built: the provider's hosted pages collect cards; a receipt of a card, customer or unmapped event keeps ids only; no type of the product has a card number or security code member; a provider answer is never logged. Subscription and invoice events are stored as received: they carry the billing name and email, no card data. Not proven: a full payment in the Stripe sandbox with the tables and logs read afterwards.
 
 ### UC-BIL-X03 Make commercial commands idempotent and rate-limited
 - Capability: X. BIL-024 Hardening/security

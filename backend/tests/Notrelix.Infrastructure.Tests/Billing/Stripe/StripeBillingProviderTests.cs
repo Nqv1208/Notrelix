@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Infrastructure.Configuration;
@@ -36,7 +37,8 @@ public class StripeBillingProviderTests
     }
 
     private static (StripeBillingProvider Provider, Transport Transport) Build(
-        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey, Uri? appBase = null)
+        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey, Uri? appBase = null,
+        ILogger<StripeBillingProvider>? logger = null)
     {
         var transport = new Transport(respond);
         var client = new HttpClient(transport) { BaseAddress = StripeBillingProvider.BaseAddress, Timeout = StripeBillingProvider.RequestTimeout };
@@ -48,8 +50,38 @@ public class StripeBillingProviderTests
                 Prices = new(StringComparer.OrdinalIgnoreCase) { ["pro"] = "price_test_pro" },
             }),
             Microsoft.Extensions.Options.Options.Create(new FrontendOptions { AppBaseUrl = appBase ?? new Uri("https://app.example.test/") }),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<StripeBillingProvider>.Instance);
+            logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<StripeBillingProvider>.Instance);
         return (provider, transport);
+    }
+
+    private sealed class Lines : ILogger<StripeBillingProvider>
+    {
+        public List<string> Written { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Written.Add(formatter(state, exception) + exception);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.PaymentRequired)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.OK)]
+    public async Task NothingTheProviderAnswers_IsLogged(HttpStatusCode status)
+    {
+        var lines = new Lines();
+        var (provider, _) = Build(
+            _ => Json(status, "{\"error\":{\"code\":\"card_declined\",\"message\":\"4242424242424242 cvc 123\"}}"), logger: lines);
+
+        await provider.CreateCustomerAsync(Request(), CancellationToken.None);
+
+        lines.Written.Should().NotBeEmpty();
+        lines.Written.Should().NotContain(l => l.Contains("4242") || l.Contains("cvc") || l.Contains(FakeKey));
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
