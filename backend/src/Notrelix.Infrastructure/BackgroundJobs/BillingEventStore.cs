@@ -330,7 +330,28 @@ internal sealed class BillingEventStore(
         return target is not null && row.ApplyProviderPlan(target.Id, target.Tier, now);
     }
 
-    public async Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)
+    public async Task<BillingEventOutcomeKind> RetryLaterAsync(Guid eventId, string reason, CancellationToken cancellationToken)
+    {
+        var outcome = BillingEventOutcomeKind.Parked;
+        await RecordAsync(eventId, (receipt, now) =>
+        {
+            if (receipt.ParkAttempts + 1 < BillingEventRunner.MaxParkAttempts)
+            {
+                receipt.MarkParked(reason, null, now);
+                return;
+            }
+
+            receipt.MarkFailed(reason, null, now);
+            outcome = BillingEventOutcomeKind.Failed;
+        }, cancellationToken);
+        return outcome;
+    }
+
+    public Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken) =>
+        RecordAsync(eventId, (receipt, now) => receipt.MarkFailed(reason, null, now), cancellationToken);
+
+    /// <summary>Writes what happened to a still pending receipt, in its own unit of work, after the failed one rolled back.</summary>
+    private async Task RecordAsync(Guid eventId, Action<BillingEvent, DateTimeOffset> record, CancellationToken cancellationToken)
     {
         context.ChangeTracker.Clear();
         using var system = new SystemContextScope(tenant, logger, "billing-event.fail", ApplyReason);
@@ -341,7 +362,7 @@ internal sealed class BillingEventStore(
             .SingleOrDefaultAsync(e => e.Id == eventId && (e.Status == BillingEventStatus.Received || e.Status == BillingEventStatus.Parked), cancellationToken);
         if (receipt is not null)
         {
-            receipt.MarkFailed(reason, null, clock.UtcNow);
+            record(receipt, clock.UtcNow);
             await context.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
