@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 namespace Notrelix.Application.Features.Billing.Events;
 
 /// <summary>The store that applies stored provider events. Each call handles one event in its own unit of work.</summary>
@@ -12,6 +14,12 @@ public interface IBillingEventStore
     /// </summary>
     Task<BillingEventOutcomeKind?> ApplyAsync(Guid eventId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Puts one event aside to be tried again after a back-off, or marks it Failed once it has been parked
+    /// <see cref="BillingEventRunner.MaxParkAttempts"/> times. Returns which of the two it did.
+    /// </summary>
+    Task<BillingEventOutcomeKind> RetryLaterAsync(Guid eventId, string reason, CancellationToken cancellationToken);
+
     /// <summary>Marks one event Failed with a fixed reason. It never carries the payload.</summary>
     Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken);
 }
@@ -22,8 +30,8 @@ public sealed record BillingEventRunSummary(int Applied, int Superseded, int Par
 }
 
 /// <summary>
-/// Applies the pending provider events, one at a time. A failure on one event is recorded as Failed and never stops the rest
-/// of the batch. Runs under the background login from the worker, never inside the webhook request.
+/// Applies the pending provider events, one at a time. A temporary failure parks the event to be tried again, any other marks it
+/// Failed, and neither stops the rest of the batch. Runs under the background login from the worker, never inside the webhook request.
 /// </summary>
 public sealed class BillingEventRunner(IBillingEventStore store, IDateTimeProvider clock, ILogger<BillingEventRunner> logger)
 {
@@ -58,19 +66,44 @@ public sealed class BillingEventRunner(IBillingEventStore store, IDateTimeProvid
             catch (Exception ex)
             {
                 // The exception text is not logged: it may echo the payload. The type is enough to diagnose.
-                logger.LogError("Billing event {EventId} could not be applied ({ExceptionType}); recorded as Failed", id, ex.GetType().Name);
-                failed++;
+                var temporary = IsTemporary(ex);
+                logger.LogError(
+                    "Billing event {EventId} could not be applied ({ExceptionType}, temporary: {Temporary})", id, ex.GetType().Name, temporary);
                 try
                 {
-                    await store.FailAsync(id, "The event could not be applied.", cancellationToken);
+                    if (temporary && await store.RetryLaterAsync(id, "The event could not be applied yet.", cancellationToken)
+                        == BillingEventOutcomeKind.Parked)
+                    {
+                        parked++;
+                        continue;
+                    }
+
+                    failed++;
+                    if (!temporary) await store.FailAsync(id, "The event could not be applied.", cancellationToken);
                 }
                 catch (Exception recordFailure) when (recordFailure is not OperationCanceledException)
                 {
-                    logger.LogError("Billing event {EventId} could not be recorded as Failed ({ExceptionType})", id, recordFailure.GetType().Name);
+                    // Nothing was written, so the event is still pending and the next pass takes it.
+                    failed++;
+                    logger.LogError("Billing event {EventId} could not be recorded ({ExceptionType})", id, recordFailure.GetType().Name);
                 }
             }
         }
 
         return new BillingEventRunSummary(applied, superseded, parked, failed, skipped);
+    }
+
+    /// <summary>
+    /// True for what a later try can get past: a timeout, a lost or refused connection, a deadlock or serialization failure, or a
+    /// row another worker changed. A bad payload or a domain rule fails the same way every time.
+    /// </summary>
+    private static bool IsTemporary(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is TimeoutException or DbUpdateConcurrencyException or DbException { IsTransient: true }) return true;
+        }
+
+        return false;
     }
 }

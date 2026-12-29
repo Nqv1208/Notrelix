@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Features.Billing.Events;
 
@@ -21,6 +22,15 @@ public class BillingEventRunnerTests
 
         public Task<BillingEventOutcomeKind?> ApplyAsync(Guid eventId, CancellationToken cancellationToken) =>
             Task.FromResult(Behaviour.TryGetValue(eventId, out var run) ? run() : BillingEventOutcomeKind.Applied);
+
+        public List<Guid> Retried { get; } = [];
+        public BillingEventOutcomeKind RetryOutcome { get; set; } = BillingEventOutcomeKind.Parked;
+
+        public Task<BillingEventOutcomeKind> RetryLaterAsync(Guid eventId, string reason, CancellationToken cancellationToken)
+        {
+            Retried.Add(eventId);
+            return Task.FromResult(RetryOutcome);
+        }
 
         public Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)
         {
@@ -49,6 +59,33 @@ public class BillingEventRunnerTests
         summary.Parked.Should().Be(1);
         summary.Skipped.Should().Be(1);
         summary.Failed.Should().Be(0);
+    }
+
+    public static TheoryData<Exception> TemporaryErrors => new()
+    {
+        new TimeoutException(),
+        new DbUpdateConcurrencyException(),
+        new InvalidOperationException("wrapped", new TimeoutException()),
+    };
+
+    [Theory]
+    [MemberData(nameof(TemporaryErrors))]
+    public async Task ATemporaryError_ParksTheEvent_AndCountsItFailedOnlyAtTheLimit(Exception error)
+    {
+        var store = new FakeStore();
+        var id = Guid.NewGuid();
+        store.Pending.Add(id);
+        store.Behaviour[id] = () => throw error;
+
+        var summary = await Runner(store).RunOnceAsync(10, CancellationToken.None);
+        store.RetryOutcome = BillingEventOutcomeKind.Failed;
+        var last = await Runner(store).RunOnceAsync(10, CancellationToken.None);
+
+        summary.Parked.Should().Be(1);
+        summary.Failed.Should().Be(0);
+        last.Failed.Should().Be(1);
+        store.Retried.Should().Equal(id, id);
+        store.Failed.Should().BeEmpty("the store already marked it at the limit");
     }
 
     [Fact]
