@@ -79,9 +79,9 @@ export function slugFromName(name: string): string {
     .replace(/đ/gi, "d")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-|-$/g, "")
     .slice(0, ACCOUNT_SLUG_MAX)
-    .replace(/-+$/g, "");
+    .replace(/-$/, "");
 }
 
 export interface CreateAccountInput {

@@ -44,6 +44,13 @@ export interface BillingCancellationDto {
 }
 
 /** The account's subscription as the backend reports it, in one answer. */
+export interface BillingManagerDto {
+  readonly userId: string;
+  readonly name: string;
+  /** An Owner of the workspace; otherwise a holder of a role that manages billing. */
+  readonly isOwner: boolean;
+}
+
 export interface BillingSubscriptionDto {
   readonly planCode: string;
   readonly planName: string;
@@ -61,6 +68,8 @@ export interface BillingSubscriptionDto {
   readonly cancellation: BillingCancellationDto;
   /** Set while a payment is overdue. */
   readonly overdue: BillingOverdueDto | null;
+  /** Who may manage billing from this workspace: whom a reader without that right asks. */
+  readonly managers: readonly BillingManagerDto[];
 }
 
 /** How the last trial start went. `used` and `notEligible` are the two refusals the backend names. */
@@ -439,15 +448,37 @@ export function BillingSubscriptionSurface({
       {data.status === "Expired" || data.status === "Canceled" ? (
         <InfoNote>{copy.endedBanner}</InfoNote>
       ) : null}
-      {data.trialOffers.map((offer) => (
-        <TrialOffer
-          key={offer.planCode}
-          copy={copy}
-          offer={offer}
-          trial={trial}
-          onStart={onStartTrial}
-        />
-      ))}
+      {data.cancellation.canManage
+        ? data.trialOffers.map((offer) => (
+            <TrialOffer
+              key={offer.planCode}
+              copy={copy}
+              offer={offer}
+              trial={trial}
+              onStart={onStartTrial}
+            />
+          ))
+        : null}
+      {data.managers.length > 0 ? (
+        <div role="group" aria-label={copy.managers.title} className={BOX}>
+          <h3 className={BOX_TITLE}>{copy.managers.title}</h3>
+          {data.cancellation.canManage ? null : (
+            <p className={BOX_TEXT}>{copy.managers.viewOnly}</p>
+          )}
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-compact leading-[1.45]">
+            {data.managers.map((manager) => (
+              <li key={manager.userId} className="flex gap-2">
+                <span className="font-semibold text-foreground">
+                  {manager.name}
+                </span>
+                <span className="text-meta-foreground">
+                  {manager.isOwner ? copy.managers.owner : copy.managers.role}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

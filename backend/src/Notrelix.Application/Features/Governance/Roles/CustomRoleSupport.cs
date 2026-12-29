@@ -1,4 +1,5 @@
 using Notrelix.Application.Events.Governance;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Application.Features.Governance.Authorization;
@@ -100,6 +101,49 @@ internal static class CustomRoleRules
                 throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ActionNotRemovable, $"'{name}' cannot be removed by a role.");
             if (!Holds(baseRole, name))
                 throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ActionNotInBase, $"The {baseRole} base does not hold '{name}'.");
+        }
+    }
+
+    private static readonly string[] BillingActions = [nameof(PermissionAction.ViewBilling), nameof(PermissionAction.ManageBilling)];
+
+    /// <summary>The billing actions among the given ones, ordered, so two role states can be compared.</summary>
+    public static string[] BillingOf(IEnumerable<string> actions) => actions.Intersect(BillingActions).Order().ToArray();
+
+    /// <summary>
+    /// Taking a billing right away is the account Owner's decision, as giving one is: asked before a person's custom role is
+    /// replaced or removed. Removing or suspending the person from the workspace does not ask it.
+    /// </summary>
+    public static async Task EnsureMayTakeAsync(
+        IGovernanceDbContext context, IAccountMembershipFacts accounts, Guid accountId, Guid roleId, Guid userId, CancellationToken cancellationToken)
+    {
+        var held = await context.CustomRoles.Include(r => r.Permissions)
+            .FirstOrDefaultAsync(r => r.Id == roleId && r.AccountId == accountId, cancellationToken)
+            ?? throw new NotFoundException("CustomRole", roleId);
+        if (BillingOf(held.AddedActions).Length > 0)
+        {
+            await EnsureBillingAuthorityAsync(accounts, accountId, userId, cancellationToken);
+        }
+    }
+
+    /// <summary>Managing billing includes seeing it: a role that adds ManageBilling adds ViewBilling too.</summary>
+    public static string[] WithImplied(IEnumerable<string> added)
+    {
+        var actions = added.Select(a => a.Trim()).Distinct().ToArray();
+        return actions.Contains(nameof(PermissionAction.ManageBilling))
+            ? actions.Union([nameof(PermissionAction.ViewBilling)]).ToArray()
+            : actions;
+    }
+
+    /// <summary>
+    /// Who sees and who manages billing is decided by an Owner of the Account: managing the Account (which an Admin does) is not
+    /// enough to put a billing action into a role, to take it out, or to hand such a role to somebody.
+    /// </summary>
+    public static async Task EnsureBillingAuthorityAsync(
+        IAccountMembershipFacts accounts, Guid accountId, Guid userId, CancellationToken cancellationToken)
+    {
+        if (!await accounts.IsActiveOwnerAsync(accountId, userId, cancellationToken))
+        {
+            throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly, "Only an account Owner decides who sees or manages billing.");
         }
     }
 

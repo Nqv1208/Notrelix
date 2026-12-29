@@ -427,6 +427,13 @@ export const en = {
     checkoutConfirming:
       "Payment received. The plan changes as soon as the payment provider confirms it; this page updates by itself.",
     checkoutDone: "The {{plan}} plan is active. Its limits apply now.",
+    managers: {
+      title: "Billing managers",
+      viewOnly:
+        "You can see billing but not change it. Ask one of these people.",
+      owner: "Owner",
+      role: "Through a role",
+    },
     offerTitle: "Try {{plan}} for {{days}} days",
     offerBody:
       "No card is needed. Each account can try a plan once. {{plan}} limits apply during the trial.",
@@ -986,6 +993,13 @@ export const vi: BillingCopy = {
     checkoutConfirming:
       "Đã nhận thanh toán. Gói sẽ đổi ngay khi nhà cung cấp thanh toán xác nhận; trang này tự cập nhật.",
     checkoutDone: "Gói {{plan}} đã kích hoạt. Hạn mức mới áp dụng ngay.",
+    managers: {
+      title: "Người quản lý thanh toán",
+      viewOnly:
+        "Bạn xem được thanh toán nhưng không thay đổi được. Hãy nhờ một trong những người này.",
+      owner: "Chủ sở hữu",
+      role: "Theo vai trò",
+    },
     offerTitle: "Dùng thử {{plan}} {{days}} ngày",
     offerBody:
       "Không cần thẻ. Mỗi tài khoản dùng thử một gói một lần. Hạn mức {{plan}} áp dụng trong thời gian dùng thử.",

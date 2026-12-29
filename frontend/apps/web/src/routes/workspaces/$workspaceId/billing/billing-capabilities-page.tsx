@@ -204,6 +204,8 @@ export function BillingCapabilitiesPage() {
         queryKey: billingKeys.plan(workspaceId),
       }),
   });
+  // A change is offered only once the server said this reader manages billing.
+  const canManage = subscription.data?.cancellation.canManage === true;
   const state: BillingCapabilitiesState = capabilities.data
     ? { status: "ready", data: capabilities.data }
     : capabilities.isError
@@ -233,8 +235,11 @@ export function BillingCapabilitiesPage() {
             contact.isPending ? "sending" : contact.isError ? "failed" : "idle"
           }
           onContactSales={() => contact.mutate()}
+          readOnly={!canManage}
           checkout={checkout.state}
-          onSubscribe={(planCode) => checkout.start(planCode)}
+          onSubscribe={
+            canManage ? (planCode) => checkout.start(planCode) : undefined
+          }
           memberCount={
             capabilities.data?.find((c) => c.code === "MEMBER_SEAT")?.used
           }
@@ -249,7 +254,11 @@ export function BillingCapabilitiesPage() {
             formatters={formatters}
             compare={links.compare}
             invoices={links.invoices}
-            portal={{ state: portal.state, onOpen: () => portal.start() }}
+            portal={
+              canManage
+                ? { state: portal.state, onOpen: () => portal.start() }
+                : undefined
+            }
             notice={
               subscription.data?.overdue ? (
                 <BillingOverdueBanner

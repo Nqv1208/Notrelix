@@ -36,6 +36,7 @@ const FREE: BillingSubscriptionDto = {
     pendingChange: null,
   },
   overdue: null,
+  managers: [],
 };
 
 const PRO: BillingSubscriptionDto = {
@@ -107,6 +108,17 @@ describe("Billing subscription", () => {
     expect(screen.getByText(copy.subscription.status["Active"]!)).toBeTruthy();
     expect(screen.getByText(copy.subscription.periodLabel)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Pro/ })).toBeTruthy();
+  });
+
+  it("FUI[workspace.billing-subscription:view-only] offers nothing to a reader who cannot manage and names who can", () => {
+    draw({
+      ...FREE,
+      cancellation: { ...FREE.cancellation, canManage: false },
+      managers: [{ userId: "u1", name: "Lan Phạm", isOwner: true }],
+    });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText(copy.subscription.managers.viewOnly)).toBeTruthy();
+    expect(screen.getByText("Lan Phạm")).toBeTruthy();
   });
 
   it("FUI[workspace.billing-subscription:trial-start] grows the confirmation in place and starts the trial once confirmed", () => {

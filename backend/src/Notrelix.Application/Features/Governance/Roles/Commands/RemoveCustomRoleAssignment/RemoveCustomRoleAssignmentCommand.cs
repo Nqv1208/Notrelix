@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Abstractions;
 
 namespace Notrelix.Application.Features.Governance.Roles.Commands.RemoveCustomRoleAssignment;
@@ -31,8 +32,15 @@ public sealed class RemoveCustomRoleAssignmentCommandHandler : IRequestHandler<R
     private readonly CustomRoleChangeRecorder _recorder;
     private readonly IAccessChangeSignal _access;
 
-    public RemoveCustomRoleAssignmentCommandHandler(IGovernanceDbContext context, CustomRoleChangeRecorder recorder, IAccessChangeSignal access)
+    private readonly ICurrentRequestContext _request;
+    private readonly IAccountMembershipFacts _accounts;
+
+    public RemoveCustomRoleAssignmentCommandHandler(
+        IGovernanceDbContext context, CustomRoleChangeRecorder recorder, IAccessChangeSignal access,
+        ICurrentRequestContext request, IAccountMembershipFacts accounts)
     {
+        _request = request;
+        _accounts = accounts;
         _context = context;
         _recorder = recorder;
         _access = access;
@@ -49,6 +57,8 @@ public sealed class RemoveCustomRoleAssignmentCommandHandler : IRequestHandler<R
 
         var role = await _context.CustomRoles.FirstOrDefaultAsync(r => r.Id == current.CustomRoleId, cancellationToken)
             ?? throw new NotFoundException("CustomRole", current.CustomRoleId);
+        await CustomRoleRules.EnsureMayTakeAsync(
+            _context, _accounts, _request.RequireAccountId(), current.CustomRoleId, _request.UserId, cancellationToken);
         _context.MemberRoleAssignments.Remove(current);
         await _recorder.RecordAsync("Removed", role, command.WorkspaceId, command.UserId, "back to the built-in role", cancellationToken);
         _access.WorkspacePerson(command.WorkspaceId, command.UserId);

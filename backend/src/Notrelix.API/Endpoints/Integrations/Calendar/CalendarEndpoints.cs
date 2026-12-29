@@ -10,6 +10,7 @@ using Notrelix.Application.Features.Integrations.Calendar.Commands.ConnectCalend
 using Notrelix.Application.Features.Integrations.Calendar.Commands.DisconnectCalendar;
 using Notrelix.API.Contracts.Integrations.Calendar.Requests;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.HandleCalendarWebhook;
+using Notrelix.Application.Features.Integrations.Calendar.Commands.PushItemToCalendar;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
 using Notrelix.Application.Features.Integrations.Calendar.DTOs;
 using Notrelix.Application.Features.Integrations.Calendar.Queries.ListCalendarIntegrations;
@@ -59,6 +60,12 @@ public static class CalendarEndpoints
             .WithName("Integrations.Calendar.ListItemLinks")
             .WithSummary("How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict")
             .Produces<IReadOnlyList<CalendarItemLinkDto>>();
+
+        workspaceGroup.MapResourcePost("/items/{itemId:guid}/push", PushItemAsync)
+            .WithIdempotencyKey()
+            .WithName("Integrations.Calendar.PushItem")
+            .WithSummary("Write the Notrelix title and due date of an item to the calendar of a Push or Both binding; this also settles a sync conflict")
+            .Produces<CalendarItemLinkDto>();
 
         workspaceGroup.MapWorkspaceGet("/connections/{connectionId:guid}/calendars", ListProviderCalendarsAsync)
             .WithName("Integrations.Calendar.ListProviderCalendars")
@@ -216,6 +223,9 @@ public static class CalendarEndpoints
 
     private static async Task<IResult> ListItemLinksAsync(Guid workspaceId, Guid itemId, ISender sender)
         => (await sender.Send(new ListItemCalendarLinksQuery(workspaceId, itemId))).ToApiResult();
+
+    private static async Task<IResult> PushItemAsync(Guid workspaceId, Guid itemId, PushItemToCalendarRequest body, ISender sender)
+        => (await sender.Send(new PushItemToCalendarCommand(workspaceId, itemId, body.IntegrationId))).ToApiResult();
 
     private static async Task<IResult> ListProviderCalendarsAsync(Guid workspaceId, Guid connectionId, ISender sender)
         => (await sender.Send(new ListProviderCalendarsQuery(workspaceId, connectionId))).ToApiResult();

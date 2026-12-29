@@ -441,4 +441,5 @@ export const BILLING_FIXTURE_SUBSCRIPTION: BillingSubscriptionDto = {
     pendingChange: null,
   },
   overdue: null,
+  managers: [],
 };
