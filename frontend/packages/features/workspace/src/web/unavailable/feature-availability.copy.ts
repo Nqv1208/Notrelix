@@ -91,7 +91,7 @@ export const en = {
     } as Readonly<Record<string, string>>,
     plan: {
       title: "Current plan",
-      lede: "The plan applies to every workspace of the account. Notrelix sets it for your account.",
+      lede: "The plan applies to every workspace of the account. A paid plan is billed for each member; guests are free.",
       current: "Current plan",
       price: "{{price}} per member per month",
       free: "Free",
@@ -109,7 +109,7 @@ export const en = {
     },
     compare: {
       title: "Compare plans",
-      lede: "Prices are per member per month, before tax, and every workspace of the account is on the same plan. Notrelix sets the plan for your account.",
+      lede: "Prices are per member per month, before tax; guests are free. Every workspace of the account is on the same plan.",
       back: "Plans and billing",
       loading: "Loading the plans",
       error: "The plans could not be loaded.",
@@ -121,6 +121,7 @@ export const en = {
       contract: "Contact sales",
       contractNote: "Priced by contract",
       perMember: "per member per month",
+      membersNow: "Members now: {{count}}. Total: {{amount}} per month",
       listPrice: "Now listed at {{price}}; your price stays",
       current: "Current plan",
       notIncluded: "Not included",
@@ -140,7 +141,7 @@ export const en = {
         "The payment provider did not confirm the checkout. Check your plan before trying again.",
       subscribed:
         "This account already has a subscription. Change it in the billing portal.",
-      note: "A plan change takes effect when Notrelix sets it for your account; nothing is deleted when a limit is lower.",
+      note: "A paid plan starts once the payment is confirmed. When members join or leave, the next invoice is adjusted for the days left in the period. Nothing is deleted when a limit is lower.",
     },
     unavailableTitle: "Not available yet",
     unavailableBody: "Buying extra seats is not available yet.",
@@ -241,7 +242,7 @@ export const vi: FeatureAvailabilityCopy = {
     },
     plan: {
       title: "Gói hiện tại",
-      lede: "Gói áp dụng cho mọi workspace của tài khoản. Notrelix thiết lập gói cho tài khoản của bạn.",
+      lede: "Gói áp dụng cho mọi workspace của tài khoản. Gói trả phí tính theo từng thành viên; khách được miễn phí.",
       current: "Gói hiện tại",
       price: "{{price}} mỗi thành viên mỗi tháng",
       free: "Miễn phí",
@@ -259,7 +260,7 @@ export const vi: FeatureAvailabilityCopy = {
     },
     compare: {
       title: "So sánh các gói",
-      lede: "Giá tính theo thành viên mỗi tháng, chưa gồm thuế, và mọi workspace của tài khoản dùng chung một gói. Notrelix thiết lập gói cho tài khoản của bạn.",
+      lede: "Giá tính theo thành viên mỗi tháng, chưa gồm thuế; khách được miễn phí. Mọi workspace của tài khoản dùng chung một gói.",
       back: "Gói và thanh toán",
       loading: "Đang tải các gói",
       error: "Không tải được các gói.",
@@ -271,6 +272,7 @@ export const vi: FeatureAvailabilityCopy = {
       contract: "Liên hệ",
       contractNote: "Giá theo hợp đồng",
       perMember: "mỗi thành viên mỗi tháng",
+      membersNow: "Hiện có {{count}} thành viên. Tổng: {{amount}} mỗi tháng",
       listPrice: "Hiện niêm yết {{price}}; giá của bạn được giữ nguyên",
       current: "Gói hiện tại",
       notIncluded: "Không có",
@@ -290,7 +292,7 @@ export const vi: FeatureAvailabilityCopy = {
         "Nhà cung cấp thanh toán chưa xác nhận lượt thanh toán. Hãy kiểm tra gói của bạn trước khi thử lại.",
       subscribed:
         "Tài khoản đã có gói đăng ký. Hãy đổi gói trong cổng thanh toán.",
-      note: "Gói đổi có hiệu lực khi Notrelix thiết lập cho tài khoản của bạn; không có gì bị xoá khi hạn mức thấp hơn.",
+      note: "Gói trả phí bắt đầu khi thanh toán được xác nhận. Khi có thành viên vào hoặc rời đi, hoá đơn kế tiếp được điều chỉnh theo số ngày còn lại của kỳ. Không có gì bị xoá khi hạn mức thấp hơn.",
     },
     unavailableTitle: "Chưa khả dụng",
     unavailableBody: "Mua thêm chỗ chưa khả dụng.",

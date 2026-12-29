@@ -407,4 +407,47 @@ public class StripeBillingProviderTests
             .ErrorCode.Should().Be(BillingProviderErrors.Rejected);
         transport.Requests.Should().BeEmpty();
     }
+
+    private static string SubscriptionOf(params string[] items) =>
+        "{\"object\":\"subscription\",\"items\":{\"data\":[" + string.Join(",", items) + "]}}";
+
+    [Fact]
+    public async Task ANewNumberOfMembers_IsSetOnTheOnlyLine_AndProratedOnTheNextInvoice()
+    {
+        var (provider, transport) = Build(request => request.Method == HttpMethod.Get
+            ? Json(HttpStatusCode.OK, SubscriptionOf("{\"id\":\"si_1\",\"quantity\":3}"))
+            : Json(HttpStatusCode.OK, "{\"object\":\"subscription_item\",\"id\":\"si_1\",\"quantity\":5}"));
+
+        var result = await provider.SetQuantityAsync("sub_1", 5, CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderSubscriptionQuantity(5));
+        transport.Requests.Select(r => $"{r.Method} {r.RequestUri}").Should().Equal(
+            "GET https://api.stripe.com/v1/subscriptions/sub_1", "POST https://api.stripe.com/v1/subscription_items/si_1");
+        transport.Bodies[1].Should().Be("quantity=5&proration_behavior=create_prorations");
+    }
+
+    [Fact]
+    public async Task ANumberTheProviderAlreadyBills_ChangesNothing()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, SubscriptionOf("{\"id\":\"si_1\",\"quantity\":5}")));
+
+        (await provider.SetQuantityAsync("sub_1", 5, CancellationToken.None)).Succeeded.Should().BeTrue();
+
+        transport.Requests.Should().ContainSingle().Which.Method.Should().Be(HttpMethod.Get);
+    }
+
+    [Theory]
+    [InlineData("sub_1", 5, BillingProviderErrors.Malformed, 1)]
+    [InlineData("sub_1", 0, BillingProviderErrors.Rejected, 0)]
+    [InlineData("sub_1/../x", 5, BillingProviderErrors.Rejected, 0)]
+    public async Task ASubscriptionWithSeveralLines_OrAValueOutOfShape_IsLeftAlone(string id, int quantity, string code, int requests)
+    {
+        var (provider, transport) = Build(_ => Json(
+            HttpStatusCode.OK, SubscriptionOf("{\"id\":\"si_1\",\"quantity\":3}", "{\"id\":\"si_2\",\"quantity\":1}")));
+
+        (await provider.SetQuantityAsync(id, quantity, CancellationToken.None)).ErrorCode.Should().Be(code);
+
+        transport.Requests.Should().HaveCount(requests);
+        transport.Requests.Should().OnlyContain(r => r.Method == HttpMethod.Get);
+    }
 }

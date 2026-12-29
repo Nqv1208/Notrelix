@@ -35,6 +35,9 @@ public class Subscription : AggregateRoot, IAccountScoped
     public DateTimeOffset? LastAppliedProviderCreatedAt { get; private set; }
     public string? LastAppliedProviderEventId { get; private set; }
 
+    /// <summary>The number of members the provider bills, as it last reported. Null until it did, and for a subscription it does not bill.</summary>
+    public int? BilledQuantity { get; private set; }
+
     /// <summary>What the last applied event says about the subscription, for events of the same provider second (see <see cref="IsSupersededBy"/>).</summary>
     public int LastAppliedProviderEventRank { get; private set; }
 
@@ -109,6 +112,19 @@ public class Subscription : AggregateRoot, IAccountScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionChangedDomainEvent(AccountId, WorkspaceId, Id, oldPlanId, newPlanId, updatedAt));
+    }
+
+    /// <summary>Takes over the number of members the provider reports it bills. Returns false when it is already known.</summary>
+    public bool ApplyProviderQuantity(int quantity, DateTimeOffset at)
+    {
+        Guard.Positive(quantity);
+        if (BilledQuantity == quantity) return false;
+
+        var pending = PrepareAuditUpdate(null, at);
+        BilledQuantity = quantity;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        return true;
     }
 
     /// <summary>

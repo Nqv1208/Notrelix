@@ -1124,7 +1124,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §71; spec BILREQ069.
 - Acceptance: Given cancel then a late renew event, then the subscription stays canceled.
 - Evidence: BE Yes (`BillingEventRunner`, `BillingEventDecider`, `ProviderEventFacts`, `BillingEventStore` in the worker, `BillingEventProcessingService`; `Subscription.IsSupersededBy`, `ApplyProviderState`; migration `AddBillingSubscriptionProviderState`) · FE none · Design none · Tests: `BillingEventDeciderTests` (older, same-time tie-break, unknown subscription parked, invalid transition failed), `BillingEventRunnerTests` (failure isolation), `SubscriptionProviderStateTests`, `BillingEventApplicationStateTests` · Real e2e none.
-- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); past due and its grace are UC-BIL-S01 and S02. Two events of the same second are ordered by how much they say about the subscription, then by id, and the end of a subscription is applied whatever arrived before it.
+- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); past due and its grace are UC-BIL-S01 and S02. Two events of the same second are ordered by how much they say about the subscription, then by id, and the end of a subscription is applied whatever arrived before it. An active or trialing created or updated event that is behind only an invoice event still gives its plan, period and cancel flag, and the status stays as the invoice left it: a real checkout sends the paid invoice and the created subscription in one second, with no update after them.
 
 ## Q. BIL-017 Provider state reconciliation
 
@@ -1168,7 +1168,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §103; spec BILREQ062, BILREQ137.
 - Acceptance: Given a pending purchase, when checked and still unsettled, then it stays pending with the new check time.
 - Evidence: BE none (`POST .../billing/seat-purchases/{purchaseId}/check` not built) · FE `billing/billing-api.ts` (`checkPurchase`), `frontend/packages/features/workspace/src/web/billing/``billing-dialogs.tsx` · Design `Final-Billing.dc.html` `dang-xu-ly` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- State: IMPLEMENTING — Mock-only. Superseded by the owner decision of 2026-12-28: members are billed as they join and leave (Part 4).
 
 ## R. BIL-018 Upgrade/downgrade/cancel
 
@@ -1310,7 +1310,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §31, §35; spec BILREQ016.
 - Acceptance: Given 6 seats, when quoted, then total equals amount plus VAT.
 - Evidence: BE none (`GET .../billing/seat-quote` not built) · FE `billing/billing-api.ts` (`seatQuote`), `frontend/packages/features/workspace/src/web/billing/``billing-dialogs.tsx` · Design `Final-Billing.dc.html` `mua-cho` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- State: IMPLEMENTING — Mock-only. Superseded by the owner decision of 2026-12-28: members are billed as they join and leave (Part 4).
 
 ### UC-BIL-R11 Buy extra seats
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1324,7 +1324,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §35, §103; owner decision 46 (payments mock-only); spec BILREQ059.
 - Acceptance: Given a double submit with one key, then one purchase and one invoice.
 - Evidence: BE none (`POST .../billing/seat-purchases` not built) · FE `billing/billing-api.ts` (`buySeats`), `frontend/packages/features/workspace/src/web/billing/``billing-dialogs.tsx` · Design `Final-Billing.dc.html` `mua-cho`, `dang-xu-ly` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only; `SubscriptionItem` entity unused; seat purchase has no real payment.
+- State: IMPLEMENTING — Mock-only; `SubscriptionItem` entity unused; seat purchase has no real payment. Superseded by the owner decision of 2026-12-28: members are billed as they join and leave (Part 4).
 
 ### UC-BIL-R12 Reduce seats at renewal (enterprise baseline)
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1338,7 +1338,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §31, §33; enterprise baseline (Slack, Atlassian), Part 5.
 - Acceptance: Given 20 owned and 12 used, when reduced to 10, then refused.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No flow or artboard.
+- State: DEFINED — No flow or artboard. Superseded by the owner decision of 2026-12-28: members are billed as they join and leave (Part 4).
 
 ## S. BIL-019 Trial/grace/delinquency
 
@@ -1793,3 +1793,4 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-24 UC-BIL-P03: two events of one provider second are ordered by how much they say about the subscription and only then by id: a renewal reports the paid invoice and the new period in the same second, and the order by id alone dropped the new period.
 - 2026-12-28 UC-BIL-I05: the server compares the use of today with the limits of the day the plan ends, not the browser with the Free plan: a limit an operator granted may still run on that day, and the browser does not see its end date.
 - 2026-12-28 UC-BIL-T02: the invitation dialog tells the Owner about seats and stops nothing. An invitation takes no seat and may be accepted when one is free; holding it back at the limit is what the drawn dialog does and is a decision for the owner.
+- 2026-12-28 UC-BIL-R11 (owner decision): Pro is billed for each member, not for seats bought ahead. A checkout charges for the people who hold a member seat (`ops.billing_account_usage`, at least one; guests are free), and `BillingSeatQuantityRunner` keeps the provider's quantity equal to them after anyone joins or leaves. The rest of the period is prorated on the next invoice (`create_prorations`), also as a credit. The quantity on the subscription (`billed_quantity`) follows the provider's events only, and each change is on the account's history. So nobody buys, quotes, checks or gives back seats: UC-BIL-R10, R11, R12 and Q03 have nothing left to build, and their mock dialogs go when the owner takes them out of the count.

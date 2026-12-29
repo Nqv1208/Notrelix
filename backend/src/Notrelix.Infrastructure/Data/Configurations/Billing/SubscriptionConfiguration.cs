@@ -24,6 +24,7 @@ public class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>
         builder.Property(x => x.LastAppliedProviderCreatedAt).HasColumnName("last_applied_provider_created_at");
         builder.Property(x => x.LastAppliedProviderEventId).HasColumnName("last_applied_provider_event_id").HasMaxLength(256);
         builder.Property(x => x.LastAppliedProviderEventRank).HasColumnName("last_applied_provider_event_rank").IsRequired().HasDefaultValue(0);
+        builder.Property(x => x.BilledQuantity).HasColumnName("billed_quantity");
         builder.Property(x => x.PastDueSince).HasColumnName("past_due_since");
         builder.Property(x => x.TrialedPlanFamilies).HasColumnName("trialed_plan_families").HasColumnType("text[]")
             .HasDefaultValueSql("'{}'::text[]").IsRequired();
