@@ -16,7 +16,7 @@ import {
   BillingEndEffects,
   type BillingEndPreviewDto,
 } from "./billing-end-effects";
-import type { BillingFormatters } from "./billing-models";
+import { monthYear, type BillingFormatters } from "./billing-models";
 import type { BillingOverdueDto } from "./billing-past-due-banner";
 
 /** A trial the account may start now. */
@@ -49,6 +49,8 @@ export interface BillingManagerDto {
   readonly name: string;
   /** An Owner of the workspace; otherwise a holder of a role that manages billing. */
   readonly isOwner: boolean;
+  /** When the role was given; `null` for an Owner. */
+  readonly since: string | null;
 }
 
 export interface BillingSubscriptionDto {
@@ -472,7 +474,13 @@ export function BillingSubscriptionSurface({
                   {manager.name}
                 </span>
                 <span className="text-meta-foreground">
-                  {manager.isOwner ? copy.managers.owner : copy.managers.role}
+                  {manager.isOwner
+                    ? copy.managers.owner
+                    : manager.since
+                      ? formatCopy(copy.managers.roleSince, {
+                          month: monthYear(manager.since),
+                        })
+                      : copy.managers.role}
                 </span>
               </li>
             ))}

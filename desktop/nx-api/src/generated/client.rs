@@ -12718,6 +12718,8 @@ pub mod types {
         pub is_owner: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub since: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(
             rename = "userId",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -74685,6 +74687,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            since: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             user_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -74696,6 +74702,7 @@ pub mod types {
                 Self {
                     is_owner: Ok(Default::default()),
                     name: Ok(Default::default()),
+                    since: Ok(Default::default()),
                     user_id: Ok(Default::default()),
                 }
             }
@@ -74725,6 +74732,20 @@ pub mod types {
                     });
                 self
             }
+            pub fn since<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.since = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for since: {e}")
+                    });
+                self
+            }
             pub fn user_id<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
@@ -74749,6 +74770,7 @@ pub mod types {
                 Ok(Self {
                     is_owner: value.is_owner?,
                     name: value.name?,
+                    since: value.since?,
                     user_id: value.user_id?,
                 })
             }
@@ -74763,6 +74785,7 @@ pub mod types {
                 Self {
                     is_owner: Ok(value.is_owner),
                     name: Ok(value.name),
+                    since: Ok(value.since),
                     user_id: Ok(value.user_id),
                 }
             }

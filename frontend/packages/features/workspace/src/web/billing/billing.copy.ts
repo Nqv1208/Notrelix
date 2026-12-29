@@ -434,6 +434,7 @@ export const en = {
         "You can see billing but not change it. Ask one of these people.",
       owner: "Owner",
       role: "Through a role",
+      roleSince: "Through a role · since {{month}}",
     },
     offerTitle: "Try {{plan}} for {{days}} days",
     offerBody:
@@ -1002,6 +1003,7 @@ export const vi: BillingCopy = {
         "Bạn xem được thanh toán nhưng không thay đổi được. Hãy nhờ một trong những người này.",
       owner: "Chủ sở hữu",
       role: "Theo vai trò",
+      roleSince: "Theo vai trò · từ {{month}}",
     },
     offerTitle: "Dùng thử {{plan}} {{days}} ngày",
     offerBody:
