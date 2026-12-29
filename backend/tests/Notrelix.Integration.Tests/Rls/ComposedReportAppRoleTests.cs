@@ -8,6 +8,9 @@ using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Integration.Tests.Containers;
 using Npgsql;
+using Notrelix.Domain.Identity.Tokens;
+using Notrelix.Infrastructure.Security.ApiTokens;
+using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Integration.Tests.Rls;
 
@@ -87,6 +90,8 @@ public sealed class ComposedReportAppRoleTests : IAsyncLifetime
         using var owner = ClientFor(_a.User, factory);
 
         // A real database error, so the test also proves the failed source does not poison the ones read after it.
+        // ResetAsync does not restore grants, the finally does: it runs on every failure, and if the test process is
+        // killed instead, its database container (one per run, never reused) goes with it.
         await OwnerAsync("REVOKE SELECT ON automation.automation_executions FROM notrelix_app");
         try
         {
@@ -115,6 +120,48 @@ public sealed class ComposedReportAppRoleTests : IAsyncLifetime
 
         (await outsider.GetAsync(Report(_a.WorkspaceId))).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await owner.GetAsync(Report(_a.WorkspaceId, "?weeks=27"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task AnApiTokenNeverReadsIt_WhateverItsScopes_AndNorDoesAnAnonymousCaller()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var everyScope = await TokenClientAsync(factory, _a, ApiTokenScopes.All());
+        using var otherWorkspace = await TokenClientAsync(factory, _b, ApiTokenScopes.All());
+
+        // Analytics is closed to tokens, as for the single reports: no scope opens it. The issuer is the Owner, who can
+        // read all of it, so a scope that opened here would mean a source ran without the token's limits.
+        var refused = await everyScope.GetAsync(Report(_a.WorkspaceId));
+        var body = await refused.Content.ReadAsStringAsync();
+        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden, body);
+        body.Should().Contain("identity.token.scope-missing").And.NotContain("sections").And.NotContain("\"work\"");
+        (await everyScope.GetAsync($"/api/v1/workspaces/{_a.WorkspaceId}/work-report")).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden);
+
+        var foreign = await otherWorkspace.GetAsync(Report(_a.WorkspaceId));
+        foreign.StatusCode.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        (await foreign.Content.ReadAsStringAsync()).Should().NotContain("\"work\"");
+
+        using var anonymous = factory.CreateClient();
+        (await anonymous.GetAsync(Report(_a.WorkspaceId))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private async Task<HttpClient> TokenClientAsync(WebApplicationFactory<Program> factory, AppRoleTenant tenant, ApiTokenScopes scopes)
+    {
+        var secret = new ApiTokenSecretService().Generate();
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            owner.ApiTokens.Add(ApiToken.Create(
+                tenant.AccountId, tenant.WorkspaceId, tenant.User.Id, "composed", secret.TokenHash, scopes,
+                tenant.User.Id, DateTimeOffset.UtcNow, expiresAt: null));
+            await owner.SaveChangesAsync();
+        }
+
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", secret.RawToken);
+        return client;
     }
 
     private async Task OwnerAsync(string sql)
