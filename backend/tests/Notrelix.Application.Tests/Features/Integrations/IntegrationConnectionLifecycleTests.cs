@@ -47,7 +47,7 @@ public class IntegrationConnectionLifecycleTests : IDisposable
     public void Dispose() => _context.Dispose();
 
     private ConnectWebhookCommandHandler Connect() =>
-        new(_context, _secrets.Object, _policy.Object, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
+        new(_context, _secrets.Object, _policy.Object, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object, IntegrationBillingFacts.Allowing().Object);
 
     private PauseIntegrationCommandHandler Pause() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
 

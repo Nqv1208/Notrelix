@@ -37,11 +37,32 @@ import {
   INTEGRATION_CATALOG,
   type StoredConnection,
 } from "../../state/mock-integrations";
+import { BILLING_PLAN_CATALOG } from "../../state/mock-billing";
 import type { MockStore } from "../../state/mock-store";
+import type { MockHttpResult } from "../../transport/create-response";
 
 const canManage = (store: MockStore, workspaceId: string): boolean => {
   const role = store.getCurrentMemberRole(workspaceId);
   return role === "owner" || role === "admin";
+};
+
+/** The plan's connection cap, as the producer asks Billing before a new connection: 422 `plan.limit_reached` when full. */
+const planLimitRefusal = (store: MockStore): MockHttpResult<unknown> | null => {
+  const cap = (
+    BILLING_PLAN_CATALOG.find((p) => p.code === store.billing.planCode) ??
+    BILLING_PLAN_CATALOG[0]
+  ).limits.CONNECTION_COUNT;
+  if (cap === null || store.integrations.list().length < cap) return null;
+  return {
+    status: 422,
+    body: {
+      type: "https://docs.notrelix.com/problems/unprocessable",
+      title: "Unprocessable",
+      status: 422,
+      detail: `Your plan allows ${cap} connections in a workspace. Upgrade the plan to connect another.`,
+      errorCode: "plan.limit_reached",
+    },
+  };
 };
 
 const dto = (connection: StoredConnection) => ({
@@ -199,6 +220,13 @@ export const integrationsOperations = [
           },
         };
       }
+      // A provider already connected is reauthorized and keeps its slot.
+      if (
+        !store.integrations.list().some((c) => c.provider === entry.provider)
+      ) {
+        const refusal = planLimitRefusal(store);
+        if (refusal) return refusal;
+      }
       // The mock has no provider page: the member comes straight back connected.
       store.integrations.add(
         entry.provider,
@@ -225,6 +253,8 @@ export const integrationsOperations = [
       if (!/^https:\/\/[^/\s]+/.test(url)) {
         return validationError({ url: ["The address must use https."] });
       }
+      const refusal = planLimitRefusal(store);
+      if (refusal) return refusal;
       const connection = store.integrations.add(
         "webhook",
         store.getCurrentUser().id,

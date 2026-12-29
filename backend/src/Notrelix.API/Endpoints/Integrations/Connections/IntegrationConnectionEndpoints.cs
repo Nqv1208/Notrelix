@@ -1,5 +1,6 @@
 using Notrelix.API.Contracts.Integrations.Connections;
 using Notrelix.API.Extensions;
+using Notrelix.Application.Common.Exceptions;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
@@ -183,7 +184,17 @@ public static class IntegrationConnectionEndpoints
             return Results.Redirect($"{page}?error=refused");
         }
 
-        var result = await sender.Send(new CompleteIntegrationAuthorizationCommand(named.WorkspaceId, provider, code, state!));
+        Result<IntegrationConnectionDto> result;
+        try
+        {
+            result = await sender.Send(new CompleteIntegrationAuthorizationCommand(named.WorkspaceId, provider, code, state!));
+        }
+        catch (Exception refused) when (refused is UnprocessableException or ForbiddenException or BillingUnavailableException)
+        {
+            // The plan refused the new connection after the member came back from the provider; the page gets its generic failure line, not a problem body.
+            return Results.Redirect($"{page}?error=failed");
+        }
+
         if (result.Succeeded) return Results.Redirect($"{page}?connected={Uri.EscapeDataString(named.ProviderKey)}");
 
         // A different provider account than before: nothing was stored, the page asks the member to confirm and starts again.

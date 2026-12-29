@@ -65,7 +65,8 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         _settings.Object,
         _requestContext,
         FakeDateTimeProvider.WithFixedTime(Now),
-        _audit.Object);
+        _audit.Object,
+        IntegrationBillingFacts.Allowing().Object);
 
     private static CompleteIntegrationAuthorizationCommand Command(
         string code = "good-code", string state = ValidState, Guid? workspaceId = null, string provider = GoogleKey) =>
