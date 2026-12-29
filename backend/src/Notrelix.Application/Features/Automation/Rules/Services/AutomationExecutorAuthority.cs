@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Domain.Automation;
@@ -19,8 +20,12 @@ public sealed class AutomationExecutorAuthority
     private readonly IWorkActionPort _workActions;
     private readonly IAutomationSlackConnectionCheck? _slackConnections;
 
-    public AutomationExecutorAuthority(IWorkActionPort workActions, IAutomationSlackConnectionCheck? slackConnections = null)
+    private readonly ITeamMembershipFacts? _teams;
+
+    public AutomationExecutorAuthority(
+        IWorkActionPort workActions, IAutomationSlackConnectionCheck? slackConnections = null, ITeamMembershipFacts? teams = null)
     {
+        _teams = teams;
         _workActions = workActions;
         _slackConnections = slackConnections;
     }
@@ -150,20 +155,35 @@ public sealed class AutomationExecutorAuthority
         }
 
         var principal = new AutomationPrincipal(accountId, executorUserId, workspaceId);
-        foreach (var condition in conditions)
+        foreach (var (_, condition) in conditions.Tests())
         {
-            switch (condition.Kind)
-            {
-                case "group":
-                    await _workActions.EnsureBoardGroupAsync(board, condition.GroupId, principal, cancellationToken);
-                    break;
-                case "status":
-                    await _workActions.EnsureStatusOptionAsync(board, condition.OptionId!.Value, principal, cancellationToken);
-                    break;
-                case "field":
-                    await _workActions.EnsureFieldValueAsync(board, condition.FieldId!.Value, condition.ValueJson!, principal, cancellationToken);
-                    break;
-            }
+            await EnsureConditionTargetAsync(board, condition, principal, cancellationToken);
+        }
+    }
+
+    /// <summary>What a condition names must exist for the executor; raises the target-owned NotFound or Forbidden.</summary>
+    private async Task EnsureConditionTargetAsync(
+        Guid board, AutomationCondition condition, AutomationPrincipal principal, CancellationToken cancellationToken)
+    {
+        switch (condition.Kind)
+        {
+            case "group":
+                await _workActions.EnsureBoardGroupAsync(board, condition.GroupId, principal, cancellationToken);
+                break;
+            case "status":
+                await _workActions.EnsureStatusOptionAsync(board, condition.OptionId!.Value, principal, cancellationToken);
+                break;
+            case "field":
+                await _workActions.EnsureFieldValueAsync(board, condition.FieldId!.Value, condition.ValueJson!, principal, cancellationToken);
+                break;
+            case "actor":
+                await _workActions.EnsureWorkspaceMemberAsync(condition.UserId!.Value, principal, cancellationToken);
+                break;
+            case "team":
+                var teamId = condition.TeamId!.Value;
+                if (_teams is null || !(await _teams.ActiveTeamIdsAsync(principal.WorkspaceId, [teamId], cancellationToken)).Contains(teamId))
+                    throw new NotFoundException("Team", teamId);
+                break;
         }
     }
 
@@ -224,31 +244,22 @@ public sealed class AutomationExecutorAuthority
             return broken;
         }
 
-        for (var i = 0; i < conditions.Count; i++)
+        foreach (var (index, condition) in conditions.Tests())
         {
-            var condition = conditions[i];
-            var field = $"conditions[{i}]";
             try
             {
-                switch (condition.Kind)
-                {
-                    case "group":
-                        await _workActions.EnsureBoardGroupAsync(conditionBoard, condition.GroupId, principal, cancellationToken);
-                        break;
-                    case "status":
-                        await _workActions.EnsureStatusOptionAsync(conditionBoard, condition.OptionId!.Value, principal, cancellationToken);
-                        break;
-                    case "field":
-                        await _workActions.EnsureFieldValueAsync(conditionBoard, condition.FieldId!.Value, condition.ValueJson!, principal, cancellationToken);
-                        break;
-                }
+                await EnsureConditionTargetAsync(conditionBoard, condition, principal, cancellationToken);
             }
             catch (NotFoundException)
             {
+                // The position is the top-level entry: a test inside a group is reported at its group.
+                var field = $"conditions[{index}]";
                 broken.Add(condition.Kind switch
                 {
                     "group" => new AutomationBrokenReference("group", condition.GroupId ?? Guid.Empty, field),
                     "status" => new AutomationBrokenReference("option", condition.OptionId ?? Guid.Empty, field),
+                    "actor" => new AutomationBrokenReference("person", condition.UserId ?? Guid.Empty, field),
+                    "team" => new AutomationBrokenReference("team", condition.TeamId ?? Guid.Empty, field),
                     _ => new AutomationBrokenReference("field", condition.FieldId ?? Guid.Empty, field),
                 });
             }

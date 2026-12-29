@@ -50,7 +50,8 @@ public sealed class TestAutomationRuleTests
     }
 
     private static TestAutomationRuleQueryHandler Handler(TestAutomationDbContext context, Mock<IWorkActionPort> port) =>
-        new(context, new AutomationExecutorAuthority(port.Object), port.Object);
+        new(context, new AutomationExecutorAuthority(port.Object), port.Object,
+            Mock.Of<ICurrentRequestContext>(r => r.UserId == Runner), Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0));
 
     [Fact]
     public async Task AnItemThatMeetsTheConditions_ListsEveryStepAsWouldRun_AndChangesNothing()

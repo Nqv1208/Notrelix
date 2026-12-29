@@ -1,6 +1,6 @@
 /**
  * The automation rules of a board, as the backend defines them: one trigger,
- * optional conditions that must all hold, and up to five actions that run in
+ * optional conditions (all or any of them, with one level of groups), and up to five actions that run in
  * order on the item that triggered the rule. No branching, no loops.
  */
 
@@ -61,8 +61,11 @@ export type AutomationActionInput =
 
 export type AutomationActionType = AutomationActionInput["type"];
 
-/** An "equals" test on the item that triggered the rule. */
-export type AutomationConditionInput =
+/** How the conditions of a rule or of one group combine. */
+export type AutomationConditionMatch = "all" | "any";
+
+/** One test on the item that triggered the rule, the person who caused the trigger, or the time. */
+export type AutomationConditionTest =
   | { readonly type: "group"; readonly groupId: string }
   | { readonly type: "status"; readonly optionId: string }
   | {
@@ -70,6 +73,23 @@ export type AutomationConditionInput =
       readonly fieldId: string;
       readonly value: string;
       readonly valueType: "text" | "number";
+    }
+  | { readonly type: "actor"; readonly userId: string }
+  | { readonly type: "team"; readonly teamId: string }
+  | {
+      readonly type: "elapsed";
+      readonly since: "created" | "due";
+      /** Whole days, as typed. */
+      readonly days: string;
+    };
+
+/** A test, or one group of tests (groups do not nest further). */
+export type AutomationConditionInput =
+  | AutomationConditionTest
+  | {
+      readonly type: "set";
+      readonly match: AutomationConditionMatch;
+      readonly conditions: readonly AutomationConditionTest[];
     };
 
 export interface WorkspaceAutomationRuleDto {
@@ -79,8 +99,9 @@ export interface WorkspaceAutomationRuleDto {
   readonly trigger: string;
   /** The actions in the order they run (those the editor knows). */
   readonly actions: readonly AutomationActionInput[];
-  /** The conditions; all must hold. */
   readonly conditions: readonly AutomationConditionInput[];
+  /** How the conditions combine; absent = all must hold. */
+  readonly conditionsMatch?: AutomationConditionMatch;
   /** The board the rule belongs to; null for a rule made before rules were board-scoped. */
   readonly boardId: string | null;
   /** The trigger's group filter ("an item is moved to this group"). */
@@ -199,6 +220,7 @@ export interface WorkspaceAutomationDefinition {
   /** For `ScheduleTrigger`: when it runs. */
   readonly schedule?: AutomationScheduleInput;
   readonly conditions: readonly AutomationConditionInput[];
+  readonly conditionsMatch?: AutomationConditionMatch;
   readonly actions: readonly AutomationActionInput[];
 }
 

@@ -37,13 +37,15 @@ public sealed record WorkItemMoveResult(
 
 /// <summary>
 /// What a rule condition reads about an item: its group, its status option and the raw JSON text of
-/// its field values (by field id).
+/// its field values (by field id), when it was made and when it is due.
 /// </summary>
 public sealed record WorkItemFacts(
     Guid GroupId,
     Guid? StatusOptionId,
     string Name,
-    IReadOnlyDictionary<Guid, string> FieldValues);
+    IReadOnlyDictionary<Guid, string> FieldValues,
+    DateTimeOffset? CreatedAt = null,
+    DateTimeOffset? DueAt = null);
 
 /// <summary>
 /// Deterministic failure for reusing an operation id with a different payload.

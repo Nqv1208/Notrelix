@@ -103,4 +103,6 @@ public sealed record WorkActionItemFacts(
     Guid GroupId,
     Guid? StatusOptionId,
     string Name,
-    IReadOnlyDictionary<Guid, string> FieldValues);
+    IReadOnlyDictionary<Guid, string> FieldValues,
+    DateTimeOffset? CreatedAt = null,
+    DateTimeOffset? DueAt = null);

@@ -90,6 +90,23 @@ function conditionText(
 ): string {
   const t = copy.conditionLabels;
   switch (condition.type) {
+    case "set":
+      return `(${condition.conditions
+        .map((test) => conditionText(test, copy, panel))
+        .join(condition.match === "any" ? copy.orJoin : copy.andJoin)})`;
+    case "actor":
+      return fillCopy(t.actor, {
+        person: named(panel.people, condition.userId, copy),
+      });
+    case "team":
+      return fillCopy(t.team, {
+        team: named(panel.teams ?? [], condition.teamId, copy),
+      });
+    case "elapsed":
+      return fillCopy(
+        condition.since === "due" ? t.elapsedDue : t.elapsedCreated,
+        { days: condition.days },
+      );
     case "group":
       return fillCopy(t.group, {
         group: named(panel.groups, condition.groupId, copy),
@@ -121,13 +138,13 @@ function ruleSentence(
       : rule.trigger === "ScheduleTrigger" && rule.schedule
         ? scheduleSentence(rule.schedule, copy)
         : (triggers[rule.trigger] ?? rule.trigger);
+  const any = rule.conditionsMatch === "any" && rule.conditions.length > 1;
+  const joined = rule.conditions
+    .map((condition) => conditionText(condition, copy, panel))
+    .join(any ? copy.orJoin : copy.andJoin);
   const conditions =
     rule.conditions.length > 0
-      ? fillCopy(copy.ifPart, {
-          conditions: rule.conditions
-            .map((condition) => conditionText(condition, copy, panel))
-            .join(copy.andJoin),
-        })
+      ? fillCopy(copy.ifPart, { conditions: any ? `(${joined})` : joined })
       : "";
   const actions = rule.actions
     .map((action) => actionText(action, copy, panel))

@@ -267,7 +267,9 @@ public sealed class WorkItemActions : IWorkItemActions
             item.GroupId,
             statusOption,
             item.Name,
-            values.Where(v => !v.Value.IsEmpty).ToDictionary(v => v.FieldId, v => v.Value.Data.Value));
+            values.Where(v => !v.Value.IsEmpty).ToDictionary(v => v.FieldId, v => v.Value.Data.Value),
+            item.CreatedAt,
+            item.DueAt);
     }
 
     public async Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
