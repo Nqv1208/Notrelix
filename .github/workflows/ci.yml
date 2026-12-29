@@ -21,6 +21,10 @@ permissions:
   contents: read
 
 env:
+  # git waits forever on a connection that stalls: twice a checkout took 15 to 22 minutes and the tests were cut off.
+  # Below 10 kB/s for a minute the fetch is dropped, and actions/checkout tries it again.
+  GIT_HTTP_LOW_SPEED_LIMIT: "10000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
   DOTNET_CONFIGURATION: Release
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   DOTNET_NOLOGO: "true"
