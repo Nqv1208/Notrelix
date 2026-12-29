@@ -37,6 +37,7 @@ import type {
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
 import { WorkspaceRuleSchedule } from "./workspace-rule-schedule";
+import { WORKSPACE_RULE_TEMPLATES } from "./workspace-rule-templates";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
 const TRIGGERS: readonly WorkspaceAutomationTrigger[] = [
@@ -710,6 +711,32 @@ export function WorkspaceRuleEditor({
   const [invalidArea, setInvalidArea] =
     useState<WorkspaceRuleInvalidArea | null>(null);
 
+  // UC-AUT-A08: a template fills a new rule's form; choosing again (or a blank rule) starts it over.
+  const [templateId, setTemplateId] = useState("blank");
+  function startFrom(next: string) {
+    const template = WORKSPACE_RULE_TEMPLATES.find((item) => item.id === next);
+    const words = template ? t.templates[template.id] : undefined;
+    setTemplateId(next);
+    setName(words?.name ?? "");
+    setTrigger(template?.trigger ?? "ItemMovedToGroup");
+    setTriggerGroupId("");
+    setSchedule(defaultSchedule(startZone()));
+    setConditions(template?.conditions ?? []);
+    setConditionsMatch("all");
+    setActions(
+      (template?.actions ?? [blankAction("MoveItem")]).map((action) =>
+        keyed(
+          action.type === "NotifyMember"
+            ? { ...action, message: words?.message ?? "" }
+            : action.type === "SendEmail"
+              ? { ...action, subject: words?.name ?? "" }
+              : action,
+        ),
+      ),
+    );
+    setInvalidArea(null);
+  }
+
   const needsTriggerGroup = trigger === "ItemMovedToGroup";
   const scheduled = trigger === "ScheduleTrigger";
   const ready =
@@ -770,6 +797,22 @@ export function WorkspaceRuleEditor({
       aria-label={rule ? t.editTitle : t.title}
       className="mb-3.5 flex flex-col gap-3.5 rounded-[10px] border border-line bg-popover p-3.5"
     >
+      {rule ? null : (
+        <ChoiceSelect
+          id={`${id}-template`}
+          label={t.startFrom}
+          value={templateId}
+          choices={[
+            { id: "blank", name: t.startBlank },
+            ...WORKSPACE_RULE_TEMPLATES.map((template) => ({
+              id: template.id,
+              name: t.templates[template.id].name,
+            })),
+          ]}
+          choose={t.choose}
+          onChange={startFrom}
+        />
+      )}
       <FormGroup
         label={t.name}
         htmlFor={`${id}-name`}
@@ -865,6 +908,7 @@ export function WorkspaceRuleEditor({
           </p>
         ) : null}
         <ConditionList
+          key={templateId}
           id={`${id}-conditions`}
           entries={conditions}
           match={conditionsMatch}

@@ -54,7 +54,7 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | AUT-001 Rule lifecycle | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
+| A | AUT-001 Rule lifecycle | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
 | B | AUT-002 Trigger model | 8 | 1 | 0 | 0 | 0 | 7 | 0 |
 | C | AUT-003 Condition model | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | D | AUT-004 Action model | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
@@ -66,9 +66,9 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 | J | AUT-010 Execution history/query | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | K | AUT-011 Automation authoring frontend | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
 | L | AUT-012 Realtime execution status | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-| M | AUT-013 Entitlement integration | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
-| N | AUT-014 Hardening/observability | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
-|  | Total | 79 | 3 | 1 | 0 | 0 | 75 | 0 |
+| M | AUT-013 Entitlement integration | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| N | AUT-014 Hardening/observability | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
+|  | Total | 79 | 1 | 0 | 0 | 0 | 78 | 0 |
 
 Integrations (letters follow INT-001 to INT-014):
 
@@ -169,7 +169,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-A05 | Delete a rule | A Rule lifecycle | as A01 (ManageBoard or ManageWorkspaceSettings) | Y | Y | Y | Y | DONE | Application `AutomationRuleEditAndListTests` (a second delete and a wrong board claim are NotFound), `AutomationMultiActionTests` (in-flight run finishes, capacity released once under its own identity, history readable 90 days then gone); web delete confirmation |
 | UC-AUT-A06 | Save a rule as a draft | A Rule lifecycle | as A01 | Y | Y | Y | N | DONE | a Draft takes no plan slot (Application `CreateAutomationRuleDraftCapacityTests`) and never matches a trigger (Domain `AutomationRuleActivationInvariantTests`); a new rule is off until turned on |
 | UC-AUT-A07 | Restore a deleted rule | A Rule lifecycle | board Manager or Owner and Admin, same as delete | Y | N | N | N | DONE | deleted-rules list (restore window, newest first) and Restore button: Application `AutomationRuleEditAndListTests`, `RestoreAutomationRuleTests`; Integration cross-workspace restore refused; web `workspace-rules-deleted`, `workspace-rules-deleted-states` |
-| UC-AUT-A08 | Create a rule from a template | A Rule lifecycle | as A01 | P | N | N | N | IMPLEMENTING | domain and table only; still deferred by decision (lane decision 2026-12-13 with the build order in the detail block) |
+| UC-AUT-A08 | Create a rule from a template | A Rule lifecycle | as A01 | Y | Y | N | N | DONE | built-in templates that fill the rule form; see the State line |
 | UC-AUT-B01 | Fire a rule when an item is created | B Trigger model | set up by a board Manager (A01) | Y | Y | Y | N | DONE | Line 1: Integration `AutomationTriggerMatrixIntegrationTests` (`ItemCreatedTrigger_StagesN8nIntent`; a duplicate source event makes no second execution), `AutomationWorkEventRuntimeChainIntegrationTests.CreatedWorkEvent_ReachesRealConsumer_AndStagesExecutionIntent` through the real consumer, and `Rls/AutomationTenantIsolationTests.FactOfWorkspaceOne_LoadsOnlyWorkspaceOneRules_EvenWhenAnotherWorkspaceHasOne` (a fact of another workspace never matches), all run on real Postgres. Line 2: web `workspace-rules-triggers` (the picker offers Item created and only the two other triggers the runtime fires) and `workspace-rules-runs` (the run appears in the log with its version). Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
 | UC-AUT-B02 | Fire a rule when an item moves to a group | B Trigger model | as B01 | Y | Y | Y | Y | DONE | Line 1: Integration `AutomationTriggerMatrixIntegrationTests.ItemMovedTrigger_StagesMoveItemIntent`, `AutomationWorkEventRuntimeChainIntegrationTests.MovedWorkEvent_ReachesRealConsumer_AndRedeliveryClaimsExactlyOnce` and `AutomationWorkActionChainIntegrationTests` (the move goes through the target's authority and a replay moves once), run on real Postgres; Application `AutomationBoardScopeTests.GroupFilter_MatchesOnlyTheGroupTheItemMovedInto` (a move to the filter group runs, a move to another group does not) and `AutomationConditionSaveTests.ATriggerGroupOfAnotherBoard_IsRefusedAtSave_AndNoRuleIsCreated`. Line 2: web `workspace-rules-triggers` and `workspace-rules-create` (Moved to the group shows its group picker; the form is not ready until a group is chosen) and `workspace-rules-runs`. Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
 | UC-AUT-B03 | Fire a rule when a person is assigned | B Trigger model | as B01 | Y | P | Y | N | DONE | Line 1: Integration `AutomationTriggerMatrixIntegrationTests.MemberAssignedTrigger_StillStagesN8nIntent_WithOneExecutionPerSourceEvent` (one execution per fact, a duplicate makes none), run on real Postgres. Line 2: web `workspace-rules-triggers` (the assigned trigger is offered) and `workspace-rules-runs`. Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
@@ -409,17 +409,16 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 ### UC-AUT-A08 Create a rule from a template
 - Capability: AUT-001 Rule lifecycle
 - Actors and permission: as A01.
-- Preconditions: a published template valid under current trigger and action contracts.
-- Input: template id, parameters.
+- Preconditions: none; the templates are built into the web client.
+- Input: a template, then the targets it leaves empty (person, group, status, subject).
 - Output: an ordinary Draft rule; later template changes never change it.
-- Main flow: 1. Open the template gallery. 2. Choose. 3. Fill targets. 4. Save as A01.
-- No-op / rejection / concurrency / retry: a template that references an unknown trigger or action is rejected at instantiate.
-- UI states: loading, empty, error.
-- Rules: automation.md §78 to §80 AUT-026; AIREQ043, AIREQ044. Deferred by the frozen P5 decisions of the execution spec.
+- Main flow: 1. New rule. 2. Choose under "Start from". 3. Fill targets. 4. Save as A01.
+- No-op / rejection / concurrency / retry: the save stays locked until every target is chosen; the server validates the rule as any other (A01). Choosing another template, or a blank rule, starts the form over.
+- UI states: the form of A01; a built-in list has no loading, empty or error state. An edit offers no template.
+- Rules: automation.md §78 to §80 AUT-026; AIREQ043, AIREQ044. Deferred by the frozen P5 decisions, lifted by the lead decision of 2026-12-18.
 - Acceptance: Given a template, When instantiated, Then a rule with its own id exists and editing the template leaves it unchanged.
-- Evidence: BE `AutomationTemplate` domain and table, no endpoint · FE none · Design none · Tests T-AD `AutomationTemplateTests` · Real e2e none
-- State: IMPLEMENTING — domain and table only; still deferred by decision (kept; not built in this lane, no state change). The decision: the frozen P5 delivery decisions of the execution spec (removed; see git history, section 9.1) list Automation Templates under "Deferred from P5 release", and the same list deferred Scheduled Automation, which a coordinator decision of 2026-12-08 later built (UC-AUT-B05). No decision of that kind exists for templates, so the deferral stands. What exists: `AutomationTemplate` (name, description, category, a free-form JSON definition, Published or Archived, soft delete) and its `automation.automation_templates` table, a platform-wide catalog with no tenant column that the application role reads and only the background principal writes (RLS script 016); `AutomationTemplateTests`. What is missing and has no product authority yet: which templates are published and who writes them, the shape of a definition (trigger, conditions, actions with the targets a person fills in), any endpoint, any screen, and a drawn gallery board in `Final-Automation`. Building a gallery on an undrawn design and a free-form definition would invent product behaviour.
-- Build order once the deferral is lifted: (1) decide ownership and content: a platform catalog (the table's design) or workspace templates, the first published set, and how a person fills targets (placeholders for a group, status, person or field of the chosen board); (2) draw the gallery and the fill-targets step in `Final-Automation`, in the shipped board settings form, and have the owner or lead accept the board; (3) version the definition (`schemaVersion`, trigger, conditions, actions with placeholders) and publish the first set through the background principal; (4) FE first on mock operations: gallery, fill targets, save as an ordinary rule through the A01 form, with vi and en copy and tests; (5) BE: a catalog read and an instantiate command that copies the definition into the same create path as `CreateAutomationRule` (Draft, capacity, runner authority, audit row, idempotency key), refusing a template that names an unknown trigger or action under current contracts (`Automation_Template_*` codes), with Application tests and an application-role integration test that a Member is refused; (6) OpenAPI export, `pnpm codegen`, `cargo xtask openapi`, the mock registry and `enabled-consumer-surface.ts`; (7) set DONE with the acceptance run: instantiate, then edit the template, and the rule is unchanged.
+- Evidence: BE none (the create of A01) · FE `WORKSPACE_RULE_TEMPLATES`, "Start from" in the board rule editor, vi and en · Design none · Tests web `workspace-rules-template`, `workspace-rules-template-blank` · Real e2e none
+- State: DONE — six templates cover assignment, new cards, group moves and a daily overdue reminder. A saved rule keeps no link to its template. The `AutomationTemplate` domain and table (a catalog someone authors) are not used.
 
 
 ## Capability B. Trigger model
@@ -2374,6 +2373,7 @@ For `docs/product/integrations.md`:
 - 2026-12-13, UC-INT-K03: the missing `connectionId` writer is tracked under UC-AUT-D09, not under this screen, because the fix is in the rule editor and the Used by tab already reads the right endpoint.
 - 2026-12-28 UC-AUT-C03: built on the lead decision of 2026-12-18: all or any with one nested group, at most ten tests; person and team tests read who caused the trigger (team membership as it is when the rule runs, nobody means not met); the time test is whole days since creation or the due date; a scheduled rule takes no person or team test.
 - 2026-12-13 UC-AUT-A08: stays deferred and is not built, because the frozen P5 decisions defer templates, no later decision lifted that (unlike scheduling), and there is no drawn gallery, no template content and no definition schema; the build order is in the use case.
+- 2026-12-29 UC-AUT-A08: built on the lead decision of 2026-12-18 as built-in templates in the web client that fill the board rule form, saved through A01 as an ordinary Draft. No catalog endpoint: nothing but the client reads a built-in list; the `AutomationTemplate` table stays unused until templates are authored by someone.
 - 2026-12-13 UC-AUT-K08: the editor offers daily and weekly schedules only, because the server refuses cron, interval and one-time schedules and a rule that can never fire is not saved.
 - 2026-12-13 UC-AUT-K08: the next-run preview is computed in the browser with the server's rules for the next occurrence (a new schedule would otherwise need a preview endpoint and a round trip on every keystroke), and it is a preview: the scheduler decides when the rule really runs.
 - 2026-12-13 UC-AUT-K08: a new schedule starts at 09:00 every day in the browser's time zone with the missed run catching up once (the server default); Hanoi and Singapore are named first in the zone list.

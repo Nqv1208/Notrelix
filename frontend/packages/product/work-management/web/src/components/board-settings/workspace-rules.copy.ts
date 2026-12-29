@@ -94,6 +94,28 @@ export const workspaceRulesEn = {
   form: {
     title: "New rule",
     editTitle: "Edit rule",
+    startFrom: "Start from",
+    startBlank: "A blank rule",
+    templates: {
+      assignedNotify: {
+        name: "Tell someone when a card is assigned",
+        message: "A card was assigned.",
+      },
+      createdMove: { name: "Move new cards to a group", message: "" },
+      createdAssign: { name: "Give new cards to a person", message: "" },
+      movedStatus: {
+        name: "Set the status when a card changes group",
+        message: "",
+      },
+      movedEmail: {
+        name: "Email someone when a card changes group",
+        message: "",
+      },
+      overdueNotify: {
+        name: "Remind about overdue cards every day",
+        message: "A card is overdue.",
+      },
+    },
     name: "Rule name",
     namePlaceholder: "For example: Hand a done task to the reviewer",
     trigger: "When",
@@ -598,6 +620,22 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   form: {
     title: "Quy tắc mới",
     editTitle: "Sửa quy tắc",
+    startFrom: "Bắt đầu từ",
+    startBlank: "Quy tắc trống",
+    templates: {
+      assignedNotify: {
+        name: "Báo cho một người khi thẻ được giao",
+        message: "Một thẻ vừa được giao.",
+      },
+      createdMove: { name: "Chuyển thẻ mới vào một nhóm", message: "" },
+      createdAssign: { name: "Giao thẻ mới cho một người", message: "" },
+      movedStatus: { name: "Đổi trạng thái khi thẻ đổi nhóm", message: "" },
+      movedEmail: { name: "Gửi email khi thẻ đổi nhóm", message: "" },
+      overdueNotify: {
+        name: "Nhắc thẻ quá hạn mỗi ngày",
+        message: "Có thẻ đã quá hạn.",
+      },
+    },
     name: "Tên quy tắc",
     namePlaceholder: "Ví dụ: Chuyển việc xong cho người duyệt",
     trigger: "Khi",
