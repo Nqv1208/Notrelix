@@ -19,7 +19,7 @@ evidence:
   - docs/workstreams/executions/billing-entitlements/billing-entitlements.certification.md
   - docs/workstreams/executions/billing-entitlements/billing-entitlements.tests.md
   - backend/src/Notrelix.API/Endpoints/Billing/
-  - frontend/packages/features/billing/
+  - frontend/apps/web/src/routes/workspaces/$workspaceId/billing/
 review_on:
   - capability-state-change
   - product-semantic-change
@@ -94,9 +94,8 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 |---|---|
 | Capability list reads four capabilities one by one, each re-reading account usage (bounded at four, but three reads for seats and storage). | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Queries/GetWorkspaceBillingCapabilities/GetWorkspaceBillingCapabilities.cs` |
 | The catalog is read from the plan revisions (section A). `PlanPrice` and `billing.plan_prices` are unused legacy: the price lives on the revision. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalogReader.cs`; `backend/src/Notrelix.Domain/Billing/Plans/PlanPrice.cs` |
-| Dead frontend code: `@notrelix/features-billing` exports a hard-coded three-tier page and unused `Subscription`, `Invoice`, `Entitlement` types; the web route does not use it. | `frontend/packages/features/billing/src/` |
 | Mock-only paths: 13 mock routes (`/billing`, `/plans`, `/invoices`, `/invoices/:id`, `/invoices/:id/pdf`, `/invoices/:id/pay`, `/downgrade-preview`, `/downgrade` (POST, DELETE), `/seat-quote`, `/seat-purchases`, `/seat-purchases/:id/check`, `/seat-summary`) have no producer. | `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts` |
-| Billing query keys are workspace-scoped; product says account-scoped. | `frontend/packages/features/billing/src/core/query/keys.ts`, `billing/use-billing.ts` |
+| Billing query keys are workspace-scoped; product says account-scoped. | `billing/use-billing.ts` |
 | `Billing:Mode=DevNull` makes every subscription requirement pass; guarded to Development and Testing at registration (verified), no test of the guard found in this review. | `backend/src/Notrelix.Infrastructure/DependencyInjection/BillingRegistration.cs` |
 | The mock overview model (`billing-models.ts`) still lists four tiers (free, pro, business, enterprise); the real page draws the catalog (free, pro, enterprise). | `frontend/packages/features/workspace/src/web/billing/billing-models.ts` |
 
@@ -216,7 +215,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | No | No | No | No | DEFINED | No operation model yet |
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
-| UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Part | Real | No | No | IMPLEMENTING | The tenant plan card and the operator console read the catalog from the API; the dead package stub (`features-billing`, prices that match nothing) is still there |
+| UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | HARDENING | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant tests for the plan, capability and invoice reads. Remaining: worker and transactional policy split for billing tables not proven |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
@@ -1439,8 +1438,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error, permission denied.
 - Rules: Product §100; spec BILREQ095-097.
 - Acceptance: Given a Member, when they open the route, then forbidden and no billing nav.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests `frontend/packages/features/billing/src/web/__tests__/billing-page.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
-- State: HARDENING — Two pages behind `backendCapabilities.billingPlans`; the package `@notrelix/features-billing` holds a hard-coded stub page not used by the route; offline and conflict states missing.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests none for this route · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
+- State: HARDENING — Two pages behind `backendCapabilities.billingPlans`; offline and conflict states missing.
 
 ### UC-BIL-T02 Stop an invitation at the seat limit and offer more seats
 - Capability: T. BIL-020 Billing frontend
@@ -1571,8 +1570,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, error.
 - Rules: Product §105; spec BILREQ096, BILREQ111.
 - Acceptance: Given a catalog change in the backend, then the page shows it without a frontend release.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API; the stub `frontend/packages/features/billing/src/web/billing-page.tsx` (constants Free, Pro, Business) and `src/core/types/billing.ts` remain · Design none · Tests `frontend/packages/features/billing/src/__tests__/billing.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`
-- State: IMPLEMENTING — No route or screen uses a hard-coded catalog any more, but the package stub with its story, fixtures and ui-evidence case is still in the tree (removing it is a ui-evidence change, left out of the operator lane).
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API · Design none · Tests `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`
+- State: HARDENING — No route or screen uses a hard-coded catalog, and the unused `features-billing` package with its constants is deleted. Not proven: a catalog change seen in a browser without a frontend release.
 
 ## X. BIL-024 Hardening/security
 
