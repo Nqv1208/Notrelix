@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Infrastructure.Data;
 
 namespace Notrelix.Infrastructure.Billing;
@@ -72,6 +73,16 @@ public sealed class BillingUsageReader : IBillingUsageReader
 
     public Task<int> CountWorkspacesAsync(Guid accountId, CancellationToken cancellationToken)
         => _context.Workspaces.AsNoTracking().CountAsync(w => w.AccountId == accountId && w.DeletedAt == null, cancellationToken);
+
+    public async Task<int> CountConnectionsAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        // A connect counts and inserts in its request transaction: two at once must not both take the last slot.
+        if (_context.Database.CurrentTransaction is not null)
+            await LockAdmissionAsync("connection", workspaceId, cancellationToken);
+
+        return await _context.IntegrationConnections.AsNoTracking().CountAsync(c =>
+            c.WorkspaceId == workspaceId && c.DeletedAt == null && c.Status != IntegrationConnectionStatus.Revoked, cancellationToken);
+    }
 
     public Task<bool> IsAccountOwnerAsync(Guid accountId, Guid userId, CancellationToken cancellationToken)
         => _context.AccountMembers.AsNoTracking().AnyAsync(m =>

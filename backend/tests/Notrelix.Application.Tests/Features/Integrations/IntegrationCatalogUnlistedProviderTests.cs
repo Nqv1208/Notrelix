@@ -31,7 +31,8 @@ public class IntegrationCatalogUnlistedProviderTests
         var client = new Mock<IIntegrationOAuthClient>();
         var state = new Mock<IIntegrationOAuthStateProtector>();
         var handler = new StartIntegrationAuthorizationQueryHandler(
-            settings.Object, client.Object, state.Object, new FakeCurrentRequestContext().AsUser(Guid.NewGuid()));
+            settings.Object, client.Object, state.Object, new FakeCurrentRequestContext().AsUser(Guid.NewGuid()),
+            Mock.Of<IIntegrationDbContext>(), IntegrationBillingFacts.Allowing().Object);
 
         var result = await handler.Handle(new StartIntegrationAuthorizationQuery(WorkspaceId, key, "https://api.example.test"), default);
 

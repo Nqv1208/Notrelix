@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { RealtimeClient, type WebSocketLike } from "@notrelix/realtime";
+import { workspaceQueryKey } from "@notrelix/query";
 import { handleWorkspaceRecovery } from "../../realtime/workspace-recovery-policy";
+import { reportsKeys } from "../../routes/workspaces/$workspaceId/reports/use-reports";
 
 function createMockSocket() {
   const socket: WebSocketLike = {
@@ -242,5 +244,57 @@ describe("integration: realtime recovery reaches the query cache", () => {
     );
     expect(queryClient.getQueryState(otherRunsKey)?.isInvalidated).toBe(false);
     stop();
+  });
+
+  it("an open report is read again after a missed notice and after a reconnect (UC-ANA-X01)", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    let server = 1;
+    // What an open reports screen observes: the list, one dashboard, its drill-down and the work report.
+    const open = [
+      reportsKeys.list("ws-1"),
+      reportsKeys.report("ws-1", "r1", null),
+      reportsKeys.drill("ws-1", "r1", "row"),
+      workspaceQueryKey("ws-1", "work-report", "report", { weeks: 8 }),
+    ];
+    const stops = open.map((queryKey) =>
+      new QueryObserver(queryClient, {
+        queryKey,
+        queryFn: async () => server,
+        staleTime: Infinity,
+      }).subscribe(() => undefined),
+    );
+    const figures = () => open.map((key) => queryClient.getQueryData(key));
+    await vi.waitFor(() => expect(figures()).toEqual([1, 1, 1, 1]));
+
+    const socket = createMockSocket();
+    const client = new RealtimeClient("wss://ws.test/api/v1/realtime", {
+      socketFactory: vi.fn(() => socket),
+    });
+    client.subscribe({ workspaceId: "ws-1" }, vi.fn());
+    client.subscribeRecovery((signal) => {
+      void handleWorkspaceRecovery({
+        workspaceId: signal.workspaceId,
+        accountId: "user-1",
+        invalidateQueries: async (keys) => {
+          await Promise.all(
+            keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+          );
+        },
+      });
+    });
+    await connectReady(client, socket);
+    socket.onmessage?.({ data: subscribed("ws-1") });
+    socket.onmessage?.({ data: eventFrame("e1", 1) });
+
+    server = 2;
+    socket.onmessage?.({ data: eventFrame("e3", 3) }); // e2 was missed
+    await vi.waitFor(() => expect(figures()).toEqual([2, 2, 2, 2]));
+
+    server = 3;
+    socket.onmessage?.({ data: subscribed("ws-1") }); // the resubscription after a reconnect
+    await vi.waitFor(() => expect(figures()).toEqual([3, 3, 3, 3]));
+    stops.forEach((stop) => stop());
   });
 });
