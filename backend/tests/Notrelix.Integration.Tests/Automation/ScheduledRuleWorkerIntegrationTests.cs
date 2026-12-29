@@ -284,6 +284,53 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
             id.Should().NotBe(ScheduledRuleSweeper.OccurrenceId(ruleId, due), "the board occurrence is keyed per item"));
     }
 
+    [Fact]
+    public async Task AScheduledOverdueCondition_ActsOnTheOpenOverdueItem_NotOnTheCompletedOne()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var boardId = await _host.SeedBoardAsync(stack, "Overdue board");
+        var due = MicrosecondDue(DateTimeOffset.UtcNow.AddMinutes(-5));
+        var ruleId = Guid.Empty;
+        var openId = Guid.Empty;
+        await _host.WithSystemContextAsync(seed =>
+        {
+            var group = BoardGroup.Create(stack.AccountId, stack.WorkspaceId, boardId, "Group",
+                Color.Create("#0079BF"), FractionalIndex.Create("a0"), stack.OwnerId, OrgTreeTestHost.BaseTime);
+            seed.BoardGroups.Add(group);
+            BoardItem Overdue(string name, string position)
+            {
+                var item = BoardItem.CreateRoot(stack.AccountId, stack.WorkspaceId, boardId, group.Id,
+                    name, FractionalIndex.Create(position), stack.OwnerId, OrgTreeTestHost.BaseTime);
+                item.SetTimeline(null, DateTimeOffset.UtcNow.AddDays(-3), stack.OwnerId, OrgTreeTestHost.BaseTime);
+                seed.BoardItems.Add(item);
+                return item;
+            }
+
+            openId = Overdue("Open", "a0").Id;
+            Overdue("Done", "a1").Complete(OrgTreeTestHost.BaseTime, stack.OwnerId, OrgTreeTestHost.BaseTime);
+
+            var rule = AutomationRule.Create(
+                stack.AccountId, stack.WorkspaceId, "Overdue reminder",
+                AutomationRuleAssembler.Assemble(
+                    "ScheduleTrigger", Daily, boardId,
+                    [new RuleActionInput(AutomationActionConfigs.Types.MoveItem, $$"""{"targetGroupId":"{{group.Id}}"}""")],
+                    """{"all":[{"type":"elapsed","since":"due","days":1}]}"""),
+                stack.OwnerId, OrgTreeTestHost.BaseTime, boardId);
+            rule.Enable(stack.OwnerId, OrgTreeTestHost.BaseTime);
+            ruleId = rule.Id;
+            seed.AutomationRules.Add(rule);
+            seed.ScheduledJobs.Add(ScheduledJob.Create(stack.AccountId, stack.WorkspaceId, rule.Id,
+                ScheduleTriggerConfiguration.Parse(Daily).ToDefinition(), OrgTreeTestHost.BaseTime, due));
+            return Task.CompletedTask;
+        });
+        await using var provider = BuildProvider(_db);
+
+        (await RunSchedulerOnceAsync(provider)).Should().Be(1);
+
+        (await ExecutionsAsync(ruleId)).Should().ContainSingle("only the open overdue item is acted on")
+            .Which.TriggerItemId.Should().Be(openId);
+    }
+
     private async Task<AutomationRule> RuleAsync(Guid ruleId)
     {
         await using var probe = _db.CreateOwnerContext(SystemTenant());

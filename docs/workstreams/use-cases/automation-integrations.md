@@ -578,7 +578,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §31, §34; owner decision 44 (OD4).
 - Acceptance: Given "any of: the actor is A, or a group of team T and due for 3 days", When the trigger is caused by A, Then the rule runs; When it is caused by nobody listed, Then the run is Skipped.
 - Evidence: BE `AutomationConditions` (tree, `HoldsAsync`), `AutomationExecutorAuthority` (targets at save and check), `ITeamMembershipFacts`, `WorkItemFacts.CreatedAt/DueAt` · FE `ConditionList` in the board rule editor, rule sentence, vi and en · Design none (reuses the rules form) · Tests `AutomationConditionTreeTests`, web `workspace-rules` and `workspace-automations-api` tests · Real e2e none
-- State: DONE — Lead decision (2026-12-18) lifted OD4. A time test counts whole days since the item was created or fell due, read when the rule runs; it does not start a rule by itself (a scheduled rule does). A test run uses the person testing as the actor. The older experimental `AutomationConditionType` entity is not used.
+- State: DONE — Lead decision (2026-12-18) lifted OD4. A time test counts whole days since the item was created or fell due, read when the rule runs; the due test never holds for a completed item, which is not overdue; it does not start a rule by itself (a scheduled rule does). A test run uses the person testing as the actor. The older experimental `AutomationConditionType` entity is not used.
 
 ## Capability D. Action model
 
