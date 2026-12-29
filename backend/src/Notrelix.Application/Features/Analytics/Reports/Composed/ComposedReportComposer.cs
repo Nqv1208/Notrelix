@@ -1,4 +1,5 @@
-using Microsoft.Extensions.DependencyInjection; using Notrelix.Application.Common.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport;
 using Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport;
 using Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport;
