@@ -130,9 +130,9 @@ export const en = {
   banner: {
     title: "Invoice {{number}} is overdue",
     reason:
-      "The {{card}} card was declined when paying for {{count}} extra seats (invoice dated {{issued}}, due {{due}}).",
+      "The {{card}} card was declined when paying for {{count}} members (invoice dated {{issued}}, due {{due}}).",
     graceLead: "Until {{day}}:",
-    graceRest: " everything works as before; you just cannot buy more seats.",
+    graceRest: " everything works as before.",
     restrictedLead: "From {{day}}, if unpaid:",
     restrictedRest: " no new members can be added until it is paid.",
     safe: "Your data and work are not affected.",
@@ -544,13 +544,13 @@ export const en = {
     saveAgain: "Save the card again",
     warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
     warnExpiringBody:
-      "Add a new card before then so billing can continue. Owners of this workspace can do it here.",
+      "Add a new card before then so billing can continue. People who manage billing can do it here.",
     warnExpiredTitle: "{{card}} has expired",
     warnExpiredBody:
-      "Add a new card so billing can continue. Owners of this workspace can do it here.",
+      "Add a new card so billing can continue. People who manage billing can do it here.",
     warnDeclinedTitle: "A payment on {{card}} was declined",
     warnDeclinedBody:
-      "Add or choose another card so billing can continue. Owners of this workspace can do it here.",
+      "Add or choose another card so billing can continue. People who manage billing can do it here.",
     notices: {
       added: "The card was added.",
       canceled: "No card was added.",
@@ -699,9 +699,9 @@ export const vi: BillingCopy = {
   banner: {
     title: "Hoá đơn {{number}} quá hạn thanh toán",
     reason:
-      "Thẻ {{card}} bị từ chối khi trả tiền {{count}} chỗ thêm (hoá đơn ngày {{issued}}, hạn {{due}}).",
+      "Thẻ {{card}} bị từ chối khi trả tiền cho {{count}} thành viên (hoá đơn ngày {{issued}}, hạn {{due}}).",
     graceLead: "Đến hết {{day}}:",
-    graceRest: " mọi thứ vẫn chạy như cũ, chỉ chưa mua thêm chỗ được.",
+    graceRest: " mọi thứ vẫn chạy như cũ.",
     restrictedLead: "Từ {{day}}, nếu chưa thanh toán:",
     restrictedRest:
       " không thêm được thành viên mới cho tới khi thanh toán xong.",
@@ -1111,13 +1111,13 @@ export const vi: BillingCopy = {
     saveAgain: "Lưu lại thẻ",
     warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
     warnExpiringBody:
-      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Người quản lý thanh toán có thể làm việc này tại đây.",
     warnExpiredTitle: "{{card}} đã hết hạn",
     warnExpiredBody:
-      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Người quản lý thanh toán có thể làm việc này tại đây.",
     warnDeclinedTitle: "Một khoản thanh toán bằng {{card}} bị từ chối",
     warnDeclinedBody:
-      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Người quản lý thanh toán có thể làm việc này tại đây.",
     notices: {
       added: "Đã thêm thẻ.",
       canceled: "Không có thẻ nào được thêm.",

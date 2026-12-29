@@ -102,7 +102,7 @@ internal sealed class ProviderCardSync(
         }
 
         // A card kept by the provider was entered for the account; it is filed under the workspace whose person last went to the
-        // provider's pages, else the account's first workspace, because its notices go to that workspace's Owners.
+        // provider's pages, else the account's first workspace, because its notices go to that workspace's billing managers.
         var workspaceId = await context.Database
             .SqlQuery<Guid?>($"""
                 SELECT w.id AS "Value"
