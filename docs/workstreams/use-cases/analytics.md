@@ -129,7 +129,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-J01 | Automation run outcome report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): counts of finished runs by outcome and failure class over the last weeks, read live through a published Automation fact, Owner and Admin only; the screen waits for a drawn board |
 | UC-ANA-J02 | Integration sync health report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): finished and failed deliveries and the last success per connection, Owner and Admin only; a calendar connection has no count because no row is kept per run; the screen waits for a drawn board |
 | UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner | no | no | none | no | DEFINED | no source contract |
-| UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | no | no | none | no | DEFINED | no composer |
+| UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | yes | n/a | none | no | DONE | Five source sections over the same weeks, each ready, not permitted or unavailable; the screen waits for a drawn board. |
 | UC-ANA-M01 | List the dashboards and reports I may open | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M02 | Open one report or dashboard | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M03 | Create a dashboard | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
@@ -509,17 +509,17 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 
 ### UC-ANA-L01 Compose a multi-source report with completeness
 - Capability: L, ANA-012 Cross-context report composition
-- Actors and permission: workspace member.
-- Preconditions: each source has a certified projection.
-- Input: report id.
-- Output: sections per source, each with its own freshness and completeness.
-- Main flow: composer calls each source's projection; marks missing sources.
-- No-op / rejection / concurrency / retry: one source down gives a partial report with that section marked unavailable, never a silent zero.
-- UI states: loading, success, partial, stale, permission denied.
+- Actors and permission: workspace member. Each source keeps its own permission.
+- Preconditions: each source has a certified projection, or a live count published by its context.
+- Input: the workspace and the number of weeks (1 to 26). There is one composed report, so no report id.
+- Output: sections for work, documents, collaboration, automation and integrations over the same weeks (Monday 00:00 UTC), each `ready`, `not_permitted` or `unavailable`, each ready one with its own `generatedAt`; `complete` is false when a source could not be read. Billing seats and usage are not a section until K01.
+- Main flow: `GET /api/v1/workspaces/{workspaceId}/composed-report?weeks=` sends each source's report query, each with its own authorization and transaction.
+- No-op / rejection / concurrency / retry: one source down gives a partial report with that section marked unavailable, never a silent zero. A person outside the workspace gets 404 for the whole report.
+- UI states: loading, success, partial, stale, permission denied. No screen until a Final-Reports board is drawn; figures are counted live, so there is no stale state.
 - Rules: ANA030; ARREQ081 to ARREQ088.
 - Acceptance: Given Automation is unavailable, When the report opens, Then the Automation section says unavailable and the others show.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — `AR-GAP-12`.
+- Evidence: BE `ComposedReportComposer`, `GetComposedReportEndpoint.cs` · FE none · Design none · Tests `ComposedReportAppRoleTests` (application role) · Real e2e none
+- State: DONE (2026-12-29). Back end only, like I01 to J02.
 
 ## Capability M: Report/query API (dashboard lifecycle)
 
@@ -1180,6 +1180,7 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
 - 2026-12-29 · UC-ANA-X01 · Version one is recovery by refetch after a gap or a reconnect; no server notice is sent when a metric changes. The reports page shows the connection notice the board already has. · Every figure is counted live on read, so reading again is correct by construction; a change notice needs producers in every source context.
 - 2026-12-13 · UC-ANA-Q02 · The export dialog always asks for the file as a background job and the synchronous download route stays for API clients; the job reuses the generic `ops.export_jobs` table (job type `dashboard-csv`, 24 hour file) and a new worker, with no new table. The board export worker now claims only its own job type. · The acceptance asks for a job that ends in a link only the requester can use, one path in the page keeps the queued, running, done, failed and expired states honest, and the existing table already holds who asked, the source, the state, the file key and the expiry, so no migration or row-level policy is added.
+- 2026-12-29 · UC-ANA-L01 · One composed report per workspace (no report id), built from the five existing source report queries, each in its own transaction; no screen. · Reusing the queries keeps one authorization rule per source and lets one database error fail one section only, and no board for a composed screen is drawn.
 - 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.
 - 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.
