@@ -60,6 +60,8 @@ export interface BillingCatalogSurfaceProps {
   readonly checkout?: BillingOperationUi;
   /** Starts the checkout of the plan with this catalog code. */
   readonly onSubscribe?: (planCode: string) => void;
+  /** The members a paid plan is billed for; omitted while the number is not known. */
+  readonly memberCount?: number;
   readonly onRetry: () => void;
 }
 
@@ -291,6 +293,16 @@ export function BillingCatalogSurface(props: BillingCatalogSurfaceProps) {
                           ? c.redirecting
                           : c.subscribe}
                     </button>
+                    {props.memberCount !== undefined ? (
+                      <small className={cn(SMALL, "mt-1.5")}>
+                        {formatCopy(c.membersNow, {
+                          count: f.number(Math.max(props.memberCount, 1)),
+                          amount: money(
+                            plan.price.amount * Math.max(props.memberCount, 1),
+                          ),
+                        })}
+                      </small>
+                    ) : null}
                     <OperationNote
                       state={props.checkout ?? "idle"}
                       words={{

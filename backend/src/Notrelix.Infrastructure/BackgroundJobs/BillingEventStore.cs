@@ -118,6 +118,8 @@ internal sealed class BillingEventStore(
                     if (!row.IsSupersededBy(receipt.ProviderCreatedAt, receipt.ProviderEventId, rank))
                         row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
+                    var billedBefore = row.BilledQuantity;
+                    var membersChanged = facts.Quantity is { } quantity && row.ApplyProviderQuantity(quantity, now) && billedBefore is not null;
                     receipt.MarkProcessed(null, now);
                     await cards.TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
                     await cards.FollowSubscriptionAsync(row, facts, now, cancellationToken);
@@ -138,6 +140,16 @@ internal sealed class BillingEventStore(
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
                             SummaryOf(before, row),
+                            now));
+                    }
+
+                    if (membersChanged)
+                    {
+                        context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                            row.AccountId,
+                            AccountAdminChangeKinds.BillingSubscriptionChanged,
+                            null,
+                            $"The number of billed members changed from {billedBefore} to {row.BilledQuantity}.",
                             now));
                     }
                     break;

@@ -24,10 +24,10 @@ public sealed record ProviderHostedSession(string Url);
 /// <summary>
 /// A checkout of one plan family for an existing provider customer. The key is stable for the operation, so a retry reaches the
 /// same provider session. The return path is relative to the application; the adapter builds the address from configuration, so
-/// no address ever comes from a request.
+/// no address ever comes from a request. The quantity is the number of members the account pays for.
 /// </summary>
 public sealed record CreateProviderCheckout(
-    string IdempotencyKey, Guid AccountId, string ProviderCustomerId, string PlanFamily, string ReturnPath);
+    string IdempotencyKey, Guid AccountId, string ProviderCustomerId, string PlanFamily, string ReturnPath, int Quantity = 1);
 
 /// <summary>A portal session for an existing provider customer, returning to the given application path.</summary>
 public sealed record CreateProviderPortal(string IdempotencyKey, string ProviderCustomerId, string ReturnPath);

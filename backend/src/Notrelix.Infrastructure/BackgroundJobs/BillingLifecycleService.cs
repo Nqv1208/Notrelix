@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Billing.Lifecycle;
+using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
 
 namespace Notrelix.Infrastructure.BackgroundJobs;
@@ -31,7 +32,7 @@ public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingL
 }
 
 /// <summary>
-/// The worker behind the subscription lifecycle. Each pass runs in a worker scope; a failing subscription never stops the
+/// The worker behind the subscription lifecycle and the number of members the provider bills. Each pass runs in a worker scope; a failing subscription never stops the
 /// pass and a failing pass never stops the worker. Time comes from the clock inside the runner.
 /// </summary>
 internal sealed class BillingLifecycleService(
@@ -72,6 +73,23 @@ internal sealed class BillingLifecycleService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "BillingLifecycle pass failed");
+            }
+
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var settled = await scope.ServiceProvider
+                    .GetRequiredService<BillingSeatQuantityRunner>()
+                    .RunOnceAsync(_options.BatchSize, stoppingToken);
+                if (settled > 0) logger.LogInformation("Billed members brought up to date for {Count} subscriptions", settled);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Billed members pass failed");
             }
 
             await Task.Delay(_options.Interval, stoppingToken);
