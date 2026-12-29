@@ -735,6 +735,7 @@ export function WorkspaceRuleEditor({
   function startFrom(next: string) {
     const template = WORKSPACE_RULE_TEMPLATES.find((item) => item.id === next);
     const words = template ? t.templates[template.id] : undefined;
+    const message = words && "message" in words ? words.message : "";
     setTemplateId(next);
     setName(words?.name ?? "");
     setTrigger(template?.trigger ?? "ItemMovedToGroup");
@@ -746,7 +747,7 @@ export function WorkspaceRuleEditor({
       (template?.actions ?? [blankAction("MoveItem")]).map((action) =>
         keyed(
           action.type === "NotifyMember"
-            ? { ...action, message: words?.message ?? "" }
+            ? { ...action, message }
             : action.type === "SendEmail"
               ? { ...action, subject: words?.name ?? "" }
               : action,

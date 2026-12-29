@@ -101,15 +101,13 @@ export const workspaceRulesEn = {
         name: "Tell someone when a card is assigned",
         message: "A card was assigned.",
       },
-      createdMove: { name: "Move new cards to a group", message: "" },
-      createdAssign: { name: "Give new cards to a person", message: "" },
+      createdMove: { name: "Move new cards to a group" },
+      createdAssign: { name: "Give new cards to a person" },
       movedStatus: {
         name: "Set the status when a card changes group",
-        message: "",
       },
       movedEmail: {
         name: "Email someone when a card changes group",
-        message: "",
       },
       overdueNotify: {
         name: "Remind about overdue cards every day",
@@ -629,10 +627,10 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         name: "Báo cho một người khi thẻ được giao",
         message: "Một thẻ vừa được giao.",
       },
-      createdMove: { name: "Chuyển thẻ mới vào một nhóm", message: "" },
-      createdAssign: { name: "Giao thẻ mới cho một người", message: "" },
-      movedStatus: { name: "Đổi trạng thái khi thẻ đổi nhóm", message: "" },
-      movedEmail: { name: "Gửi email khi thẻ đổi nhóm", message: "" },
+      createdMove: { name: "Chuyển thẻ mới vào một nhóm" },
+      createdAssign: { name: "Giao thẻ mới cho một người" },
+      movedStatus: { name: "Đổi trạng thái khi thẻ đổi nhóm" },
+      movedEmail: { name: "Gửi email khi thẻ đổi nhóm" },
       overdueNotify: {
         name: "Nhắc thẻ quá hạn mỗi ngày",
         message: "Có thẻ đã quá hạn.",
