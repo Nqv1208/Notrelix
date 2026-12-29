@@ -19,7 +19,7 @@ evidence:
   - docs/workstreams/executions/billing-entitlements/billing-entitlements.certification.md
   - docs/workstreams/executions/billing-entitlements/billing-entitlements.tests.md
   - backend/src/Notrelix.API/Endpoints/Billing/
-  - frontend/packages/features/billing/
+  - frontend/apps/web/src/routes/workspaces/$workspaceId/billing/
 review_on:
   - capability-state-change
   - product-semantic-change
@@ -65,13 +65,13 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | P | BIL-016 Provider webhook idempotency | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | Q | BIL-017 Provider state reconciliation | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 12 | 4 | 5 | 0 | 0 | 3 | 0 |
-| S | BIL-019 Trial/grace/delinquency | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
+| S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 3 | 3 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 2 | 0 | 2 | 0 | 0 |
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
-| | **All** | **99** | **19** | **16** | **8** | **23** | **32** | **1** |
+| | **All** | **99** | **17** | **16** | **8** | **25** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -81,7 +81,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: a workspace Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05). A tenant has no plan switch; the platform operator changes the plan.
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
-5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
+5. **An overdue account gets email, not an inbox notification.** The state, the grace, the seat stop, the recovery, the banner and the emails are built (UC-BIL-S01 to S05); the inbox notification is not.
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
@@ -94,9 +94,8 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 |---|---|
 | Capability list reads four capabilities one by one, each re-reading account usage (bounded at four, but three reads for seats and storage). | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Queries/GetWorkspaceBillingCapabilities/GetWorkspaceBillingCapabilities.cs` |
 | The catalog is read from the plan revisions (section A). `PlanPrice` and `billing.plan_prices` are unused legacy: the price lives on the revision. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalogReader.cs`; `backend/src/Notrelix.Domain/Billing/Plans/PlanPrice.cs` |
-| Dead frontend code: `@notrelix/features-billing` exports a hard-coded three-tier page and unused `Subscription`, `Invoice`, `Entitlement` types; the web route does not use it. | `frontend/packages/features/billing/src/` |
 | Mock-only paths: 13 mock routes (`/billing`, `/plans`, `/invoices`, `/invoices/:id`, `/invoices/:id/pdf`, `/invoices/:id/pay`, `/downgrade-preview`, `/downgrade` (POST, DELETE), `/seat-quote`, `/seat-purchases`, `/seat-purchases/:id/check`, `/seat-summary`) have no producer. | `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts` |
-| Billing query keys are workspace-scoped; product says account-scoped. | `frontend/packages/features/billing/src/core/query/keys.ts`, `billing/use-billing.ts` |
+| Billing query keys are workspace-scoped; product says account-scoped. | `billing/use-billing.ts` |
 | `Billing:Mode=DevNull` makes every subscription requirement pass; guarded to Development and Testing at registration (verified), no test of the guard found in this review. | `backend/src/Notrelix.Infrastructure/DependencyInjection/BillingRegistration.cs` |
 | The mock overview model (`billing-models.ts`) still lists four tiers (free, pro, business, enterprise); the real page draws the catalog (free, pro, enterprise). | `frontend/packages/features/workspace/src/web/billing/billing-models.ts` |
 
@@ -205,8 +204,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S02 | Block only new members while overdue | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | The grace length is a recorded lead decision (14 days); the owner may change the setting |
 | UC-BIL-S03 | Recover from past due when payment settles | S | System | Yes | Real | No | billing-overdue-and-cancel | DONE | No fact leaves the context yet (UC-BIL-U01) |
 | UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | HARDENING | A payment that succeeds was never run against Stripe (no key, as in UC-BIL-M01); no bank transfer |
-| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | Needs notification contract with Collaboration |
-| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | No trial yet (UC-BIL-B03) |
+| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
+| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | The Owner reads the free seats; an Admin may not read billing; buying seats is mock-only (UC-BIL-R10) |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
@@ -216,9 +215,15 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | No | No | No | No | DEFINED | No operation model yet |
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
+<<<<<<< HEAD
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Part | Real | No | No | IMPLEMENTING | The tenant plan card and the operator console read the catalog from the API; the dead package stub (`features-billing`, prices that match nothing) is still there |
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | HARDENING | Request paths and every seeded billing table proven across accounts on the real roles; operator routes not covered here |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Yes | No | No | No | HARDENING | Card forms are the provider's; no member of ours can hold a card; logs tested. Not proven by a Stripe sandbox flow |
+=======
+| UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | HARDENING | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
+| UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant tests for the plan, capability and invoice reads. Remaining: worker and transactional policy split for billing tables not proven |
+| UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
+>>>>>>> origin/develop
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
 | UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Every billing change writes an account audit entry, shown only to who holds ViewBilling. Missing: a plan change made at the provider names both tiers but not the person; operator plan changes are in the operator audit only |
 | UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | Yes | No | No | No | HARDENING | No run against the provider; the subscription ends with its period, not at once |
@@ -1409,8 +1414,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Notices.
 - Rules: Product §29; enterprise baseline (Stripe retries and emails), Part 5.
 - Acceptance: Given a failure, when the schedule runs, then notices go at day 0, 3 and 7.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs notification contract with Collaboration.
+- Evidence: BE `BillingReminderRunner` (email through the email outbox, one per subscription, failure and step), run by `PaymentMethodNoticeService`; recipients `BillingManagerReader` · FE the overdue banner on Plans and billing · Design none · Tests Integration `BillingReminderRealRoleTests` (worker login) · Real e2e none
+- State: HARDENING — Built: email on the day of the failure, then 3 and 7 days later, and the banner on the page. Not built: a Collaboration inbox notification (no billing intent contract there). The email was not driven on the real stack.
 
 ### UC-BIL-S06 Remind before a trial ends (enterprise baseline)
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1423,8 +1428,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Banner.
 - Rules: Product §28; enterprise baseline (Stripe `trial_will_end`), Part 5.
 - Acceptance: Given a trial ending in 3 days, when the worker runs twice, then one reminder is sent.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No trial yet (UC-BIL-B03).
+- Evidence: BE `BillingReminderRunner` · FE Plans and billing shows the trial end · Design none · Tests Integration `BillingReminderRealRoleTests` · Real e2e none
+- State: HARDENING — Built: one email to the billing managers 3 days before a trial ends. The email was not driven on the real stack.
 
 ## T. BIL-020 Billing frontend
 
@@ -1439,8 +1444,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error, permission denied.
 - Rules: Product §100; spec BILREQ095-097.
 - Acceptance: Given a Member, when they open the route, then forbidden and no billing nav.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests `frontend/packages/features/billing/src/web/__tests__/billing-page.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
-- State: HARDENING — Two pages behind `backendCapabilities.billingPlans`; the package `@notrelix/features-billing` holds a hard-coded stub page not used by the route; offline and conflict states missing.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests none for this route · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
+- State: HARDENING — Two pages behind `backendCapabilities.billingPlans`; offline and conflict states missing.
 
 ### UC-BIL-T02 Stop an invitation at the seat limit and offer more seats
 - Capability: T. BIL-020 Billing frontend
@@ -1571,8 +1576,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, error.
 - Rules: Product §105; spec BILREQ096, BILREQ111.
 - Acceptance: Given a catalog change in the backend, then the page shows it without a frontend release.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API; the stub `frontend/packages/features/billing/src/web/billing-page.tsx` (constants Free, Pro, Business) and `src/core/types/billing.ts` remain · Design none · Tests `frontend/packages/features/billing/src/__tests__/billing.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`
-- State: IMPLEMENTING — No route or screen uses a hard-coded catalog any more, but the package stub with its story, fixtures and ui-evidence case is still in the tree (removing it is a ui-evidence change, left out of the operator lane).
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API · Design none · Tests `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`
+- State: HARDENING — No route or screen uses a hard-coded catalog, and the unused `features-billing` package with its constants is deleted. Not proven: a catalog change seen in a browser without a frontend release.
 
 ## X. BIL-024 Hardening/security
 

@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.RegularExpressions;
 using Notrelix.API;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Domain.Billing.Subscriptions;

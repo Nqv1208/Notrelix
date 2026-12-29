@@ -432,14 +432,6 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     allowedVerificationInternalImports: ["@notrelix/testing"],
   },
   {
-    packageName: "@notrelix/features-billing",
-    relativePath: "packages/features/billing",
-    layer: "feature",
-    freezeScope: "core-production",
-    allowedInternalImports: [...FEATURE_WEB_BASE],
-    allowedVerificationInternalImports: ["@notrelix/testing"],
-  },
-  {
     packageName: "@notrelix/features-integrations",
     relativePath: "packages/features/integrations",
     layer: "feature",
@@ -548,7 +540,6 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
       "@notrelix/features-auth",
       "@notrelix/features-workspace",
       "@notrelix/features-account",
-      "@notrelix/features-billing",
       "@notrelix/features-chat",
       "@notrelix/features-integrations",
       "@notrelix/features-notifications",
