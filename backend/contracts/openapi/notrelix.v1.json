@@ -55338,6 +55338,11 @@
           },
           "isOwner": {
             "type": "boolean"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
