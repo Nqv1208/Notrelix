@@ -142,6 +142,15 @@ public static class OperatorEndpointMappings
             .WithSummary("Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)")
             .Produces<IReadOnlyList<ProjectionHealthDto>>();
 
+        group.MapOperatorGet("/analytics/usage", async (HttpContext http, IOperatorUsageTotals usage, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await usage.ReadAsync(ct));
+            })
+            .WithName("Operator.Analytics.Usage")
+            .WithSummary("Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited")
+            .Produces<IReadOnlyList<UsageTotalDto>>();
+
         // ── Automation ──────────────────────────────────────
         group.MapOperatorGet("/automation/health", async (IOperatorAutomationHealth automation, CancellationToken ct) =>
                 Results.Ok(await automation.GetAsync(ct)))

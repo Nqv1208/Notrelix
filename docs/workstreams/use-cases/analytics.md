@@ -167,7 +167,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | yes | n/a | n/a | no | DONE | DONE (this PR): widget config schema 2 beside schema 1, one reader gives both the current shape, an unknown schema fails clearly; snapshot payloads read by their schema |
 | UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | yes | n/a | no | DONE | DONE (this PR): enum merged, frontend kinds mapped to the four, mock builder retired |
 | UC-ANA-X01 | A live number updates and recovers from a gap | X | Workspace member | no | no | none | no | DEFINED | no producer |
-| UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query audited. |
+| UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | yes | no | none | no | DONE | Weekly totals per metric for the operator, API only; fewer than 5 tenants: no row; every read audited. |
 
 Endpoints with no use case: none. The two report routes appear in H01 to H04, N01, O01 and R01. The `/health` routes belong to [platform-foundation](platform-foundation.md).
 
@@ -1067,17 +1067,17 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 
 ### UC-ANA-X02 Cross-tenant administrative analytics
 - Capability: X, ANA-024
-- Actors and permission: platform operator (undefined principal).
-- Preconditions: a product decision.
-- Input: not decided.
-- Output: not decided.
-- Main flow: not decided.
-- No-op / rejection / concurrency / retry: must never reach ordinary users or shared caches.
-- UI states: not decided.
+- Actors and permission: platform operator (the operator principal of 2026-10-31: own sign-in and database login). No tenant token reads it.
+- Preconditions: an operator session; the daily usage rollup (G02).
+- Input: none. There is no date range or filter.
+- Output: one row per completed week (Monday, UTC) and metric over the last 26 weeks: week start, metric, total, number of tenants (accounts). Metrics: new members, boards, items, pages and comments created, attachments added. A week and metric with fewer than 5 contributing tenants has no row, and there is no total across weeks or metrics.
+- Main flow: `GET /operator/v1/analytics/usage` writes the audit entry, then reads the owner-defined function that holds the 5-tenant floor.
+- No-op / rejection / concurrency / retry: must never reach ordinary users or shared caches (`Cache-Control: no-store`). If the audit entry cannot be stored, nothing is returned.
+- UI states: none; the operator API only. A console screen needs a drawn board.
 - Rules: ANA024; product sections 68, 69.
 - Acceptance: Given the decision is made, When an operator runs it, Then it is audited and invisible to workspace users.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited. Waits for a platform operator principal (platform-foundation); Analytics builds nothing before it exists.
+- Evidence: BE `OperatorUsageTotals`, `058_operator_usage_totals.sql` · FE none · Design none · Tests `OperatorUsageTotalsIntegrationTests` (operator and application logins) · Real e2e none
+- State: DONE (2026-12-29). Back end only. Limits: a late or replayed fact can change a week already read, and the floor does not guard against one tenant being most of a total.
 
 # 4. Product decisions applied
 
@@ -1176,6 +1176,7 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
 - 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
+- 2026-12-29 · UC-ANA-X02 · The read is weekly totals per metric over completed weeks, with no input, and the 5-tenant floor is applied per week and metric inside the database function. · A date range, a second granularity or a grand total would let a hidden bucket be worked out by subtraction.
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
 - 2026-12-13 · UC-ANA-Q02 · The export dialog always asks for the file as a background job and the synchronous download route stays for API clients; the job reuses the generic `ops.export_jobs` table (job type `dashboard-csv`, 24 hour file) and a new worker, with no new table. The board export worker now claims only its own job type. · The acceptance asks for a job that ends in a link only the requester can use, one path in the page keeps the queued, running, done, failed and expired states honest, and the existing table already holds who asked, the source, the state, the file key and the expiry, so no migration or row-level policy is added.
 - 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.

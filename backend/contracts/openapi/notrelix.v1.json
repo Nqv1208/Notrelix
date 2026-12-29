@@ -26476,6 +26476,38 @@
         ]
       }
     },
+    "/operator/v1/analytics/usage": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited",
+        "operationId": "Operator.Analytics.Usage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.UsageTotalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/operator/v1/automation/health": {
       "get": {
         "tags": [
@@ -52964,6 +52996,28 @@
           },
           "lastCheck": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Operator.UsageTotalDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "metric": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false

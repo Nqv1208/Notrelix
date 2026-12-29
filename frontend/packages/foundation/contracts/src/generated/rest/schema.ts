@@ -6207,6 +6207,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/analytics/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited */
+        get: operations["Operator.Analytics.Usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/automation/health": {
         parameters: {
             query?: never;
@@ -12567,6 +12584,15 @@ export interface components {
             lagSeconds?: number;
             facts?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto"][] | null;
             lastCheck?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Operator.UsageTotalDto": {
+            /** Format: date */
+            weekStart?: string;
+            metric?: string | null;
+            /** Format: int32 */
+            tenants?: number;
+            /** Format: int64 */
+            total?: number;
         };
         "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto": {
             /** Format: date-time */
@@ -32174,6 +32200,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionHealthDto"][];
+                };
+            };
+        };
+    };
+    "Operator.Analytics.Usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Operator.UsageTotalDto"][];
                 };
             };
         };
