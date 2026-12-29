@@ -151,6 +151,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Chat.Messages.Services.ChatSystemMessages>();
         services.AddScoped<Notrelix.Application.Features.Chat.Audit.Services.ChatAuditFacts>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Services.DashboardWidgetFigures>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportComposer>();
         // The export opens the dashboard exactly as the screen does, so it takes the handler itself.
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard.DashboardOpener>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard.GetDashboardQueryHandler>();

@@ -122,7 +122,7 @@ public class IntegrationConnectionAuditTests : IDisposable
     public async Task ConnectWebhook_WritesAConnectedRow_WithoutTheSigningSecret()
     {
         var result = await new ConnectWebhookCommandHandler(
-                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object)
+                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object, IntegrationBillingFacts.Allowing().Object)
             .Handle(new ConnectWebhookCommand(WorkspaceId, "https://hooks.example.test/new"), default);
 
         result.Succeeded.Should().BeTrue();
@@ -137,7 +137,7 @@ public class IntegrationConnectionAuditTests : IDisposable
         _policy.Setup(p => p.Validate(It.IsAny<string>())).Returns("Only https addresses are allowed.");
 
         var result = await new ConnectWebhookCommandHandler(
-                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object)
+                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object, IntegrationBillingFacts.Allowing().Object)
             .Handle(new ConnectWebhookCommand(WorkspaceId, "http://plain.example.test"), default);
 
         result.Succeeded.Should().BeFalse();
@@ -150,7 +150,7 @@ public class IntegrationConnectionAuditTests : IDisposable
         SeedWebhook(url: "https://hooks.example.test/inbox");
 
         var result = await new ConnectWebhookCommandHandler(
-                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object)
+                _context, _secrets.Object, _policy.Object, _request, Clock(), _audit.Object, IntegrationBillingFacts.Allowing().Object)
             .Handle(new ConnectWebhookCommand(WorkspaceId, "https://hooks.example.test/inbox"), default);
 
         result.Succeeded.Should().BeFalse();
@@ -263,7 +263,7 @@ public class IntegrationConnectionAuditTests : IDisposable
     }
 
     private CompleteIntegrationAuthorizationCommandHandler OAuthHandler() => new(
-        _context, _secrets.Object, _oauthClient.Object, _stateProtector.Object, _settings.Object, _request, Clock(), _audit.Object);
+        _context, _secrets.Object, _oauthClient.Object, _stateProtector.Object, _settings.Object, _request, Clock(), _audit.Object, IntegrationBillingFacts.Allowing().Object);
 
     [Fact]
     public async Task OAuthConnect_NewConnection_WritesAConnectedRow_WithoutTokens()

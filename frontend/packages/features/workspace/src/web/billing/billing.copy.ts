@@ -480,6 +480,8 @@ export const en = {
           GUEST_SEAT: "{{used}} guests, {{plan}} allows {{limit}}",
           STORAGE_GB: "{{used}} GB of files, {{plan}} allows {{limit}} GB",
           WORKSPACE_COUNT: "{{used}} workspaces, {{plan}} allows {{limit}}",
+          CONNECTION_COUNT:
+            "{{used}} connections in this workspace, {{plan}} allows {{limit}}",
         } as Readonly<Record<string, string>>,
         overOther: "{{code}}: {{used}}, {{plan}} allows {{limit}}",
         lost: {
@@ -1047,6 +1049,8 @@ export const vi: BillingCopy = {
           STORAGE_GB: "{{used}} GB tệp, gói {{plan}} cho phép {{limit}} GB",
           WORKSPACE_COUNT:
             "{{used}} workspace, gói {{plan}} cho phép {{limit}}",
+          CONNECTION_COUNT:
+            "{{used}} kết nối trong workspace này, gói {{plan}} cho phép {{limit}}",
         } as Readonly<Record<string, string>>,
         overOther: "{{code}}: {{used}}, gói {{plan}} cho phép {{limit}}",
         lost: {

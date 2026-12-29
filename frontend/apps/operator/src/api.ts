@@ -202,4 +202,5 @@ export const FEATURE_CODES = [
   "STORAGE_GB",
   "CUSTOM_ROLES",
   "WORKSPACE_COUNT",
+  "CONNECTION_COUNT",
 ] as const;

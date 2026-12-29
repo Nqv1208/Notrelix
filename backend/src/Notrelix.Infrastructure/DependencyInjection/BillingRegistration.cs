@@ -93,6 +93,8 @@ public static class BillingRegistration
         services.AddScoped<BillingLifecycleRunner>();
         services.AddScoped<IBillingSeatQuantityStore, BillingSeatQuantityStore>();
         services.AddScoped<BillingSeatQuantityRunner>();
+        services.AddScoped<IBillingAccountClosureStore, BillingAccountClosureStore>();
+        services.AddScoped<BillingAccountClosureRunner>();
         services.AddScoped<IBillingTrialStore, BoundedBillingTrialStore>();
 
         return services;
