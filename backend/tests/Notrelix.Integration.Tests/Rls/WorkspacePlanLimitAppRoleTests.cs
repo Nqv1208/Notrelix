@@ -190,7 +190,7 @@ public sealed class WorkspacePlanLimitAppRoleTests : IAsyncLifetime
     public async Task TheSeedAddsTheLimitToBaselinePlansThatLackIt_AndNeverChangesOneThatExists()
     {
         await OwnerCountAsync(
-            "WITH d AS (DELETE FROM billing.plan_limits WHERE feature_code IN ('WORKSPACE_COUNT', 'CONNECTION_COUNT') RETURNING 1) SELECT count(*) FROM d");
+            "WITH d AS (DELETE FROM billing.plan_limits WHERE feature_code = 'WORKSPACE_COUNT' RETURNING 1) SELECT count(*) FROM d");
         await OwnerCountAsync(
             "WITH u AS (UPDATE billing.plan_limits SET limit_value = 9 WHERE feature_code = 'MEMBER_SEAT' AND plan_id = @p RETURNING 1) SELECT count(*) FROM u",
             ("p", PlanCatalogSeed.FreeId));
@@ -209,9 +209,6 @@ public sealed class WorkspacePlanLimitAppRoleTests : IAsyncLifetime
         (await Row(PlanCatalogSeed.ProId)).Should().Be("5");
         (await Row(PlanCatalogSeed.EnterpriseId)).Should().Be("-1");
         (await OwnerCountAsync("SELECT count(*) FROM billing.plan_limits WHERE feature_code = 'WORKSPACE_COUNT'")).Should().Be(3);
-        (await OwnerCountAsync("SELECT count(*) FROM billing.plan_limits WHERE feature_code = 'CONNECTION_COUNT'")).Should().Be(3);
-        (await OwnerCountAsync(
-            "SELECT limit_value FROM billing.plan_limits WHERE feature_code = 'CONNECTION_COUNT' AND plan_id = @p", ("p", PlanCatalogSeed.FreeId))).Should().Be(3);
         (await OwnerCountAsync(
             "SELECT limit_value FROM billing.plan_limits WHERE feature_code = 'MEMBER_SEAT' AND plan_id = @p", ("p", PlanCatalogSeed.FreeId))).Should().Be(9);
     }

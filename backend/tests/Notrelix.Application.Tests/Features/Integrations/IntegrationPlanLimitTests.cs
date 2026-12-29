@@ -29,8 +29,8 @@ public sealed class IntegrationPlanLimitTests : IDisposable
     private static readonly Guid UserId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 10, 0, 0, TimeSpan.Zero);
 
-    private static readonly BillingCapabilityFact Full = new(false, 3, 3, 0, BillingDenialReason.LimitReached);
-    private static readonly BillingCapabilityFact NotEntitled = new(false, null, 0, null, BillingDenialReason.NotEntitled);
+    private static readonly BillingCapabilityFact Full = new(false, 3, 3, 0);
+    private static readonly BillingCapabilityFact NotEntitled = new(false, null, 0, null);
 
     private readonly TestIntegrationDbContext _context = new(new DbContextOptionsBuilder<TestIntegrationDbContext>()
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -85,7 +85,7 @@ public sealed class IntegrationPlanLimitTests : IDisposable
         var act = () => ConnectWebhook(Full);
 
         var thrown = await act.Should().ThrowAsync<UnprocessableException>();
-        thrown.Which.ErrorCode.Should().Be(AccessDenialCodes.PlanLimitReached);
+        thrown.Which.ErrorCode.Should().Be("plan.limit_reached");
         thrown.Which.Message.Should().Contain("allows 3 connections");
         _context.IntegrationConnections.Local.Should().BeEmpty();
         _secrets.Verify(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -123,7 +123,7 @@ public sealed class IntegrationPlanLimitTests : IDisposable
         var act = () => StartAuthorization(Full);
 
         var thrown = await act.Should().ThrowAsync<UnprocessableException>();
-        thrown.Which.ErrorCode.Should().Be(AccessDenialCodes.PlanLimitReached);
+        thrown.Which.ErrorCode.Should().Be("plan.limit_reached");
         _client.Verify(c => c.BuildAuthorizeUrl(It.IsAny<IntegrationProvider>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
@@ -143,7 +143,7 @@ public sealed class IntegrationPlanLimitTests : IDisposable
         var act = () => CompleteAuthorization(Full);
 
         var thrown = await act.Should().ThrowAsync<UnprocessableException>();
-        thrown.Which.ErrorCode.Should().Be(AccessDenialCodes.PlanLimitReached);
+        thrown.Which.ErrorCode.Should().Be("plan.limit_reached");
         _secrets.Verify(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _context.IntegrationConnections.Local.Should().BeEmpty();
     }
