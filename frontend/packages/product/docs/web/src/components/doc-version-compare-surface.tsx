@@ -39,7 +39,7 @@ export interface DocVersionCompareSurfaceProps {
   readonly taskLabel?: (taskId: string) => string;
 }
 
-const TASK_TOKEN = /\[\[task:([^\]\s]+)\]\]/g;
+const TASK_TOKEN = /\[\[task:([^[\]\s]+)\]\]/g;
 
 /** What one side needs besides its text: how tasks read and its list numbers. */
 interface Reading {

@@ -2960,6 +2960,66 @@ pub mod types {
                 })
         }
     }
+    ///`IntegrationsCalendarPushItemIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct IntegrationsCalendarPushItemIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for IntegrationsCalendarPushItemIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<IntegrationsCalendarPushItemIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: IntegrationsCalendarPushItemIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for IntegrationsCalendarPushItemIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for IntegrationsCalendarPushItemIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for IntegrationsCalendarPushItemIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for IntegrationsCalendarPushItemIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`IntegrationsCalendarTriggerSyncIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -5392,6 +5452,21 @@ pub mod types {
     }
     impl NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
         pub fn builder() -> builder::NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+        #[serde(
+            rename = "integrationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub integration_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+        pub fn builder() -> builder::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
             Default::default()
         }
     }
@@ -12423,6 +12498,28 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+        #[serde(
+            rename = "isOwner",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_owner: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -12449,6 +12546,12 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub cancellation: ::std::option::Option<
             NotrelixApplicationFeaturesBillingSubscriptionsBillingCancellationDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub managers: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            >,
         >,
         #[serde(
             rename = "nextChange",
@@ -16805,6 +16908,8 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub integration_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub linked: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub provider: ::std::option::Option<::std::string::String>,
         #[serde(
@@ -42124,6 +42229,61 @@ pub mod types {
                     calendar_id: Ok(value.calendar_id),
                     connection_id: Ok(value.connection_id),
                     sync_direction: Ok(value.sync_direction),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+            integration_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+            fn default() -> Self {
+                Self {
+                    integration_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+            pub fn integration_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.integration_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for integration_id: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+        >
+        for super::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    integration_id: value.integration_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+        > for NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest {
+            fn from(
+                value: super::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            ) -> Self {
+                Self {
+                    integration_id: Ok(value.integration_id),
                 }
             }
         }
@@ -73235,6 +73395,98 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            is_owner: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            fn default() -> Self {
+                Self {
+                    is_owner: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            pub fn is_owner<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_owner = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_owner: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    is_owner: value.is_owner?,
+                    name: value.name?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+        >
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            ) -> Self {
+                Self {
+                    is_owner: Ok(value.is_owner),
+                    name: Ok(value.name),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto {
             at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -73319,6 +73571,14 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            managers: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
             next_change: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto,
@@ -73382,6 +73642,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(Default::default()),
                     cancellation: Ok(Default::default()),
+                    managers: Ok(Default::default()),
                     next_change: Ok(Default::default()),
                     overdue: Ok(Default::default()),
                     payment_failing: Ok(Default::default()),
@@ -73425,6 +73686,24 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for cancellation: {e}")
+                    });
+                self
+            }
+            pub fn managers<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.managers = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for managers: {e}")
                     });
                 self
             }
@@ -73606,6 +73885,7 @@ pub mod types {
                 Ok(Self {
                     cancel_at_period_end: value.cancel_at_period_end?,
                     cancellation: value.cancellation?,
+                    managers: value.managers?,
                     next_change: value.next_change?,
                     overdue: value.overdue?,
                     payment_failing: value.payment_failing?,
@@ -73631,6 +73911,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(value.cancel_at_period_end),
                     cancellation: Ok(value.cancellation),
+                    managers: Ok(value.managers),
                     next_change: Ok(value.next_change),
                     overdue: Ok(value.overdue),
                     payment_failing: Ok(value.payment_failing),
@@ -92585,6 +92866,10 @@ pub mod types {
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
+            linked: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             provider: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -92605,6 +92890,7 @@ pub mod types {
                     calendar_id: Ok(Default::default()),
                     conflict: Ok(Default::default()),
                     integration_id: Ok(Default::default()),
+                    linked: Ok(Default::default()),
                     provider: Ok(Default::default()),
                     provider_deleted: Ok(Default::default()),
                     sync_direction: Ok(Default::default()),
@@ -92651,6 +92937,18 @@ pub mod types {
                         format!(
                             "error converting supplied value for integration_id: {e}"
                         )
+                    });
+                self
+            }
+            pub fn linked<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.linked = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for linked: {e}")
                     });
                 self
             }
@@ -92707,6 +93005,7 @@ pub mod types {
                     calendar_id: value.calendar_id?,
                     conflict: value.conflict?,
                     integration_id: value.integration_id?,
+                    linked: value.linked?,
                     provider: value.provider?,
                     provider_deleted: value.provider_deleted?,
                     sync_direction: value.sync_direction?,
@@ -92723,6 +93022,7 @@ pub mod types {
                     calendar_id: Ok(value.calendar_id),
                     conflict: Ok(value.conflict),
                     integration_id: Ok(value.integration_id),
+                    linked: Ok(value.linked),
                     provider: Ok(value.provider),
                     provider_deleted: Ok(value.provider_deleted),
                     sync_direction: Ok(value.sync_direction),
@@ -128622,6 +128922,29 @@ let response = client.integrations_calendar_list_item_links()
         &self,
     ) -> builder::IntegrationsCalendarListItemLinks<'_> {
         builder::IntegrationsCalendarListItemLinks::new(self)
+    }
+    /**Write the Notrelix title and due date of an item to the calendar of a Push or Both binding; this also settles a sync conflict
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/push`
+
+Arguments:
+- `workspace_id`
+- `item_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
+```ignore
+let response = client.integrations_calendar_push_item()
+    .workspace_id(workspace_id)
+    .item_id(item_id)
+    .idempotency_key(idempotency_key)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_calendar_push_item(
+        &self,
+    ) -> builder::IntegrationsCalendarPushItem<'_> {
+        builder::IntegrationsCalendarPushItem::new(self)
     }
     /**Answer a ringing call
 
@@ -176328,6 +176651,156 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_calendar_list_item_links",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_calendar_push_item`]
+
+[`Client::integrations_calendar_push_item`]: super::Client::integrations_calendar_push_item*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsCalendarPushItem<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        item_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::IntegrationsCalendarPushItemIdempotencyKey,
+            String,
+        >,
+        body: Result<
+            types::builder::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsCalendarPushItem<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                item_id: Err("item_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::IntegrationsCalendarPushItemIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `IntegrationsCalendarPushItemIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+            ) -> types::builder::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/push`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, item_id, idempotency_key, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsIntegrationsCalendarRequestsPushItemToCalendarRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/calendar/items/{}/push", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& item_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_calendar_push_item",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

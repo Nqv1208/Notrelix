@@ -43,6 +43,14 @@ describe("block mapping", () => {
     expect(inlineToRuns(inline)).toEqual(runs);
   });
 
+  it("starts a task token at its last opening, so repeated openings are read once", () => {
+    const inline = runsToInline([{ text: "[[task:[[task:t1]]", marks: [] }]);
+    expect(inline).toEqual([
+      { type: "text", text: "[[task:" },
+      { type: "taskRef", attrs: { taskId: "t1" } },
+    ]);
+  });
+
   const cases: BlockDraft[] = [
     draft("p", "paragraph", {}, rich),
     draft("p2", "paragraph", { align: "center" }),
