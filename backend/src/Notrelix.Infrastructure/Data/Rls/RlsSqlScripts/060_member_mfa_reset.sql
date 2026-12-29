@@ -5,16 +5,17 @@
 -- rows. The function holds the whole rule itself and trusts nothing the handler says:
 --   * app scope, the caller is ops.current_user_id() (never a parameter), the workspace is the request's own;
 --   * the caller is an active Owner of that workspace;
---   * the member is someone else, active and not a Guest there, an active Owner of no workspace at all, and active
---     in no other Account.
+--   * the member is someone else, active and not a Guest there, an active Owner of no workspace at all, active in no
+--     other Account, and not an Owner of the Account; an Account administrator only when the caller is an Account Owner.
+--     (An Account Admin can create a workspace, own it and add people: owning a workspace alone must not reach upwards.)
 -- What it cannot check is the step-up proof (it lives outside the database): the handler spends it first.
 -- It answers one boolean, and returns no secret and no identity row. Its audit row is written here, so the insert
 -- policy of audit.security_events stays "about yourself only".
 -- =============================================================================
 
--- Does this member own a workspace, anywhere. The caller rule is that of 033: the Owner of the request's workspace
+-- Is this member out of reach because of what they own or administer, anywhere. The caller rule is that of 033: the Owner of the request's workspace
 -- asking about an active member of it.
-CREATE OR REPLACE FUNCTION ops.member_owns_a_workspace(p_workspace uuid, p_user uuid)
+CREATE OR REPLACE FUNCTION ops.member_reset_protected(p_workspace uuid, p_user uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 STABLE
@@ -39,12 +40,21 @@ BEGIN
 
     RETURN EXISTS (
         SELECT 1 FROM workspace.workspace_members m
-         WHERE m.user_id = p_user AND m.role = 'Owner' AND m.status = 'Active');
+         WHERE m.user_id = p_user AND m.role = 'Owner' AND m.status = 'Active')
+        OR EXISTS (
+        SELECT 1 FROM account.account_members a
+         WHERE a.user_id = p_user AND a.status IN ('Active', 'Suspended') AND a.deleted_at IS NULL
+           AND (a.account_id <> ops.current_account_id()
+                OR a.role = 'Owner'
+                OR (a.role <> 'Member' AND NOT EXISTS (
+                    SELECT 1 FROM account.account_members c
+                     WHERE c.account_id = a.account_id AND c.user_id = ops.current_user_id()
+                       AND c.role = 'Owner' AND c.status = 'Active' AND c.deleted_at IS NULL))));
 END;
 $$;
 
-REVOKE ALL ON FUNCTION ops.member_owns_a_workspace(uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ops.member_owns_a_workspace(uuid, uuid) TO notrelix_app;
+REVOKE ALL ON FUNCTION ops.member_reset_protected(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ops.member_reset_protected(uuid, uuid) TO notrelix_app;
 
 CREATE OR REPLACE FUNCTION ops.reset_member_mfa(
     p_workspace uuid, p_member uuid, p_now timestamptz, p_ip_address text, p_user_agent text)
@@ -80,7 +90,7 @@ BEGIN
            SELECT 1 FROM workspace.workspace_members t
             WHERE t.workspace_id = p_workspace AND t.account_id = v_account
               AND t.user_id = p_member AND t.status = 'Active' AND t.role <> 'Guest')
-       OR ops.member_owns_a_workspace(p_workspace, p_member)
+       OR ops.member_reset_protected(p_workspace, p_member)
        OR ops.member_active_elsewhere(v_account, p_workspace, p_member) THEN
         RETURN false;
     END IF;

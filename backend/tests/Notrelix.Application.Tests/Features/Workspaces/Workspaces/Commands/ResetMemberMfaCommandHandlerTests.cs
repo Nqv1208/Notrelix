@@ -123,7 +123,7 @@ public class ResetMemberMfaCommandHandlerTests : WorkspaceHandlerTestBase
     {
         // The database says so: the caller cannot see every workspace the member may own.
         SeedOwnerAndMember();
-        _otherAccounts.Setup(f => f.OwnsAWorkspaceAsync(TestWorkspaceId, _memberId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _otherAccounts.Setup(f => f.IsResetProtectedAsync(TestWorkspaceId, _memberId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var act = () => CreateSut().Handle(Reset(), CancellationToken.None);
 

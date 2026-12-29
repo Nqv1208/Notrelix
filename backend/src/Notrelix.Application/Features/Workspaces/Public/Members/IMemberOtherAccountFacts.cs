@@ -9,6 +9,9 @@ public interface IMemberOtherAccountFacts
 {
     Task<bool> IsActiveInAnotherAccountAsync(Guid accountId, Guid workspaceId, Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>Is the member an active Owner of any workspace, including ones the caller cannot see. Same caller rule.</summary>
-    Task<bool> OwnsAWorkspaceAsync(Guid workspaceId, Guid userId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Is the member out of reach of a reset: an Owner of any workspace (including ones the caller cannot see) or of the
+    /// Account, in another Account, or an Account administrator while the caller is no Account Owner. Same caller rule.
+    /// </summary>
+    Task<bool> IsResetProtectedAsync(Guid workspaceId, Guid userId, CancellationToken cancellationToken);
 }

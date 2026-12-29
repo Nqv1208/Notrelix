@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Notrelix.API;
 using Notrelix.Application.Features.Identity.Security.Abstractions;
 using Notrelix.Application.Features.Identity.Security.DTOs;
+using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Identity.Mfa;
 using Notrelix.Domain.Identity.Security;
 using Notrelix.Domain.Identity.Sessions;
@@ -122,6 +123,27 @@ public sealed class MemberMfaResetAppRoleTests : IAsyncLifetime
         await RefusedAsync(_a.User, _mia.Id);
         (await CallFunctionAsync(_a.User.Id, _a.AccountId, _a.WorkspaceId, _mia.Id)).Should().BeFalse();
         (await StateAsync(_mia.Id)).Should().Be((1L, 1L, 1L, true));
+    }
+
+    [Theory]
+    [InlineData(AccountRole.Owner, AccountRole.Admin, false)]
+    [InlineData(AccountRole.Owner, AccountRole.Owner, false)]
+    [InlineData(AccountRole.Admin, AccountRole.Admin, false)]
+    [InlineData(AccountRole.SecurityAdmin, AccountRole.Admin, false)]
+    [InlineData(AccountRole.Admin, AccountRole.Owner, true)]
+    [InlineData(AccountRole.Member, AccountRole.Admin, true)]
+    public async Task OwningAWorkspace_DoesNotReachUpwardsInTheAccount(AccountRole member, AccountRole caller, bool allowed)
+    {
+        var now = DateTimeOffset.UtcNow;
+        await SeedAsync(c =>
+        {
+            c.AccountMembers.Add(AccountMember.Create(_a.AccountId, _mia.Id, member, _a.User.Id, now));
+            c.AccountMembers.Add(AccountMember.Create(_a.AccountId, _a.User.Id, caller, _a.User.Id, now));
+        });
+
+        if (!allowed) await RefusedAsync(_a.User, _mia.Id);
+        (await CallFunctionAsync(_a.User.Id, _a.AccountId, _a.WorkspaceId, _mia.Id)).Should().Be(allowed);
+        (await StateAsync(_mia.Id)).Factors.Should().Be(allowed ? 0 : 1);
     }
 
     [Fact]
