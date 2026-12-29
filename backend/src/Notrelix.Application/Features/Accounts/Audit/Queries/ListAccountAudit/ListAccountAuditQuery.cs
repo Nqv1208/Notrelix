@@ -114,7 +114,7 @@ public sealed class ListAccountAuditQueryHandler
     private async Task<bool> HoldsViewBillingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var memberships = await _members.ListActiveMembershipsAsync(accountId, _request.UserId, cancellationToken);
-        if (memberships.Any(m => m.Role == "Owner"))
+        if (memberships.Any(m => m.IsOwner))
             return true;
 
         var held = await _roleHolders.ListWorkspacesHeldAsync(accountId, _request.UserId, nameof(PermissionAction.ViewBilling), cancellationToken);
