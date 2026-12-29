@@ -27,7 +27,7 @@ stateful = false
 [images.postgres]
 class = "runtime"
 source = "derived from postgres:16.16-bookworm with a rebuilt gosu (infra/postgres/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-postgres@sha256:7384a06bc19825f4355ddf58b0c3502d2656acf9899f0e2e35bb2047ba6d3cca"
+ref = "ghcr.io/nqv1208/notrelix-postgres@sha256:429b5845487d1f5cc799d071a9bb8ba305870be2da30b297b140a12d6dbaf981"
 compose_service = "postgres"
 deploy_env_var = "NOTRELIX_POSTGRES_IMAGE"
 stateful = true
@@ -42,8 +42,8 @@ stateful = true
 
 [images.rabbitmq]
 class = "runtime"
-source = "rabbitmq:4.3-management"
-ref = "rabbitmq@sha256:4dd5091df47a8845d0f25425ffed8597a19921d60921d262709cead0405167f0"
+source = "derived from rabbitmq:4.3-management with patched OS packages (infra/rabbitmq/Dockerfile)"
+ref = "ghcr.io/nqv1208/notrelix-rabbitmq@sha256:177e9e6fcf3ca0bb70311f9f6f06148aa5ded74c1d16dc273f182d0272f82afc"
 compose_service = "rabbitmq"
 deploy_env_var = "NOTRELIX_RABBITMQ_IMAGE"
 stateful = true
@@ -51,15 +51,15 @@ stateful = true
 [images.pgbouncer]
 class = "runtime"
 source = "derived from edoburu/pgbouncer:v1.25.2-p0 with patched alpine packages (infra/pgbouncer/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-pgbouncer@sha256:c7cb2eeffa3b488a75f30bc9da397dd6f3a2cdcabc17a1cc9c8b70afea182403"
+ref = "ghcr.io/nqv1208/notrelix-pgbouncer@sha256:a7bdd22c279a78ff2ab2988509fc741c6adbea02db68023c50a61eac1645b069"
 compose_service = "pgbouncer"
 deploy_env_var = "NOTRELIX_PGBOUNCER_IMAGE"
 stateful = false
 
 [images.nginx]
 class = "runtime"
-source = "derived from nginx:1.30.8-alpine-slim with patched alpine packages (infra/nginx/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-nginx@sha256:a9eff8414f823b87a49db709df66873d7b6d066c230956420bd72bef8ac6bd33"
+source = "derived from nginx:1.30.9-alpine-slim with patched alpine packages (infra/nginx/Dockerfile)"
+ref = "ghcr.io/nqv1208/notrelix-nginx@sha256:31aa6d47e3c5f8edeb52f523c80250446582e79a457052f3ab841ba74faf9855"
 compose_service = "nginx"
 deploy_env_var = "NOTRELIX_NGINX_IMAGE"
 stateful = false
