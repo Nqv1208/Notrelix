@@ -26,7 +26,7 @@ evidence:
   - docs/architecture/events-realtime-and-delivery-boundary.md
   - backend/src/Notrelix.Domain/Billing/
   - backend/tests/
-  - frontend/packages/features/billing/
+  - frontend/apps/web/src/routes/workspaces/$workspaceId/billing/
 review_on:
   - plan-catalog-change
   - subscription-lifecycle-change

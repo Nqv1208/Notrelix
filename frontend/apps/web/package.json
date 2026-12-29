@@ -24,7 +24,6 @@
     "@notrelix/docs-web": "workspace:*",
     "@notrelix/features-account": "workspace:*",
     "@notrelix/features-auth": "workspace:*",
-    "@notrelix/features-billing": "workspace:*",
     "@notrelix/features-chat": "workspace:*",
     "@notrelix/features-governance": "workspace:*",
     "@notrelix/features-collaboration": "workspace:*",
