@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, renderPureUi, screen } from "@notrelix/testing";
 
@@ -437,6 +438,20 @@ describe("Feature availability", () => {
     ]);
     expect(en.billing.capabilities.WORKSPACE_COUNT).toBe("Workspaces");
     expect(copy.billing.capabilities.WORKSPACE_COUNT).toBe("Workspace");
+  });
+
+  it("names every limit a plan can carry in both languages, so no raw code reaches the page", () => {
+    const codes = [
+      ...readFileSync(
+        "../backend/src/Notrelix.Application/Features/Billing/Public/Facts/IBillingCapabilityFacts.cs",
+        "utf8",
+      ).matchAll(/public const string \w+ = "([A-Z_]+)";/g),
+    ].map((match) => match[1]!);
+    expect(codes.length).toBeGreaterThan(0);
+    for (const words of [en, copy])
+      expect(Object.keys(words.billing.capabilities).sort()).toEqual(
+        [...codes].sort(),
+      );
   });
 
   it("FUI[workspace.work-report:report] draws the figures, the status split, the assignees and the weekly bars", () => {
