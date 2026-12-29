@@ -56,7 +56,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 1 | 3 | 0 | 0 | 0 |
-| J | BIL-010 Billing administration | 5 | 2 | 2 | 0 | 1 | 0 | 0 |
+| J | BIL-010 Billing administration | 5 | 1 | 0 | 0 | 2 | 2 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
 | M | BIL-013 Payment lifecycle | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
@@ -71,14 +71,14 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **43** | **26** | **5** | **6** | **19** | **0** |
+| | **All** | **99** | **21** | **16** | **8** | **21** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
 ## 1.3 The ten most important gaps
 
 1. **The real product is mock-only.** Seat quote and purchase, and a downgrade to a lower paid plan have no backend endpoint (UC-BIL-R04, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
-2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
+2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: a workspace Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05). A tenant has no plan switch; the platform operator changes the plan.
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
 5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
@@ -160,10 +160,10 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | No | No | No | No | DEFINED | No repair command |
 | UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | HARDENING | The screenshot review and the real run; only for the end of a paid plan, the one downgrade a tenant has |
 | UC-BIL-J01 | Let workspace Owner and Admin view billing | J | Workspace Owner, Admin | Yes | Real | No | billing-plan | HARDENING | Interim permission |
-| UC-BIL-J02 | Delegate billing management to a member | J | Account owner | No | Mock | tong-quan | No | IMPLEMENTING | No Governance action for billing administration |
-| UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | No | Mock | chi-xem | No | IMPLEMENTING | Owner question: who sees a view-only page and who sees permission denied (see the use case) |
+| UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | HARDENING | Through a custom role; an account Owner decides |
+| UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | Yes | Real | chi-xem | No | DONE | View-only page names the managers |
 | UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
-| UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Part | No | No | No | DEFINED | Owner of Governance permission list must add the actions |
+| UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Yes | No | No | No | DONE | Every billing request names its permission |
 | UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Yes | Real | tong-quan | Refusal only | INTEGRATING | Needs a Stripe test key to drive the hosted page; no add-flow artboard |
 | UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | HARDENING | Cards only; box not measured against the artboard |
 | UC-BIL-K03 | Replace the default payment method | K | Billing managers | Yes | Real | No | Refusal only | INTEGRATING | Needs a Stripe test key for the main flow; no artboard |
@@ -761,8 +761,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, permission denied, destructive confirmation.
 - Rules: Product §78, §79 BIL-028; spec BILREQ053, BILREQ054, BILREQ092; Governance owns the permission.
 - Acceptance: Given a delegate, when they open billing, then they can manage; a non-manager sees view-only.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` (managers list, mock) · Design `Final-Billing.dc.html` `tong-quan`, `chi-xem` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none
-- State: IMPLEMENTING — No Governance action for billing administration; needs the Governance owner's permission name (Part 5).
+- Evidence: BE `CustomRoleRules.EnsureBillingAuthorityAsync`, `ICustomRoleHolderFacts`, `GetWorkspaceBillingSubscriptionQueryHandler` (`managers`) · FE `billing-subscription-surface.tsx`, `account-role-editor-surface.tsx`, `account-role-archive-dialog.tsx` · Tests `CustomRolePipelineIntegrationTests.ABillingRole_IsWrittenAndGivenByAnAccountOwnerOnly_AndManagingIncludesSeeing`, `BillingOverdueAndCancelRealRoleTests.ADelegateWithABillingRole_ManagesIt_AndIsListedBesideTheOwner` · Real e2e none
+- State: HARDENING — Decided 2026-12-28: billing is delegated with a custom role that adds `ManageBilling` (it adds `ViewBilling` with it). Only an account Owner writes such a role, takes the billing actions out of it, gives it to somebody, or archives it while it has holders. Custom roles are part of the Enterprise plan; on the other plans several workspace Owners are the billing managers. The billing page lists who manages. Missing for DONE: the list does not say since which month, and the members page shows the general failure text when a non-Owner of the account tries to give such a role.
 
 ### UC-BIL-J03 Show a view-only billing page to people who cannot manage
 - Capability: J. BIL-010 Billing administration
@@ -775,8 +775,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Read-only, permission denied.
 - Rules: Product §101; spec BILREQ099.
 - Acceptance: Given a viewer, when they open billing, then no buy or downgrade control is shown and managers are named.
-- Evidence: BE none (`viewer.canManage` exists only in the mock) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` · Design `Final-Billing.dc.html` `chi-xem` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none (real spec `billing-plan.real.e2e.spec.ts` checks no switcher)
-- State: IMPLEMENTING — Owner question: `canChangePlan` does not exist in the backend, the contracts or the frontend; the only `viewer.canManage` is in the mock. The real plan and capability reads need `ViewBilling` (Owner and Admin, interim, UC-BIL-J02), so a Member gets 403 and the real capabilities page has no action control to hide. Should a person without the view right see a view-only page (the reads would need a new flag and a no-permission read) or the permission-denied state? Any manage flag depends on UC-BIL-J05 (billing actions in Governance, still DEFINED), so there is no real manage right to return yet. Not built: no flags, no DTO or OpenAPI change, no copy.
+- Evidence: BE `GetWorkspaceBillingSubscription.cs` (`cancellation.canManage`, `managers`) · FE `billing-capabilities-page.tsx`, `billing-subscription-surface.tsx`, `billing-catalog-surface.tsx` · Design `Final-Billing.dc.html` `chi-xem` (not measured in a browser) · Tests `billing-subscription.interaction.component.test.tsx` (`view-only`), `BillingOverdueAndCancelRealRoleTests` · Real e2e none
+- State: DONE — Decided 2026-12-28: a person who sees billing (`ViewBilling`) but does not manage it gets the page without trial, checkout, portal, contact-sales, cancel or card actions, and reads the names of the billing managers. A person without `ViewBilling` gets permission denied and learns nothing about the plan.
 
 ### UC-BIL-J04 Keep invoice profile: company, tax id, address, email (enterprise baseline)
 - Capability: J. BIL-010 Billing administration
@@ -803,8 +803,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Permission denied, read-only.
 - Rules: Product §78, §79 BIL-028; spec BILREQ054, BILREQ055, BILREQ092; Part 5.
 - Acceptance: Given a person with a paid feature but no billing permission, when they read invoices, then NotFound.
-- Evidence: BE partial: the two billing reads use `PermissionAction.ViewBilling` (Owner only; custom roles may add it) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Owner of Governance permission list must add the actions.
+- Evidence: BE `PermissionAction.ViewBilling` / `ManageBilling`, `WorkspaceRoleBaseline` · Tests `BillingPermissionMapTests`, `BillingInvoiceRealRoleTests`, `BillingOverdueAndCancelRealRoleTests.WhoMayNotManageBilling_AndAnotherAccount_ChangeNothing` · Real e2e none
+- State: DONE — Every billing read names `ViewBilling` and every billing change names `ManageBilling`; a workspace Owner holds both and no other built-in role does. Exporting an invoice document is a read.
 
 ## K. BIL-011 Payment-method lifecycle
 

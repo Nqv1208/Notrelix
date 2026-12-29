@@ -19,6 +19,7 @@ public static class GovernanceRuleCodes
     public const string Governance_Role_BaseInvalid = "Governance_Role_BaseInvalid";
     public const string Governance_Role_ActionUnknown = "Governance_Role_ActionUnknown";
     public const string Governance_Role_ActionLocked = "Governance_Role_ActionLocked";
+    public const string Governance_Role_BillingOwnerOnly = "Governance_Role_BillingOwnerOnly";
     public const string Governance_Role_ActionNotAddable = "Governance_Role_ActionNotAddable";
     public const string Governance_Role_ActionNotRemovable = "Governance_Role_ActionNotRemovable";
     public const string Governance_Role_ActionInBase = "Governance_Role_ActionInBase";

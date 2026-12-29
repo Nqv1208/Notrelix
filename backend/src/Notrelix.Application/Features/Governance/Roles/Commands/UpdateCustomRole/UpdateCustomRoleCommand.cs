@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Governance.Abstractions;
 
@@ -39,10 +40,12 @@ public sealed class UpdateCustomRoleCommandHandler : IRequestHandler<UpdateCusto
     private readonly IBillingCapabilityFacts _billing;
     private readonly CustomRoleChangeRecorder _recorder;
     private readonly IAccessChangeSignal _access;
+    private readonly IAccountMembershipFacts _accounts;
 
     public UpdateCustomRoleCommandHandler(
         IGovernanceDbContext context, ICurrentRequestContext request, IDateTimeProvider clock,
-        IBillingCapabilityFacts billing, CustomRoleChangeRecorder recorder, IAccessChangeSignal access)
+        IBillingCapabilityFacts billing, CustomRoleChangeRecorder recorder, IAccessChangeSignal access,
+        IAccountMembershipFacts accounts)
     {
         _context = context;
         _request = request;
@@ -50,6 +53,7 @@ public sealed class UpdateCustomRoleCommandHandler : IRequestHandler<UpdateCusto
         _billing = billing;
         _recorder = recorder;
         _access = access;
+        _accounts = accounts;
     }
 
     public async Task<Result<CustomRoleDto>> Handle(UpdateCustomRoleCommand command, CancellationToken cancellationToken)
@@ -62,9 +66,13 @@ public sealed class UpdateCustomRoleCommandHandler : IRequestHandler<UpdateCusto
             ?? throw new NotFoundException("CustomRole", command.RoleId);
         CustomRoleRules.EnsureVersion(role, command.ExpectedVersion);
 
-        var added = command.AddedActions.Select(a => a.Trim()).Distinct().ToArray();
+        var added = CustomRoleRules.WithImplied(command.AddedActions);
         var removed = command.RemovedActions.Select(a => a.Trim()).Distinct().ToArray();
         CustomRoleRules.ValidateActions(role.BaseRole, added, removed);
+        if (!CustomRoleRules.BillingOf(added).SequenceEqual(CustomRoleRules.BillingOf(role.AddedActions)))
+        {
+            await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
+        }
 
         var key = command.Name.Trim().ToLower();
         if (await _context.CustomRoles.AnyAsync(r => r.AccountId == accountId && r.Id != role.Id && r.Name.ToLower() == key, cancellationToken))

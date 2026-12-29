@@ -2,6 +2,8 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Trials;
+using Notrelix.Application.Features.Governance.Public.Roles;
+using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription;
@@ -16,12 +18,16 @@ public sealed record BillingSubscriptionNextChangeDto(string Kind, DateTimeOffse
 /// <summary>A trial the account may start now.</summary>
 public sealed record BillingTrialOfferDto(string PlanCode, string PlanName, int Days);
 
+/// <summary>Somebody who may manage billing from this workspace: an Owner of it, or a holder of a role that adds the right.</summary>
+public sealed record BillingManagerDto(Guid UserId, string Name, bool IsOwner);
+
 /// <summary>
 /// The subscription of the workspace's account in one read: the plan it is on, its status, its period and its next change, and
 /// the trials it may start. <see cref="PeriodStart"/> and <see cref="PeriodEnd"/> are null before the account has a stored
 /// subscription (it is on the default Free plan). The plan is the one the account is on now: an Expired or Canceled
 /// subscription shows its status and the Free plan. <see cref="Version"/> is what a request to end or keep the subscription names;
-/// <see cref="Overdue"/> is present only while a payment is owed.
+/// <see cref="Overdue"/> is present only while a payment is owed. <see cref="Managers"/> is who a reader without the right to
+/// manage billing turns to.
 /// </summary>
 public sealed record BillingSubscriptionOverviewDto(
     string PlanCode,
@@ -37,7 +43,8 @@ public sealed record BillingSubscriptionOverviewDto(
     IReadOnlyList<BillingTrialOfferDto> TrialOffers,
     long Version,
     BillingCancellationDto Cancellation,
-    BillingOverdueDto? Overdue);
+    BillingOverdueDto? Overdue,
+    IReadOnlyList<BillingManagerDto> Managers);
 
 /// <summary>Reads the account's subscription. Only who holds ViewBilling reads it (the Owner; a custom role may add the right).</summary>
 public record GetWorkspaceBillingSubscriptionQuery(Guid WorkspaceId)
@@ -70,7 +77,10 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
     BillingPlanCatalogReader catalog,
     IBillingDbContext context,
     ICurrentRequestContext requestContext,
-    BillingStandingReader standing)
+    BillingStandingReader standing,
+    IWorkspaceMemberFacts members,
+    ICustomRoleHolderFacts roleHolders,
+    IActorLookupService actors)
     : IRequestHandler<GetWorkspaceBillingSubscriptionQuery, Result<BillingSubscriptionOverviewDto>>
 {
     private static readonly SubscriptionStatus[] OpenStatuses =
@@ -117,6 +127,24 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
             offers,
             current?.Version ?? 0,
             await standing.CancellationAsync(current, request.WorkspaceId, cancellationToken),
-            await standing.OverdueAsync(current, request.WorkspaceId, cancellationToken)));
+            await standing.OverdueAsync(current, request.WorkspaceId, cancellationToken),
+            await ManagersAsync(request.WorkspaceId, cancellationToken)));
+    }
+
+    private async Task<IReadOnlyList<BillingManagerDto>> ManagersAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        var owners = await members.ListActiveOwnerIdsAsync(workspaceId, cancellationToken);
+        // A role stays assigned while its holder is suspended, so only active members count.
+        var delegated = (await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken))
+            .Intersect(await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken))
+            .Except(owners)
+            .ToList();
+        var names = (await actors.FindManyAsync([.. owners, .. delegated], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
+        return owners.Select(id => (Id: id, IsOwner: true))
+            .Concat(delegated.Select(id => (Id: id, IsOwner: false)))
+            .Where(m => names.ContainsKey(m.Id))
+            .Select(m => new BillingManagerDto(m.Id, names[m.Id], m.IsOwner))
+            .OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 }

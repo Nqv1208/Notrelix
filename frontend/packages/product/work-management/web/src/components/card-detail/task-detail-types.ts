@@ -150,7 +150,10 @@ export interface ItemSheetFollower {
 /** How one calendar binding holds the item. Only a person who manages integrations is sent the conflict. */
 export interface ItemSheetCalendarLink {
   readonly integrationId: string;
+  readonly calendarId?: string | null;
   readonly direction: "Push" | "Pull" | "Both";
+  /** The binding holds the item (false: it is only offered, and the item can be added to it). */
+  readonly linked?: boolean;
   /** The provider removed the event; the item and the link stay. */
   readonly providerDeleted: boolean;
   /** What the calendar copy holds while it differs from the item (plain text); Notrelix keeps its own value. */

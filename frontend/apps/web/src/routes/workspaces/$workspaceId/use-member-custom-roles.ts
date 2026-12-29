@@ -197,7 +197,11 @@ export function useMemberCustomRoles({
             await change.mutateAsync({ userId: member.userId, roleId: null });
           }
         } catch (error) {
-          return builtInSaved ? "custom-kept" : assignFailureOf(error);
+          const failure = assignFailureOf(error);
+          if (!builtInSaved) return failure;
+          return failure === "billing-owner-only"
+            ? "custom-kept-billing"
+            : "custom-kept";
         } finally {
           seatsChanged();
         }

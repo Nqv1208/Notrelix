@@ -5,8 +5,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Context;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Services;
+using Notrelix.Application.Features.Workspaces.Public.Settings;
 using Notrelix.Domain.Governance.Roles;
 using Notrelix.Domain.WorkManagement.Items;
+using Notrelix.Infrastructure.CrossContext.Integrations.WorkManagement;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Projections.Search;
 using Notrelix.Infrastructure.Messaging.Consumers.WorkManagement;
@@ -59,7 +61,7 @@ public sealed class CalendarEventChangedConsumerTests
 
         var saved = await db.BoardItems.SingleAsync(i => i.Id == item.Id);
         saved.Name.Should().Be("Ship it on Friday");
-        saved.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero));
+        saved.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero), "17:00 on the workspace's clock");
         saved.Version.Should().BeGreaterThan(before);
         saved.UpdatedBy.Should().Be(Binder);
     }
@@ -135,7 +137,38 @@ public sealed class CalendarEventChangedConsumerTests
         await Consumer(db).Consume(Fact(item.Id, title: new string('x', 501), due: new DateTime(2026, 12, 18)));
 
         item.Name.Should().Be("Ship it");
-        item.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero));
+        item.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task AnItemAlreadyDueThatDay_KeepsItsTime_AndATimedEventIsReadOnTheWorkspacesClock()
+    {
+        await using var db = CreateDb();
+        // 06:00 on 5 January in Viet Nam is still 4 January in UTC.
+        var due = new DateTimeOffset(2027, 1, 4, 23, 0, 0, TimeSpan.Zero);
+        var item = NewItem(db, due: due);
+        await db.SaveChangesAsync();
+
+        await Consumer(db).Consume(Fact(item.Id, due: new DateTime(2027, 1, 5)));
+        item.DueAt.Should().Be(due);
+
+        await Consumer(db).Consume(Fact(item.Id, due: new DateTime(2027, 1, 6, 22, 0, 0, DateTimeKind.Utc)));
+        item.DueAt.Should().Be(new DateTimeOffset(2027, 1, 7, 10, 0, 0, TimeSpan.Zero), "22:00 UTC is the 7th there");
+    }
+
+    [Theory]
+    [InlineData("Asia/Ho_Chi_Minh", 4, 23, 5)]
+    [InlineData("America/New_York", 5, 2, 4)]
+    public async Task TheCalendarPush_TakesTheDueDayOnTheWorkspacesClock(string zone, int utcDay, int utcHour, int expected)
+    {
+        await using var db = CreateDb();
+        var item = NewItem(db, due: new DateTimeOffset(2027, 1, utcDay, utcHour, 0, 0, TimeSpan.Zero));
+        await db.SaveChangesAsync();
+        var zones = Mock.Of<IWorkspaceTimeZoneFacts>(z => z.GetAsync(Workspace, It.IsAny<CancellationToken>()) == Task.FromResult(zone));
+
+        var facts = await new WorkItemCalendarFactsAdapter(db, zones).FindAsync(Workspace, item.Id, CancellationToken.None);
+
+        facts!.DueDay.Should().Be(new DateOnly(2027, 1, expected));
     }
 
     [Fact]
