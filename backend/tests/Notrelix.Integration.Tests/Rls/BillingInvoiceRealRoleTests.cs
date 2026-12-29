@@ -235,6 +235,9 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
 
     private Task<long> InvoiceCountAsync() => OwnerScalarAsync<long>("SELECT count(*) FROM billing.invoices");
 
+    private Task<Guid> ReceiptIdAsync(string eventId) =>
+        OwnerScalarAsync<Guid>("SELECT id FROM billing.billing_events WHERE provider_event_id = @e", ("e", eventId));
+
     private Task<string> ReceiptStatusAsync(string eventId) =>
         OwnerScalarAsync<string>("SELECT status FROM billing.billing_events WHERE provider_event_id = @e", ("e", eventId));
 
@@ -363,6 +366,27 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
         (await InvoiceCountAsync()).Should().Be(1);
         (await InvoiceStatusAsync("in_4")).Should().Be("Paid");
         (await OwnerScalarAsync<long>("SELECT count(*) FROM billing.billing_events WHERE status NOT IN ('Processed', 'Superseded')")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AWorker_ThatSawTheInvoiceEarlier_ReadsItAgain_AfterAnotherWorkerChangedIt()
+    {
+        await ReceiveAsync("invoice.finalized", "evt_s1", "in_8", "open", T0);
+        await ReceiveAsync("invoice.payment_failed", "evt_s2", "in_8", "open", T0.AddSeconds(1), 1);
+        await ReceiveAsync("invoice.paid", "evt_s3", "in_8", "paid", T0.AddSeconds(2), 2);
+
+        // Two workers take the events of one invoice in turn, each keeping its own scope for the whole pass.
+        await using var first = _host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        await using var second = _host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        var one = first.ServiceProvider.GetRequiredService<IBillingEventStore>();
+        var other = second.ServiceProvider.GetRequiredService<IBillingEventStore>();
+
+        await one.ApplyAsync(await ReceiptIdAsync("evt_s1"), CancellationToken.None);
+        await other.ApplyAsync(await ReceiptIdAsync("evt_s2"), CancellationToken.None);
+        await one.ApplyAsync(await ReceiptIdAsync("evt_s3"), CancellationToken.None);
+
+        (await InvoiceStatusAsync("in_8")).Should().Be("Paid");
+        (await ReceiptStatusAsync("evt_s3")).Should().Be("Processed");
     }
 
     [Fact]
