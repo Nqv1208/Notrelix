@@ -37,7 +37,7 @@ public sealed record WorkItemMoveResult(
 
 /// <summary>
 /// What a rule condition reads about an item: its group, its status option and the raw JSON text of
-/// its field values (by field id), when it was made and when it is due.
+/// its field values (by field id), when it was made and, while it is not completed, when it is due.
 /// </summary>
 public sealed record WorkItemFacts(
     Guid GroupId,
