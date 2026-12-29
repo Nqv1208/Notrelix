@@ -93,7 +93,7 @@ public sealed class WorkItemActionAdapter : IWorkActionPort
         Guid itemId, Guid boardId, AutomationPrincipal principal, CancellationToken cancellationToken)
     {
         var facts = await _workItemActions.GetItemFactsAsync(principal.WorkspaceId, itemId, boardId, cancellationToken);
-        return new WorkActionItemFacts(facts.GroupId, facts.StatusOptionId, facts.Name, facts.FieldValues);
+        return new WorkActionItemFacts(facts.GroupId, facts.StatusOptionId, facts.Name, facts.FieldValues, facts.CreatedAt, facts.DueAt);
     }
 
     public Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(

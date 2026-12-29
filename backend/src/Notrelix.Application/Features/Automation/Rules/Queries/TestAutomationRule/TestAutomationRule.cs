@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Automation.DTOs;
@@ -30,9 +31,17 @@ public sealed class TestAutomationRuleQueryHandler : IRequestHandler<TestAutomat
     private readonly IAutomationDbContext _context;
     private readonly AutomationExecutorAuthority _authority;
     private readonly IWorkActionPort _workActions;
+    private readonly ICurrentRequestContext _requestContext;
+    private readonly IDateTimeProvider _clock;
+    private readonly ITeamMembershipFacts? _teams;
 
-    public TestAutomationRuleQueryHandler(IAutomationDbContext context, AutomationExecutorAuthority authority, IWorkActionPort workActions)
+    public TestAutomationRuleQueryHandler(
+        IAutomationDbContext context, AutomationExecutorAuthority authority, IWorkActionPort workActions,
+        ICurrentRequestContext requestContext, IDateTimeProvider clock, ITeamMembershipFacts? teams = null)
     {
+        _requestContext = requestContext;
+        _clock = clock;
+        _teams = teams;
         _context = context;
         _authority = authority;
         _workActions = workActions;
@@ -73,7 +82,9 @@ public sealed class TestAutomationRuleQueryHandler : IRequestHandler<TestAutomat
             try
             {
                 var facts = await _workActions.GetItemFactsAsync(sample, board, principal, cancellationToken);
-                if (!AutomationConditions.Holds(conditions, facts))
+                // The person testing stands in for the person who would cause the trigger.
+                if (!await AutomationConditions.HoldsAsync(
+                        conditions, facts, _requestContext.UserId, _clock.UtcNow, rule.WorkspaceId, _teams, cancellationToken))
                     return Result<AutomationRuleTestDto>.Success(Report("conditions-not-met", []));
             }
             catch (Exception ex) when (ex is NotFoundException or ForbiddenException)

@@ -48,6 +48,40 @@ describe("What the rules API sends and reads", () => {
     ).toEqual(["007", 7]);
   });
 
+  it("sends any-of conditions with a nested group as the server's tree", async () => {
+    const { api, post } = apiOver();
+    await api.create("ws-1", {
+      name: "Tree",
+      trigger: "ItemCreated",
+      boardId: "b-1",
+      conditionsMatch: "any",
+      conditions: [
+        { type: "actor", userId: "u-1" },
+        {
+          type: "set",
+          match: "all",
+          conditions: [
+            { type: "team", teamId: "t-1" },
+            { type: "elapsed", since: "due", days: "2" },
+          ],
+        },
+      ],
+      actions: [{ type: "ChangeStatus", optionId: "o-1" }],
+    });
+    const body = (post.mock.calls[0] as unknown[])[1] as { conditions: string };
+    expect(JSON.parse(body.conditions)).toEqual({
+      any: [
+        { type: "actor", userId: "u-1" },
+        {
+          all: [
+            { type: "team", teamId: "t-1" },
+            { type: "elapsed", since: "due", days: 2 },
+          ],
+        },
+      ],
+    });
+  });
+
   it("sends a schedule the way the server's contract reads it, and reads a saved one back", async () => {
     const { api, post } = apiOver();
     await api.create("ws-1", {

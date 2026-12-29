@@ -196,6 +196,59 @@ describe.each([
     );
   }, 20_000);
 
+  it(`saves any-of conditions with a nested group about the person and the time (${locale})`, async () => {
+    const onCreate = vi.fn(async () => ({ ok: true as const }));
+    renderRules(copy, {
+      onCreate,
+      teams: [{ id: "tm-1", name: "Ke toan" }],
+    });
+    const rules = copy.automations.rules;
+    fireEvent.click(screen.getByRole("button", { name: rules.create }));
+    const form = screen.getByRole("form", { name: rules.form.title });
+    const f = rules.form;
+    fireEvent.change(within(form).getByLabelText(f.name), {
+      target: { value: "Nhắc" },
+    });
+    choose(within(form).getByLabelText(f.triggerGroup), "Cần làm");
+    choose(within(form).getByLabelText(f.group), "Hoàn thành");
+    const add = (within_: HTMLElement, name: string) =>
+      fireEvent.click(within(within_).getAllByRole("button", { name }).at(-1)!);
+    add(form, f.conditionTypes.actor);
+    choose(within(form).getByLabelText(f.person), "Minh Trần");
+    fireEvent.click(within(form).getByRole("button", { name: f.addGroup }));
+    const set = within(form).getByRole("group", {
+      name: fillCopy(f.groupTitle, { index: 2 }),
+    });
+    add(set, f.conditionTypes.team);
+    choose(within(set).getByLabelText(f.team), "Ke toan");
+    add(set, f.conditionTypes.elapsed);
+    fireEvent.change(within(set).getByLabelText(f.days), {
+      target: { value: "3" },
+    });
+    // Two entries at the top and two in the group: each list has its own match.
+    const [top] = within(form).getAllByLabelText(f.match);
+    choose(top!, f.matchAny);
+    fireEvent.click(within(form).getByRole("button", { name: f.submit }));
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conditionsMatch: "any",
+          conditions: [
+            { type: "actor", userId: "u-minh" },
+            {
+              type: "set",
+              match: "any",
+              conditions: [
+                { type: "team", teamId: "tm-1" },
+                { type: "elapsed", since: "due", days: "3" },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+  }, 20_000);
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-limit", locale)}stops adding actions at five (${locale})`, () => {
     renderRules(copy);
     fireEvent.click(screen.getByRole("button", { name: t.create }));
@@ -752,6 +805,45 @@ describe.each([
       ),
     );
   }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-person", locale)}keeps a person or team condition when the trigger becomes a schedule, says why on it and keeps the save locked until it is removed (${locale})`, () => {
+    renderRules(copy);
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    const add = (name: string) =>
+      fireEvent.click(within(form).getByRole("button", { name }));
+    const trigger = () => within(form).getByLabelText(t.form.trigger);
+    const save = within(form).getByRole("button", {
+      name: t.form.submit,
+    }) as HTMLButtonElement;
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Nhắc việc" },
+    });
+    choose(trigger(), t.triggers.ItemCreated);
+    add(t.form.addGroup);
+    const group = within(form).getByRole("group", {
+      name: fillCopy(t.form.groupTitle, { index: 1 }),
+    });
+    fireEvent.click(
+      within(group).getByRole("button", { name: t.form.conditionTypes.actor }),
+    );
+    choose(within(group).getByLabelText(t.form.person), "Lan Phạm");
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    expect(save.disabled).toBe(false);
+
+    choose(trigger(), t.triggers.ScheduleTrigger);
+    expect(within(group).getByRole("alert").textContent).toBe(
+      t.form.noPersonOnSchedule,
+    );
+    expect(save.disabled).toBe(true);
+
+    fireEvent.click(
+      within(group).getByRole("button", {
+        name: fillCopy(t.form.removeCondition, { index: 1 }),
+      }),
+    );
+    expect(within(form).queryByRole("alert")).toBeNull();
+  });
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-triggers", locale)}offers the triggers the runtime fires on (three facts and a schedule) and no other (${locale})`, () => {
     renderRules(copy);

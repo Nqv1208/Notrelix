@@ -56,7 +56,7 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 |---|---|---|---|---|---|---|---|---|
 | A | AUT-001 Rule lifecycle | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
 | B | AUT-002 Trigger model | 8 | 1 | 0 | 0 | 0 | 7 | 0 |
-| C | AUT-003 Condition model | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| C | AUT-003 Condition model | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | D | AUT-004 Action model | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | E | AUT-005 Enable/disable lifecycle | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | F | AUT-006 Source-event subscription/matching | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -68,7 +68,7 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 | L | AUT-012 Realtime execution status | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | M | AUT-013 Entitlement integration | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
 | N | AUT-014 Hardening/observability | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
-|  | Total | 79 | 4 | 1 | 0 | 0 | 74 | 0 |
+|  | Total | 79 | 3 | 1 | 0 | 0 | 75 | 0 |
 
 Integrations (letters follow INT-001 to INT-014):
 
@@ -180,7 +180,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-B08 | Start a rule from an inbound provider event | B Trigger model | system, after Integrations has verified and translated the event | N | N | N | N | DEFINED | deferred until verified provider intake exists |
 | UC-AUT-C01 | Add all-of equals conditions | C Condition model | as A01 | Y | Y | Y | N | DONE | Line 1: Application `AutomationMultiActionTests.Conditions_AreAnAndOfEqualsTests` (all must hold; a missing field value is not equal; an unknown kind is refused), `AutomationConditionSkipTests` (a condition not met does not run), `AutomationConditionSaveTests` (ten conditions saved, eleven refused, only the three kinds, board rules only, a status of another board refused by the board); Domain `AutomationConditionDefinitionTests`. Line 2: web `workspace-rules-create` builds a condition (group, status or field), `workspace-rules-typed-values` types a field condition's value, and a refused save is told at the part of the form it belongs to (`workspace-rules-field-error`). Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
 | UC-AUT-C02 | A condition not met is shown as skipped, not failed | C Condition model | any reader of run history (J01 permission) | Y | Y | Y | N | DONE | Line 1: Application `AutomationConditionSkipTests` (a condition not met keeps a Skipped run, dispatches nothing, counts no failure and leaves the rule on; a condition that cannot be checked keeps a Skipped run with its own reason `automation.conditions-unevaluable`, once per fact), Domain `AutomationExecutionSkippedTests`. Decision: an unevaluable condition is recorded as Skipped with that reason, not Failed, because a deleted or closed item is not the rule's defect and a Failed run would count toward switching the rule off. Line 2: web `workspace-rules-skip-reasons` (the run log words conditions not met, conditions could not be checked, account suspended, chain stopped and rate limited, never as a failure). Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
-| UC-AUT-C03 | Actor and time conditions, OR and nesting | C Condition model | as A01 | N | N | N | N | DEFINED | deferred by decision OD4 |
+| UC-AUT-C03 | Actor and time conditions, OR and nesting | C Condition model | as A01 | Y | Y | N | N | DONE | built; see the State line |
 | UC-AUT-D01 | Move the item to a group | D Action model | executor (bound creator) holding the MoveItem decision on the item | Y | Y | Y | Y | DONE | Integration `AutomationMoveItemExecutorCompositionIntegrationTests`, Application `AutomationExecutorIdentityTests`; web action picker `workspace-rules-create` |
 | UC-AUT-D02 | Change the item status | D Action model | executor with edit permission on the item | Y | Y | Y | Y | DONE | Integration `AutomationWorkActionChainIntegrationTests`; web action picker `workspace-rules-create`, `workspace-rules-edit` |
 | UC-AUT-D03 | Assign a person | D Action model | executor with permission to assign on the item | Y | Y | Y | Y | DONE | Integration `AutomationWorkActionChainIntegrationTests`; Application `AutomationMultiActionTests` (a redelivery assigns once); web action picker |
@@ -571,15 +571,15 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Capability: AUT-003 Condition model
 - Actors and permission: as A01.
 - Preconditions: none.
-- Input: conditions ActorIsUser, ActorInTeam, TimeElapsed.
-- Output: not released.
-- Main flow: none.
-- No-op / rejection / concurrency / retry: the API refuses these types while unreleased (AIREQ024).
-- UI states: not shown.
+- Input: conditions ActorIsUser, ActorInTeam, TimeElapsed, and how they combine (all, any, one nested group).
+- Output: the rule runs when the tree holds, otherwise the run is kept as Skipped (C02).
+- Main flow: 1. Add conditions or a group in the rule editor. 2. Choose all or any. 3. Save as A01.
+- No-op / rejection / concurrency / retry: an unknown type, a second level of nesting, an empty group, more than ten tests, a person who is not a member or a team that is not active is refused at save; a scheduled rule refuses person and team conditions; with nobody behind the trigger those tests do not hold.
+- UI states: match choice (from two entries), group box, person, team, days and since fields.
 - Rules: automation.md §31, §34; owner decision 44 (OD4).
-- Acceptance: Given the type `ActorIsUser`, When saved, Then rejected as unknown.
-- Evidence: BE enum `AutomationConditionType` only · FE none · Design none · Tests T-AD `AutomationConditionDefinitionTests` · Real e2e none
-- State: DEFINED — deferred by decision OD4.
+- Acceptance: Given "any of: the actor is A, or a group of team T and due for 3 days", When the trigger is caused by A, Then the rule runs; When it is caused by nobody listed, Then the run is Skipped.
+- Evidence: BE `AutomationConditions` (tree, `HoldsAsync`), `AutomationExecutorAuthority` (targets at save and check), `ITeamMembershipFacts`, `WorkItemFacts.CreatedAt/DueAt` · FE `ConditionList` in the board rule editor, rule sentence, vi and en · Design none (reuses the rules form) · Tests `AutomationConditionTreeTests`, web `workspace-rules` and `workspace-automations-api` tests · Real e2e none
+- State: DONE — Lead decision (2026-12-18) lifted OD4. A time test counts whole days since the item was created or fell due, read when the rule runs; the due test never holds for a completed item, which is not overdue; it does not start a rule by itself (a scheduled rule does). A test run uses the person testing as the actor. The older experimental `AutomationConditionType` entity is not used.
 
 ## Capability D. Action model
 
@@ -2372,6 +2372,7 @@ For `docs/product/integrations.md`:
 - 2026-12-13, UC-INT-K03: tabs show one panel at a time and each panel has a height floor, because a tab strip that moves when the content below it changes height reads as a jump.
 - 2026-12-13, UC-INT-K03: no new endpoint, because the detail, activity and used-by reads already carry everything the four tabs show.
 - 2026-12-13, UC-INT-K03: the missing `connectionId` writer is tracked under UC-AUT-D09, not under this screen, because the fix is in the rule editor and the Used by tab already reads the right endpoint.
+- 2026-12-28 UC-AUT-C03: built on the lead decision of 2026-12-18: all or any with one nested group, at most ten tests; person and team tests read who caused the trigger (team membership as it is when the rule runs, nobody means not met); the time test is whole days since creation or the due date; a scheduled rule takes no person or team test.
 - 2026-12-13 UC-AUT-A08: stays deferred and is not built, because the frozen P5 decisions defer templates, no later decision lifted that (unlike scheduling), and there is no drawn gallery, no template content and no definition schema; the build order is in the use case.
 - 2026-12-13 UC-AUT-K08: the editor offers daily and weekly schedules only, because the server refuses cron, interval and one-time schedules and a rule that can never fire is not saved.
 - 2026-12-13 UC-AUT-K08: the next-run preview is computed in the browser with the server's rules for the next occurrence (a new schedule would otherwise need a preview endpoint and a round trip on every keystroke), and it is a preview: the scheduler decides when the rule really runs.

@@ -306,17 +306,19 @@ public class AutomationMultiActionTests
     }
 
     [Fact]
-    public void Conditions_AreAnAndOfEqualsTests()
+    public async Task Conditions_AreAnAndOfEqualsTests()
     {
         var group = Guid.NewGuid();
         var json = $$"""{"all":[{"type":"group","groupId":"{{group}}"},{"type":"status","optionId":"{{Option}}"},{"type":"field","fieldId":"{{Field}}","value":"Urgent"}]}""";
         AutomationConditions.TryParse(json, out var conditions).Should().BeTrue();
         var matching = new WorkActionItemFacts(group, Option, "t", new Dictionary<Guid, string> { [Field] = "\"Urgent\"" });
 
-        AutomationConditions.Holds(conditions, matching).Should().BeTrue();
-        AutomationConditions.Holds(conditions, matching with { GroupId = Guid.NewGuid() }).Should().BeFalse();
-        AutomationConditions.Holds(conditions, matching with { StatusOptionId = null }).Should().BeFalse();
-        AutomationConditions.Holds(conditions, matching with { FieldValues = new Dictionary<Guid, string>() }).Should().BeFalse();
+        Task<bool> Holds(WorkActionItemFacts facts) => AutomationConditions.HoldsAsync(
+            conditions, facts, null, DateTimeOffset.UtcNow, Guid.NewGuid(), null, CancellationToken.None);
+        (await Holds(matching)).Should().BeTrue();
+        (await Holds(matching with { GroupId = Guid.NewGuid() })).Should().BeFalse();
+        (await Holds(matching with { StatusOptionId = null })).Should().BeFalse();
+        (await Holds(matching with { FieldValues = new Dictionary<Guid, string>() })).Should().BeFalse();
         AutomationConditions.TryParse("""{"all":[{"type":"nope"}]}""", out _).Should().BeFalse();
     }
 }

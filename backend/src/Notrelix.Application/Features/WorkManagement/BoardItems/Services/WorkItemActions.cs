@@ -267,7 +267,10 @@ public sealed class WorkItemActions : IWorkItemActions
             item.GroupId,
             statusOption,
             item.Name,
-            values.Where(v => !v.Value.IsEmpty).ToDictionary(v => v.FieldId, v => v.Value.Data.Value));
+            values.Where(v => !v.Value.IsEmpty).ToDictionary(v => v.FieldId, v => v.Value.Data.Value),
+            item.CreatedAt,
+            // A finished item is not overdue, so it has no due to count from (as in the work reports).
+            item.CompletedAt is null ? item.DueAt : null);
     }
 
     public async Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
