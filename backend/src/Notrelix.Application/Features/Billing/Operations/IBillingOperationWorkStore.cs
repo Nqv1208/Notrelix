@@ -2,10 +2,13 @@ using Notrelix.Domain.Billing.Operations;
 
 namespace Notrelix.Application.Features.Billing.Operations;
 
-/// <summary>An operation taken for one provider attempt, with the provider's id of the invoice or subscription it is about, if any.</summary>
+/// <summary>
+/// An operation taken for one provider attempt, with the provider's id of the invoice or subscription it is about, if any. A checkout
+/// carries the number of members the account pays for now.
+/// </summary>
 public sealed record ClaimedBillingOperation(
     Guid Id, Guid AccountId, Guid WorkspaceId, BillingOperationKind Kind, string? PlanFamily, int Attempt, string? ProviderInvoiceId = null,
-    string? ProviderSubscriptionId = null);
+    string? ProviderSubscriptionId = null, int MemberSeats = 1);
 
 /// <summary>
 /// The worker side of billing operations. Each call is its own short unit of work: no call holds a database transaction across the

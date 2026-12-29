@@ -15,7 +15,8 @@ public sealed record ProviderEventFacts(
     bool? CancelAtPeriodEnd,
     string? PriceId = null,
     string? DefaultMethodId = null,
-    ProviderInvoiceFacts? Invoice = null)
+    ProviderInvoiceFacts? Invoice = null,
+    int? Quantity = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -55,7 +56,8 @@ public sealed record ProviderEventFacts(
         return new ProviderEventFacts(customer, subscriptionId, status, period, ReadCancelAtPeriodEnd(obj, period),
             objectType == "subscription" ? ReadPriceId(obj) : null,
             objectType == "subscription" ? StringAt(obj, "default_payment_method") : null,
-            objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null);
+            objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null,
+            objectType == "subscription" ? ReadQuantity(obj) : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>
@@ -73,11 +75,22 @@ public sealed record ProviderEventFacts(
 
     /// <summary>The provider price of the subscription's first item. Only a subscription object carries its items.</summary>
     private static string? ReadPriceId(JsonElement obj) =>
+        FirstItem(obj) is { } item && item.TryGetProperty("price", out var price) && price.ValueKind == JsonValueKind.Object
+            ? StringAt(price, "id")
+            : null;
+
+    /// <summary>The number of members the provider bills on the subscription's first item.</summary>
+    private static int? ReadQuantity(JsonElement obj) =>
+        FirstItem(obj) is { } item && item.TryGetProperty("quantity", out var value) && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt32(out var quantity) && quantity > 0
+            ? quantity
+            : null;
+
+    private static JsonElement? FirstItem(JsonElement obj) =>
         obj.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object
         && items.TryGetProperty("data", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0
-        && list[0].ValueKind == JsonValueKind.Object && list[0].TryGetProperty("price", out var price)
-        && price.ValueKind == JsonValueKind.Object
-            ? StringAt(price, "id")
+        && list[0].ValueKind == JsonValueKind.Object
+            ? list[0]
             : null;
 
     /// <summary>
@@ -96,13 +109,8 @@ public sealed record ProviderEventFacts(
         var source = obj;
         if (!obj.TryGetProperty("current_period_start", out _) && !obj.TryGetProperty("current_period_end", out _))
         {
-            if (!(obj.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object
-                && items.TryGetProperty("data", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0
-                && list[0].ValueKind == JsonValueKind.Object))
-            {
-                return null;
-            }
-            source = list[0];
+            if (FirstItem(obj) is not { } item) return null;
+            source = item;
         }
 
         return UnixAt(source, "current_period_start") is { } start && UnixAt(source, "current_period_end") is { } end

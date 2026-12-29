@@ -218,6 +218,8 @@ export const en = {
         "no-seat": "no member seat is free.",
         "seats-on-hold":
           "new members are on hold until an overdue payment is settled.",
+        "billing-owner-only":
+          "only an account Owner changes who sees or manages billing.",
         forbidden: "you can't give this role.",
         failed: "it couldn't be saved; try again later.",
       },
@@ -233,6 +235,10 @@ export const en = {
         "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
       "custom-kept":
         "“{{role}}” still applies, so {{name}}'s permissions are the same as before. The new role is saved and takes over once “{{role}}” is taken off. Try again.",
+      "billing-owner-only":
+        "Only an account Owner can give or take away a role that sees or manages billing. Nothing changed.",
+      "custom-kept-billing":
+        "“{{role}}” still applies, so {{name}}'s permissions are the same as before. The new role is saved and takes over once an account Owner takes “{{role}}” off, because it includes billing.",
       forbidden: "Only the workspace Owner can give custom roles.",
       failed: "The role couldn't be changed. Nothing changed; try again.",
     },
@@ -685,6 +691,8 @@ export const vi: WorkspaceMembersCopy = {
         "no-seat": "không còn chỗ thành viên trong gói.",
         "seats-on-hold":
           "chưa thêm được thành viên mới cho tới khi thanh toán xong khoản quá hạn.",
+        "billing-owner-only":
+          "chỉ Chủ sở hữu tài khoản đổi được người xem hoặc quản lý thanh toán.",
         forbidden: "bạn không gán được vai trò này.",
         failed: "chưa lưu được, thử lại sau.",
       },
@@ -701,6 +709,10 @@ export const vi: WorkspaceMembersCopy = {
         "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
       "custom-kept":
         "“{{role}}” vẫn đang áp dụng nên quyền của {{name}} vẫn như cũ. Vai trò mới đã lưu và có hiệu lực khi gỡ xong “{{role}}”. Thử lại nhé.",
+      "billing-owner-only":
+        "Chỉ Chủ sở hữu tài khoản gán hoặc gỡ được vai trò xem hay quản lý thanh toán. Chưa có gì thay đổi.",
+      "custom-kept-billing":
+        "“{{role}}” vẫn đang áp dụng nên quyền của {{name}} vẫn như cũ. Vai trò mới đã lưu và có hiệu lực khi Chủ sở hữu tài khoản gỡ “{{role}}”, vì vai trò này có quyền thanh toán.",
       forbidden: "Chỉ Chủ sở hữu workspace gán được vai trò tuỳ chỉnh.",
       failed: "Không đổi được vai trò. Chưa có gì thay đổi; thử lại nhé.",
     },

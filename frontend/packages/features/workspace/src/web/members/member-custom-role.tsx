@@ -49,11 +49,15 @@ export type CustomRoleFailure =
   | "archived"
   | "no-seat"
   | "seats-on-hold"
+  | "billing-owner-only"
   | "forbidden"
   | "failed";
 
 /** `custom-kept`: the new built-in role is saved, but the custom role could not be taken off and still applies. */
-export type RoleChangeFailure = CustomRoleFailure | "custom-kept";
+export type RoleChangeFailure =
+  | CustomRoleFailure
+  | "custom-kept"
+  | "custom-kept-billing";
 
 /** The plan's member seats; `limit` is null when the plan has no limit. */
 export interface SeatCheck {

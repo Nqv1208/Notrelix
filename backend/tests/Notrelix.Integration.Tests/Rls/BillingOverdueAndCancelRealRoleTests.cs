@@ -10,6 +10,7 @@ using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Provider;
+using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Domain.Billing.Customers;
 using Notrelix.Domain.Billing.Subscriptions;
@@ -90,6 +91,15 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
             lock (Changes) Changes.Add(request);
             return Task.FromResult(Result ?? BillingProviderResult<ProviderSubscriptionTerms>.Success(new(request.CancelAtPeriodEnd)));
         }
+
+        public List<(string Id, int Quantity)> Quantities { get; } = [];
+
+        public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
+            string providerSubscriptionId, int quantity, CancellationToken cancellationToken)
+        {
+            Quantities.Add((providerSubscriptionId, quantity));
+            return Task.FromResult(BillingProviderResult<ProviderSubscriptionQuantity>.Success(new(quantity)));
+        }
     }
 
     // ───────────────────────── Seeds, provider events and worker passes ─────────────────────────
@@ -136,7 +146,7 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private Task SubscriptionEventAsync(
         string eventId, DateTimeOffset created, bool ends, string status = "active", string type = "customer.subscription.updated",
-        DateTimeOffset? periodEnd = null) =>
+        DateTimeOffset? periodEnd = null, int quantity = 1) =>
         ReceiveAsync(type, eventId, created, Sub, new
         {
             @object = "subscription",
@@ -150,6 +160,7 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
                 {
                     new
                     {
+                        quantity,
                         current_period_start = (periodEnd ?? PeriodEnd).AddDays(-30).ToUnixTimeSeconds(),
                         current_period_end = (periodEnd ?? PeriodEnd).ToUnixTimeSeconds(),
                     },
@@ -190,6 +201,47 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private Task<BillingLifecycleRunSummary> RunLifecycleAsync() =>
         WorkerAsync<BillingLifecycleRunner, BillingLifecycleRunSummary>(r => r.RunOnceAsync(100, CancellationToken.None));
+
+    private Task<int> BillMembersAsync() =>
+        WorkerAsync<BillingSeatQuantityRunner, int>(r => r.RunOnceAsync(100, CancellationToken.None));
+
+    [Fact]
+    public async Task TheBilledMembers_FollowPeopleWhoJoinAndLeave_AndGuestsAreFree()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedSubscriptionAsync(_b, providerId: null);
+        await SubscriptionEventAsync("evt_members_1", T0, ends: false);
+        await ApplyEventsAsync();
+        (await BillMembersAsync()).Should().Be(0, "one member is billed and one is there; the other account is not billed by the provider");
+
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            var joined = User.Create("billed-member@example.com", "Joined", "hash", T0, hasPasswordCredential: true);
+            var guest = User.Create("billed-guest@example.com", "Guest", "hash", T0, hasPasswordCredential: true);
+            owner.Users.AddRange(joined, guest);
+            owner.WorkspaceMembers.Add(WorkspaceMember.Create(_a.AccountId, _a.WorkspaceId, joined.Id, WorkspaceRole.Member, _a.User.Id, T0));
+            owner.WorkspaceMembers.Add(WorkspaceMember.Create(_a.AccountId, _a.WorkspaceId, guest.Id, WorkspaceRole.Guest, _a.User.Id, T0));
+            await owner.SaveChangesAsync();
+        }
+
+        (await BillMembersAsync()).Should().Be(1);
+        _provider.Quantities.Should().Equal((Sub, 2));
+
+        await SubscriptionEventAsync("evt_members_2", T0.AddMinutes(1), ends: false, quantity: 2);
+        await ApplyEventsAsync();
+        (await BillMembersAsync()).Should().Be(0, "the provider reported the new number");
+
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            await owner.WorkspaceMembers.Where(m => m.WorkspaceId == _a.WorkspaceId && m.UserId != _a.User.Id && m.Role == WorkspaceRole.Member)
+                .ExecuteDeleteAsync();
+        }
+
+        await BillMembersAsync();
+        _provider.Quantities.Should().Equal((Sub, 2), (Sub, 1));
+    }
 
     // ───────────────────────── Requests and reads ─────────────────────────
 

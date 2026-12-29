@@ -109,6 +109,22 @@ internal static class CustomRoleRules
     /// <summary>The billing actions among the given ones, ordered, so two role states can be compared.</summary>
     public static string[] BillingOf(IEnumerable<string> actions) => actions.Intersect(BillingActions).Order().ToArray();
 
+    /// <summary>
+    /// Taking a billing right away is the account Owner's decision, as giving one is: asked before a person's custom role is
+    /// replaced or removed. Removing or suspending the person from the workspace does not ask it.
+    /// </summary>
+    public static async Task EnsureMayTakeAsync(
+        IGovernanceDbContext context, IAccountMembershipFacts accounts, Guid accountId, Guid roleId, Guid userId, CancellationToken cancellationToken)
+    {
+        var held = await context.CustomRoles.Include(r => r.Permissions)
+            .FirstOrDefaultAsync(r => r.Id == roleId && r.AccountId == accountId, cancellationToken)
+            ?? throw new NotFoundException("CustomRole", roleId);
+        if (BillingOf(held.AddedActions).Length > 0)
+        {
+            await EnsureBillingAuthorityAsync(accounts, accountId, userId, cancellationToken);
+        }
+    }
+
     /// <summary>Managing billing includes seeing it: a role that adds ManageBilling adds ViewBilling too.</summary>
     public static string[] WithImplied(IEnumerable<string> added)
     {

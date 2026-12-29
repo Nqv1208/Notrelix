@@ -289,6 +289,21 @@ public sealed class CustomRolePipelineIntegrationTests : IAsyncLifetime
 
         await OrgTreeTestHost.SendIdempotentAsync(asOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, pays.Id));
         (await AssignmentsAsync(stack.WorkspaceId)).Should().ContainSingle();
+
+        // Nor can the Admin take billing from the manager, by moving them to another role or by taking theirs off.
+        var plain = await SendRoleAsync(asOwner, Create("Plain", added: [], removed: ["CreateBoard"]));
+        var moved = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
+            asAdmin, new AssignCustomRoleCommand(stack.WorkspaceId, member, plain.Id)));
+        moved.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
+        var removed = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
+            asAdmin, new RemoveCustomRoleAssignmentCommand(stack.WorkspaceId, member)));
+        removed.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
+        (await AssignmentsAsync(stack.WorkspaceId)).Should().ContainSingle();
+
+        await OrgTreeTestHost.SendIdempotentAsync(asOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, plain.Id));
+        await OrgTreeTestHost.SendIdempotentAsync(asOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, pays.Id));
+        await OrgTreeTestHost.SendIdempotentAsync(asOwner, new RemoveCustomRoleAssignmentCommand(stack.WorkspaceId, member));
+        (await AssignmentsAsync(stack.WorkspaceId)).Should().BeEmpty();
     }
 
     // ── UC-GOV-C02: change ──────────────────────────────────────────────────

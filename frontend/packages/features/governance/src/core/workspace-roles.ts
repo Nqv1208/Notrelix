@@ -212,6 +212,7 @@ export type AssignFailure =
   | "archived"
   | "no-seat"
   | "seats-on-hold"
+  | "billing-owner-only"
   | "forbidden"
   | "failed";
 
@@ -243,6 +244,8 @@ export function assignFailureOf(error: unknown): AssignFailure {
     codes.includes("Workspaces_Member_SeatsOnHold")
   )
     return "seats-on-hold";
+  if (codes.includes("Governance_Role_BillingOwnerOnly"))
+    return "billing-owner-only";
   if (refusal.status === 403) return "forbidden";
   // The member left the workspace between the list and the write.
   if (refusal.status === 404) return "gone";

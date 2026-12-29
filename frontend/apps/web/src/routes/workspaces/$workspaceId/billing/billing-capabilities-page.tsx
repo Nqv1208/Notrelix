@@ -240,6 +240,9 @@ export function BillingCapabilitiesPage() {
           onSubscribe={
             canManage ? (planCode) => checkout.start(planCode) : undefined
           }
+          memberCount={
+            capabilities.data?.find((c) => c.code === "MEMBER_SEAT")?.used
+          }
           onRetry={() => void plan.refetch()}
         />
       ) : (

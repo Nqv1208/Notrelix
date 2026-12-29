@@ -51,6 +51,12 @@ public sealed class BillingSeatPathsRealRoleTests : IAsyncLifetime
     {
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "seat-paths@example.com", "SeatPaths", "hash");
+        // As after registering: the person also owns the account, which giving or taking a billing role asks for.
+        await SeedAsync((db, now) =>
+        {
+            db.AccountMembers.Add(AccountMember.Create(_a.AccountId, _a.User.Id, AccountRole.Owner, _a.User.Id, now));
+            return Task.CompletedTask;
+        });
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
     }
 

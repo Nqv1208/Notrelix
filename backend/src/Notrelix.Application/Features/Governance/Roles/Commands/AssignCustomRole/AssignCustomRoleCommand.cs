@@ -95,6 +95,11 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
             await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
         }
 
+        if (current is not null)
+        {
+            await CustomRoleRules.EnsureMayTakeAsync(_context, _accounts, accountId, current.CustomRoleId, _request.UserId, cancellationToken);
+        }
+
         // A Guest given a Member-or-higher base takes a member seat.
         if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest)
         {
