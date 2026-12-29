@@ -147,6 +147,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IWorkspaceMemberFacts, Notrelix.Application.Features.Workspaces.Members.Services.WorkspaceMemberFacts>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Teams.ITeamMembershipFacts, Notrelix.Application.Features.Workspaces.Teams.Services.TeamMembershipFacts>();
         services.AddScoped<Notrelix.Application.Features.Governance.Roles.CustomRoleChangeRecorder>();
+        services.AddScoped<Notrelix.Application.Features.Governance.Public.Roles.ICustomRoleHolderFacts, Notrelix.Application.Features.Governance.Roles.CustomRoleHolderFacts>();
         services.AddScoped<Notrelix.Application.Features.Chat.Messages.Services.ChatSystemMessages>();
         services.AddScoped<Notrelix.Application.Features.Chat.Audit.Services.ChatAuditFacts>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Services.DashboardWidgetFigures>();

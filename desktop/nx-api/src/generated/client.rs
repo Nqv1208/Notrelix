@@ -12498,6 +12498,28 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+        #[serde(
+            rename = "isOwner",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_owner: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -12524,6 +12546,12 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub cancellation: ::std::option::Option<
             NotrelixApplicationFeaturesBillingSubscriptionsBillingCancellationDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub managers: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            >,
         >,
         #[serde(
             rename = "nextChange",
@@ -73367,6 +73395,98 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            is_owner: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            fn default() -> Self {
+                Self {
+                    is_owner: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            pub fn is_owner<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_owner = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_owner: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    is_owner: value.is_owner?,
+                    name: value.name?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+        >
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+            ) -> Self {
+                Self {
+                    is_owner: Ok(value.is_owner),
+                    name: Ok(value.name),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto {
             at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -73451,6 +73571,14 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            managers: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
             next_change: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingSubscriptionNextChangeDto,
@@ -73514,6 +73642,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(Default::default()),
                     cancellation: Ok(Default::default()),
+                    managers: Ok(Default::default()),
                     next_change: Ok(Default::default()),
                     overdue: Ok(Default::default()),
                     payment_failing: Ok(Default::default()),
@@ -73557,6 +73686,24 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for cancellation: {e}")
+                    });
+                self
+            }
+            pub fn managers<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.managers = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for managers: {e}")
                     });
                 self
             }
@@ -73738,6 +73885,7 @@ pub mod types {
                 Ok(Self {
                     cancel_at_period_end: value.cancel_at_period_end?,
                     cancellation: value.cancellation?,
+                    managers: value.managers?,
                     next_change: value.next_change?,
                     overdue: value.overdue?,
                     payment_failing: value.payment_failing?,
@@ -73763,6 +73911,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(value.cancel_at_period_end),
                     cancellation: Ok(value.cancellation),
+                    managers: Ok(value.managers),
                     next_change: Ok(value.next_change),
                     overdue: Ok(value.overdue),
                     payment_failing: Ok(value.payment_failing),

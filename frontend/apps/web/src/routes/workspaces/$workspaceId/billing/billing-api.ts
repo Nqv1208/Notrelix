@@ -152,6 +152,11 @@ function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
           : null,
     },
     overdue: row.overdue ? toOverdue(row.overdue) : null,
+    managers: (row.managers ?? []).map((manager) => ({
+      userId: manager.userId ?? "",
+      name: manager.name ?? "",
+      isOwner: manager.isOwner === true,
+    })),
   };
 }
 

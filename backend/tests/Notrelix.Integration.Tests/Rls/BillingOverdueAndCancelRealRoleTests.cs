@@ -481,6 +481,32 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ADelegateWithABillingRole_ManagesIt_AndIsListedBesideTheOwner()
+    {
+        await SeedSubscriptionAsync(_a);
+        var delegated = await AppRoleMembers.AddAsync(_fixture, _a, "Delegate", WorkspaceRole.Member, WorkspaceMemberStatus.Active, "hash");
+        var viewer = await AppRoleMembers.AddAsync(_fixture, _a, "Reader", WorkspaceRole.Member, WorkspaceMemberStatus.Active, "hash");
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            var manage = CustomRole.Create(_a.AccountId, "Pays", null, CustomRoleBase.Member, ["ViewBilling", "ManageBilling"], [], _a.User.Id, DateTimeOffset.UtcNow);
+            var view = CustomRole.Create(_a.AccountId, "Sees", null, CustomRoleBase.Member, ["ViewBilling"], [], _a.User.Id, DateTimeOffset.UtcNow);
+            owner.CustomRoles.AddRange(manage, view);
+            owner.MemberRoleAssignments.Add(MemberRoleAssignment.Create(_a.AccountId, _a.WorkspaceId, delegated.Id, manage.Id, DateTimeOffset.UtcNow));
+            owner.MemberRoleAssignments.Add(MemberRoleAssignment.Create(_a.AccountId, _a.WorkspaceId, viewer.Id, view.Id, DateTimeOffset.UtcNow));
+            await owner.SaveChangesAsync();
+        }
+
+        var managers = (await ReadAsync(viewer)).GetProperty("managers").EnumerateArray()
+            .Select(m => (m.GetProperty("userId").GetGuid(), m.GetProperty("isOwner").GetBoolean()));
+        managers.Should().Equal((_a.User.Id, true), (delegated.Id, false));
+
+        (await ChangeAsync("cancel", Guid.NewGuid(), who: delegated)).Status.Should().Be(HttpStatusCode.OK);
+        (await OperationCountAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task OnlyTheApplicationLoginExecutesTheFunction_AndOnlyInItsOwnScope()
     {
         await SeedSubscriptionAsync(_a);

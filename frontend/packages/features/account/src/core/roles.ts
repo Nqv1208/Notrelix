@@ -241,6 +241,7 @@ export type RoleSaveFailure =
   | "plan"
   | "archived"
   | "forbidden"
+  | "billing-owner"
   | "invalid"
   | "failed";
 
@@ -260,6 +261,7 @@ const ROLE_FAILURE_BY_CODE: Readonly<Record<string, RoleSaveFailure>> = {
   Governance_Role_LimitReached: "limit",
   Governance_Role_Archived: "archived",
   "plan.feature_not_enabled": "plan",
+  Governance_Role_BillingOwnerOnly: "billing-owner",
 };
 
 /** A business rule refusal names itself in `ruleCode`; a conflict or a plan refusal in `errorCode`. */
@@ -330,7 +332,8 @@ export function moveDifference(
   return { gained, lost };
 }
 
-export type RoleArchiveFailure = "stale" | "forbidden" | "failed";
+export type RoleArchiveFailure =
+  "stale" | "forbidden" | "billing-owner" | "failed";
 
 /** A changed list of holders (a new assignment, a moved target) reads as stale: reload and choose again. */
 export function roleArchiveFailureOf(error: unknown): RoleArchiveFailure {
@@ -347,6 +350,8 @@ export function roleArchiveFailureOf(error: unknown): RoleArchiveFailure {
     codes.includes("Governance_Role_ArchiveTargetInvalid")
   )
     return "stale";
+  if (codes.includes("Governance_Role_BillingOwnerOnly"))
+    return "billing-owner";
   if (refusal.status === 403) return "forbidden";
   return "failed";
 }
