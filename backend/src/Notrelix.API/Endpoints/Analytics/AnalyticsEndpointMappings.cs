@@ -40,6 +40,11 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetIntegrationSyncReport();
 
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/usage-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetSeatUsageReport();
+
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-report")
             .WithTags("Analytics")
             .WithOpenApi()

@@ -642,6 +642,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/usage-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get seats and usage against the plan limits, with the members added per week
+         * @description Needs ViewBilling. Seats, storage, automation rules and workspaces are account-wide and read now; membersAdded counts joins to this workspace per week and is not a history of seats in use.
+         */
+        get: operations["Analytics.Reports.GetSeatUsageReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -12722,6 +12742,26 @@ export interface components {
             weeks?: number;
             connections?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"][] | null;
         };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            added?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            usage?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto"][] | null;
+            membersAdded?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto": {
+            code?: string | null;
+            included?: boolean;
+            /** Format: int32 */
+            used?: number;
+            /** Format: int32 */
+            limit?: number | null;
+        };
         "Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto": {
             /** Format: uuid */
             userId?: string | null;
@@ -17608,6 +17648,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetSeatUsageReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto"];
                 };
             };
             /** @description Bad Request */
