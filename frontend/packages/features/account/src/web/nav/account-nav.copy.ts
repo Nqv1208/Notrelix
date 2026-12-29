@@ -13,6 +13,7 @@ export const en = {
   providers: "Connected accounts",
   tokens: "API tokens",
   workspaces: "Your workspaces",
+  accounts: "Your accounts",
   menuSettings: "Settings",
 };
 
@@ -29,6 +30,7 @@ export const vi: AccountNavCopy = {
   providers: "Tài khoản liên kết",
   tokens: "Token API",
   workspaces: "Workspace của bạn",
+  accounts: "Tài khoản của tôi",
   menuSettings: "Cài đặt",
 };
 

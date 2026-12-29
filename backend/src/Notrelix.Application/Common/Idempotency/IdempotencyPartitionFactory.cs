@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Requests.Scoping;
+
 namespace Notrelix.Application.Common.Idempotency;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace Notrelix.Application.Common.Idempotency;
 ///   account:{accountId:N}
 ///   account:{accountId:N}:workspace:{workspaceId:N}
 ///   account:{accountId:N}:user:{userId:N}
+///   user:{userId:N}                          (a global request: the person acts before any Account is chosen)
 /// </summary>
 public sealed class IdempotencyPartitionFactory
 {
@@ -43,6 +46,16 @@ public sealed class IdempotencyPartitionFactory
                     "AccountId is required for account-scoped idempotency partition.");
 
             return $"account:{accountId:N}";
+        }
+
+        // A global request names no Account (creating the person's next Account, accepting an invitation): the key
+        // belongs to the signed-in person alone, so two people never share a key and a retry finds its first answer.
+        if (request is IGlobalRequest)
+        {
+            return _tenantContext.UserId is { } globalUserId
+                ? $"user:{globalUserId:N}"
+                : throw new SecurityMisconfigurationException(
+                    "UserId is required for global idempotency partition.");
         }
 
         if (_tenantContext.IsSystemContext)

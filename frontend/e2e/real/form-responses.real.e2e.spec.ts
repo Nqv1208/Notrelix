@@ -146,7 +146,7 @@ test("a manager turns one response into an item, rejects one with a reason and m
   // Rejection: a guest cannot read or handle the responses.
   const guest = await signedInAs(browser, realUsers.workspaceGuest);
   const read = await guest.page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/forms/${form.id}/submissions`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/forms/${form.id}/submissions`,
   );
   expect([403, 404]).toContain(read.status());
   const handle = await apiWrite(

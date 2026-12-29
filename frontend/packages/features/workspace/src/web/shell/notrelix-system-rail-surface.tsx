@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  Check,
   ChevronRight,
   Inbox,
   Pin,
@@ -48,6 +49,25 @@ export interface SystemRailWorkspace {
   readonly current: boolean;
 }
 
+/** One Account of the person in the account switcher (Acc-Switcher). */
+export interface SystemRailAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly initials: string;
+  /** Mark tone; identity only, never status. */
+  readonly tone: MarkToneId;
+  /** The person's role there, already in words ("Owner · Suspended" when the Account is unavailable). */
+  readonly meta: string;
+  /** The Account in use: marked, and choosing it does nothing. */
+  readonly current: boolean;
+}
+
+export interface SystemRailAccountSwitcher {
+  readonly accounts: readonly SystemRailAccount[];
+  readonly onSwitch: (accountId: string) => void;
+  readonly onOpenAll: () => void;
+}
+
 export interface NotrelixSystemRailSurfaceProps {
   readonly copy: NotrelixSystemRailCopy;
   readonly presentation: SystemRailPresentation;
@@ -77,6 +97,8 @@ export interface NotrelixSystemRailSurfaceProps {
     readonly accountName: string;
     readonly onOpen: () => void;
   } | null;
+  /** Given only to a person in two or more Accounts: a single Account has no switcher. */
+  readonly accountSwitcher?: SystemRailAccountSwitcher | null;
   readonly onTogglePinned: () => void;
   readonly onClose: () => void;
 }
@@ -164,6 +186,7 @@ export function NotrelixSystemRailSurface({
   onOpenGlobalSearch,
   onOpenAccount,
   adminEntry,
+  accountSwitcher,
   onTogglePinned,
   onClose,
 }: NotrelixSystemRailSurfaceProps) {
@@ -397,6 +420,59 @@ export function NotrelixSystemRailSurface({
                   </small>
                 </span>
               </DropdownMenuItem>
+              {accountSwitcher ? (
+                <>
+                  <DropdownMenuSeparator className="mx-0.5 my-1 bg-line" />
+                  <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-meta-foreground">
+                    {copy.settings.accounts}
+                  </DropdownMenuLabel>
+                  <div role="group" aria-label={copy.settings.accountsMenu}>
+                    {accountSwitcher.accounts.map((account) => (
+                      <DropdownMenuItem
+                        key={account.id}
+                        aria-current={account.current ? "true" : undefined}
+                        aria-label={
+                          account.current
+                            ? formatCopy(copy.settings.accountInUse, {
+                                name: account.name,
+                              })
+                            : undefined
+                        }
+                        onSelect={() => accountSwitcher.onSwitch(account.id)}
+                        className={cn(SETTINGS_ITEM_CLASS, "items-center")}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "flex size-8 flex-none items-center justify-center rounded-[9px] text-mark-sm font-bold",
+                            MARK_TONE_CLASS[account.tone],
+                          )}
+                        >
+                          {account.initials}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <b className="truncate font-semibold">
+                            {account.name}
+                          </b>
+                          <small className={SETTINGS_NOTE_CLASS}>
+                            {account.meta}
+                          </small>
+                        </span>
+                        {account.current ? <Check aria-hidden="true" /> : null}
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                  <DropdownMenuItem
+                    onSelect={accountSwitcher.onOpenAll}
+                    className={SETTINGS_ITEM_CLASS}
+                  >
+                    <span className="min-w-0 flex-1 font-semibold">
+                      {copy.settings.accountsAll}
+                    </span>
+                    <ChevronRight aria-hidden="true" />
+                  </DropdownMenuItem>
+                </>
+              ) : null}
               {adminEntry ? (
                 <>
                   <DropdownMenuSeparator className="mx-0.5 my-1 bg-line" />

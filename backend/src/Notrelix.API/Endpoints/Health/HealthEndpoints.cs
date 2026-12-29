@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Notrelix.Infrastructure.Observability;
 using Notrelix.Infrastructure.Options;
 
 namespace Notrelix.API.Endpoints.Health;
@@ -19,6 +20,10 @@ public static class HealthEndpoints
         group.MapPublicGet("/live", Live)
             .WithName("LivenessProbe")
             .WithSummary("Liveness probe");
+
+        group.MapPublicGet("/startup", Startup)
+            .WithName("StartupProbe")
+            .WithSummary("Startup probe, 503 until option validation and the database role guard have passed, then 200");
 
         group.MapInternalGet("/ready", Ready)
             .WithName("ReadinessProbe")
@@ -50,6 +55,12 @@ public static class HealthEndpoints
     {
         return Results.Ok(new { status = "alive", timestamp = DateTime.UtcNow });
     }
+
+    // Public like liveness, and for the same reason: it names no dependency, only whether this process has finished starting.
+    private static IResult Startup([FromServices] StartupProgress progress) =>
+        progress.IsStarted
+            ? Results.Json(new { status = "started", timestamp = DateTime.UtcNow })
+            : Results.Json(new { status = "starting", timestamp = DateTime.UtcNow }, statusCode: StatusCodes.Status503ServiceUnavailable);
 
     private static async Task<IResult> Ready(
         [FromServices] HealthCheckService healthCheck,

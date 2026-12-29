@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Domain.Governance;
@@ -43,16 +44,18 @@ public sealed class CreateCustomRoleCommandHandler : IRequestHandler<CreateCusto
     private readonly IDateTimeProvider _clock;
     private readonly IBillingCapabilityFacts _billing;
     private readonly CustomRoleChangeRecorder _recorder;
+    private readonly IAccountMembershipFacts _accounts;
 
     public CreateCustomRoleCommandHandler(
         IGovernanceDbContext context, ICurrentRequestContext request, IDateTimeProvider clock,
-        IBillingCapabilityFacts billing, CustomRoleChangeRecorder recorder)
+        IBillingCapabilityFacts billing, CustomRoleChangeRecorder recorder, IAccountMembershipFacts accounts)
     {
         _context = context;
         _request = request;
         _clock = clock;
         _billing = billing;
         _recorder = recorder;
+        _accounts = accounts;
     }
 
     public async Task<Result<CustomRoleDto>> Handle(CreateCustomRoleCommand command, CancellationToken cancellationToken)
@@ -61,9 +64,13 @@ public sealed class CreateCustomRoleCommandHandler : IRequestHandler<CreateCusto
         await CustomRoleRules.EnsurePlanAsync(_billing, accountId, cancellationToken);
 
         var baseRole = CustomRoleRules.ParseBase(command.BaseRole);
-        var added = command.AddedActions.Select(a => a.Trim()).Distinct().ToArray();
+        var added = CustomRoleRules.WithImplied(command.AddedActions);
         var removed = command.RemovedActions.Select(a => a.Trim()).Distinct().ToArray();
         CustomRoleRules.ValidateActions(baseRole, added, removed);
+        if (CustomRoleRules.BillingOf(added).Length > 0)
+        {
+            await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
+        }
 
         var key = command.Name.Trim().ToLower();
         if (await _context.CustomRoles.AnyAsync(r => r.AccountId == accountId && r.Name.ToLower() == key, cancellationToken))

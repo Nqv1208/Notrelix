@@ -133,6 +133,8 @@ export {
   NotrelixSystemRailSurface,
   type NotrelixSystemRailSurfaceProps,
   type SystemRailPresentation,
+  type SystemRailAccount,
+  type SystemRailAccountSwitcher,
   type SystemRailWorkspace,
 } from "./shell/notrelix-system-rail-surface";
 
@@ -184,6 +186,46 @@ export {
   type WorkspaceLibrarySurfaceProps,
 } from "./library/workspace-library-surface";
 
+// ── API token policy of the workspace (UC-GOV-H08) ─────────────────
+export { workspaceTokenPolicyCatalog } from "./token-policy/workspace-token-policy.catalog";
+export {
+  workspaceTokenPolicyCopy,
+  type WorkspaceTokenPolicyCopy,
+} from "./token-policy/workspace-token-policy.copy";
+export { useWorkspaceTokenPolicyCopy } from "./token-policy/use-workspace-token-policy-copy";
+export {
+  WorkspaceTokenPolicySurface,
+  type TokenPolicyFailure,
+  type TokenPolicyView,
+  type WorkspaceTokenPolicySurfaceProps,
+} from "./token-policy/workspace-token-policy-surface";
+
+// ── Audit log of the workspace (UC-GOV-H02, H03) ──────────────────
+export { workspaceAuditCatalog } from "./audit/workspace-audit.catalog";
+export {
+  workspaceAuditCopy,
+  type WorkspaceAuditCopy,
+} from "./audit/workspace-audit.copy";
+export { useWorkspaceAuditCopy } from "./audit/use-workspace-audit-copy";
+export {
+  WorkspaceAuditSurface,
+  type WorkspaceAuditSurfaceProps,
+} from "./audit/workspace-audit-surface";
+export {
+  humanizeAuditAction,
+  isAuditFiltered,
+  NO_AUDIT_FILTER,
+  periodDays,
+  type AuditActorOption,
+  type AuditData,
+  type AuditExportState,
+  type AuditFilterState,
+  type AuditOutcomeFilter,
+  type AuditPeriod,
+  type AuditState,
+  type AuditViewRow,
+} from "./audit/workspace-audit-models";
+
 // ── Members and invitations (WX-MEM-001) ──────────────────────────
 export { workspaceMembersCatalog } from "./members/workspace-members.catalog";
 export {
@@ -198,6 +240,7 @@ export {
   type InvitationEntryOptions,
   type InvitationEntryTarget,
 } from "./members/workspace-members-surface";
+export type { InviteSeats } from "./members/invite-seats";
 export type { JobTitleOutcome } from "./members/edit-job-title-dialog";
 export type {
   CustomRoleChoice,
@@ -372,6 +415,7 @@ export {
 export { useOnboardingCopy } from "./onboarding/use-onboarding-copy";
 export {
   OnboardingSurface,
+  type OnboardingRefusal,
   type OnboardingSurfaceProps,
 } from "./onboarding/onboarding-surface";
 export {
@@ -458,6 +502,17 @@ export {
   type BillingCompareProps,
 } from "./billing/billing-compare-surface";
 export {
+  BillingCatalogSurface,
+  catalogCapabilityCodes,
+  catalogColumns,
+  type BillingCatalogDto,
+  type BillingCatalogLimitDto,
+  type BillingCatalogPlanDto,
+  type BillingCatalogSurfaceProps,
+  type BillingContactState,
+} from "./billing/billing-catalog-surface";
+export type { BillingOperationUi } from "./billing/billing-parts";
+export {
   BillingInvoicesSurface,
   type BillingInvoicesProps,
 } from "./billing/billing-invoices-surface";
@@ -482,6 +537,7 @@ export {
 } from "./integrations/integrations.copy";
 export { useIntegrationsCopy } from "./integrations/use-integrations-copy";
 export * from "./integrations/integrations-models";
+export * from "./integrations/calendar-link-section";
 export {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
@@ -532,3 +588,31 @@ export {
   type BillingCapabilityDto,
   type BillingPlanCardState,
 } from "./billing/billing-capabilities-surface";
+export {
+  BillingOverdueBanner,
+  type BillingOverdueBannerProps,
+  type BillingOverdueDto,
+  type BillingOverdueInvoiceDto,
+} from "./billing/billing-past-due-banner";
+export type {
+  BillingEndEffectDto,
+  BillingEndPreviewDto,
+} from "./billing/billing-end-effects";
+export {
+  BillingSubscriptionSurface,
+  type BillingCancellationDto,
+  type BillingNextChangeDto,
+  type BillingSubscriptionChangeUi,
+  type BillingSubscriptionDto,
+  type BillingSubscriptionSurfaceProps,
+  type BillingTrialOfferDto,
+  type BillingTrialState,
+} from "./billing/billing-subscription-surface";
+export {
+  BillingPaymentMethodsSurface,
+  type BillingPaymentMethodBusy,
+  type BillingPaymentMethodDto,
+  type BillingPaymentMethodNotice,
+  type BillingPaymentMethodsDto,
+  type BillingPaymentMethodsSurfaceProps,
+} from "./billing/billing-payment-methods-surface";

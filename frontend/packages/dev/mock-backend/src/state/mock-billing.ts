@@ -162,40 +162,112 @@ export const BILLING_PLAN_CATALOG = [
   {
     code: "free",
     name: "Free",
+    tier: "Free",
+    revision: 1,
+    priceAmount: 0,
+    contractPriced: false,
     limits: {
       AUTOMATION_RULE: 5,
       MEMBER_SEAT: 10,
       STORAGE_GB: 2,
       GUEST_SEAT: 5,
+      WORKSPACE_COUNT: 1,
     },
   },
   {
     code: "pro",
     name: "Pro",
+    tier: "Pro",
+    revision: 1,
+    priceAmount: 89_000,
+    contractPriced: false,
     limits: {
       AUTOMATION_RULE: 100,
       MEMBER_SEAT: 500,
       STORAGE_GB: 100,
       GUEST_SEAT: 200,
+      WORKSPACE_COUNT: 5,
     },
   },
   {
     code: "enterprise",
     name: "Enterprise",
+    tier: "Enterprise",
+    revision: 1,
+    priceAmount: 0,
+    contractPriced: true,
     limits: {
       AUTOMATION_RULE: null,
       MEMBER_SEAT: null,
       STORAGE_GB: 1000,
       GUEST_SEAT: null,
+      WORKSPACE_COUNT: null,
     },
   },
 ] as const;
 
 export type BillingPlanCode = (typeof BILLING_PLAN_CATALOG)[number]["code"];
 
+/** A billing operation of the mock account. `reads` counts the reads, so the pending state is seen before the result. */
+export interface StoredBillingOperation {
+  readonly id: string;
+  readonly kind:
+    | "Checkout"
+    | "Portal"
+    | "InvoicePayment"
+    | "InvoiceDocument"
+    | "SubscriptionCancel"
+    | "SubscriptionResume";
+  readonly planCode: string | null;
+  readonly invoiceId?: string;
+  reads: number;
+}
+
+/** A card on file: the safe facts only, like the producer keeps them. */
+export interface StoredPaymentMethod {
+  readonly id: string;
+  readonly brand: string;
+  readonly last4: string;
+  readonly expiryMonth: number;
+  readonly expiryYear: number;
+  isDefault: boolean;
+  declined: boolean;
+  version: number;
+  removed: boolean;
+}
+
+const seedPaymentMethods = (): StoredPaymentMethod[] => [
+  {
+    id: "mock-payment-method-1",
+    brand: "visa",
+    last4: "4821",
+    expiryMonth: 8,
+    expiryYear: 2028,
+    isDefault: true,
+    declined: false,
+    version: 1,
+    removed: false,
+  },
+];
+
 export class MockBilling {
   /** The plan the development account is on: Pro, like the seeded stack. */
   planCode: BillingPlanCode = "pro";
+  /** When the running trial ends, or `null`: a trial puts the account on Pro until then. */
+  trialEndsAt: string | null = null;
+  /** The account had its one Pro trial: it cannot start another. */
+  proTrialUsed = false;
+  /** The subscription ends with its period; the version moves with each change, like the producer's row. */
+  cancelAtPeriodEnd = false;
+  subscriptionVersion = 1;
+  /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
+  salesRequestedAt: string | null = null;
+  /** The cards on file (the artboard's Visa 4821), the setups already confirmed, and the id counter. */
+  paymentMethods: StoredPaymentMethod[] = seedPaymentMethods();
+  readonly confirmedSetups = new Set<string>();
+  paymentMethodSequence = 1;
+  /** The checkout and portal operations, by id. A read settles one: the first read is pending, the next has the hosted link. */
+  readonly operations = new Map<string, StoredBillingOperation>();
   private invoices: StoredInvoice[] | null = null;
   private purchases = new Map<string, StoredPurchase>();
   private extraSeats = 0;
@@ -205,6 +277,15 @@ export class MockBilling {
 
   reset(): void {
     this.planCode = "pro";
+    this.trialEndsAt = null;
+    this.proTrialUsed = false;
+    this.cancelAtPeriodEnd = false;
+    this.subscriptionVersion = 1;
+    this.salesRequestedAt = null;
+    this.paymentMethods = seedPaymentMethods();
+    this.confirmedSetups.clear();
+    this.paymentMethodSequence = 1;
+    this.operations.clear();
     this.invoices = null;
     this.purchases.clear();
     this.extraSeats = 0;
@@ -324,12 +405,37 @@ export class MockBilling {
     return purchase;
   }
 
-  payOverdue(store: MockStore): boolean {
-    const invoice = this.pastDueInvoice(store);
-    if (!invoice) return false;
+  /** The payment attempt of an invoice that has no result yet. */
+  pendingPayment(invoiceId: string): StoredBillingOperation | undefined {
+    return [...this.operations.values()].find(
+      (operation) =>
+        operation.kind === "InvoicePayment" &&
+        operation.invoiceId === invoiceId &&
+        operation.reads < 2,
+    );
+  }
+
+  /** The request to cancel or keep the subscription that has no result yet: one at a time. */
+  pendingSubscriptionChange(): StoredBillingOperation | undefined {
+    return [...this.operations.values()].find(
+      (operation) =>
+        (operation.kind === "SubscriptionCancel" ||
+          operation.kind === "SubscriptionResume") &&
+        operation.reads < 2,
+    );
+  }
+
+  /** The provider reports the change: the subscription ends with its period, or renews again. */
+  settleSubscriptionChange(kind: StoredBillingOperation["kind"]): void {
+    this.cancelAtPeriodEnd = kind === "SubscriptionCancel";
+    this.subscriptionVersion += 1;
+  }
+
+  /** The provider reports the payment: the invoice is paid and nothing is overdue any more. */
+  settleInvoice(store: MockStore, invoiceId: string): void {
     this.paidOverdue = true;
     this.invoices = this.invoiceList(store).map((entry) =>
-      entry.id === invoice.id
+      entry.id === invoiceId && entry.paidAt === null
         ? {
             ...entry,
             status: "paid" as const,
@@ -338,7 +444,6 @@ export class MockBilling {
           }
         : entry,
     );
-    return true;
   }
 
   pendingDowngrade(): "pro" | null {

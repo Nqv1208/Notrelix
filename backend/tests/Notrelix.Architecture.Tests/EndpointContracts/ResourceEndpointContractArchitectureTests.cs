@@ -103,6 +103,7 @@ public class ResourceEndpointContractArchitectureTests : ArchitectureTestBase
         {
             "CreateShareLinkEndpoint.cs",
             "DisableShareLinkEndpoint.cs",
+            "RotateShareLinkEndpoint.cs",
             "GetResourcePermissionsEndpoint.cs",
             "GrantResourcePermissionEndpoint.cs",
             "RevokeResourcePermissionEndpoint.cs",

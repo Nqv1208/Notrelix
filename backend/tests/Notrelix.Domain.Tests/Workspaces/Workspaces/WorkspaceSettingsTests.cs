@@ -78,4 +78,35 @@ public class WorkspaceSettingsTests
     {
         WorkspaceSettings.Create(guestDefaultExpiryDays: 30).Should().NotBe(WorkspaceSettings.Create(guestDefaultExpiryDays: 90));
     }
+
+    [Fact]
+    public void ApiTokenMaxLifetime_DefaultsToNoCap()
+    {
+        WorkspaceSettings.Create().ApiTokenMaxLifetimeDays.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(365)]
+    public void WithApiTokenMaxLifetime_InsideTheRange_IsKept(int days)
+    {
+        WorkspaceSettings.Create().WithApiTokenMaxLifetimeDays(days).ApiTokenMaxLifetimeDays.Should().Be(days);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(366)]
+    public void WithApiTokenMaxLifetime_OutsideTheRange_IsRejected(int days)
+    {
+        var act = () => WorkspaceSettings.Create().WithApiTokenMaxLifetimeDays(days);
+
+        act.Should().Throw<BusinessRuleException>()
+            .Which.RuleCode.Should().Be(WorkspaceRuleCodes.Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange);
+    }
+
+    [Fact]
+    public void ApiTokenMaxLifetime_IsPartOfEquality()
+    {
+        WorkspaceSettings.Create().WithApiTokenMaxLifetimeDays(30).Should().NotBe(WorkspaceSettings.Create());
+    }
 }

@@ -74,8 +74,9 @@ public sealed class N8nDispatchConsumer : IConsumer<N8nDispatchRequestedV1>
             return; // consumed / settled / reconciled inside the first transaction
 
         var dispatchStopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var result = await _useCase.CallWebhookAsync(
-            preparation.WebhookPath!, preparation.Payload!, ct);
+        var result = preparation.Slack is { } slack
+            ? await _useCase.SendSlackMessageAsync(message, slack, ct)
+            : await _useCase.CallWebhookAsync(preparation.WebhookPath!, preparation.Payload!, ct);
         _metrics.N8nDispatchDuration.Record(dispatchStopwatch.Elapsed.TotalMilliseconds);
 
         await SettleAsync(context, message, result, ct);

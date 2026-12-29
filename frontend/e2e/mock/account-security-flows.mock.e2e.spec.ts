@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MOCK_AUTH } from "../../packages/dev/mock-backend/src/state/mock-auth-directory";
+import { shortTapAreas } from "../support/tap-area";
 
 /**
  * Acceptance walk of the account security flows (UC-IDN-C03, H01, H02, J03, K03, K04, K05):
@@ -49,20 +50,9 @@ async function noOverflow(page: Page, label: string) {
 async function inspect(page: Page, label: string, phone: boolean) {
   await noOverflow(page, label);
   if (phone) {
-    const small = await page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll<HTMLElement>(
-          "main button:not([disabled]), main input",
-        ),
-      )
-        .filter((el) => el.offsetParent !== null)
-        .map((el) => ({
-          name: (el.getAttribute("aria-label") ?? el.textContent ?? "")
-            .trim()
-            .slice(0, 40),
-          height: Math.round(el.getBoundingClientRect().height),
-        }))
-        .filter((el) => el.height < 44),
+    const small = await shortTapAreas(
+      page,
+      "main button:not([disabled]), main input",
     );
     expect(small, `${label}: targets under 44 px`).toEqual([]);
   }

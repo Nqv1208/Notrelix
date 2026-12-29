@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Domain.Governance;
 using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
@@ -34,16 +35,19 @@ public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCus
     private readonly IDateTimeProvider _clock;
     private readonly CustomRoleChangeRecorder _recorder;
     private readonly IAccessChangeSignal _access;
+    private readonly IAccountMembershipFacts _accounts;
 
     public ArchiveCustomRoleCommandHandler(
         IGovernanceDbContext context, ICurrentRequestContext request, IDateTimeProvider clock,
-        CustomRoleChangeRecorder recorder, IAccessChangeSignal access)
+        CustomRoleChangeRecorder recorder, IAccessChangeSignal access,
+        IAccountMembershipFacts accounts)
     {
         _context = context;
         _request = request;
         _clock = clock;
         _recorder = recorder;
         _access = access;
+        _accounts = accounts;
     }
 
     public async Task<Result<CustomRoleDto>> Handle(ArchiveCustomRoleCommand command, CancellationToken cancellationToken)
@@ -67,6 +71,12 @@ public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCus
             throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ArchiveTargetInvalid, "Move people to one role or back to their built-in role, not both.");
         }
 
+        // Taking a billing right from its holders is the account Owner's decision, as giving one is.
+        if (holders.Count > 0 && CustomRoleRules.BillingOf(role.AddedActions).Length > 0)
+        {
+            await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
+        }
+
         if (holders.Count > 0 && command.MoveToBase)
         {
             _context.MemberRoleAssignments.RemoveRange(holders);
@@ -78,13 +88,18 @@ public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCus
                 throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ArchiveNeedsTarget, $"{holders.Count} people hold this role; choose the role they move to.");
             }
 
-            var target = await _context.CustomRoles
+            var target = await _context.CustomRoles.Include(r => r.Permissions)
                 .FirstOrDefaultAsync(r => r.Id == targetId && r.AccountId == accountId, cancellationToken)
                 ?? throw new NotFoundException("CustomRole", targetId);
             if (target.Id == role.Id || target.Status != CustomRoleStatus.Active
                 || CustomRoleRank.Of(target.BaseRole) > CustomRoleRank.Of(role.BaseRole))
             {
                 throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ArchiveTargetInvalid, "People can only move to another active role that is not above this one.");
+            }
+
+            if (CustomRoleRules.BillingOf(target.AddedActions).Length > 0)
+            {
+                await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
             }
 
             foreach (var holder in holders)

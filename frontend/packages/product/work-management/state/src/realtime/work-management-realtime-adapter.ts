@@ -25,6 +25,12 @@ export interface WorkManagementRealtimeContext {
 /** The Board topic the backend announces every Board change on (`board.board`). */
 const BOARD_EVENT_TYPE = "board.board";
 
+/**
+ * A run of an Automation rule changed state (`automation.execution.started`, `.step-updated`, `.completed`, `.failed`).
+ * The frame rides the Board stream, names itself, and only the Automation reads (the rules and the run log) are stale.
+ */
+const AUTOMATION_RUN_EVENT_PREFIX = "automation.execution.";
+
 /** Item-keyed query families (their keys carry the item id, not the board). */
 const ITEM_FAMILIES = [
   "cards",
@@ -87,7 +93,10 @@ export function boardRealtimeQueryKeys(
 export const workManagementRealtimeAdapter = {
   id: "work-management-adapter",
   supports(envelope: WorkManagementRealtimeEnvelope): boolean {
-    return envelope.eventType === BOARD_EVENT_TYPE;
+    return (
+      envelope.eventType === BOARD_EVENT_TYPE ||
+      envelope.eventType.startsWith(AUTOMATION_RUN_EVENT_PREFIX)
+    );
   },
   async validateAndHandle(
     envelope: WorkManagementRealtimeEnvelope,
@@ -97,6 +106,13 @@ export const workManagementRealtimeAdapter = {
     // to a previous scope: it must not touch the current one (NRX-014).
     if (envelope.workspaceId !== context.workspaceId) return;
     if (!context.boardId || envelope.resourceId !== context.boardId) return;
+
+    if (envelope.eventType.startsWith(AUTOMATION_RUN_EVENT_PREFIX)) {
+      await context.invalidateQueries([
+        [...workspaceQueryKey(context.workspaceId, "automation")],
+      ]);
+      return;
+    }
 
     await context.invalidateQueries(
       boardRealtimeQueryKeys(context.workspaceId, context.boardId),

@@ -783,7 +783,7 @@ Backend CI is repository evidence, not architecture.
 ```text
 changes (path filter)
 backend-unit (build and unit tests)
-backend-integration (three shards)
+backend-integration (sharded, see docs/delivery/ci-cd-architecture.md)
 frontend
 dependencies (audit)
 ```

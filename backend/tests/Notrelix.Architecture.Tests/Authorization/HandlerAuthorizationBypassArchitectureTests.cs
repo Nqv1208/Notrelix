@@ -49,6 +49,13 @@ public class HandlerAuthorizationBypassArchitectureTests : ArchitectureTestBase
             "Accounts bounded context — AccountMember aggregate lifecycle",
             "Review if AccountMember semantics change or a Governance-managed Owner transfer replaces last-owner protection."),
         new(
+            "TransferAccountOwnership.cs",
+            "TransferAccountOwnershipCommandHandler.Handle",
+            "m.Role == AccountRole.Owner (active owner count), target.Role == AccountRole.Owner (already an Owner) and RequireRoleAuthority(actor.Role, AccountRole.Owner)",
+            "Last-owner protection: the count constrains the TARGET member's promotion and the caller's step-down after the pipeline authorized ManageAccountLifecycle (Owner only), so the Account holds an Owner at every step; the actor check repeats the Owner-only rule against the caller's own member row.",
+            "Accounts bounded context — AccountMember aggregate lifecycle",
+            "Review if AccountMember semantics change or a Governance-managed Owner transfer replaces last-owner protection."),
+        new(
             "LeaveBoard.cs",
             "LeaveBoardCommandHandler.HandleCore",
             "member.Role == BoardRole.Owner (another owner exists)",

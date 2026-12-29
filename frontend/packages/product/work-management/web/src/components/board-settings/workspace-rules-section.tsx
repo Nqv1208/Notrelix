@@ -30,8 +30,9 @@ import type {
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
 import { disabledReasonText } from "./automation-disabled-reason";
+import { nextRunText, scheduleSentence } from "./workspace-rule-schedule";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
-import { RuleCheck, RunnerForm } from "./workspace-rule-tools";
+import { RuleCheck, RuleTestRun, RunnerForm } from "./workspace-rule-tools";
 import { RuleRuns } from "./workspace-rule-runs";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
@@ -117,7 +118,9 @@ function ruleSentence(
       ? fillCopy(copy.triggerMovedTo, {
           group: named(panel.groups, rule.triggerGroupId, copy),
         })
-      : (triggers[rule.trigger] ?? rule.trigger);
+      : rule.trigger === "ScheduleTrigger" && rule.schedule
+        ? scheduleSentence(rule.schedule, copy)
+        : (triggers[rule.trigger] ?? rule.trigger);
   const conditions =
     rule.conditions.length > 0
       ? fillCopy(copy.ifPart, {
@@ -500,12 +503,17 @@ function RuleCard({
   const [confirming, setConfirming] = useState(false);
   const [confirmingOff, setConfirmingOff] = useState(false);
   // UC-AUT-E07, E04: the check and the runner form grow under the card, one at a time.
-  const [tool, setTool] = useState<"check" | "runner" | null>(null);
+  const [tool, setTool] = useState<"check" | "test" | "runner" | null>(null);
   // UC-AUT-M04: a refused turn-on says so under its own switch, not only above the list.
   const [limitHit, setLimitHit] = useState(false);
   const runner = panel.people.find(
     (person) => person.id === rule.executorUserId,
   );
+  // A schedule that is on says when it runs next; a rule that is off runs at no time.
+  const nextRun =
+    rule.enabled && rule.schedule
+      ? nextRunText(rule.schedule, copy, panel.now ?? new Date())
+      : null;
   if (editing)
     return (
       <li>
@@ -548,6 +556,14 @@ function RuleCard({
           >
             {ruleSentence(rule, copy, panel)}
           </p>
+          {nextRun ? (
+            <p
+              data-testid="rule-next-run"
+              className="mt-1 mb-0 text-crumb text-meta-foreground"
+            >
+              {fillCopy(copy.nextRun, { when: nextRun })}
+            </p>
+          ) : null}
           <p className="mt-1 mb-0 text-crumb text-meta-foreground">
             {fillCopy(copy.version, { version: rule.version })}
             {runner ? (
@@ -630,6 +646,15 @@ function RuleCard({
         </button>
         <button
           type="button"
+          aria-label={fillCopy(copy.testRun.name, { name: rule.name })}
+          aria-expanded={tool === "test"}
+          onClick={() => setTool(tool === "test" ? null : "test")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.testRun.open}
+        </button>
+        <button
+          type="button"
           aria-label={fillCopy(copy.runner.changeName, { name: rule.name })}
           aria-expanded={tool === "runner"}
           onClick={() => setTool(tool === "runner" ? null : "runner")}
@@ -650,6 +675,14 @@ function RuleCard({
       </div>
       {tool === "check" ? (
         <RuleCheck
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onClose={() => setTool(null)}
+        />
+      ) : null}
+      {tool === "test" ? (
+        <RuleTestRun
           rule={rule}
           panel={panel}
           copy={copy}

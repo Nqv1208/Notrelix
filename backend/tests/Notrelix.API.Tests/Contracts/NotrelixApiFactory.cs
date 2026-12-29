@@ -362,6 +362,15 @@ public class NotrelixApiFactory : WebApplicationFactory<Program>
             // since the test host uses In-Memory provider.
             services.RemoveAll<IHostedService>();
 
+            // The role guard is a hosted service and is removed above, so the startup probe would never leave "starting".
+            services.RemoveAll<Notrelix.Infrastructure.Observability.StartupProgress>();
+            services.AddSingleton(sp =>
+            {
+                var progress = new Notrelix.Infrastructure.Observability.StartupProgress(sp.GetRequiredService<IHostApplicationLifetime>());
+                progress.RoleGuardFinished(Notrelix.Infrastructure.Observability.RoleGuardOutcome.Skipped);
+                return progress;
+            });
+
             // Pipeline behavior dependencies.
             services.RemoveAll<IIdempotencyStore>();
             services.AddScoped<IIdempotencyStore>(_ =>

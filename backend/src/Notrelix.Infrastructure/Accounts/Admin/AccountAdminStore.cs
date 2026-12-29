@@ -35,6 +35,9 @@ public sealed class AccountAdminStore : IAccountAdminStore
     public Task SetMemberGrantAsync(Guid accountId, Guid userId, AccountRole role, string state, DateTimeOffset now, CancellationToken ct) =>
         _grants.SetAccountMemberGrantAsync(accountId, userId, role, state, now, ct);
 
+    public Task StepDownOwnerGrantAsync(Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct) =>
+        _grants.StepDownAccountOwnerGrantAsync(accountId, userId, role, now, ct);
+
     public async Task<AcceptedAccountInvitation?> AcceptInvitationAsync(string tokenHash, Guid userId, DateTimeOffset now, CancellationToken ct)
     {
         var at = now.ToUniversalTime();
@@ -87,6 +90,16 @@ public sealed class AccountAdminStore : IAccountAdminStore
         }
     }
 
+    public async Task<CreatedAccountOutcome> CreateAccountAsync(
+        string name, string slug, string? legalName, DateTimeOffset now, CancellationToken ct)
+    {
+        var at = now.ToUniversalTime();
+        var rows = await _context.Database
+            .SqlQuery<CreateRow>($"SELECT o_outcome AS outcome, o_account_id AS account_id FROM ops.create_account({name}, {slug}, {legalName}, {at})")
+            .ToListAsync(ct);
+        return rows is [{ } row] ? new CreatedAccountOutcome(row.Outcome, row.AccountId) : new CreatedAccountOutcome("denied", null);
+    }
+
     public async Task<int> ExpireInvitationsAsync(Guid accountId, DateTimeOffset now, CancellationToken ct)
     {
         if (accountId == Guid.Empty)
@@ -106,6 +119,8 @@ public sealed class AccountAdminStore : IAccountAdminStore
     }
 
     private sealed record DirectoryRow(Guid UserId, string Name, string Email);
+
+    private sealed record CreateRow(string Outcome, Guid? AccountId);
 
     private sealed record AcceptRow(string Outcome, Guid? AccountId);
 }

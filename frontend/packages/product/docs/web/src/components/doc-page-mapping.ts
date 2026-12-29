@@ -432,7 +432,7 @@ function taskLabel(task: DocTaskResolution): string {
   return "restricted" in task ? "" : `${task.key} ${task.title}`;
 }
 
-const TASK_TOKEN = /\[\[task:([^\]]+)\]\]/g;
+const TASK_TOKEN = /\[\[task:([^[\]]+)\]\]/g;
 
 /** What a download writes for the page: the core export with the page's task references resolved. */
 function exportOptions(resolveTask: (taskId: string) => DocTaskResolution) {

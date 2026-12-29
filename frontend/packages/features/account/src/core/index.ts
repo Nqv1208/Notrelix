@@ -119,3 +119,4 @@ export {
 } from "./roles";
 
 export * from "./administration";
+export * from "./my-accounts";

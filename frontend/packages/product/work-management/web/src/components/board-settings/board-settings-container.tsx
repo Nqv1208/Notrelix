@@ -375,6 +375,12 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
       onSetEnabled: rules.setEnabled,
       onSetRunner: rules.setRunner,
       onCheck: rules.check,
+      // UC-AUT-G06: the first cards the board holds, for the test run's sample card.
+      items: groups
+        .flatMap((group) => group.cards)
+        .slice(0, 100)
+        .map((card) => ({ id: card.id, name: card.title })),
+      onTestRun: rules.testRun,
       onCancelRun: rules.cancelRun,
       onRerunStep: rules.rerunStep,
       deleted: rules.deleted,

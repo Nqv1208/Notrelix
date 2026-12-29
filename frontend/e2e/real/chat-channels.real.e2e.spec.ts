@@ -154,7 +154,7 @@ test("a channel is created, renamed and given a topic, a private channel stays h
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
   await signIn(memberPage, realUsers.workspaceAdmin);
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const asStranger = async (id: string) => {
     const r = await memberPage.request.get(`${api}${channelsPath}/${id}`);
     const body = JSON.parse(await r.text());
@@ -214,7 +214,7 @@ test("a manager invites a Workspace admin into a private channel from the member
       isPrivate: true,
     })
   ).data!;
-  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   expect(
     (await apiRead<Channel[]>(admin, channelsPath)).map((c) => c.id),
   ).not.toContain(priv.id);

@@ -9,7 +9,7 @@ import {
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 test("a member archives an item from its card, sees it archived and restores it", async ({
   page,

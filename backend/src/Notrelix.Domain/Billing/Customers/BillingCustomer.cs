@@ -8,11 +8,11 @@ public class BillingCustomer : AggregateRoot, IAccountScoped
 
     private BillingCustomer() { }
 
-    public static BillingCustomer Create(Guid accountId, string providerCustomerId, Guid createdBy, DateTimeOffset createdAt)
+    public static BillingCustomer Create(Guid accountId, string providerCustomerId, Guid? createdBy, DateTimeOffset createdAt)
     {
         Guard.NotEmpty(accountId);
         Guard.NotNullOrWhiteSpace(providerCustomerId);
-        Guard.NotEmpty(createdBy);
+        if (createdBy is { } actor) Guard.NotEmpty(actor);
 
         var customer = new BillingCustomer
         {

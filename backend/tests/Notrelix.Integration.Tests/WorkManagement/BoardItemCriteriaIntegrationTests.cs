@@ -365,7 +365,7 @@ public sealed class BoardItemCriteriaIntegrationTests : IAsyncLifetime
         var fields = all.Select(f => new CriteriaField(
             f.Id, f.Type, f == _due, false, f == _owner ? owner : PersonSource.Stored,
             f.Options.OrderBy(o => o.Position).Select(o => o.Id).ToList())).ToList();
-        return await new PostgresBoardItemPageReader(context).ReadAsync(
+        return await new PostgresBoardItemPageReader(context, new Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts(context)).ReadAsync(
             _board.Id, [_group.Id], lanes ? fields.First(f => f.Id == (laneField ?? _status).Id) : null, fields, criteria, onlyLane, cursor, limit, CancellationToken.None);
     }
 

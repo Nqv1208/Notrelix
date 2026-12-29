@@ -15,6 +15,12 @@ export {
   getUserFacingErrorMessage,
 } from "./errors/app-error";
 
+// The Account in use
+export {
+  getActiveAccountId,
+  setActiveAccountId,
+} from "./account/active-account";
+
 // Environment configuration
 export {
   parseEnv,

@@ -3,12 +3,14 @@ using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 using Notrelix.Application.Features.Analytics.Reports;
 using Notrelix.Application.Features.WorkManagement.Public.Reports;
 using Notrelix.Application.Features.Workspaces.Public.SpaceSubtree;
+using Notrelix.Domain.Analytics.Metrics;
 using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Application.Features.Analytics.Dashboards.Services;
 
 /// <summary>What a widget names: the boards and spaces it covers (both empty = every board the viewer may read) and its period.</summary>
-public sealed record DashboardWidgetScope(IReadOnlyList<Guid> BoardIds, IReadOnlyList<Guid> SpaceIds, int Weeks)
+public sealed record DashboardWidgetScope(
+    IReadOnlyList<Guid> BoardIds, IReadOnlyList<Guid> SpaceIds, int Weeks, int MetricVersion = WidgetConfigSchema.FirstMetricVersion)
 {
     public bool IsWorkspaceWide => BoardIds.Count == 0 && SpaceIds.Count == 0;
 
@@ -18,7 +20,8 @@ public sealed record DashboardWidgetScope(IReadOnlyList<Guid> BoardIds, IReadOnl
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var scope = root.GetProperty("scope");
-        return new DashboardWidgetScope(Ids(scope, "boardIds"), Ids(scope, "spaceIds"), root.GetProperty("weeks").GetInt32());
+        return new DashboardWidgetScope(
+            Ids(scope, "boardIds"), Ids(scope, "spaceIds"), root.GetProperty("weeks").GetInt32(), WidgetConfigSchema.MetricVersionOf(root));
     }
 
     private static IReadOnlyList<Guid> Ids(JsonElement scope, string name) =>
@@ -37,18 +40,48 @@ public sealed class DashboardWidgetFigures
     public const string Ready = "Ready";
     public const string NoReadableBoards = "NoReadableBoards";
 
+    /// <summary>The source could not be read just now: no figure is drawn, and never a zero.</summary>
+    public const string Unavailable = "Unavailable";
+
     private readonly IWorkReportFacts _facts;
     private readonly ISpaceSubtreeFacts _spaces;
     private readonly IActorLookupService _actors;
+    private readonly ILogger<DashboardWidgetFigures> _logger;
 
-    public DashboardWidgetFigures(IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors)
+    public DashboardWidgetFigures(
+        IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors, ILogger<DashboardWidgetFigures> logger)
     {
         _facts = facts;
         _spaces = spaces;
         _actors = actors;
+        _logger = logger;
     }
 
+    /// <summary>
+    /// A widget's figures for the viewer. When the source cannot be read the widget answers <see cref="Unavailable"/> with no
+    /// figure instead of failing the whole dashboard or showing a zero; the other widgets still draw.
+    /// </summary>
     public async Task<WidgetFiguresDto> ComputeAsync(
+        WidgetType type,
+        DashboardWidgetScope scope,
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> visibleBoardIds,
+        IReadOnlyCollection<Guid> visibleSpaceIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ComputeReadyAsync(type, scope, workspaceId, visibleBoardIds, visibleSpaceIds, now, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Widget figures of type {WidgetType} are unavailable for workspace {WorkspaceId}", type, workspaceId);
+            return new WidgetFiguresDto(Unavailable, false, 0, now, null, null, null, null, null, null, null);
+        }
+    }
+
+    private async Task<WidgetFiguresDto> ComputeReadyAsync(
         WidgetType type,
         DashboardWidgetScope scope,
         Guid workspaceId,
@@ -99,6 +132,38 @@ public sealed class DashboardWidgetFigures
         }
     }
 
+    /// <summary>
+    /// The open Items behind one workload row (a person, or the Items nobody is assigned to), over the same boards the widget
+    /// counts for this viewer. An Item on a board the viewer cannot read is never listed, so the list can never show more than
+    /// the figure it opens from.
+    /// </summary>
+    public async Task<WidgetItemsDto> ItemsOfAsync(
+        DashboardWidgetScope scope,
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> visibleBoardIds,
+        IReadOnlyCollection<Guid> visibleSpaceIds,
+        Guid? assigneeId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var (boards, someHidden) = await CoveredBoardsAsync(scope, workspaceId, visibleBoardIds, visibleSpaceIds, cancellationToken);
+        if (boards.Count == 0 && !scope.IsWorkspaceWide)
+            return new WidgetItemsDto(NoReadableBoards, someHidden, now, assigneeId, null, 0, []);
+
+        var fact = await _facts.OpenItemsAsync(workspaceId, boards, assigneeId, cancellationToken);
+        var name = assigneeId is { } id
+            ? (await _actors.FindManyAsync([id], cancellationToken)).FirstOrDefault()?.Name
+            : null;
+        return new WidgetItemsDto(
+            Ready,
+            someHidden,
+            now,
+            assigneeId,
+            name,
+            fact.Total,
+            fact.Items.Select(i => new WidgetItemDto(i.ItemId, i.BoardId, i.BoardTitle, i.ItemKey, i.Name, i.DueAt)).ToList());
+    }
+
     /// <summary>The widget's config with only what the viewer may read left in its scope; the rest is never sent.</summary>
     public static JsonElement ViewerConfig(
         DashboardWidgetScope scope,
@@ -110,13 +175,29 @@ public sealed class DashboardWidgetFigures
         var spaces = scope.SpaceIds.Where(visibleSpaceIds.Contains).ToList();
         if (boards.Count > 0) scopeObject["boardIds"] = boards;
         if (spaces.Count > 0) scopeObject["spaceIds"] = spaces;
-        return JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["scope"] = scopeObject, ["weeks"] = scope.Weeks });
+        // Every stored schema is read as the current one, so a schema 1 row and a schema 2 row look alike to the client.
+        return JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["schemaVersion"] = WidgetConfigSchema.Current,
+            ["metricVersion"] = scope.MetricVersion,
+            ["scope"] = scopeObject,
+            ["weeks"] = scope.Weeks
+        });
+    }
+
+    /// <summary>The Metric a widget shows: its version stays what the owner chose, and the newest released one is named beside it.</summary>
+    public static WidgetMetricDto MetricOf(WidgetType type, DashboardWidgetScope scope)
+    {
+        var id = MetricCatalog.IdOf(type);
+        var latest = MetricCatalog.Registry.Latest().Single(d => d.Id == id).Version;
+        return new WidgetMetricDto(id, scope.MetricVersion, latest);
     }
 
     private static WidgetFiguresDto ReadyFigures(int boardCount, bool someHidden, DateTimeOffset now) =>
         new(DashboardWidgetFigures.Ready, someHidden, boardCount, now, null, null, null, null, null, null, null);
 
-    private async Task<(IReadOnlyList<Guid> Boards, bool SomeHidden)> CoveredBoardsAsync(
+    /// <summary>The boards a widget counts for the viewer, and whether its scope names one the viewer cannot read.</summary>
+    public async Task<(IReadOnlyList<Guid> Boards, bool SomeHidden)> CoveredBoardsAsync(
         DashboardWidgetScope scope,
         Guid workspaceId,
         IReadOnlyCollection<Guid> visibleBoardIds,

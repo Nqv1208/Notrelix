@@ -4,6 +4,7 @@ using Notrelix.Application.Features.Identity.ApiTokens.Abstractions;
 using Notrelix.Application.Features.Identity.ApiTokens.DTOs;
 using Notrelix.Application.Features.Identity.Security.Abstractions;
 using Notrelix.Application.Features.Identity.Security.DTOs;
+using Notrelix.Application.Features.Workspaces.Public.ApiTokens;
 using Notrelix.Domain.Identity;
 using Notrelix.Domain.Identity.Tokens;
 
@@ -49,6 +50,7 @@ public sealed class CreateApiTokenCommandHandler
     private readonly ILogger<CreateApiTokenCommandHandler> _logger;
     private readonly IAuditService _auditService;
     private readonly ISecurityNotice _notice;
+    private readonly IWorkspaceApiTokenPolicyFacts _workspacePolicy;
 
     public CreateApiTokenCommandHandler(
         IIdentityDbContext context,
@@ -58,8 +60,10 @@ public sealed class CreateApiTokenCommandHandler
         IDateTimeProvider dateTimeProvider,
         ILogger<CreateApiTokenCommandHandler> logger,
         IAuditService auditService,
-        ISecurityNotice notice)
+        ISecurityNotice notice,
+        IWorkspaceApiTokenPolicyFacts workspacePolicy)
     {
+        _workspacePolicy = workspacePolicy;
         _notice = notice;
         _context = context;
         _currentUser = currentUser;
@@ -118,6 +122,17 @@ public sealed class CreateApiTokenCommandHandler
             return Result<CreatedApiTokenDto>.Failure(new ApplicationError(
                 "identity.api-tokens.lifetime-exceeded",
                 $"An API token cannot live longer than {MaxTokenLifetimeDays} days.",
+                ApplicationErrorType.Validation,
+                nameof(CreateApiTokenCommand.ExpiresAt)));
+        }
+
+        // A workspace may shorten the platform maximum for its own tokens (UC-GOV-H08). Issued tokens keep their expiry.
+        var workspaceMaxDays = await _workspacePolicy.FindMaxLifetimeDaysAsync(request.WorkspaceId, ct);
+        if (workspaceMaxDays is { } maxDays && request.ExpiresAt.Value > now.AddDays(maxDays))
+        {
+            return Result<CreatedApiTokenDto>.Failure(new ApplicationError(
+                "identity.api-tokens.lifetime-exceeded",
+                $"An API token cannot live longer than {maxDays} days in this workspace.",
                 ApplicationErrorType.Validation,
                 nameof(CreateApiTokenCommand.ExpiresAt)));
         }

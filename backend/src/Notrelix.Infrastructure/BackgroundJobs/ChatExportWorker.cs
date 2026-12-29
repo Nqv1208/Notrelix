@@ -13,7 +13,8 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 /// <c>FOR UPDATE SKIP LOCKED</c> so several instances never build the same export. The build runs under the explicit system (worker) context
 /// for the person who asked: it checks that they still are an active Owner or Admin before it reads a row, builds the file bounded by the
 /// size limits, stores it through the platform object storage and records the counts and one Audit fact. A failure stores no file and ends
-/// the job as failed with a code; the file of a ready export is deleted when it expires (24 hours).
+/// the job as failed with a code; the file of a ready export is deleted when it expires (24 hours). The build keeps the job's row locked
+/// until it commits, so only a job whose build is gone is queued again, and every build stores its file under a key of its own.
 /// </summary>
 internal sealed class ChatExportRunner(
     ApplicationDbContext context,
@@ -37,15 +38,12 @@ internal sealed class ChatExportRunner(
     public async Task<bool> RunNextAsync(CancellationToken cancellationToken)
     {
         ChatExportJob? job;
+        string key;
         using (new SystemContextScope(tenant, logger, "chat-export.claim", Reason))
         {
             await using var claim = await context.Database.BeginTransactionAsync(cancellationToken);
             await rls.ApplyAsync(cancellationToken);
-            // The column holds what the model's converter writes (the context applies its own enum-to-text rule), so the raw
-            // query asks the model for the stored text of Queued instead of assuming the wire spelling.
-            var queued = context.Model.FindEntityType(typeof(ChatExportJob))!
-                .FindProperty(nameof(ChatExportJob.Status))!.GetValueConverter()!
-                .ConvertToProvider(ChatExportStatus.Queued);
+            var queued = StoredText(ChatExportStatus.Queued);
             job = (await context.ChatExportJobs
                 .FromSql($"""
                     SELECT * FROM chat.export_jobs
@@ -61,14 +59,19 @@ internal sealed class ChatExportRunner(
                 return false;
             }
 
-            job.Start(clock.UtcNow);
+            // A job that was queued again still names the file of the build that left it. That build can no longer finish, so its file goes.
+            if (job.StorageKey is not null)
+                await storage.DeleteAsync(job.StorageKey, cancellationToken);
+            key = ChatExportFiles.NewStorageKey(job);
+            job.Start(key, clock.UtcNow);
             await context.SaveChangesAsync(cancellationToken);
             await claim.CommitAsync(cancellationToken);
         }
 
+        context.ChangeTracker.Clear();
         try
         {
-            await BuildAsync(job, cancellationToken);
+            await BuildAsync(job.Id, key, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -78,61 +81,70 @@ internal sealed class ChatExportRunner(
         {
             logger.LogError(ex, "Chat export {JobId} failed", job.Id);
             context.ChangeTracker.Clear();
-            await FailAsync(job.Id, ErrorFailure, cancellationToken);
+            await FailAsync(job.Id, key, cancellationToken);
         }
 
         return true;
     }
 
-    private async Task BuildAsync(ChatExportJob job, CancellationToken cancellationToken)
+    /// <summary>
+    /// The text the column holds for a status: what the model's converter writes (the context applies its own enum-to-text rule), so a raw
+    /// query asks the model instead of assuming the wire spelling.
+    /// </summary>
+    private object? StoredText(ChatExportStatus status) =>
+        context.Model.FindEntityType(typeof(ChatExportJob))!
+            .FindProperty(nameof(ChatExportJob.Status))!.GetValueConverter()!
+            .ConvertToProvider(status);
+
+    /// <summary>
+    /// Locks the job while it still carries this build's key, whatever its status; null once another worker has it. It waits for the lock
+    /// only when this build's own lost connection or the sweep still holds it.
+    /// </summary>
+    private async Task<ChatExportJob?> LockAsync(Guid jobId, string key, CancellationToken cancellationToken) =>
+        (await context.ChatExportJobs
+            .FromSql($"SELECT * FROM chat.export_jobs WHERE id = {jobId} AND storage_key = {key} FOR UPDATE")
+            .ToListAsync(cancellationToken)).SingleOrDefault();
+
+    private async Task BuildAsync(Guid jobId, string key, CancellationToken cancellationToken)
     {
-        string? key = null;
         using var system = new SystemContextScope(tenant, logger, "chat-export.build", Reason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
-        try
+        var job = await LockAsync(jobId, key, cancellationToken);
+        if (job is not { Status: ChatExportStatus.Running }) return;
+
+        var requester = await members.FindAsync(job.WorkspaceId, job.RequestedBy, cancellationToken);
+        var mayExport = requester is { IsActive: true, Role: "Owner" or "Admin" };
+        if (!mayExport)
         {
-            var requester = await members.FindAsync(job.WorkspaceId, job.RequestedBy, cancellationToken);
-            var mayExport = requester is { IsActive: true, Role: "Owner" or "Admin" };
-            if (!mayExport)
-            {
-                job.Fail(NoAccessFailure, clock.UtcNow);
-                await Record(job, "failed", new ChatExportBuild(0, 0, 0, 0, NoAccessFailure, 0), cancellationToken);
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return;
-            }
-
-            var now = clock.UtcNow;
-            using var file = new MemoryStream();
-            var result = await builder.BuildAsync(job, now, file, cancellationToken);
-            if (result.IsTooLarge)
-            {
-                job.Fail(result.FailureCode!, now);
-                await Record(job, "failed", result, cancellationToken);
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return;
-            }
-
-            key = ChatExportFiles.StorageKey(job);
-            file.Position = 0;
-            await storage.WriteAsync(key, file, ChatExportFiles.ContentType, cancellationToken);
-
-            job.Complete(
-                key, file.Length, result.Messages, result.Spaces, result.ExcludedSpaces, result.Tombstones, now,
-                TimeSpan.FromHours(ChatLimits.ExportLifetimeHours));
-            await Record(job, "ready", result with { SizeBytes = file.Length }, cancellationToken);
+            job.Fail(NoAccessFailure, clock.UtcNow);
+            await Record(job, "failed", new ChatExportBuild(0, 0, 0, 0, NoAccessFailure, 0), cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            return;
         }
-        catch
+
+        var now = clock.UtcNow;
+        using var file = new MemoryStream();
+        var result = await builder.BuildAsync(job, now, file, cancellationToken);
+        if (result.IsTooLarge)
         {
-            // The file is stored before the row commits; if the commit does not happen the file would be an orphan, so it goes.
-            if (key is not null)
-                await storage.DeleteAsync(key, CancellationToken.None);
-            throw;
+            job.Fail(result.FailureCode!, now);
+            await Record(job, "failed", result, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return;
         }
+
+        file.Position = 0;
+        await storage.WriteAsync(key, file, ChatExportFiles.ContentType, cancellationToken);
+
+        job.Complete(
+            file.Length, result.Messages, result.Spaces, result.ExcludedSpaces, result.Tombstones, now,
+            TimeSpan.FromHours(ChatLimits.ExportLifetimeHours));
+        await Record(job, "ready", result with { SizeBytes = file.Length }, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private Task Record(ChatExportJob job, string outcome, ChatExportBuild result, CancellationToken cancellationToken) =>
@@ -142,20 +154,23 @@ internal sealed class ChatExportRunner(
                 result.Messages, result.Spaces, result.ExcludedSpaces, result.Tombstones, result.SizeBytes),
             cancellationToken);
 
-    private async Task FailAsync(Guid jobId, string code, CancellationToken cancellationToken)
+    /// <summary>
+    /// Ends a build that threw: its file goes, and the job is failed unless another worker has it by now. When the commit reported an error
+    /// but did happen, the export is ready and keeps its file.
+    /// </summary>
+    private async Task FailAsync(Guid jobId, string key, CancellationToken cancellationToken)
     {
         using var system = new SystemContextScope(tenant, logger, "chat-export.fail", Reason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
-        var job = await context.ChatExportJobs.FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
-        if (job is null || job.Status != ChatExportStatus.Running)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return;
-        }
+        var job = await LockAsync(jobId, key, cancellationToken);
+        if (job is { Status: ChatExportStatus.Ready }) return;
 
-        job.Fail(code, clock.UtcNow);
-        await Record(job, "failed", new ChatExportBuild(0, 0, 0, 0, code, 0), cancellationToken);
+        await storage.DeleteAsync(key, CancellationToken.None);
+        if (job is not { Status: ChatExportStatus.Running }) return;
+
+        job.Fail(ErrorFailure, clock.UtcNow);
+        await Record(job, "failed", new ChatExportBuild(0, 0, 0, 0, ErrorFailure, 0), cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         context.ChangeTracker.Clear();
@@ -181,10 +196,16 @@ internal sealed class ChatExportRunner(
             job.Expire(now);
         }
 
+        // A build that is alive holds the lock on its row, so a job skipped here is still worked on, however long that takes.
+        var running = StoredText(ChatExportStatus.Running);
         var staleBefore = now - StaleRunning;
         var stale = await context.ChatExportJobs
-            .Where(j => j.Status == ChatExportStatus.Running && j.StartedAt != null && j.StartedAt < staleBefore)
-            .Take(100)
+            .FromSql($"""
+                SELECT * FROM chat.export_jobs
+                WHERE status = {running} AND started_at < {staleBefore}
+                LIMIT 100
+                FOR UPDATE SKIP LOCKED
+                """)
             .ToListAsync(cancellationToken);
         foreach (var job in stale)
             job.Requeue(now);

@@ -4,6 +4,7 @@ using Notrelix.Domain.Automation.Agents;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Automation.Scheduled;
+using Notrelix.Domain.Automation.Switch;
 using Notrelix.Domain.Automation.Templates;
 
 namespace Notrelix.Application.Tests.Features.Automation.Executions;
@@ -21,6 +22,7 @@ public sealed class TestAutomationDbContext(DbContextOptions<TestAutomationDbCon
     public DbSet<AutomationRule> AutomationRules { get; set; } = null!;
     public DbSet<AutomationExecution> AutomationExecutions { get; set; } = null!;
     public DbSet<ScheduledJob> ScheduledJobs { get; set; } = null!;
+    public DbSet<WorkspaceAutomationSwitch> WorkspaceAutomationSwitches { get; set; } = null!;
     public DbSet<AutomationTemplate> AutomationTemplates { get; set; } = null!;
     public DbSet<AiAgent> AiAgents { get; set; } = null!;
     public DbSet<AiAgentRun> AiAgentRuns { get; set; } = null!;

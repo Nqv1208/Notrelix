@@ -1,4 +1,8 @@
-import type { Card, FieldDefinition } from "@notrelix/work-management-core";
+import {
+  writtenDay,
+  type Card,
+  type FieldDefinition,
+} from "@notrelix/work-management-core";
 
 /** The fields a card face may show: any field that is not the title, status, priority or a person field the face already draws. */
 export function faceEligibleFields(
@@ -20,11 +24,8 @@ function optionLabel(field: FieldDefinition, id: unknown): string | null {
 }
 
 function shortDate(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}`;
+  const day = writtenDay(value);
+  return day ? `${day.slice(8)}/${day.slice(5, 7)}` : null;
 }
 
 /** The words a field value shows on the card face; null when the card has no value (an empty field). */

@@ -4,11 +4,7 @@
  * Framework-neutral: no React, no DOM.
  */
 
-export type {
-  GovernanceRole,
-  GovernancePermission,
-  AuditLogEntry,
-} from "./types/governance";
+export type { GovernanceRole, GovernancePermission } from "./types/governance";
 
 export { governanceQueryKeys } from "./query/keys";
 
@@ -39,3 +35,17 @@ export {
   createWorkspaceRolesService,
   type WorkspaceRolesEndpoints,
 } from "./api/workspace-roles.service";
+export {
+  AUDIT_EXPORT_TOO_LARGE,
+  auditLogQuery,
+  parseAuditLogPage,
+  type AuditLogFilters,
+  type AuditLogPage,
+  type AuditLogRow,
+} from "./audit-log";
+export {
+  AUDIT_PAGE_SIZE,
+  createAuditLogService,
+  type AuditLogApiClient,
+  type AuditLogEndpoints,
+} from "./api/audit-log.service";

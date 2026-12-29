@@ -8,6 +8,9 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  CalendarLinkSection,
+  CalendarUnlinkButton,
+  CalendarUnlinkDialog,
   IntegrationAccountChangeDialog,
   IntegrationConnectDialog,
   IntegrationDetailSurface,
@@ -31,6 +34,7 @@ import type { IntegrationsSearch } from "../../../router/schemas/integrations-se
 import type { LiveState } from "@notrelix/features-workspace/web";
 import {
   accountChangeOf,
+  calendarBindingOf,
   detailOf,
   listOf,
   authErrorMessage,
@@ -214,6 +218,31 @@ function AvailableIntegrationsPage() {
     enabled: connection !== undefined && search.disconnect === true,
     retry: false,
   });
+  // The calendar link of a Google connection: the binding with its sync health, and the provider's calendars for the picker.
+  const isCalendar =
+    connection?.provider === "google-calendar" &&
+    connection.status === "active";
+  const bindings = useQuery({
+    queryKey: integrationsKeys.calendarBindings(workspaceId),
+    queryFn: () => api.calendarBindings(workspaceId),
+    enabled: isCalendar,
+    retry: false,
+    // While a run is in progress the page looks for its end.
+    refetchInterval: (query) =>
+      query.state.data?.some((b) => b.syncStatus === "syncing") ? 1500 : false,
+  });
+  const needsPermission = (detail.data?.missingPermissions ?? []).length > 0;
+  const providerCalendars = useQuery({
+    queryKey: integrationsKeys.providerCalendars(workspaceId, itemKey ?? ""),
+    queryFn: () => api.providerCalendars(workspaceId, itemKey ?? ""),
+    // Without the permission the provider would refuse: the page asks for it first (UC-INT-C05).
+    enabled: isCalendar && !detail.isPending && !needsPermission,
+    retry: false,
+  });
+  const bound = useMemo(
+    () => bindings.data?.find((b) => b.connectionId === itemKey) ?? null,
+    [bindings.data, itemKey],
+  );
   const reads = useMemo<DetailReads>(
     () => ({
       activity: {
@@ -236,6 +265,7 @@ function AvailableIntegrationsPage() {
             locale,
             members,
             scopes: detail.data?.scopes ?? [],
+            missingPermissions: detail.data?.missingPermissions ?? [],
             reads,
             ...(isWebhookConnection
               ? {
@@ -360,6 +390,47 @@ function AvailableIntegrationsPage() {
     },
     onError: failed,
   });
+  const refreshCalendar = () =>
+    queryClient.invalidateQueries({
+      queryKey: integrationsKeys.calendarBindings(workspaceId),
+    });
+  const linkCalendar = useMutation({
+    mutationFn: (input: { calendarId: string; direction: string }) =>
+      api.linkCalendar(workspaceId, {
+        connectionId: itemKey ?? "",
+        calendarId: input.calendarId,
+        syncDirection: input.direction,
+      }),
+    onSuccess: async () => {
+      await refreshCalendar();
+      await refresh();
+      toast.success(copy.calendar.saved);
+    },
+    onError: (error) =>
+      toast.error(
+        (error as { message?: string }).message?.includes("already")
+          ? copy.calendar.alreadyBound
+          : copy.calendar.saveFailed,
+      ),
+  });
+  const syncCalendar = useMutation({
+    mutationFn: () => api.syncCalendar(bound?.id ?? ""),
+    onSuccess: async () => {
+      await refreshCalendar();
+      toast.message(copy.calendar.syncStarted);
+    },
+    onError: () => toast.error(copy.calendar.syncFailed),
+  });
+  const unlinkCalendar = useMutation({
+    mutationFn: () => api.unlinkCalendar(bound?.id ?? ""),
+    onSuccess: async () => {
+      toast.success(copy.calendar.unlinkDialog.done);
+      await refreshCalendar();
+      await refresh();
+      setSearch({}, false);
+    },
+    onError: () => toast.error(copy.calendar.unlinkDialog.failed),
+  });
   const disconnect = useMutation({
     mutationFn: () => api.disconnect(workspaceId, itemKey ?? ""),
     onSuccess: async () => {
@@ -391,6 +462,33 @@ function AvailableIntegrationsPage() {
       toast.error(stale ? copy.regenerateStale : copy.unavailable);
     },
   });
+  const changeAddress = useMutation({
+    mutationFn: (next: string) =>
+      api.changeWebhookAddress(
+        workspaceId,
+        itemKey ?? "",
+        next,
+        connection?.version ?? 0,
+      ),
+    onSuccess: async () => {
+      await refresh();
+      toast.success(copy.changeAddress.saved);
+    },
+  });
+  /** The refusal to show under the address input, or null once it is saved. */
+  const saveAddress = async (next: string): Promise<string | null> => {
+    try {
+      await changeAddress.mutateAsync(next);
+      return null;
+    } catch (error) {
+      // 412: the connection moved on since it was read; read it again so the next try carries the new version.
+      if (isKind(error, "conflict")) await refresh();
+      return (
+        (error as { message?: string }).message?.trim() ||
+        copy.changeAddress.stale
+      );
+    }
+  };
   const connectItem =
     listDto?.catalog.find((entry) => entry.key === search.connect) ?? null;
   const isWebhook = connectItem?.key === "webhook";
@@ -430,8 +528,56 @@ function AvailableIntegrationsPage() {
       onTest={() => test.mutate()}
       onPause={(paused) => pause.mutate(paused)}
       onRegenerate={() => setConfirmRegenerate(true)}
+      {...(canManage &&
+      connection?.provider === "webhook" &&
+      (connection.status === "active" || connection.status === "paused")
+        ? { onChangeAddress: saveAddress }
+        : {})}
       onReloadDeliveries={() => void log.refetch()}
       onMoreDeliveries={() => void log.fetchNextPage()}
+      {...(isCalendar && canManage && (!needsPermission || bound)
+        ? {
+            calendar: (
+              <CalendarLinkSection
+                copy={copy}
+                calendars={
+                  providerCalendars.data
+                    ? {
+                        state: "ready",
+                        options: providerCalendars.data.map((entry) => ({
+                          id: entry.id ?? "",
+                          name: entry.name ?? entry.id ?? "",
+                        })),
+                      }
+                    : {
+                        state:
+                          providerCalendars.isError || needsPermission
+                            ? "error"
+                            : "loading",
+                      }
+                }
+                binding={bound ? calendarBindingOf(bound, locale) : null}
+                saving={linkCalendar.isPending}
+                syncBusy={syncCalendar.isPending}
+                onSave={(calendarId, direction) =>
+                  linkCalendar.mutate({ calendarId, direction })
+                }
+                onSync={() => syncCalendar.mutate()}
+                onReloadCalendars={() => void providerCalendars.refetch()}
+              />
+            ),
+            ...(bound
+              ? {
+                  headerExtra: (
+                    <CalendarUnlinkButton
+                      copy={copy}
+                      onClick={() => setSearch({ item: itemKey, unlink: true })}
+                    />
+                  ),
+                }
+              : {}),
+          }
+        : {})}
     />
   ) : (
     <IntegrationsListSurface
@@ -509,6 +655,15 @@ function AvailableIntegrationsPage() {
         submitting={regenerate.isPending}
         onConfirm={() => regenerate.mutate()}
         onClose={() => setConfirmRegenerate(false)}
+      />
+      <CalendarUnlinkDialog
+        copy={copy}
+        open={canManage && search.unlink === true && bound !== null}
+        name={bound?.calendarId ?? ""}
+        linkedCount={bound?.linkedEventCount ?? 0}
+        submitting={unlinkCalendar.isPending}
+        onConfirm={() => unlinkCalendar.mutate()}
+        onClose={() => setSearch({ item: itemKey })}
       />
       <IntegrationDisconnectDialog
         copy={copy}

@@ -1,5 +1,7 @@
+using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Integrations.N8n.Configuration;
+using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 
 namespace Notrelix.Application.Features.Automation.Executions.Services;
@@ -28,7 +30,11 @@ public enum N8nDispatchPrepareOutcome
 public sealed record N8nDispatchPreparation(
     N8nDispatchPrepareOutcome Outcome,
     string? WebhookPath = null,
-    string? Payload = null);
+    string? Payload = null,
+    SlackSendTarget? Slack = null);
+
+/// <summary>The Slack message an attempt sends: the workspace connection, the channel and the text as the rule wrote it.</summary>
+public sealed record SlackSendTarget(Guid ConnectionId, string Channel, string Text);
 
 /// <summary>
 /// Outcome of reconciling a residual <c>Processing</c> claim after a crash.
@@ -37,8 +43,8 @@ public enum N8nDispatchResidueOutcome
 {
     /// <summary>Nothing to do (e.g. execution already terminal).</summary>
     NothingToDo,
-    /// <summary>The interrupted attempt was settled as a terminal failure requiring reconciliation.</summary>
-    SettledAsFailed,
+    /// <summary>The interrupted attempt was settled: with the outcome on record, or as unknown when there is none.</summary>
+    Settled,
     /// <summary>The execution is Queued with a stale Processing claim — an operator sweep is required.</summary>
     RequiresOperatorSweep,
 }
@@ -66,15 +72,18 @@ public sealed class N8nDispatchUseCase
 {
     private readonly IAutomationDbContext _context;
     private readonly IN8nWebhookActions _n8nWebhookActions;
+    private readonly ISlackMessageActions _slackMessageActions;
     private readonly IDateTimeProvider _clock;
 
     public N8nDispatchUseCase(
         IAutomationDbContext context,
         IN8nWebhookActions n8nWebhookActions,
+        ISlackMessageActions slackMessageActions,
         IDateTimeProvider clock)
     {
         _context = context;
         _n8nWebhookActions = n8nWebhookActions;
+        _slackMessageActions = slackMessageActions;
         _clock = clock;
     }
 
@@ -102,15 +111,11 @@ public sealed class N8nDispatchUseCase
 
         if (execution.Status == AutomationExecutionStatus.Running)
         {
-            // Interrupted attempt whose provider outcome is unknown. Unlike a
-            // fresh Queued execution this must NEVER auto re-fire — settling it
-            // as a terminal failure is the reconciliation-safe outcome. (The
-            // durable rule: a Running execution is only re-queued by retryable
-            // evidence in SettleAttemptAsync, never by redelivery alone.)
-            execution.Fail(
-                AutomationFailureClass.OutcomeUnknown,
-                "Dispatch attempt interrupted — provider outcome unknown — reconciliation required",
-                _clock.UtcNow);
+            // Interrupted attempt. Unlike a fresh Queued execution this must
+            // NEVER auto re-fire. (The durable rule: a Running execution is only
+            // re-queued by retryable evidence in SettleAttemptAsync, never by
+            // redelivery alone.)
+            await ReconcileInterruptedAsync(execution, cancellationToken);
             return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.NothingToProgress);
         }
 
@@ -127,6 +132,20 @@ public sealed class N8nDispatchUseCase
                 "Automation rule is missing or disabled.",
                 _clock.UtcNow);
             return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.PrerequisiteSettled);
+        }
+
+        if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.SlackMessage)
+        {
+            if (!AutomationActionConfigs.TryParseSlackMessage(
+                    rule.Configuration.Action.Configuration, out var connectionId, out var channel, out var text))
+            {
+                execution.Fail(AutomationFailureClass.InvalidConfiguration, "Automation rule has a missing or invalid Slack message configuration.", _clock.UtcNow);
+                return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.PrerequisiteSettled);
+            }
+
+            return new N8nDispatchPreparation(
+                N8nDispatchPrepareOutcome.ReadyForDispatch,
+                Slack: new SlackSendTarget(connectionId, channel, text));
         }
 
         if (string.IsNullOrWhiteSpace(rule.Configuration.Action.Configuration) ||
@@ -154,6 +173,24 @@ public sealed class N8nDispatchUseCase
         => _n8nWebhookActions.TriggerWebhookAsync(webhookPath, payload, cancellationToken);
 
     /// <summary>
+    /// Sends the Slack message of one attempt through the Integrations operation. The operation identity is the execution,
+    /// so a replay of the attempt finds the recorded outcome and posts nothing again.
+    /// </summary>
+    public Task<N8nWebhookDispatchResult> SendSlackMessageAsync(
+        Application.Events.Automation.N8nDispatchRequestedV1 message,
+        SlackSendTarget target,
+        CancellationToken cancellationToken)
+        => _slackMessageActions.PostMessageAsync(
+            new SlackMessageRequest(
+                message.WorkspaceIdValue,
+                message.AccountIdValue,
+                message.ExecutionId,
+                target.ConnectionId,
+                target.Channel,
+                target.Text),
+            cancellationToken);
+
+    /// <summary>
     /// Settles one attempt outcome inside the caller's second transaction.
     /// Returns true when the intent is terminally settled (succeeded, terminal
     /// failure, unknown-outcome reconciliation) and false when the delivery
@@ -171,16 +208,26 @@ public sealed class N8nDispatchUseCase
         if (execution is null)
             return true; // nothing to progress; caller completes
 
+        if (result.Outcome == N8nWebhookOutcome.Succeeded) execution.SetPayload(BuildPayload(message));
+        return Settle(execution, result);
+    }
+
+    private bool Settle(AutomationExecution execution, N8nWebhookDispatchResult result)
+    {
         var now = _clock.UtcNow;
         switch (result.Outcome)
         {
             case N8nWebhookOutcome.Succeeded:
-                execution.SetPayload(BuildPayload(message));
                 execution.Succeed(now);
                 return true;
 
             case N8nWebhookOutcome.TerminalFailure:
                 execution.Fail(AutomationFailureClass.TargetRejected, result.Error ?? "n8n webhook rejected the dispatch.", now);
+                return true;
+
+            case N8nWebhookOutcome.Skipped:
+                // The step does not apply (the connection is paused, expired or gone): nothing was sent, and a skip is not a failure.
+                execution.Skip(result.Error ?? "The step was skipped.", now);
                 return true;
 
             case N8nWebhookOutcome.RetryableFailure:
@@ -205,10 +252,21 @@ public sealed class N8nDispatchUseCase
     }
 
     /// <summary>
+    /// Settles a run whose attempt stopped between the send and its outcome (UC-INT-F07), and sends nothing. A Slack send keeps
+    /// its own record, so the run takes the outcome found there. n8n gives no way to look a call up, and a Slack send without a
+    /// recorded answer has none either: those end as an unknown outcome, and a person decides whether to rerun the step.
+    /// </summary>
+    public async Task ReconcileInterruptedAsync(AutomationExecution execution, CancellationToken cancellationToken) =>
+        Settle(
+            execution,
+            await _slackMessageActions.ReconcileAsync(execution.WorkspaceId, execution.Id, cancellationToken)
+                ?? new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, "Dispatch attempt interrupted — provider outcome unknown"));
+
+    /// <summary>
     /// Reconciles a residual <c>Processing</c> claim using only the durable
-    /// execution state. Guarantees no provider re-fire: a Running execution
-    /// (crash between the two durable transactions) is settled as a terminal
-    /// failure with a reconciliation marker, a terminal execution needs no
+    /// state. Guarantees no provider re-fire: a Running execution (crash
+    /// between the two durable transactions) is settled with the outcome on
+    /// record or as unknown, a terminal execution needs no
     /// change, and a Queued execution with a stale claim is left for an
     /// operator sweep instead of being re-run blindly.
     /// </summary>
@@ -229,11 +287,8 @@ public sealed class N8nDispatchUseCase
 
         if (execution.Status == AutomationExecutionStatus.Running)
         {
-            execution.Fail(
-                AutomationFailureClass.OutcomeUnknown,
-                "Dispatch attempt interrupted — provider outcome unknown — reconciliation required",
-                _clock.UtcNow);
-            return N8nDispatchResidueOutcome.SettledAsFailed;
+            await ReconcileInterruptedAsync(execution, cancellationToken);
+            return N8nDispatchResidueOutcome.Settled;
         }
 
         return N8nDispatchResidueOutcome.RequiresOperatorSweep;

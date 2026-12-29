@@ -63,6 +63,20 @@ export const en = {
   positionBottom: "Bottom of the column",
   groupNote:
     "Moving is saved at once. A column over its limit still takes the card.",
+  runAutomation: {
+    button: "Run automation",
+    title: "Run an automation on this card",
+    started: "Started. Follow it in the rule's run history.",
+    skipped: "Not run: this card does not meet the rule's conditions.",
+    failures: {
+      forbidden: "You can no longer edit this card, so nothing ran.",
+      "not-found": "That rule is gone. The list was refreshed.",
+      "rule-off": "That rule is switched off. The list was refreshed.",
+      "not-manual": "That rule is not run by hand.",
+      "not-started": "The rule did not start. Try again in a moment.",
+      failed: "Could not run the rule. Try again.",
+    },
+  },
   labels: "Labels",
   dates: "Dates",
   checklist: "Checklist",
@@ -175,6 +189,33 @@ export const en = {
     keepMine: "Keep my value",
     titleField: "the title",
   },
+  calendar: {
+    button: "Calendar",
+    linked: "Linked to calendar",
+    title: "Calendar",
+    removed: "Removed from the calendar",
+    add: "Add to calendar",
+    update: "Update the calendar",
+    again: "Add again",
+    done: "Done. The calendar now holds this title and date.",
+    failures: {
+      Integrations_Calendar_ItemNeedsDate:
+        "Give the card a due date first: the calendar needs a day.",
+      Integrations_Calendar_ItemArchived:
+        "An archived card is not written to a calendar.",
+      Integrations_Calendar_PushNeedsCalendar:
+        "Choose a calendar for this link on the Calendar page first.",
+      Integrations_Calendar_ProviderWrite:
+        "The calendar could not take the card now. Try again in a moment.",
+      Integrations_Calendar_ConnectionMustBeActive:
+        "The calendar connection is not active. Reconnect it first.",
+      failed: "Could not write to the calendar. Try again.",
+    },
+  },
+  calendarConflict: {
+    title: "The calendar copy of this item says {{what}}",
+    body: "Notrelix keeps the title and date shown here. The calendar copy does not replace them.",
+  },
 };
 export type ShellCopy = typeof en;
 export const vi: ShellCopy = {
@@ -238,6 +279,20 @@ export const vi: ShellCopy = {
   positionBottom: "Cuối cột",
   groupNote:
     "Chuyển cột là lưu ngay. Cột vượt giới hạn vẫn nhận thẻ, chỉ cảnh báo.",
+  runAutomation: {
+    button: "Chạy tự động hóa",
+    title: "Chạy một tự động hóa trên thẻ này",
+    started: "Đã bắt đầu. Xem tiến trình trong lịch sử chạy của quy tắc.",
+    skipped: "Không chạy: thẻ này chưa đáp ứng điều kiện của quy tắc.",
+    failures: {
+      forbidden: "Bạn không còn quyền sửa thẻ này nên chưa có gì chạy.",
+      "not-found": "Quy tắc này không còn. Danh sách đã được tải lại.",
+      "rule-off": "Quy tắc này đang tắt. Danh sách đã được tải lại.",
+      "not-manual": "Quy tắc này không chạy thủ công.",
+      "not-started": "Quy tắc chưa bắt đầu. Hãy thử lại sau giây lát.",
+      failed: "Không chạy được quy tắc. Hãy thử lại.",
+    },
+  },
   labels: "Nhãn",
   dates: "Ngày",
   checklist: "Checklist",
@@ -347,5 +402,32 @@ export const vi: ShellCopy = {
     takeTheirs: "Dùng giá trị mới",
     keepMine: "Giữ giá trị của tôi",
     titleField: "tên thẻ",
+  },
+  calendar: {
+    button: "Lịch",
+    linked: "Đã nối với lịch",
+    title: "Lịch",
+    removed: "Đã bị xoá khỏi lịch",
+    add: "Thêm vào lịch",
+    update: "Cập nhật lịch",
+    again: "Thêm lại",
+    done: "Xong. Lịch giờ giữ đúng tên và ngày của thẻ.",
+    failures: {
+      Integrations_Calendar_ItemNeedsDate:
+        "Hãy đặt hạn cho thẻ trước: lịch cần một ngày.",
+      Integrations_Calendar_ItemArchived:
+        "Thẻ đã lưu trữ không được ghi vào lịch.",
+      Integrations_Calendar_PushNeedsCalendar:
+        "Hãy chọn lịch cho liên kết này ở trang Lịch trước.",
+      Integrations_Calendar_ProviderWrite:
+        "Lịch chưa nhận được thẻ. Hãy thử lại sau giây lát.",
+      Integrations_Calendar_ConnectionMustBeActive:
+        "Kết nối lịch chưa hoạt động. Hãy kết nối lại trước.",
+      failed: "Không ghi được vào lịch. Hãy thử lại.",
+    },
+  },
+  calendarConflict: {
+    title: "Bản trên lịch ghi {{what}}",
+    body: "Notrelix giữ tên và ngày đang hiện ở đây. Bản trên lịch không thay thế chúng.",
   },
 };

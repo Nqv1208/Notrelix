@@ -134,6 +134,7 @@ export interface ItemPageUpload {
     | "serverTooLarge"
     | "unsupportedType"
     | "limitReached"
+    | "storageFull"
     | "forbidden"
     | "notFound"
     | "failed"

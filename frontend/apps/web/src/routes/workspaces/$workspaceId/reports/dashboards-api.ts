@@ -1,8 +1,11 @@
 import type { OperationResponse } from "@notrelix/contracts";
 import { markToneFor } from "@notrelix/features-workspace/core";
 import {
+  DASHBOARD_LAYOUTS,
   DASHBOARD_WIDGET_KINDS,
   DRAWN_AS,
+  KIND_SIZE,
+  METRIC_OF_KIND,
   type DashboardWidgetConfig,
   type DashboardWidgetKind,
   type ReportDrillDto,
@@ -40,6 +43,40 @@ type Summary = NonNullable<
   NonNullable<OperationResponse<"Analytics.Dashboards.ListDashboards">>["items"]
 >[number];
 type Widget = NonNullable<Detail["widgets"]>[number];
+type WidgetItems = NonNullable<
+  OperationResponse<"Analytics.Dashboards.GetDashboardWidgetItems">
+>;
+
+type DashboardExport = NonNullable<
+  OperationResponse<"Analytics.Dashboards.GetExport">
+>;
+type DashboardSchedule = NonNullable<
+  OperationResponse<"Analytics.Dashboards.ListSchedules">
+>[number];
+
+/** The figures of a dashboard kept as they were (the screen for them waits for a drawn board). */
+export type DashboardSnapshotEntry = NonNullable<
+  NonNullable<OperationResponse<"Analytics.Dashboards.ListSnapshots">>["items"]
+>[number];
+export type DashboardSnapshot =
+  OperationResponse<"Analytics.Dashboards.GetSnapshot">;
+
+/** A recurring delivery of one dashboard, as the owner reads it (the screen for it waits for a drawn board). */
+export interface ReportScheduleDto {
+  id: string;
+  cadence: "daily" | "weekly" | "monthly";
+  recipientUserIds: string[];
+  nextRunAt: string;
+  lastRunAt: string | null;
+}
+
+export const scheduleOf = (row: DashboardSchedule): ReportScheduleDto => ({
+  id: row.id ?? "",
+  cadence: (row.cadence ?? "weekly") as ReportScheduleDto["cadence"],
+  recipientUserIds: row.recipientUserIds ?? [],
+  nextRunAt: row.nextRunAt ?? "",
+  lastRunAt: row.lastRunAt ?? null,
+});
 
 const QUIET = { skipGlobalErrorToast: true } as const;
 const GRID = 12;
@@ -47,6 +84,9 @@ const MAIN = 8;
 const SIDE = GRID - MAIN;
 const HALF = SIDE;
 const PAGE = 200;
+const TIME_ZONE = "Asia/Ho_Chi_Minh";
+/** A layout's widgets look back this many weeks, the middle of the four periods the add dialog offers. */
+const LAYOUT_WEEKS = 8;
 
 const root = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -59,6 +99,8 @@ export interface DashboardLabels {
   readonly privateLabel: string;
   readonly untitled: string;
   readonly shareTarget: string;
+  /** The name a widget of a starting layout gets. */
+  readonly kindTitle: (kind: DashboardWidgetKind) => string;
   /** Whether the person may share with the whole workspace (the server still decides). */
   readonly canShareWithWorkspace: () => boolean;
 }
@@ -169,9 +211,19 @@ export function widgetOf(widget: Widget): ReportWidgetDto {
     titleKey: null,
     staleAsOf: null,
     someBoardsHidden: figures?.someBoardsHidden === true,
+    ...(widget.metric
+      ? {
+          definition: {
+            version: widget.metric.version ?? 1,
+            latestVersion: widget.metric.latestVersion ?? 1,
+          },
+        }
+      : {}),
   };
+  if (figures?.state === "Unavailable")
+    return { ...base, kind: "unavailable", reason: "failed" };
   if (!figures || figures.state === "NoReadableBoards")
-    return { ...base, kind: "unavailable" };
+    return { ...base, kind: "unavailable", reason: "denied" };
   switch (DRAWN_AS[kind]) {
     case "flow": {
       const weeks = (figures.weeks ?? []).map((week) => ({
@@ -193,7 +245,8 @@ export function widgetOf(widget: Widget): ReportWidgetDto {
       const rows = (figures.byAssignee ?? [])
         .filter((row) => (row.open ?? 0) > 0)
         .map((row) => ({
-          key: row.userId ?? "none",
+          // The key names the widget too: two workload widgets of one dashboard each have their own rows.
+          key: `${id}:${row.userId ?? "none"}`,
           person: row.userId ? personOf(row.userId, row.name ?? null) : null,
           open: row.open ?? 0,
           overdue: row.overdue ?? 0,
@@ -262,6 +315,33 @@ function scopeOf(
     : { id: "private", label: labels.privateLabel, tone: "gold" };
 }
 
+/**
+ * The page's export job. Its id carries the dashboard because the server reads a job under its dashboard. The link
+ * is the page's own (see `getExport`), and the 24 hour life is said by the dialog, so no expiry is carried.
+ */
+export function exportJobOf(
+  dashboardId: string,
+  job: DashboardExport,
+): ReportExportJobDto {
+  const status =
+    job.status === "completed"
+      ? "done"
+      : job.status === "failed" ||
+          job.status === "expired" ||
+          job.status === "running"
+        ? job.status
+        : "queued";
+  return {
+    id: `${dashboardId}:${job.id}`,
+    format: "csv",
+    status,
+    startedAt: job.createdAt ?? "",
+    filename: job.fileName ?? "dashboard.csv",
+    downloadUrl: null,
+    expiresAt: null,
+  };
+}
+
 /** One dashboard of the list. */
 export function listItemOf(
   workspaceId: string,
@@ -316,7 +396,7 @@ export function reportOf(
     createdAt: detail.createdAt ?? "",
     updatedAt,
     dataAsOf: generated ?? updatedAt,
-    timeZone: "Asia/Ho_Chi_Minh",
+    timeZone: TIME_ZONE,
     excludedBoardCount: 0,
     someBoardsHidden: widgets.some((widget) => widget.someBoardsHidden),
     sourceBoard: null,
@@ -329,6 +409,15 @@ export function reportOf(
 const unsupported = (..._args: unknown[]): Promise<never> =>
   Promise.reject(new Error("Not part of dashboards"));
 
+type ReportCatalogMetricRow = {
+  id?: string;
+  version?: number;
+  name?: string;
+  meaning?: string;
+  unit?: string;
+  freshness?: string;
+};
+
 export function createDashboardsApi(
   api: ReportsApiClient,
   labels: DashboardLabels,
@@ -337,6 +426,8 @@ export function createDashboardsApi(
     api.get<Detail>(dashboardPath(workspaceId, id), QUIET);
   const open = async (workspaceId: string, id: string) =>
     reportOf(workspaceId, await detail(workspaceId, id), labels);
+  /** The files made in this session by id: a CSV is built on the spot, so its job is already done. */
+  const files = new Map<string, string>();
   /** The version the next write quotes: read again before every write, as each write moves it. */
   const versionOf = async (workspaceId: string, id: string) =>
     (await detail(workspaceId, id)).version ?? 0;
@@ -362,6 +453,58 @@ export function createDashboardsApi(
     }
   }
 
+  /** Adds one widget at the bottom of its column; answers the dashboard and the widget as drawn. */
+  /** Adds one widget at the bottom of its column; answers its id. */
+  async function postWidget(
+    workspaceId: string,
+    id: string,
+    spec: ReportWidgetSpec,
+  ) {
+    const current = await detail(workspaceId, id);
+    const kind = kindOf(spec.kind);
+    if (!kind || !spec.config) throw new Error("Not a dashboard widget");
+    const size = spec.size;
+    const below = (current.widgets ?? [])
+      .filter(
+        (widget) =>
+          (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") ===
+          (size === "side"),
+      )
+      .reduce(
+        (end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)),
+        0,
+      );
+    const added = await api.post<string>(
+      `${dashboardPath(workspaceId, id)}/widgets`,
+      {
+        title: spec.title ?? "",
+        type: DASHBOARD_WIDGET_KINDS.indexOf(kind),
+        config: spec.config,
+        x: size === "side" ? MAIN : 0,
+        y: below,
+        w: size === "wide" ? MAIN : HALF,
+        h: HEIGHT[kind],
+        expectedVersion: current.version ?? 0,
+      },
+      QUIET,
+    );
+    return added;
+  }
+
+  /** Adds one widget; answers the dashboard and the widget as drawn. */
+  async function addWidget(
+    workspaceId: string,
+    id: string,
+    spec: ReportWidgetSpec,
+  ) {
+    const added = await postWidget(workspaceId, id, spec);
+    const report = await open(workspaceId, id);
+    return {
+      report,
+      widget: report.widgets.find((widget) => widget.id === added) ?? null,
+    };
+  }
+
   return {
     async list(workspaceId: string) {
       const [active, archived] = await Promise.all([
@@ -383,6 +526,15 @@ export function createDashboardsApi(
         QUIET,
       );
       return open(workspaceId, id);
+    },
+    /** Copies the configuration into a new private dashboard the caller owns; answers the copy. */
+    async duplicate(workspaceId: string, id: string, name: string) {
+      const copy = await api.post<string>(
+        `${dashboardPath(workspaceId, id)}/duplicate`,
+        { name },
+        QUIET,
+      );
+      return open(workspaceId, copy);
     },
     async rename(workspaceId: string, id: string, name: string) {
       await api.put<void>(
@@ -415,42 +567,7 @@ export function createDashboardsApi(
       );
       return open(workspaceId, id);
     },
-    /** Adds one widget at the bottom of its column; answers the dashboard and the widget as drawn. */
-    async addWidget(workspaceId: string, id: string, spec: ReportWidgetSpec) {
-      const current = await detail(workspaceId, id);
-      const kind = kindOf(spec.kind);
-      if (!kind || !spec.config) throw new Error("Not a dashboard widget");
-      const size = spec.size;
-      const below = (current.widgets ?? [])
-        .filter(
-          (widget) =>
-            (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") ===
-            (size === "side"),
-        )
-        .reduce(
-          (end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)),
-          0,
-        );
-      const added = await api.post<string>(
-        `${dashboardPath(workspaceId, id)}/widgets`,
-        {
-          title: spec.title ?? "",
-          type: DASHBOARD_WIDGET_KINDS.indexOf(kind),
-          config: spec.config,
-          x: size === "side" ? MAIN : 0,
-          y: below,
-          w: size === "wide" ? MAIN : HALF,
-          h: HEIGHT[kind],
-          expectedVersion: current.version ?? 0,
-        },
-        QUIET,
-      );
-      const report = await open(workspaceId, id);
-      return {
-        report,
-        widget: report.widgets.find((widget) => widget.id === added) ?? null,
-      };
-    },
+    addWidget,
     /**
      * Saves a layout: the widgets the person dropped are removed, the ones moved or resized get
      * their new place. Widgets are added when they are made, never here.
@@ -538,11 +655,15 @@ export function createDashboardsApi(
     },
     /** The boards and spaces a widget may cover: the ones the owner can read. */
     async widgetOptions(workspaceId: string): Promise<ReportWidgetOptionsDto> {
-      const [boards, spaces] = await Promise.all([
+      const [boards, spaces, catalog] = await Promise.all([
         api.get<
           { id?: string; title?: string | null; isArchived?: boolean }[] | null
         >(`${root(workspaceId)}/boards`, QUIET),
         readSpaceRows(api, workspaceId),
+        api.get<{ metrics?: ReportCatalogMetricRow[] } | null>(
+          `${root(workspaceId)}/metrics`,
+          QUIET,
+        ),
       ]);
       return {
         boards: (boards ?? [])
@@ -557,32 +678,202 @@ export function createDashboardsApi(
           .map((space) => ({ id: space.id ?? "", name: space.name ?? "" })),
         metrics: [],
         filters: [],
+        catalog: (catalog?.metrics ?? []).map((metric) => ({
+          id: metric.id ?? "",
+          version: metric.version ?? 1,
+          name: metric.name ?? "",
+          meaning: metric.meaning ?? "",
+          unit: metric.unit ?? "count",
+          freshness: metric.freshness === "Projected" ? "Projected" : "Live",
+        })),
       };
     },
-    // What the mock builder has and dashboards do not: the screens hide these controls.
-    applyLayout: unsupported as (
+    /** Every figure is counted when the dashboard is read, so reloading is reading it again. */
+    refresh(workspaceId: string, id: string) {
+      return open(workspaceId, id);
+    },
+    /**
+     * Fills an empty dashboard with the widgets of a starting layout, over every board the viewer may read, each
+     * showing the newest released version of its Metric. A failure leaves the widgets added so far (the owner can
+     * remove them or add the rest); the page says the layout was not applied.
+     */
+    async applyLayout(
       workspaceId: string,
       id: string,
       layout: ReportLayoutId,
-    ) => Promise<ReportDto>,
-    refresh: unsupported as (
+    ): Promise<ReportDto> {
+      const catalog = await api.get<{
+        metrics?: ReportCatalogMetricRow[];
+      } | null>(`${root(workspaceId)}/metrics`, QUIET);
+      for (const kind of DASHBOARD_LAYOUTS[layout]) {
+        const released = (catalog?.metrics ?? [])
+          .filter((metric) => metric.id === METRIC_OF_KIND[kind])
+          .reduce((latest, metric) => Math.max(latest, metric.version ?? 1), 0);
+        await postWidget(workspaceId, id, {
+          id: "",
+          kind,
+          size: KIND_SIZE[kind],
+          title: labels.kindTitle(kind),
+          config: {
+            ...(released > 0
+              ? { schemaVersion: 2 as const, metricVersion: released }
+              : {}),
+            scope: {},
+            weeks: LAYOUT_WEEKS,
+          },
+        });
+      }
+      return open(workspaceId, id);
+    },
+    /** The open items behind one workload row; `key` is `<widget id>:<person id | none>`. */
+    async drilldown(
       workspaceId: string,
       id: string,
-    ) => Promise<ReportDto>,
-    drilldown: unsupported as (
-      workspaceId: string,
-      id: string,
-      assignee: string,
-    ) => Promise<ReportDrillDto>,
-    startExport: unsupported as (
+      key: string,
+    ): Promise<ReportDrillDto> {
+      const split = key.indexOf(":");
+      const widgetId = key.slice(0, split);
+      const who = key.slice(split + 1);
+      const query =
+        who === "none"
+          ? "unassigned=true"
+          : `assigneeId=${encodeURIComponent(who)}`;
+      const list = await api.get<WidgetItems>(
+        `${dashboardPath(workspaceId, id)}/widgets/${encodeURIComponent(widgetId)}/items?${query}`,
+        QUIET,
+      );
+      const asOf = list.generatedAt ?? "";
+      const now = Date.parse(asOf) || 0;
+      return {
+        person: list.assigneeId
+          ? personOf(list.assigneeId, list.assigneeName ?? null)
+          : null,
+        items: (list.items ?? []).map((item) => {
+          const due = item.dueAt ? Date.parse(item.dueAt) : null;
+          return {
+            id: item.itemId ?? "",
+            key: item.itemKey ?? "",
+            title: item.name ?? "",
+            boardId: item.boardId ?? "",
+            boardName: item.boardTitle ?? null,
+            day: (item.dueAt ?? "").slice(0, 10),
+            overdueDays:
+              due === null ? 0 : Math.max(0, Math.floor((now - due) / DAY_MS)),
+          };
+        }),
+        board: null,
+        total: list.total ?? 0,
+        someBoardsHidden: list.someBoardsHidden === true,
+        dataAsOf: asOf,
+        timeZone: TIME_ZONE,
+      };
+    },
+    /**
+     * The server builds the CSV in the background for the person who asked, from the figures their screen shows. This
+     * answers the job at once (queued); the page reads it with `getExport` until it is done. Only csv exists on dashboards.
+     */
+    async startExport(
       workspaceId: string,
       id: string,
       format: "pdf" | "csv",
-    ) => Promise<ReportExportJobDto>,
-    getExport: unsupported as (
+    ): Promise<ReportExportJobDto> {
+      if (format !== "csv") throw new Error("Only csv is available");
+      const job = await api.post<DashboardExport>(
+        `${dashboardPath(workspaceId, id)}/exports`,
+        { format },
+        QUIET,
+      );
+      return exportJobOf(id, job);
+    },
+    /** Reads the job; a completed one is fetched with the person's own session and handed over as a link in this page. */
+    async getExport(
       workspaceId: string,
       jobId: string,
-    ) => Promise<ReportExportJobDto>,
+    ): Promise<ReportExportJobDto> {
+      const [dashboardId, exportId] = jobId.split(":");
+      if (!dashboardId || !exportId) throw new Error("Export not found");
+      const path = `${dashboardPath(workspaceId, dashboardId)}/exports/${exportId}`;
+      const job = await api.get<DashboardExport>(path, QUIET);
+      const drawn = exportJobOf(dashboardId, job);
+      if (drawn.status !== "done" || !job.downloadPath) return drawn;
+      const kept = files.get(jobId);
+      if (kept) return { ...drawn, downloadUrl: kept };
+      const url = URL.createObjectURL(
+        await api.getBlob(`${path}/content`, QUIET),
+      );
+      files.set(jobId, url);
+      return { ...drawn, downloadUrl: url };
+    },
+    /** The owner sends the dashboard on a cadence; each recipient gets a file of what they may read at that moment and an Inbox notice. */
+    async createSchedule(
+      workspaceId: string,
+      id: string,
+      cadence: ReportScheduleDto["cadence"],
+      recipientUserIds: string[],
+    ): Promise<ReportScheduleDto> {
+      return scheduleOf(
+        await api.post<DashboardSchedule>(
+          `${dashboardPath(workspaceId, id)}/schedules`,
+          { cadence, recipientUserIds },
+          QUIET,
+        ),
+      );
+    },
+    async listSchedules(
+      workspaceId: string,
+      id: string,
+    ): Promise<ReportScheduleDto[]> {
+      const rows = await api.get<DashboardSchedule[]>(
+        `${dashboardPath(workspaceId, id)}/schedules`,
+        QUIET,
+      );
+      return rows.map(scheduleOf);
+    },
+    async deleteSchedule(
+      workspaceId: string,
+      id: string,
+      scheduleId: string,
+    ): Promise<void> {
+      await api.delete<void>(
+        `${dashboardPath(workspaceId, id)}/schedules/${encodeURIComponent(scheduleId)}`,
+        QUIET,
+      );
+    },
+    /** The owner keeps the figures of every widget as they are now; a repeat in the same minute stores nothing new. */
+    async captureSnapshots(workspaceId: string, id: string): Promise<number> {
+      const answer = await api.post<
+        OperationResponse<"Analytics.Dashboards.CaptureSnapshots">
+      >(`${dashboardPath(workspaceId, id)}/snapshots`, undefined, QUIET);
+      return answer.stored ?? 0;
+    },
+    /** One page of the snapshots, newest first; `nextCursor` is null on the last page. */
+    async listSnapshots(
+      workspaceId: string,
+      id: string,
+      cursor?: string,
+    ): Promise<{
+      items: DashboardSnapshotEntry[];
+      nextCursor: string | null;
+    }> {
+      const page = await api.get<
+        OperationResponse<"Analytics.Dashboards.ListSnapshots">
+      >(
+        `${dashboardPath(workspaceId, id)}/snapshots${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+        QUIET,
+      );
+      return { items: page.items ?? [], nextCursor: page.nextCursor ?? null };
+    },
+    /** One snapshot with its recorded figures and, in `notes`, what changed since. */
+    getSnapshot(
+      workspaceId: string,
+      id: string,
+      snapshotId: string,
+    ): Promise<DashboardSnapshot> {
+      return api.get<DashboardSnapshot>(
+        `${dashboardPath(workspaceId, id)}/snapshots/${encodeURIComponent(snapshotId)}`,
+        QUIET,
+      );
+    },
     previewWidget: unsupported as (
       workspaceId: string,
       spec: ReportWidgetSpec,

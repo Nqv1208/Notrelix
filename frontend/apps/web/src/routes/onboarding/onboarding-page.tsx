@@ -12,14 +12,21 @@ import {
   onboardingSuggestions,
   slugFromName,
   useOnboardingCopy,
+  useWorkspaceShellCopy,
   type AddressCheck,
   type BoardTemplateId,
   type OnboardingDraftData,
+  type OnboardingRefusal,
   type OnboardingStepId,
   type OnboardingSummary,
 } from "@notrelix/features-workspace/web";
+import { describeWorkspaceFailure } from "@notrelix/features-workspace/core";
 import { clearApplicationCache } from "@/composition/application-lifecycle";
 import { AuthGuard } from "@/shell/guards/auth-guard";
+import {
+  createWorkspaceFailureText,
+  createWorkspacePlanStop,
+} from "@/shell/workspace/create-workspace-refusal";
 import { useOnboardingApi } from "./use-onboarding-api";
 
 const SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -63,6 +70,7 @@ export function OnboardingPage() {
 
 function SetupFlow() {
   const copy = useOnboardingCopy();
+  const createWords = useWorkspaceShellCopy().createWorkspace;
   const { locale } = useLocale();
   const user = useCurrentUser();
   const api = useOnboardingApi();
@@ -93,6 +101,11 @@ function SetupFlow() {
   const [error, setError] = useState<
     "unreachable" | "emailNotConfirmed" | null
   >(null);
+  const [refused, setRefused] = useState<{
+    title?: string;
+    text: string;
+    current?: { id: string; name: string } | null;
+  } | null>(null);
   const [today] = useState(() => new Date());
 
   // Resume what "Lưu và thoát" kept, once.
@@ -213,12 +226,12 @@ function SetupFlow() {
   const run = async (work: () => Promise<void>) => {
     setPending(true);
     setError(null);
+    setRefused(null);
     try {
       await work();
     } catch (failure) {
-      // The backend answers 403 until the address is confirmed.
       setError(
-        (failure as { status?: number }).status === 403
+        describeWorkspaceFailure(failure).reason === "email-not-confirmed"
           ? "emailNotConfirmed"
           : "unreachable",
       );
@@ -246,6 +259,55 @@ function SetupFlow() {
     setStep("done");
   };
 
+  const keepDraft = async () => {
+    if (step === "done") return;
+    await api.saveDraft({
+      step,
+      workspaceId,
+      data: {
+        draft,
+        spaceIds,
+        created,
+        slugEdited,
+      } satisfies SavedData as unknown as Record<string, unknown>,
+    });
+  };
+
+  /** Leaves the setup for a page of a workspace the person has; what they typed waits for them if it can be kept. */
+  const leaveFor = (
+    to: "/workspaces/$workspaceId" | "/workspaces/$workspaceId/billing",
+    target: string,
+  ) =>
+    void run(async () => {
+      await keepDraft().catch(() => undefined);
+      await navigate({ to, params: { workspaceId: target } });
+    });
+
+  /** Says why the workspace was not created. The address is named only when its own check names it. */
+  const explainRefusal = async (failure: unknown) => {
+    const { kind, reason } = describeWorkspaceFailure(failure);
+    if (kind === "network" || reason === "email-not-confirmed") throw failure;
+    const stop = createWorkspacePlanStop(failure, createWords);
+    if (stop) {
+      // Both ways on open a workspace the person has; without one the words stand alone.
+      const current = await api.currentWorkspace().catch(() => null);
+      setRefused({ title: stop.title, text: stop.description, current });
+      return;
+    }
+    if (kind === "conflict" || kind === "rule" || kind === "validation") {
+      const check = await api.slugCheck(draft.workspace.slug);
+      if (!check.available) {
+        setAddress(
+          check.reason === "invalid"
+            ? { kind: "invalid" }
+            : { kind: "taken", suggestion: check.suggestion },
+        );
+        return;
+      }
+    }
+    setRefused({ text: createWorkspaceFailureText(failure, createWords) });
+  };
+
   const onNext = () =>
     void run(async () => {
       if (step === "workspace") {
@@ -260,17 +322,8 @@ function SetupFlow() {
             setWorkspaceId(made.id);
             setCreated((current) => ({ ...current, workspace: true }));
           } catch (failure) {
-            const status = (failure as { status?: number }).status;
-            if (status === 409 || status === 422) {
-              const check = await api.slugCheck(draft.workspace.slug);
-              setAddress(
-                check.reason === "invalid"
-                  ? { kind: "invalid" }
-                  : { kind: "taken", suggestion: check.suggestion },
-              );
-              return;
-            }
-            throw failure;
+            await explainRefusal(failure);
+            return;
           }
         }
         setStep("departments");
@@ -384,16 +437,7 @@ function SetupFlow() {
   const onExit = () =>
     void run(async () => {
       if (step === "done") return;
-      await api.saveDraft({
-        step,
-        workspaceId,
-        data: {
-          draft,
-          spaceIds,
-          created,
-          slugEdited,
-        } satisfies SavedData as unknown as Record<string, unknown>,
-      });
+      await keepDraft();
       await runtimeClient.api.post(runtimeClient.endpoints.auth.logout, {});
       clearApplicationCache(queryClient, { sessionEnded: true });
       await navigate({ to: "/sign-in", replace: true });
@@ -436,10 +480,30 @@ function SetupFlow() {
     ],
   );
 
+  const current = refused?.current;
+  const refusal: OnboardingRefusal | null = refused && {
+    title: refused.title,
+    text: refused.text,
+    ...(current
+      ? {
+          current: {
+            name: current.name,
+            onOpen: () => leaveFor("/workspaces/$workspaceId", current.id),
+          },
+          plans: {
+            label: createWords.planLimitAction,
+            onOpen: () =>
+              leaveFor("/workspaces/$workspaceId/billing", current.id),
+          },
+        }
+      : {}),
+  };
+
   if (saved.isPending) return null;
   return (
     <OnboardingSurface
       {...surfaceProps}
+      refusal={refusal}
       onDraft={onDraft}
       onUseSuggestion={(suggestion) => {
         setSlugEdited(true);

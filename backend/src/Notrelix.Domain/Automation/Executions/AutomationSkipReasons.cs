@@ -12,6 +12,9 @@ public static class AutomationSkipReasons
     /// <summary>A chain of rules reached its depth limit, or the fact was caused by the rule's own run.</summary>
     public const string ChainStopped = "automation.chain-stopped";
 
+    /// <summary>UC-AUT-N06: the workspace's pause-all switch was on when the fact arrived, so the rule did not start.</summary>
+    public const string WorkspacePaused = "automation.workspace-paused";
+
     /// <summary>The rule already started its allowance of runs in the window.</summary>
     public const string RateLimited = "automation.rate-limited";
 

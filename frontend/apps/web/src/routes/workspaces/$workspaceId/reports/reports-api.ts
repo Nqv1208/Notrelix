@@ -4,6 +4,10 @@
  */
 export interface ReportsApiClient {
   get<T>(url: string, options?: { skipGlobalErrorToast?: boolean }): Promise<T>;
+  getBlob(
+    url: string,
+    options?: { skipGlobalErrorToast?: boolean },
+  ): Promise<Blob>;
   post<T>(
     url: string,
     body?: unknown,

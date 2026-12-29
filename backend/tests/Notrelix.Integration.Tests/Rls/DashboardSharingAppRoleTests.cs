@@ -37,6 +37,7 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
 
     private readonly AppRoleTestContainer _fixture;
     private AppRoleTenant _a = null!;
+    private AppRoleTenant _b = null!;
     private User _admin = null!;
     private User _member = null!;
     private Guid _openBoard;
@@ -51,6 +52,7 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
     {
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "a-dashboard-share@example.com", "Aaa", "hash");
+        _b = await AppRoleTenants.SeedAsync(_fixture, "b-dashboard-share@example.com", "Bbb", "hash");
         _admin = await AppRoleMembers.AddAsync(_fixture, _a, "Adm", WorkspaceRole.Admin, WorkspaceMemberStatus.Active, "hash");
         _member = await AppRoleMembers.AddAsync(_fixture, _a, "Mem", WorkspaceRole.Member, WorkspaceMemberStatus.Active, "hash");
 
@@ -252,6 +254,99 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
         (await GetAsync(_member, id)).Widgets.Should().HaveCount(1);
 
         (await AddWidgetAsync(_member, id, WidgetType.ItemsByStatus, ScopeNone, 1, x: 4)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+    }
+
+    [Fact]
+    public async Task TheItemsBehindAWorkloadRowAreOnlyThoseOnBoardsTheViewerMayRead_AndOtherWidgetsHaveNoList()
+    {
+        var id = await CreateAsync(_a.User, "Workload");
+        (await AddWidgetAsync(_a.User, id, WidgetType.OpenItemsPerAssignee, ScopeNone, 1)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await AddWidgetAsync(_a.User, id, WidgetType.ItemsByStatus, ScopeNone, 2, x: 4)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 3)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var widgets = (await GetAsync(_a.User, id)).Widgets;
+        var workload = widgets.Single(w => w.Type == nameof(WidgetType.OpenItemsPerAssignee)).Id;
+        var byStatus = widgets.Single(w => w.Type == nameof(WidgetType.ItemsByStatus)).Id;
+
+        async Task<HttpResponseMessage> ItemsAsync(User who, Guid widget, string query) =>
+            await SendAsync(who, HttpMethod.Get, $"{Root}/{id}/widgets/{widget}/items?{query}");
+
+        async Task<WidgetItemsDto> ListAsync(User who, string query)
+        {
+            var response = await ItemsAsync(who, workload, query);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            return (await response.Content.ReadFromJsonAsync<WidgetItemsDto>())!;
+        }
+
+        var forOwner = await ListAsync(_a.User, $"assigneeId={_member.Id}");
+        forOwner.Total.Should().Be(2, "the owner reads both boards where the member has an open item");
+        forOwner.Items.Select(i => i.BoardId).Should().BeEquivalentTo([_openBoard, _secretBoard]);
+        forOwner.AssigneeName.Should().NotBeNullOrEmpty();
+
+        var forMember = await ListAsync(_member, $"assigneeId={_member.Id}");
+        forMember.Total.Should().Be(1, "the member's own item on the private board is not theirs to list through a shared widget");
+        forMember.Items.Should().ContainSingle().Which.BoardId.Should().Be(_openBoard);
+
+        (await ListAsync(_a.User, "unassigned=true")).Items.Should().ContainSingle().Which.Name.Should().Be("secret two");
+        (await ListAsync(_member, "unassigned=true")).Items.Should().BeEmpty("the one unassigned item sits on a board the member cannot read");
+
+        (await ItemsAsync(_member, workload, "")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "neither an assignee nor unassigned");
+        (await ItemsAsync(_member, workload, $"assigneeId={_member.Id}&unassigned=true")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ItemsAsync(_member, byStatus, "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound, "only a workload widget has a list");
+        (await ItemsAsync(_member, Guid.NewGuid(), "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // Taking the dashboard back to private closes the list to everyone else, like the dashboard itself.
+        (await ShareAsync(_a.User, id, DashboardVisibility.Private, 4)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ItemsAsync(_member, workload, "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ADuplicateIsAPrivateCopyOwnedByTheCaller_KeepsWidgetsOverBoardsTheCallerCannotRead_AndLeavesTheOriginalAlone()
+    {
+        var id = await CreateAsync(_a.User, "Team numbers");
+        var scope = $"{{\"weeks\":8,\"scope\":{{\"boardIds\":[\"{_secretBoard}\",\"{_openBoard}\"]}}}}";
+        (await AddWidgetAsync(_a.User, id, WidgetType.ItemsByStatus, scope, 1)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // Private to its owner: the member cannot copy it, and is answered like a made-up id.
+        (await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("Mine"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SendAsync(_member, HttpMethod.Post, $"{Root}/{Guid.NewGuid()}/duplicate", new DuplicateDashboardRequest("Mine"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 2)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var before = await GetAsync(_a.User, id);
+
+        var key = Guid.NewGuid().ToString("D");
+        var first = await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("  Mine  "), key);
+        var retry = await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("  Mine  "), key);
+        first.StatusCode.Should().Be(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+        retry.StatusCode.Should().Be(HttpStatusCode.Created, await retry.Content.ReadAsStringAsync());
+        var copyId = await first.Content.ReadFromJsonAsync<Guid>();
+        (await retry.Content.ReadFromJsonAsync<Guid>()).Should().Be(copyId, "the same Idempotency-Key never makes a second copy");
+
+        var copy = await GetAsync(_member, copyId);
+        copy.Name.Should().Be("Mine");
+        copy.IsOwner.Should().BeTrue();
+        copy.Visibility.Should().Be("Private");
+        var widget = copy.Widgets.Should().ContainSingle().Which;
+        widget.Title.Should().Be("Widget");
+        widget.Figures.SomeBoardsHidden.Should().BeTrue("the member cannot read the secret board, so the copied widget shows it as left out");
+        widget.Figures.Total.Should().Be(1, "only the open board is counted for the member");
+        (await TryGetAsync(_a.User, copyId)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the copy is private to the member");
+
+        var after = await GetAsync(_a.User, id);
+        after.Version.Should().Be(before.Version);
+        after.Name.Should().Be("Team numbers");
+        after.Widgets.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task APersonOutsideTheWorkspaceCannotDuplicateItsDashboardsAndIsAnsweredLikeAMadeUpWorkspace()
+    {
+        var id = await CreateAsync(_a.User, "Team numbers");
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 1)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var found = await SendAsync(_b.User, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("Stolen"));
+        var made = await SendAsync(_b.User, HttpMethod.Post, $"/api/v1/workspaces/{Guid.NewGuid()}/dashboards/{id}/duplicate", new DuplicateDashboardRequest("Stolen"));
+
+        made.StatusCode.Should().BeOneOf(new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden });
+        found.StatusCode.Should().Be(made.StatusCode);
     }
 
     [Fact]

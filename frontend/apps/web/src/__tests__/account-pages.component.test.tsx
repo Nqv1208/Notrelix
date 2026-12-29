@@ -1738,8 +1738,9 @@ describe("AccountOutsideWorkspacePage container", () => {
     runtime.get = reads({
       "/account/workspaces": [],
       "/auth/me": { name: "Hà", email: "ha@example.com" },
-      "/auth/bootstrap": { accountId: "acc-1" },
-      "/accounts/acc-1/workspaces/deleted": [
+      // The list reads under the Account in use (the scope of `mount`), which is the bootstrap's by default.
+      "/auth/bootstrap": { accountId: "acc-test" },
+      "/accounts/acc-test/workspaces/deleted": [
         {
           id: "w-9",
           name: "Minh An Group",

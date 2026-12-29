@@ -86,6 +86,7 @@ const CATALOG: readonly (readonly [string, string, Cell, Cell, Cell, Cell])[] =
     ["ReadAudit", "audit", A, A, D, D],
     ["ManageAutomation", "automation", A, A, D, D],
     ["ViewBilling", "billing", A, D, D, D],
+    ["ManageBilling", "billing", A, D, D, D],
     ["AssignItem", "boards", A, L, L, L],
     ["CreateBoard", "boards", A, A, A, D],
     ["CreateBoardView", "boards", A, L, L, L],
@@ -206,7 +207,7 @@ const BASES = ["Admin", "Member", "Guest"];
 function problem(
   status: number,
   detail: string,
-  codes: { errorCode?: string; ruleCode?: string },
+  codes: { errorCode?: string; ruleCode?: string; planReason?: string },
 ) {
   return {
     status,
@@ -837,6 +838,7 @@ export const accountAdminOperations = [
       if (!customRolesEnabled(store))
         return problem(403, "Custom roles are part of the Enterprise plan.", {
           errorCode: "plan.feature_not_enabled",
+          planReason: "not_included",
         });
       const role = rolesOf(store).find((r) => r.id === body?.roleId);
       if (!role) return problem(404, "The role was not found.", {});

@@ -72,6 +72,7 @@ public class SystemContextUsageTests
         "PublicFormScope.cs",
         "InviteeInvitations.cs",
         "PublicShareLinkFacts.cs",
+        "WorkItemProjectionSourceService.cs",
     ];
 
     [Fact]

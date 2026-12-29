@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { isWorkspaceAdmin } from "@notrelix/features-workspace/core";
 import {
   useWorkspaceTeamsCopy,
@@ -15,6 +16,11 @@ import {
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
+import {
+  billingKeys,
+  useBillingApi,
+  useBillingLinks,
+} from "./billing/use-billing";
 
 /**
  * Automations of the workspace setup (Owner and Admin): the rules of every board and the rules of no board, and the
@@ -29,6 +35,19 @@ export function AutomationsPage() {
   const admin = isWorkspaceAdmin(viewer.role);
   const automations = useWorkspaceWideAutomations(workspaceId);
   const boards = useWorkspaceBoards(workspaceId);
+  const billing = useBillingApi();
+  const billingLinks = useBillingLinks();
+  // UC-AUT-M03: the server shows the limit only to the Owner; an Admin reads the reason when a rule is refused.
+  const seesBilling = viewer.role === "owner";
+  const capabilities = useQuery({
+    queryKey: billingKeys.capabilities(workspaceId),
+    queryFn: () => billing.capabilities(workspaceId),
+    enabled: seesBilling,
+    retry: false,
+  });
+  const ruleLimit = capabilities.data?.find(
+    (row) => row.code === "AUTOMATION_RULE",
+  );
   const boardChoices = useMemo(
     () =>
       (boards.data ?? []).map((board) => ({ id: board.id, name: board.title })),
@@ -53,7 +72,22 @@ export function AutomationsPage() {
           boards={boardChoices}
           onReload={() => void automations.refetch()}
           onCreate={automations.createWebhookRule}
-          onSetEnabled={automations.setEnabled}
+          onCreateSlack={automations.createSlackRule}
+          slackConnections={automations.slackConnections}
+          integrationsHref={`/workspaces/${encodeURIComponent(workspaceId)}/integrations`}
+          onSetEnabled={async (rule, enabled) => {
+            const result = await automations.setEnabled(rule, enabled);
+            if (seesBilling) void capabilities.refetch();
+            return result;
+          }}
+          billingHref={billingLinks.overview.href}
+          {...(typeof ruleLimit?.limit === "number"
+            ? { planLimit: { used: ruleLimit.used, limit: ruleLimit.limit } }
+            : {})}
+          pause={{
+            ...automations.automationSwitch,
+            onSetPaused: automations.setPaused,
+          }}
           openRuleId={automations.openRuleId}
           onOpenRuns={automations.openRuns}
           runs={{

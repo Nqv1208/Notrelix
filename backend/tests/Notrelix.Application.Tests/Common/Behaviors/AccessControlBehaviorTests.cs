@@ -99,7 +99,7 @@ public sealed class AccessControlBehaviorTests
                 context.Object,
                 provider.Object,
                 new AccessPolicyEngine(),
-                new PipelineMetrics(),
+                new PipelineMetrics(), new RecordingDeniedAttempts(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<AccessControlBehavior<TRequest, string>>.Instance),
             provider);
     }

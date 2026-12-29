@@ -17,7 +17,6 @@ export const en = {
     unavailable:
       "This step is not connected to the payment gateway in this build.",
     contactSent: "We got your request. Sales will contact you.",
-    paid: "Payment received. Invoice {{number}} is paid.",
     payFailed: "The payment did not go through. Try again.",
     downgradeSaved: "The downgrade to {{plan}} is set for {{day}}.",
     downgradeCancelled: "The downgrade is cancelled. You keep Business.",
@@ -143,6 +142,21 @@ export const en = {
     transfer: "Bank transfer",
     paying: "Paying",
   },
+  overdue: {
+    title: "Invoice {{number}} is overdue",
+    titleNoInvoice: "A payment is overdue",
+    declined:
+      "The {{card}} card was declined when paying this invoice of {{total}} {{dates}}.",
+    unpaid: "This invoice of {{total}} is not paid yet {{dates}}.",
+    issuedDue: "(issued {{issued}}, due {{due}})",
+    issued: "(issued {{issued}})",
+    graceRest: " everything works as before.",
+    restrictedRest:
+      " no new members or guests can join until it is paid. Everyone already here keeps working.",
+    sinceLead: "Since {{day}}:",
+    nowLead: "Now:",
+    askOwner: "Only an Owner can pay it or change the card. Ask one of them.",
+  },
   compare: {
     title: "Compare plans",
     lede: "Prices are per person per month, billed yearly, excl. {{vat}}% VAT. A plan applies to the whole {{account}} account ({{count}} workspaces).",
@@ -187,7 +201,8 @@ export const en = {
   },
   invoices: {
     title: "Invoices",
-    lede: "Invoices of the {{account}} account. VAT e-invoices are sent to {{email}}.",
+    lede: "Invoices of the {{account}} account.",
+    ledePlain: "Invoices of this account, newest first.",
     back: "Plans and billing",
     tableLabel: "Invoices",
     columns: {
@@ -195,31 +210,60 @@ export const en = {
       content: "Content",
       status: "Status",
     },
-    planYear: "Business plan {{count}} seats × 12 months",
-    seatsAdded: "Added {{count}} seats",
-    daysBilled: "{{range}}, billed by day",
-    paid: "Paid",
-    overdue: "Overdue",
+    moreLines: "and {{count}} more lines",
+    noContent: "No description",
+    more: "Show older invoices",
+    loadingMore: "Loading…",
+    moreFailed: "Older invoices could not be loaded.",
     empty: "No invoices yet.",
+    forbiddenTitle: "You cannot see invoices",
+    forbiddenBody:
+      "Only the account owner and people with a billing role see them. Ask the owner for access.",
+    status: {
+      paid: "Paid",
+      open: "To pay",
+      overdue: "Overdue",
+      failed: "Payment failed",
+      pending: "Processing",
+      void: "Void",
+      uncollectible: "Not collected",
+    },
     detail: {
-      issuedPaid: "Issued {{issued}} · paid {{paid}} with {{method}}",
+      loading: "Loading the invoice…",
+      failed: "The invoice could not be loaded.",
+      issuedPaid: "Issued {{issued}} · paid {{paid}}",
       issuedDue: "Issued {{issued}} · due {{due}}",
+      issued: "Issued {{issued}}",
       buyer: "Buyer",
-      buyerLine: "{{company}} · Tax ID {{taxId}}",
+      taxId: "Tax ID {{taxId}}",
       calcLabel: "Amounts of invoice {{number}}",
-      seatsLine: "Added {{count}} Business seats",
-      planLine: "Business plan {{count}} seats",
-      range: "{{from}} – {{to}} ({{days}} days)",
-      formula: "{{count}} × {{price}} × 12 months × {{days}}/{{year}}",
-      formulaYear: "{{count}} × {{price}} × 12 months",
+      range: "{{from}} – {{to}}",
+      formula: "{{count}} × {{price}}",
+      truncated: "This invoice has more lines. The PDF shows all of them.",
       subtotal: "Subtotal",
-      vat: "VAT {{percent}}%",
+      discount: "Discount",
+      tax: "Tax",
       total: "Total",
-      sent: "E-invoice sent",
-      sentTo: "to {{email}} · {{day}}",
+      balance: "Account balance applied",
+      amountDue: "Amount due",
+      pay: "Pay now",
+      paying: "Sending the payment…",
+      processing: "Waiting for the bank",
+      sent: "The payment was sent. The invoice is paid once the bank confirms it.",
+      action: "Your bank asks you to confirm this payment.",
+      openAction: "Open the payment page",
+      declined:
+        "The payment was declined. Check the card or use another one, then try again.",
+      lastFailed: "The last payment failed on {{day}}.",
+      unknown:
+        "We do not know yet whether the payment went through. Do not pay again; this page updates when the bank answers.",
+      notPayable: "There is nothing left to pay on this invoice.",
+      payFailed:
+        "The payment could not be sent. Try again; an invoice is never charged twice.",
       pdf: "Download PDF",
+      preparing: "Preparing the PDF…",
       locked:
-        "An issued invoice cannot be edited; correct it with an adjustment invoice (BIL-022).",
+        "An issued invoice cannot be edited; correct it with an adjustment invoice.",
       pdfFailed: "The PDF could not be prepared.",
       missing: "That invoice does not exist.",
     },
@@ -350,6 +394,177 @@ export const en = {
     inPlan: "In the plan",
     runsFeature: "{{limit}} automation runs / month",
   },
+  subscription: {
+    title: "Subscription",
+    loading: "Loading the subscription",
+    error: "The subscription could not be loaded.",
+    retry: "Try again",
+    planLabel: "Plan",
+    periodLabel: "Current period",
+    period: "{{start}} to {{end}}",
+    nextLabel: "Next change",
+    status: {
+      Active: "Active",
+      Trialing: "Trial",
+      PastDue: "Payment failing",
+      Unpaid: "Unpaid",
+      Incomplete: "Incomplete",
+      Canceled: "Canceled",
+      Expired: "Ended",
+    } as Readonly<Record<string, string>>,
+    next: {
+      TrialEnds: "The trial ends on {{date}}.",
+      Renews: "Renews on {{date}}.",
+      Cancels: "Cancels on {{date}}.",
+      Ends: "The paid term ends on {{date}}. Nothing renews it automatically; Notrelix renews it for your account.",
+    } as Readonly<Record<string, string>>,
+    trialBanner:
+      "Pro limits apply until {{date}}. Without a payment method the account then moves to the Free plan. Nothing is deleted.",
+    endedBanner:
+      "The paid term ended. The account is on the Free plan's limits. Nothing was removed.",
+    checkoutCanceled:
+      "Checkout was canceled. Nothing was charged and the plan is unchanged.",
+    checkoutConfirming:
+      "Payment received. The plan changes as soon as the payment provider confirms it; this page updates by itself.",
+    checkoutDone: "The {{plan}} plan is active. Its limits apply now.",
+    managers: {
+      title: "Billing managers",
+      viewOnly:
+        "You can see billing but not change it. Ask one of these people.",
+      owner: "Owner",
+      role: "Through a role",
+    },
+    offerTitle: "Try {{plan}} for {{days}} days",
+    offerBody:
+      "No card is needed. Each account can try a plan once. {{plan}} limits apply during the trial.",
+    startTrial: "Start the {{days}}-day {{plan}} trial",
+    confirmTitle: "Start the {{plan}} trial?",
+    confirmBody:
+      "{{plan}} limits apply for {{days}} days. After that the account returns to Free unless payment is set up. Nothing is deleted.",
+    confirm: "Start trial",
+    starting: "Starting the trial",
+    cancel: "Cancel",
+    failed: "The trial could not be started. Try again.",
+    used: "This account has already had its trial of this plan.",
+    notEligible: "A trial can start only from the Free plan.",
+    started: "The {{plan}} trial started. It ends on {{date}}.",
+    end: {
+      action: "Cancel subscription",
+      title: "Cancel the {{plan}} plan?",
+      body: "{{plan}} keeps working until {{date}} and does not renew. After that the account has the limits of the Free plan. Boards, documents, files and members all stay.",
+      confirm: "Cancel the plan",
+      back: "Not now",
+      sending: "Sending the request",
+      scheduled:
+        "{{plan}} ends on {{date}}. Nothing changes until then. After that the account has the limits of the Free plan, and nothing is deleted.",
+      keep: "Keep the {{plan}} plan",
+      waitingCancel:
+        "Waiting for the payment provider to confirm the cancellation. This page updates by itself.",
+      waitingResume:
+        "Waiting for the payment provider to confirm that the plan continues. This page updates by itself.",
+      askOwner: "Only an Owner can cancel or keep the plan.",
+      arranged:
+        "Notrelix set this plan up for your account. Contact Notrelix to end it.",
+      effects: {
+        loading: "Checking what will not fit after the plan ends",
+        error:
+          "Could not check what will not fit after the plan ends. You can still cancel.",
+        retry: "Check again",
+        none: "What the account uses today fits the {{plan}} plan.",
+        title: "Today the account uses more than {{plan}} gives",
+        over: {
+          AUTOMATION_RULE:
+            "{{used}} automation rules, {{plan}} allows {{limit}}",
+          MEMBER_SEAT: "{{used}} members, {{plan}} allows {{limit}}",
+          GUEST_SEAT: "{{used}} guests, {{plan}} allows {{limit}}",
+          STORAGE_GB: "{{used}} GB of files, {{plan}} allows {{limit}} GB",
+          WORKSPACE_COUNT: "{{used}} workspaces, {{plan}} allows {{limit}}",
+        } as Readonly<Record<string, string>>,
+        overOther: "{{code}}: {{used}}, {{plan}} allows {{limit}}",
+        lost: {
+          CUSTOM_ROLES:
+            "Custom roles are not part of {{plan}}. People keep the custom role they have, but nobody can be given one and no role can be changed.",
+        } as Readonly<Record<string, string>>,
+        lostOther: "{{code}} is not part of {{plan}}",
+        stays:
+          "Everything stays and keeps working. You cannot add more of these until the account is back within the limits.",
+      },
+      notices: {
+        failed:
+          "The payment provider did not take the request. Nothing changed. Try again.",
+        unknown:
+          "We do not know yet whether the payment provider took the request. This page updates when it answers.",
+        stale:
+          "The subscription changed while this page was open. Check it, then try again.",
+        busy: "Another change of the subscription waits for the payment provider. Try again when it is done.",
+        notManaged:
+          "This subscription cannot be changed here. Contact Notrelix.",
+      },
+    },
+  },
+  paymentMethods: {
+    title: "Payment method",
+    loading: "Loading the cards on file",
+    error: "The cards on file could not be loaded.",
+    retry: "Try again",
+    empty: "No card on file.",
+    brands: {
+      visa: "Visa",
+      mastercard: "Mastercard",
+      amex: "American Express",
+      discover: "Discover",
+      diners: "Diners Club",
+      jcb: "JCB",
+      unionpay: "UnionPay",
+      unknown: "Card",
+    },
+    card: "{{brand}} •••• {{last4}}",
+    expires: "Expires {{month}}/{{year}}",
+    isDefault: "Default",
+    tagExpiring: "Expires soon",
+    tagExpired: "Expired",
+    tagDeclined: "Declined",
+    setDefault: "Set as default",
+    settingDefault: "Setting as default",
+    remove: "Remove",
+    removeTitle: "Remove {{card}}?",
+    removeBody:
+      "The card is detached from the payment provider and is no longer used for charges.",
+    removeConfirm: "Remove card",
+    removing: "Removing",
+    cancel: "Cancel",
+    add: "Add a payment method",
+    addAnother: "Add another card",
+    adding: "Opening the payment provider",
+    confirming: "Saving the card",
+    addNote:
+      "You enter the card on the payment provider's page. Notrelix keeps only the brand, the last four digits and the expiry.",
+    readOnly: "You can see the cards. Only Owners can change them.",
+    saveAgain: "Save the card again",
+    warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
+    warnExpiringBody:
+      "Add a new card before then so billing can continue. Owners of this workspace can do it here.",
+    warnExpiredTitle: "{{card}} has expired",
+    warnExpiredBody:
+      "Add a new card so billing can continue. Owners of this workspace can do it here.",
+    warnDeclinedTitle: "A payment on {{card}} was declined",
+    warnDeclinedBody:
+      "Add or choose another card so billing can continue. Owners of this workspace can do it here.",
+    notices: {
+      added: "The card was added.",
+      canceled: "No card was added.",
+      failed: "That did not work. Nothing changed.",
+      unavailable:
+        "The payment provider is busy. Nothing changed. Try again in a moment.",
+      forbidden: "You can see the cards but not change them.",
+      notSaved: "You entered the card, but it is not saved here yet.",
+      notConfigured: "Payments are not set up for this environment.",
+      lastPaid:
+        "The only card of a paid plan cannot be removed. Add another card first.",
+      conflict: "The cards changed. Reload and try again.",
+      incomplete: "The card was not added. Nothing was stored.",
+    },
+  },
 } as const;
 
 type Widen<T> = T extends string
@@ -370,7 +585,6 @@ export const vi: BillingCopy = {
     forbidden: "Bạn không quản lý thanh toán của tài khoản này.",
     unavailable: "Bước này chưa kết nối cổng thanh toán ở bản này.",
     contactSent: "Đã nhận yêu cầu. Bộ phận tư vấn sẽ liên hệ.",
-    paid: "Đã nhận thanh toán. Hoá đơn {{number}} đã thanh toán.",
     payFailed: "Thanh toán chưa thành công. Hãy thử lại.",
     downgradeSaved: "Đã đặt hạ xuống {{plan}} từ {{day}}.",
     downgradeCancelled: "Đã huỷ yêu cầu hạ gói. Bạn giữ gói Business.",
@@ -497,6 +711,22 @@ export const vi: BillingCopy = {
     transfer: "Chuyển khoản",
     paying: "Đang thanh toán",
   },
+  overdue: {
+    title: "Hoá đơn {{number}} quá hạn thanh toán",
+    titleNoInvoice: "Có khoản thanh toán quá hạn",
+    declined:
+      "Thẻ {{card}} bị từ chối khi thanh toán hoá đơn {{total}} này {{dates}}.",
+    unpaid: "Hoá đơn {{total}} này chưa được thanh toán {{dates}}.",
+    issuedDue: "(ngày {{issued}}, hạn {{due}})",
+    issued: "(ngày {{issued}})",
+    graceRest: " mọi thứ vẫn chạy như cũ.",
+    restrictedRest:
+      " không thêm được thành viên hoặc khách mới cho tới khi thanh toán xong. Người đang ở trong vẫn làm việc bình thường.",
+    sinceLead: "Từ {{day}}:",
+    nowLead: "Hiện tại:",
+    askOwner:
+      "Chỉ Chủ sở hữu mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một Chủ sở hữu.",
+  },
   compare: {
     title: "So sánh các gói",
     lede: "Giá tính theo người mỗi tháng, trả theo năm, chưa gồm VAT {{vat}}%. Gói áp dụng cho cả Tài khoản {{account}} ({{count}} workspace).",
@@ -541,7 +771,8 @@ export const vi: BillingCopy = {
   },
   invoices: {
     title: "Hoá đơn",
-    lede: "Hoá đơn của Tài khoản {{account}}. Hoá đơn điện tử VAT được gửi tới {{email}}.",
+    lede: "Hoá đơn của Tài khoản {{account}}.",
+    ledePlain: "Hoá đơn của Tài khoản này, mới nhất trước.",
     back: "Gói và thanh toán",
     tableLabel: "Hoá đơn",
     columns: {
@@ -549,31 +780,60 @@ export const vi: BillingCopy = {
       content: "Nội dung",
       status: "Trạng thái",
     },
-    planYear: "Gói Business {{count}} chỗ × 12 tháng",
-    seatsAdded: "Thêm {{count}} chỗ",
-    daysBilled: "{{range}}, tính theo ngày",
-    paid: "Đã thanh toán",
-    overdue: "Quá hạn",
+    moreLines: "và {{count}} dòng khác",
+    noContent: "Không có mô tả",
+    more: "Xem hoá đơn cũ hơn",
+    loadingMore: "Đang tải…",
+    moreFailed: "Chưa tải được hoá đơn cũ hơn.",
     empty: "Chưa có hoá đơn nào.",
+    forbiddenTitle: "Bạn không xem được hoá đơn",
+    forbiddenBody:
+      "Chỉ chủ tài khoản và người có vai trò thanh toán xem được. Hãy nhờ chủ tài khoản cấp quyền.",
+    status: {
+      paid: "Đã thanh toán",
+      open: "Chờ thanh toán",
+      overdue: "Quá hạn",
+      failed: "Thanh toán lỗi",
+      pending: "Đang xử lý",
+      void: "Đã huỷ",
+      uncollectible: "Không thu được",
+    },
     detail: {
-      issuedPaid: "Phát hành {{issued}} · thanh toán {{paid}} bằng {{method}}",
+      loading: "Đang tải hoá đơn…",
+      failed: "Chưa tải được hoá đơn.",
+      issuedPaid: "Phát hành {{issued}} · thanh toán {{paid}}",
       issuedDue: "Phát hành {{issued}} · hạn {{due}}",
+      issued: "Phát hành {{issued}}",
       buyer: "Bên mua",
-      buyerLine: "{{company}} · MST {{taxId}}",
+      taxId: "MST {{taxId}}",
       calcLabel: "Chi tiết tiền hoá đơn {{number}}",
-      seatsLine: "Thêm {{count}} chỗ gói Business",
-      planLine: "Gói Business {{count}} chỗ",
-      range: "{{from}} – {{to}} ({{days}} ngày)",
-      formula: "{{count}} × {{price}} × 12 tháng × {{days}}/{{year}}",
-      formulaYear: "{{count}} × {{price}} × 12 tháng",
-      subtotal: "Cộng trước VAT",
-      vat: "VAT {{percent}}%",
+      range: "{{from}} – {{to}}",
+      formula: "{{count}} × {{price}}",
+      truncated: "Hoá đơn này còn dòng khác. Tệp PDF có đủ các dòng.",
+      subtotal: "Cộng trước thuế",
+      discount: "Giảm giá",
+      tax: "Thuế",
       total: "Tổng cộng",
-      sent: "Hoá đơn điện tử đã gửi",
-      sentTo: "tới {{email}} · {{day}}",
+      balance: "Đã trừ số dư tài khoản",
+      amountDue: "Cần thanh toán",
+      pay: "Thanh toán ngay",
+      paying: "Đang gửi thanh toán…",
+      processing: "Đang chờ ngân hàng",
+      sent: "Đã gửi thanh toán. Hoá đơn được ghi đã thanh toán khi ngân hàng xác nhận.",
+      action: "Ngân hàng cần bạn xác nhận khoản thanh toán này.",
+      openAction: "Mở trang thanh toán",
+      declined:
+        "Thanh toán bị từ chối. Hãy kiểm tra thẻ hoặc dùng thẻ khác rồi thử lại.",
+      lastFailed: "Lần thanh toán gần nhất bị lỗi ngày {{day}}.",
+      unknown:
+        "Chưa rõ thanh toán đã thành công hay chưa. Đừng thanh toán lại; trang này tự cập nhật khi ngân hàng trả lời.",
+      notPayable: "Hoá đơn này không còn gì để thanh toán.",
+      payFailed:
+        "Chưa gửi được thanh toán. Hãy thử lại; một hoá đơn không bị trừ tiền hai lần.",
       pdf: "Tải PDF",
+      preparing: "Đang chuẩn bị PDF…",
       locked:
-        "Hoá đơn đã phát hành không sửa được; điều chỉnh bằng hoá đơn điều chỉnh (BIL-022).",
+        "Hoá đơn đã phát hành không sửa được; điều chỉnh bằng hoá đơn điều chỉnh.",
       pdfFailed: "Chưa chuẩn bị được tệp PDF.",
       missing: "Không có hoá đơn này.",
     },
@@ -700,6 +960,176 @@ export const vi: BillingCopy = {
     },
     inPlan: "Có trong gói",
     runsFeature: "{{limit}} lượt chạy tự động / tháng",
+  },
+  subscription: {
+    title: "Đăng ký",
+    loading: "Đang tải đăng ký",
+    error: "Không tải được đăng ký.",
+    retry: "Thử lại",
+    planLabel: "Gói",
+    periodLabel: "Kỳ hiện tại",
+    period: "{{start}} đến {{end}}",
+    nextLabel: "Thay đổi tiếp theo",
+    status: {
+      Active: "Đang hoạt động",
+      Trialing: "Dùng thử",
+      PastDue: "Thanh toán lỗi",
+      Unpaid: "Chưa thanh toán",
+      Incomplete: "Chưa hoàn tất",
+      Canceled: "Đã huỷ",
+      Expired: "Đã hết hạn",
+    },
+    next: {
+      TrialEnds: "Dùng thử kết thúc ngày {{date}}.",
+      Renews: "Gia hạn ngày {{date}}.",
+      Cancels: "Huỷ ngày {{date}}.",
+      Ends: "Kỳ trả phí kết thúc ngày {{date}}. Không có gì tự gia hạn; Notrelix gia hạn cho tài khoản của bạn.",
+    },
+    trialBanner:
+      "Hạn mức gói Pro áp dụng đến {{date}}. Nếu chưa có phương thức thanh toán, tài khoản sẽ chuyển về gói Free. Không có dữ liệu nào bị xoá.",
+    endedBanner:
+      "Kỳ trả phí đã kết thúc. Tài khoản đang ở hạn mức của gói Free. Không có gì bị gỡ bỏ.",
+    checkoutCanceled: "Đã huỷ thanh toán. Không bị tính phí và gói không đổi.",
+    checkoutConfirming:
+      "Đã nhận thanh toán. Gói sẽ đổi ngay khi nhà cung cấp thanh toán xác nhận; trang này tự cập nhật.",
+    checkoutDone: "Gói {{plan}} đã kích hoạt. Hạn mức mới áp dụng ngay.",
+    managers: {
+      title: "Người quản lý thanh toán",
+      viewOnly:
+        "Bạn xem được thanh toán nhưng không thay đổi được. Hãy nhờ một trong những người này.",
+      owner: "Chủ sở hữu",
+      role: "Theo vai trò",
+    },
+    offerTitle: "Dùng thử {{plan}} {{days}} ngày",
+    offerBody:
+      "Không cần thẻ. Mỗi tài khoản dùng thử một gói một lần. Hạn mức {{plan}} áp dụng trong thời gian dùng thử.",
+    startTrial: "Bắt đầu dùng thử {{plan}} {{days}} ngày",
+    confirmTitle: "Bắt đầu dùng thử {{plan}}?",
+    confirmBody:
+      "Hạn mức {{plan}} áp dụng trong {{days}} ngày. Sau đó tài khoản quay về Free nếu chưa có thanh toán. Không có dữ liệu nào bị xoá.",
+    confirm: "Bắt đầu dùng thử",
+    starting: "Đang bắt đầu dùng thử",
+    cancel: "Huỷ",
+    failed: "Không bắt đầu được dùng thử. Hãy thử lại.",
+    used: "Tài khoản này đã dùng thử gói này rồi.",
+    notEligible: "Chỉ bắt đầu dùng thử được từ gói Free.",
+    started: "Đã bắt đầu dùng thử {{plan}}. Kết thúc ngày {{date}}.",
+    end: {
+      action: "Huỷ đăng ký",
+      title: "Huỷ gói {{plan}}?",
+      body: "Gói {{plan}} vẫn dùng được đến {{date}} và không gia hạn. Sau đó tài khoản theo hạn mức của gói Free. Board, tài liệu, tệp và thành viên đều được giữ nguyên.",
+      confirm: "Huỷ gói",
+      back: "Để sau",
+      sending: "Đang gửi yêu cầu",
+      scheduled:
+        "Gói {{plan}} kết thúc ngày {{date}}. Từ giờ tới lúc đó không có gì thay đổi. Sau đó tài khoản theo hạn mức của gói Free và không có dữ liệu nào bị xoá.",
+      keep: "Giữ gói {{plan}}",
+      waitingCancel:
+        "Đang chờ cổng thanh toán xác nhận việc huỷ. Trang này tự cập nhật.",
+      waitingResume:
+        "Đang chờ cổng thanh toán xác nhận gói được tiếp tục. Trang này tự cập nhật.",
+      askOwner: "Chỉ Chủ sở hữu mới huỷ hoặc giữ gói được.",
+      arranged:
+        "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
+      effects: {
+        loading: "Đang kiểm tra phần vượt hạn mức sau khi gói kết thúc",
+        error:
+          "Chưa kiểm tra được phần vượt hạn mức sau khi gói kết thúc. Bạn vẫn huỷ gói được.",
+        retry: "Kiểm tra lại",
+        none: "Mức tài khoản đang dùng nằm trong hạn mức của gói {{plan}}.",
+        title: "Hiện tài khoản đang dùng nhiều hơn mức gói {{plan}} cho phép",
+        over: {
+          AUTOMATION_RULE:
+            "{{used}} quy tắc tự động hoá, gói {{plan}} cho phép {{limit}}",
+          MEMBER_SEAT: "{{used}} thành viên, gói {{plan}} cho phép {{limit}}",
+          GUEST_SEAT: "{{used}} khách, gói {{plan}} cho phép {{limit}}",
+          STORAGE_GB: "{{used}} GB tệp, gói {{plan}} cho phép {{limit}} GB",
+          WORKSPACE_COUNT:
+            "{{used}} workspace, gói {{plan}} cho phép {{limit}}",
+        } as Readonly<Record<string, string>>,
+        overOther: "{{code}}: {{used}}, gói {{plan}} cho phép {{limit}}",
+        lost: {
+          CUSTOM_ROLES:
+            "Gói {{plan}} không có vai trò tuỳ chỉnh. Ai đang giữ vai trò tuỳ chỉnh vẫn giữ nguyên, nhưng không gán thêm và không sửa vai trò được nữa.",
+        } as Readonly<Record<string, string>>,
+        lostOther: "Gói {{plan}} không có {{code}}",
+        stays:
+          "Mọi thứ được giữ nguyên và vẫn dùng được. Bạn chỉ không thêm được nữa cho đến khi tài khoản về trong hạn mức.",
+      },
+      notices: {
+        failed:
+          "Cổng thanh toán chưa nhận yêu cầu. Không có gì thay đổi. Hãy thử lại.",
+        unknown:
+          "Chưa biết cổng thanh toán đã nhận yêu cầu hay chưa. Trang này tự cập nhật khi có trả lời.",
+        stale:
+          "Đăng ký đã thay đổi trong lúc trang này đang mở. Hãy xem lại rồi thử lại.",
+        busy: "Một thay đổi khác của đăng ký đang chờ cổng thanh toán. Hãy thử lại khi việc đó xong.",
+        notManaged: "Không đổi được đăng ký này ở đây. Hãy liên hệ Notrelix.",
+      },
+    },
+  },
+  paymentMethods: {
+    title: "Phương thức thanh toán",
+    loading: "Đang tải thẻ đã lưu",
+    error: "Không tải được thẻ đã lưu.",
+    retry: "Thử lại",
+    empty: "Chưa có thẻ nào.",
+    brands: {
+      visa: "Visa",
+      mastercard: "Mastercard",
+      amex: "American Express",
+      discover: "Discover",
+      diners: "Diners Club",
+      jcb: "JCB",
+      unionpay: "UnionPay",
+      unknown: "Thẻ",
+    },
+    card: "{{brand}} •••• {{last4}}",
+    expires: "Hết hạn {{month}}/{{year}}",
+    isDefault: "Mặc định",
+    tagExpiring: "Sắp hết hạn",
+    tagExpired: "Đã hết hạn",
+    tagDeclined: "Bị từ chối",
+    setDefault: "Đặt làm mặc định",
+    settingDefault: "Đang đặt làm mặc định",
+    remove: "Xoá",
+    removeTitle: "Xoá {{card}}?",
+    removeBody:
+      "Thẻ được gỡ khỏi cổng thanh toán và không còn được dùng để trả tiền.",
+    removeConfirm: "Xoá thẻ",
+    removing: "Đang xoá",
+    cancel: "Huỷ",
+    add: "Thêm phương thức thanh toán",
+    addAnother: "Thêm thẻ khác",
+    adding: "Đang mở cổng thanh toán",
+    confirming: "Đang lưu thẻ",
+    addNote:
+      "Bạn nhập thẻ trên trang của cổng thanh toán. Notrelix chỉ lưu loại thẻ, 4 số cuối và ngày hết hạn.",
+    readOnly: "Bạn xem được thẻ. Chỉ Chủ sở hữu mới thay đổi được.",
+    saveAgain: "Lưu lại thẻ",
+    warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
+    warnExpiringBody:
+      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    warnExpiredTitle: "{{card}} đã hết hạn",
+    warnExpiredBody:
+      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    warnDeclinedTitle: "Một khoản thanh toán bằng {{card}} bị từ chối",
+    warnDeclinedBody:
+      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    notices: {
+      added: "Đã thêm thẻ.",
+      canceled: "Không có thẻ nào được thêm.",
+      failed: "Chưa thực hiện được. Không có gì thay đổi.",
+      unavailable:
+        "Cổng thanh toán đang bận. Không có gì thay đổi. Hãy thử lại sau giây lát.",
+      forbidden: "Bạn xem được thẻ nhưng không thay đổi được.",
+      notSaved: "Bạn đã nhập thẻ, nhưng thẻ chưa được lưu tại đây.",
+      notConfigured: "Môi trường này chưa thiết lập thanh toán.",
+      lastPaid:
+        "Không thể xoá thẻ duy nhất của gói trả phí. Hãy thêm thẻ khác trước.",
+      conflict: "Danh sách thẻ đã thay đổi. Hãy tải lại và thử lại.",
+      incomplete: "Thẻ chưa được thêm. Không có gì được lưu.",
+    },
   },
 };
 

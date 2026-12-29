@@ -165,7 +165,7 @@ internal sealed class IntegrationWebhookRetrySweeper
 
         // The connection shows rate-limited while its latest wait runs: once that wait is due, the mark goes, whatever the send
         // then decides (a paused or removed connection included), so health never stays rate-limited after the wait.
-        await _context.IntegrationConnections
+        var cleared = await _context.IntegrationConnections
             .Where(c => c.Id == row.ConnectionId && c.RateLimitedUntil != null && c.RateLimitedUntil <= now)
             .ExecuteUpdateAsync(setters => setters.SetProperty(c => c.RateLimitedUntil, (DateTimeOffset?)null), cancellationToken);
 
@@ -181,6 +181,10 @@ internal sealed class IntegrationWebhookRetrySweeper
             PayloadJson: row.RetryPayloadJson), cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        // After the commit, or an open page could read the mark that this pass takes away (UC-INT-K04).
+        if (cleared > 0)
+            await _bus.PublishAsync(new IntegrationConnectionChangedV1(
+                Guid.CreateVersion7(), row.AccountId, row.WorkspaceId, CorrelationId: deliveryId, OccurredAt: now), cancellationToken);
         return true;
     }
 

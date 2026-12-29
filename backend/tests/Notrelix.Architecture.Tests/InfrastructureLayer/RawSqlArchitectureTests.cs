@@ -15,6 +15,14 @@ public class RawSqlArchitectureTests
         // semantics that EF cannot express)
         "src/Notrelix.Infrastructure/Data/ApplicationDbContext.BillingCapacity.cs",
 
+        // Reason: the daily usage rollup adds to a stored count with INSERT ... ON CONFLICT DO UPDATE, one atomic
+        // statement per table, so two consumers on the same workspace day cannot lose an update
+        "src/Notrelix.Infrastructure/Data/Analytics/UsageRollupWriter.cs",
+
+        // Reason: placement projection writer order via pg_advisory_xact_lock (shared per workspace, exclusive per item;
+        // exclusive per workspace for a rebuild); EF has no advisory-lock API
+        "src/Notrelix.Infrastructure/Data/Analytics/PostgresPlacementProjectionLock.cs",
+
         // Reason: Account administration calls the owner-defined functions of 039_account_membership_entry.sql (member
         // directory, invitation claim, domain auto-join) and takes the Account owner-set row lock (SELECT ... FOR UPDATE)
         "src/Notrelix.Infrastructure/Accounts/Admin/AccountAdminStore.cs",
@@ -26,6 +34,18 @@ public class RawSqlArchitectureTests
         // Reason: the tenantless and tenant security event row is written through the owner-defined
         // insert-only ops.record_security_event function
         "src/Notrelix.Infrastructure/Data/Audit/SecurityAuditSink.cs",
+
+        // Reason: the provider customer reference is read and stored through the owner-defined
+        // ops.find_billing_customer / ops.store_billing_customer functions (migration 040; the application role has no write)
+        "src/Notrelix.Infrastructure/Billing/Provisioning/BoundedBillingCustomerStore.cs",
+
+        // Reason: a contact-sales request is stored through the owner-defined ops.record_sales_request function
+        // (migration 042; the application role has no write on billing.sales_requests)
+        "src/Notrelix.Infrastructure/Billing/Sales/BoundedSalesRequestStore.cs",
+
+        // Reason: the provider webhook receipt is stored through the owner-defined ops.record_billing_webhook_receipt
+        // function (migration 040; the application role has no write on billing_events)
+        "src/Notrelix.Infrastructure/Billing/Webhooks/BoundedBillingWebhookReceiptStore.cs",
 
         // Reason: claim outbox messages with SKIP LOCKED
         "src/Notrelix.Infrastructure/BackgroundJobs/OutboxDispatcher.cs",
@@ -76,6 +96,9 @@ public class RawSqlArchitectureTests
         // Security activity retention: bounded DELETE ... FOR UPDATE SKIP LOCKED sweep of
         // identity.user_security_activity under the system context.
         "src/Notrelix.Infrastructure/BackgroundJobs/SecurityActivityRetention.cs",
+        // Reporting snapshot retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of old
+        // reporting.reporting_snapshots under the system context, all parameters.
+        "src/Notrelix.Infrastructure/BackgroundJobs/ReportingSnapshotRetention.cs",
         // Automation run history retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of finished
         // automation.automation_executions (and their steps) under the system context, all parameters.
         "src/Notrelix.Infrastructure/BackgroundJobs/AutomationHistoryRetention.cs",
@@ -117,6 +140,12 @@ public class RawSqlArchitectureTests
         // Chat read boundaries (CHT-009): one UPDATE per request on the caller's membership rows, with GREATEST so a
         // boundary never moves backwards under concurrent requests. The row lock of the UPDATE serializes them.
         "src/Notrelix.Infrastructure/Data/Chat/ChatReadStateStore.cs",
+        // Ordered delivery: the per-consumer stream cursor is a conditional upsert (GREATEST on conflict), a parked event an
+        // insert that must not fail on a duplicate, and the gap timeout one UPDATE; all parameterised, worker login only.
+        "src/Notrelix.Infrastructure/Data/Messaging/PostgresOrderedStreamStore.cs",
+        // Ordered streams: one call to the owner-defined ops.next_stream_versions per stream and save (the application role has no
+        // access to messaging.stream_sequences), inside the producing transaction.
+        "src/Notrelix.Infrastructure/Data/Messaging/StreamVersionAllocator.cs",
     };
 
     [Fact]

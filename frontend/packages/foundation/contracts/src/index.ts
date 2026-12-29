@@ -1,5 +1,6 @@
 export {
   createNotrelixClient,
+  planRefusalOf,
   resolveApiAssetUrl,
   type ApiRequestOptions,
   type ApiUploadOptions,
@@ -7,6 +8,7 @@ export {
   type BearerTransport,
   type NotrelixClient,
   type NotrelixClientConfig,
+  type PlanRefusal,
   type SessionExpiredEvent,
 } from "./client";
 export { endpoints } from "./endpoints";

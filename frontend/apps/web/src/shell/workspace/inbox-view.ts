@@ -161,6 +161,7 @@ const KIND: Record<InboxEntryDto["type"], InboxKind> = {
   due_reminder: "overdue",
   nudge: "assign",
   form_response: "assign",
+  connection_expired: "system",
   chat_mention: "mention",
   chat_direct: "mention",
   chat_thread: "change",
@@ -310,6 +311,16 @@ export function toInboxEntries(
           entry.excerpt ? copy.feed.formResponse : copy.feed.formResponsePlain,
           { form: entry.excerpt ?? "", title: target.title },
           ["form", "title"],
+        );
+        context = null;
+        break;
+      case "connection_expired":
+        // The producer names the connection as the target; no token, scope or provider text rides along.
+        segments = sentence(
+          copy,
+          copy.feed.connectionExpired,
+          { title: target.title },
+          ["title"],
         );
         context = null;
         break;

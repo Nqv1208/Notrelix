@@ -1,8 +1,10 @@
 using Notrelix.Domain.Billing.Customers;
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Operations;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Usage;
 // ReSharper disable InconsistentNaming — intentionally mirrors DbContext member naming
@@ -20,12 +22,16 @@ public interface IBillingDbContext
     DbSet<InvoiceLineItem> InvoiceLineItems { get; }
     DbSet<BillingEvent> BillingEvents { get; }
     DbSet<BillingCustomer> BillingCustomers { get; }
+    DbSet<SalesRequest> SalesRequests { get; }
+    DbSet<BillingOperation> BillingOperations { get; }
     DbSet<Entitlement> Entitlements { get; }
     DbSet<UsageMetric> UsageMetrics { get; }
     DbSet<UsageMetricHistory> UsageMetricHistories { get; }
     DbSet<FeatureUsageLedger> FeatureUsageLedger { get; }
     DbSet<WorkspaceFeatureUsage> WorkspaceFeatureUsages { get; }
     DbSet<PaymentMethod> PaymentMethods { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Atomically seeds the per-scope usage row on first use for a capability:

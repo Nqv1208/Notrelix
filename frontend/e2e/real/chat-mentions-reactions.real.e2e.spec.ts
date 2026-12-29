@@ -415,7 +415,7 @@ test("people are mentioned and broadcast to, channels are linked, reactions and 
   expect(
     (await messagesOf(page)).flatMap((m) => m.attachments ?? []),
   ).toHaveLength(1);
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const content = `${api}${chat}/messages/${filed.id}/attachments/${files[0]!.id}/content`;
   const read = await reader.page.request.get(content);
   expect(read.status()).toBe(200);

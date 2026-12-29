@@ -1,15 +1,21 @@
+import type * as React from "react";
 import { cn } from "@notrelix/ui-web";
 import type { FeatureAvailabilityCopy } from "../unavailable/feature-availability.copy";
 import { formatCopy } from "../shell/shell-models";
+import type { BillingFormatters, BillingLink } from "./billing-models";
 import {
   BILLING_BTN,
+  LNKB,
+  NavAnchor,
   BOX,
   BOX_TEXT,
   BOX_TITLE,
   CARD,
   InfoNote,
   Meter,
+  OperationNote,
   PageHead,
+  type BillingOperationUi,
 } from "./billing-parts";
 
 /** One capability the workspace's billing grants, as the backend reports it. */
@@ -37,6 +43,10 @@ export type BillingCapabilitiesState =
 export interface BillingPlanCardState {
   readonly currentCode: string;
   readonly currentName: string;
+  /** The price the account was sold, per member per month; `null` while it is not known. */
+  readonly priceAmount?: number | null;
+  /** Priced by contract: the card says so instead of a price. */
+  readonly contractPriced?: boolean;
 }
 
 export interface BillingCapabilitiesSurfaceProps {
@@ -45,6 +55,20 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly onRetry: () => void;
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
+  /** What needs attention before anything else (an overdue payment), drawn under the head like the board's banner. */
+  readonly notice?: React.ReactNode;
+  /** The subscription section, drawn under the plan card when the capabilities are shown. */
+  readonly subscription?: React.ReactNode;
+  /** Where "Compare plans" goes; the link is left out when there is none. */
+  readonly compare?: BillingLink;
+  /** Where the account's invoices are; the link is left out when there is none. */
+  readonly invoices?: BillingLink;
+  readonly formatters?: BillingFormatters;
+  /** Opens the provider's billing portal; the button shows only on a paid or contract plan. */
+  readonly portal?: {
+    readonly state: BillingOperationUi;
+    readonly onOpen: () => void;
+  };
 }
 
 const STORAGE_CODE = "STORAGE_GB";
@@ -115,11 +139,32 @@ function Row({
 function PlanCard({
   copy,
   plan,
+  compare,
+  invoices,
+  formatters,
+  portal,
 }: {
   copy: FeatureAvailabilityCopy["billing"];
   plan: BillingPlanCardState;
+  compare?: BillingLink;
+  invoices?: BillingLink;
+  formatters?: BillingFormatters;
+  portal?: BillingCapabilitiesSurfaceProps["portal"];
 }) {
   const text = copy.plan;
+  const priceText = plan.contractPriced
+    ? text.contract
+    : plan.priceAmount == null
+      ? null
+      : plan.priceAmount === 0
+        ? text.free
+        : formatCopy(text.price, {
+            price: formatCopy(copy.compare.money, {
+              amount: formatters
+                ? formatters.number(plan.priceAmount)
+                : String(plan.priceAmount),
+            }),
+          });
   return (
     <div
       role="group"
@@ -130,21 +175,65 @@ function PlanCard({
       <p className="m-0 text-compact leading-[1.45] font-semibold text-foreground">
         {plan.currentName || plan.currentCode}
       </p>
+      {priceText ? <p className={BOX_TEXT}>{priceText}</p> : null}
       <p className={BOX_TEXT}>{text.lede}</p>
+      {compare ? (
+        <NavAnchor link={compare} className={cn(LNKB, "self-start")}>
+          {text.compare}
+        </NavAnchor>
+      ) : null}
+      {invoices ? (
+        <NavAnchor link={invoices} className={cn(LNKB, "self-start")}>
+          {text.invoices}
+        </NavAnchor>
+      ) : null}
+      {portal && (plan.contractPriced || (plan.priceAmount ?? 0) > 0) ? (
+        <div className="flex flex-col items-start">
+          <button
+            type="button"
+            disabled={
+              portal.state === "pending" || portal.state === "redirecting"
+            }
+            onClick={portal.onOpen}
+            className={BILLING_BTN}
+          >
+            {portal.state === "pending"
+              ? text.managing
+              : portal.state === "redirecting"
+                ? text.redirecting
+                : text.manage}
+          </button>
+          <OperationNote
+            state={portal.state}
+            words={{
+              failed: text.manageFailed,
+              unknown: text.manageUnknown,
+              noCustomer: text.manageNone,
+              alreadySubscribed: text.manageFailed,
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /**
  * What the workspace's billing grants, with each capability's limit and use.
- * Buying or changing a plan, invoices and payment methods are said to be not
- * available yet instead of being drawn from invented data.
+ * Buying seats is said to be not available yet instead of being drawn from
+ * invented data.
  */
 export function BillingCapabilitiesSurface({
   copy,
   state,
   onRetry,
   plan,
+  notice,
+  subscription,
+  compare,
+  invoices,
+  formatters,
+  portal,
 }: BillingCapabilitiesSurfaceProps) {
   const text = copy.billing;
   let body: React.ReactNode;
@@ -192,9 +281,18 @@ export function BillingCapabilitiesSurface({
       className="flex flex-col gap-4"
     >
       <PageHead id="billing-capabilities" title={text.title} lede={text.lede} />
+      {state.status === "ready" ? notice : null}
       {state.status === "ready" && plan ? (
-        <PlanCard copy={text} plan={plan} />
+        <PlanCard
+          copy={text}
+          plan={plan}
+          compare={compare}
+          invoices={invoices}
+          formatters={formatters}
+          portal={portal}
+        />
       ) : null}
+      {state.status === "ready" ? subscription : null}
       {body}
       {state.status === "ready" ? (
         <InfoNote className="max-w-[560px]">

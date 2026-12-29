@@ -72,7 +72,11 @@ import { rollRepeatOnCompletion } from "./item-capabilities.handlers";
 const versionOf = (store: MockStore, itemId: string) => ({
   version: store.getCard(itemId)?.version ?? 1,
 });
-import type { MockAttachmentRecord, MockCardRecord } from "../../state/records";
+import type {
+  MockAttachmentRecord,
+  MockCardRecord,
+  MockChecklistRecord,
+} from "../../state/records";
 import {
   assignMember,
   childItemDto,
@@ -159,6 +163,60 @@ function linksOf(store: MockStore, itemId: string): Set<string> {
 }
 
 /** 400 with field errors, as the real API answers a validation failure. */
+/** Puts a changed field value in the item's history, as the server's item-field-changed line. */
+function recordFieldChange(
+  store: MockStore,
+  itemId: string,
+  field: { name: string; options?: { id: string; name: string }[] },
+  before: unknown,
+  after: unknown,
+) {
+  const shown = (value: unknown) =>
+    [value]
+      .flat()
+      .filter((one) => one !== undefined && one !== null && one !== "")
+      .map(
+        (one) =>
+          field.options?.find((option) => option.id === one)?.name ??
+          String(one),
+      )
+      .join(", ") || "—";
+  const change = {
+    fieldName: field.name,
+    from: shown(before),
+    to: shown(after),
+  };
+  store.recordActivity(
+    itemId,
+    store.getCurrentUser().id,
+    `đổi ${field.name} từ ${change.from} sang ${change.to}`,
+    undefined,
+    {
+      verb: `đổi ${field.name}`,
+      type: "work.item-field-changed",
+      change,
+      detail: { kind: "diff", from: change.from, to: change.to },
+    },
+  );
+}
+
+/**
+ * What a checklist write is refused with, or null: it names the version of the
+ * list (a write to an item names its list's), and an older one is refused.
+ */
+function checklistRefusal(
+  list: MockChecklistRecord | undefined,
+  expectedVersion: unknown,
+): MockHttpResult<unknown> | null {
+  const expected = Number(expectedVersion);
+  if (!Number.isInteger(expected) || expected <= 0)
+    return badRequest({
+      expectedVersion: ["ExpectedVersion must be a positive value."],
+    });
+  if (!list) return notFound("Checklist not found");
+  return list.version === expected ? null : preconditionFailed();
+}
+
 function badRequest(errors: Record<string, string[]>) {
   return {
     status: 400,
@@ -307,6 +365,7 @@ function projectCardDto(c: MockCardRecord, store: MockStore): CardDtoApi {
     id: chk.id,
     title: chk.title,
     position: chk.position,
+    version: chk.version,
     items: chk.items.map((item, idx) => ({
       id: item.id,
       checklistId: item.checklistId,
@@ -362,6 +421,8 @@ function projectCardDto(c: MockCardRecord, store: MockStore): CardDtoApi {
       ),
       name: c.title,
       groupId: c.listId,
+      // An archived item is on no board read: its own read is where the next write takes the version from.
+      version: c.version ?? 1,
       isArchived: c.isArchived === true,
       archivedAt: c.isArchived ? (c.archivedAt ?? null) : null,
       archivedByName: c.isArchived ? nameOf(c.archivedByUserId) : null,
@@ -627,7 +688,7 @@ export const cardsOperations = [
       dueDate?: string | null;
       startDate?: string | null;
     },
-    void
+    { version: number }
   >({
     id: "wm.boardItems.update",
     contract: {
@@ -690,7 +751,8 @@ export const cardsOperations = [
         ...(data.clearStartDate ? { startedAt: null } : {}),
       });
       if (!updated) return notFound("Card not found");
-      return ok<void>(undefined);
+      // The real endpoint answers the item's new version.
+      return ok(versionOf(store, params.id));
     },
   }),
 
@@ -1092,8 +1154,11 @@ export const cardsOperations = [
         store.updateFieldValue(params.id, fieldId, race.fieldValues![fieldId]);
         return staleItemResponse(race.byName);
       }
+      const before = store.getFieldValues(params.id)[fieldId];
       const updated = store.updateFieldValue(params.id, fieldId, data.value);
       if (!updated) return notFound("Card not found");
+      if (target && JSON.stringify(before) !== JSON.stringify(data.value))
+        recordFieldChange(store, params.id, target, before, data.value);
       return ok(versionOf(store, params.id));
     },
   }),
@@ -1785,6 +1850,7 @@ export const cardsOperations = [
           id: chk.id,
           title: chk.title,
           position: chk.position,
+          version: chk.version,
           items: chk.items.map((item, idx) => ({
             id: item.id,
             checklistId: item.checklistId,
@@ -1824,7 +1890,7 @@ export const cardsOperations = [
 
   defineMockOperation<
     { id: string },
-    { title?: string; position?: number },
+    { title?: string; expectedVersion?: number },
     void
   >({
     id: "checklists.update",
@@ -1835,8 +1901,12 @@ export const cardsOperations = [
     method: "PATCH",
     route: "/checklists/:id",
     async handle({ params, body, store }) {
-      const updated = store.updateChecklist(params.id, body ?? {});
-      if (!updated) return notFound("Checklist not found");
+      const refusal = checklistRefusal(
+        store.getChecklist(params.id),
+        body?.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.updateChecklist(params.id, { title: body?.title });
       return ok<void>(undefined);
     },
   }),
@@ -1851,16 +1921,24 @@ export const cardsOperations = [
     } as any,
     method: "DELETE",
     route: "/checklists/:id",
-    async handle({ params, store }) {
-      const deleted = store.deleteChecklist(params.id);
-      if (!deleted) return notFound("Checklist not found");
+    async handle({ params, query, store }) {
+      const refusal = checklistRefusal(
+        store.getChecklist(params.id),
+        query.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.deleteChecklist(params.id);
       return ok<void>(undefined);
     },
   }),
 
   // ─── POST /checklists/:id/items ───────────────────────────────────────────
 
-  defineMockOperation<{ id: string }, { title: string }, void>({
+  defineMockOperation<
+    { id: string },
+    { title: string; expectedVersion?: number },
+    void
+  >({
     id: "checklistItems.create",
     contract: {
       kind: "openapi",
@@ -1869,10 +1947,12 @@ export const cardsOperations = [
     method: "POST",
     route: "/checklists/:id/items",
     async handle({ params, body, store }) {
-      const data = body as { title: string };
-      const chk = store.getChecklist(params.id);
-      if (!chk) return notFound("Checklist not found");
-      const _item = store.createChecklistItem(params.id, data.title);
+      const refusal = checklistRefusal(
+        store.getChecklist(params.id),
+        body?.expectedVersion,
+      );
+      if (refusal) return refusal;
+      const _item = store.createChecklistItem(params.id, body.title);
       return ok<void>(undefined);
     },
   }),
@@ -1881,12 +1961,7 @@ export const cardsOperations = [
 
   defineMockOperation<
     { id: string },
-    {
-      title?: string;
-      isChecked?: boolean;
-      dueDate?: string | null;
-      assigneeId?: string | null;
-    },
+    { title?: string; expectedVersion?: number },
     void
   >({
     id: "checklistItems.update",
@@ -1897,8 +1972,12 @@ export const cardsOperations = [
     method: "PATCH",
     route: "/checklist-items/:id",
     async handle({ params, body, store }) {
-      const updated = store.updateChecklistItem(params.id, body ?? {});
-      if (!updated) return notFound("ChecklistItem not found");
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        body?.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.updateChecklistItem(params.id, { title: body?.title });
       return ok<void>(undefined);
     },
   }),
@@ -1913,9 +1992,13 @@ export const cardsOperations = [
     } as any,
     method: "DELETE",
     route: "/checklist-items/:id",
-    async handle({ params, store }) {
-      const deleted = store.deleteChecklistItem(params.id);
-      if (!deleted) return notFound("ChecklistItem not found");
+    async handle({ params, query, store }) {
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        query.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.deleteChecklistItem(params.id);
       return ok<void>(undefined);
     },
   }),
@@ -1930,9 +2013,13 @@ export const cardsOperations = [
     } as any,
     method: "POST",
     route: "/checklist-items/:id/toggle",
-    async handle({ params, store }) {
-      if (!store.toggleChecklistItem(params.id))
-        return notFound("ChecklistItem not found");
+    async handle({ params, query, store }) {
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        query.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.toggleChecklistItem(params.id);
       return ok<void>(undefined);
     },
   }),
@@ -1958,8 +2045,12 @@ export const cardsOperations = [
       const assignee = body?.assigneeUserId ?? null;
       if (assignee !== null && !store.getUser(assignee))
         return badRequest({ assigneeUserId: ["Unknown person."] });
-      if (!store.updateChecklistItem(params.id, { assigneeId: assignee }))
-        return notFound("ChecklistItem not found");
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        body?.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.updateChecklistItem(params.id, { assigneeId: assignee });
       return noContent();
     },
   }),
@@ -1985,8 +2076,12 @@ export const cardsOperations = [
       const due = body?.dueAt ?? null;
       if (due !== null && Number.isNaN(Date.parse(due)))
         return badRequest({ dueAt: ["Not a date and time."] });
-      if (!store.updateChecklistItem(params.id, { dueDate: due }))
-        return notFound("ChecklistItem not found");
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        body?.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.updateChecklistItem(params.id, { dueDate: due });
       return noContent();
     },
   }),
@@ -1995,7 +2090,11 @@ export const cardsOperations = [
 
   defineMockOperation<
     { id: string },
-    { previousSiblingId?: string | null; nextSiblingId?: string | null },
+    {
+      previousSiblingId?: string | null;
+      nextSiblingId?: string | null;
+      expectedVersion?: number;
+    },
     void
   >({
     id: "checklists.move",
@@ -2007,12 +2106,16 @@ export const cardsOperations = [
     route: "/checklists/:id/move",
     async handle({ params, body, store }) {
       const placement = body ?? {};
-      const moved = store.moveChecklist(
+      const refusal = checklistRefusal(
+        store.getChecklist(params.id),
+        placement.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.moveChecklist(
         params.id,
         placement.previousSiblingId ?? null,
         placement.nextSiblingId ?? null,
       );
-      if (!moved) return notFound("Checklist not found");
       return ok<void>(undefined);
     },
   }),
@@ -2021,7 +2124,11 @@ export const cardsOperations = [
 
   defineMockOperation<
     { id: string },
-    { previousSiblingId?: string | null; nextSiblingId?: string | null },
+    {
+      previousSiblingId?: string | null;
+      nextSiblingId?: string | null;
+      expectedVersion?: number;
+    },
     void
   >({
     id: "checklistItems.move",
@@ -2033,12 +2140,16 @@ export const cardsOperations = [
     route: "/checklist-items/:id/move",
     async handle({ params, body, store }) {
       const placement = body ?? {};
-      const moved = store.moveChecklistItem(
+      const refusal = checklistRefusal(
+        store.getChecklistOfItem(params.id),
+        placement.expectedVersion,
+      );
+      if (refusal) return refusal;
+      store.moveChecklistItem(
         params.id,
         placement.previousSiblingId ?? null,
         placement.nextSiblingId ?? null,
       );
-      if (!moved) return notFound("ChecklistItem not found");
       return ok<void>(undefined);
     },
   }),

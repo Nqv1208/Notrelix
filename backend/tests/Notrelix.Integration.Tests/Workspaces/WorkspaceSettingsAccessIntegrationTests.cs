@@ -74,8 +74,24 @@ public sealed class WorkspaceSettingsAccessIntegrationTests : IAsyncLifetime
         madeUp.Should().BeOfType<AppNotFound>();
     }
 
-    // Admin is not asserted: the write needs ManageWorkspace, which the role baseline gives the Owner only, while the
-    // catalog row lists Owner and Admin. That is an open product question, so no test pins either answer for Admin.
+    [Fact]
+    public async Task Write_AnAdminSavesTheGuestSwitch_AndEveryRoleReadsIt()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var admin = await _host.AddMemberAsync(stack, WorkspaceRole.Admin, "Admin");
+        var member = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Member");
+        var version = await VersionAsync(stack.WorkspaceId);
+
+        using (var asAdmin = _host.CreateProvider(stack.AccountId, admin))
+        {
+            await OrgTreeTestHost.SendAsync(asAdmin, new UpdateWorkspaceSettingsCommand(stack.WorkspaceId, false, true, "Member", 7, version));
+        }
+        (await VersionAsync(stack.WorkspaceId)).Should().Be(version + 1, "an Admin's saved change moves the version by one");
+
+        using var asMember = _host.CreateProvider(stack.AccountId, member);
+        (await OrgTreeTestHost.QueryAsync(asMember, new GetWorkspaceSettingsQuery(stack.WorkspaceId))).AllowGuestInvites.Should().BeTrue();
+    }
+
     [Fact]
     public async Task Write_TheOwnerSavesWithTheVersionRead_VersionMovesByOne_AndTheNextWriteCarriesIt()
     {

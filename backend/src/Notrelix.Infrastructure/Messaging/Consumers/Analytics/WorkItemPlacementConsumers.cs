@@ -1,146 +1,79 @@
 using Notrelix.Application.Events.WorkManagement;
-using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Analytics.Placements.Services;
 
 namespace Notrelix.Infrastructure.Messaging.Consumers.Analytics;
 
 /// <summary>
-/// Analytics-owned placement projection consumers for Work facts. Thin
-/// inbound adapters: they translate the producer event into the projection
-/// update and let the Platform dedup filter own duplicate delivery. A fact
-/// missing workspace scope is not projectable and is skipped. Consumers that
-/// already carry every placement fact in the event project it directly; only
-/// facts the payload genuinely lacks are resolved through the producer-owned
-/// snapshot contract — never through foreign persistence. Ordering uses the
-/// single producer revision (aggregate version at fact raise).
+/// The named list of Work facts that change where an item is counted. Each consumer is a thin inbound adapter: the fact
+/// says which item changed, and <see cref="WorkspaceWorkItemPlacementService"/> makes that item's row equal to the
+/// producer. The Platform dedup filter drops a redelivered event and commits the row with its claim, so a crash before
+/// the commit leaves neither. A fact without workspace scope is not projectable and is skipped.
 /// </summary>
-[OrderingNotApplicable("Order-insensitive by construction: the placement projection applies a fact only when its producer revision is newer and rejects stale or duplicate revisions.")]
-public sealed class BoardItemMovedPlacementConsumer
-    : IConsumer<BoardItemMovedIntegrationEventV2>
+internal static class PlacementProjection
 {
-    private readonly WorkspaceWorkItemPlacementService _service;
-    private readonly ICurrentTenantContext _tenant;
-    private readonly ILogger<BoardItemMovedPlacementConsumer> _logger;
+    internal const string OrderingReason =
+        "Order-insensitive by construction: the fact only names the item, and the projection is made equal to the producer's current placement under a per-item lock, so any delivery order ends at the same row.";
 
-    public BoardItemMovedPlacementConsumer(
-        WorkspaceWorkItemPlacementService service,
-        ICurrentTenantContext tenant,
-        ILogger<BoardItemMovedPlacementConsumer> logger)
-    {
-        _service = service;
-        _tenant = tenant;
-        _logger = logger;
-    }
-
-    public async Task Consume(ConsumeContext<BoardItemMovedIntegrationEventV2> context)
-    {
-        var msg = context.Message;
-        if (msg.WorkspaceId is null || msg.NewGroupId is null)
-            return;
-
-        // The moved event already carries every placement fact; no producer
-        // snapshot read is required. Account scope falls back to the tenant
-        // restored for this message by the Platform runtime.
-        var accountId = msg.AccountId ?? _tenant.RequireAccountId();
-
-        var applied = await _service.ApplyPlacementAsync(
-            accountId,
-            msg.WorkspaceId.Value,
-            msg.ItemId,
-            msg.BoardId,
-            msg.NewGroupId.Value,
-            isArchived: false,
-            revision: msg.Revision,
-            lastOccurredAt: msg.OccurredAt,
-            context.CancellationToken);
-
-        if (applied)
-            _logger.LogDebug("Placement projected: moved item {ItemId}", msg.ItemId);
-    }
+    internal static Task ItemChangedAsync(
+        WorkspaceWorkItemPlacementService service, Guid? workspaceId, Guid itemId, CancellationToken cancellationToken) =>
+        workspaceId is { } id ? service.SyncItemAsync(id, itemId, cancellationToken) : Task.CompletedTask;
 }
 
-[OrderingNotApplicable("Order-insensitive by construction: the placement projection applies the producer snapshot only when its revision is newer and rejects stale or duplicate revisions.")]
-public sealed class BoardItemCreatedPlacementConsumer
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemCreatedPlacementConsumer(WorkspaceWorkItemPlacementService service)
     : IConsumer<BoardItemCreatedIntegrationEventV2>
 {
-    private readonly WorkspaceWorkItemPlacementService _service;
-    private readonly IWorkItemProjectionSourceAdapter _projectionSource;
-    private readonly ILogger<BoardItemCreatedPlacementConsumer> _logger;
-
-    public BoardItemCreatedPlacementConsumer(
-        WorkspaceWorkItemPlacementService service,
-        IWorkItemProjectionSourceAdapter projectionSource,
-        ILogger<BoardItemCreatedPlacementConsumer> logger)
-    {
-        _service = service;
-        _projectionSource = projectionSource;
-        _logger = logger;
-    }
-
-    public async Task Consume(ConsumeContext<BoardItemCreatedIntegrationEventV2> context)
-    {
-        var msg = context.Message;
-        if (msg.WorkspaceId is null)
-            return;
-
-        // The created payload carries no GroupId; fetch the current
-        // placement through the producer-owned snapshot contract.
-        var snapshot = await _projectionSource.GetItemPlacementAsync(
-            msg.WorkspaceId.Value, msg.ItemId, context.CancellationToken);
-
-        if (snapshot is null)
-        {
-            _logger.LogDebug("Created item {ItemId} had no placement snapshot yet", msg.ItemId);
-            return;
-        }
-
-        var applied = await _service.ApplyPlacementAsync(
-            snapshot.AccountId,
-            msg.WorkspaceId.Value,
-            snapshot.ItemId,
-            snapshot.BoardId,
-            snapshot.GroupId,
-            snapshot.IsArchived,
-            snapshot.Revision,
-            snapshot.LastOccurredAt,
-            context.CancellationToken);
-
-        if (applied)
-            _logger.LogDebug("Placement projected: created item {ItemId}", msg.ItemId);
-    }
+    public Task Consume(ConsumeContext<BoardItemCreatedIntegrationEventV2> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceId, context.Message.ItemId, context.CancellationToken);
 }
 
-[OrderingNotApplicable("Order-insensitive by construction: the placement projection applies a fact only when its producer revision is newer and rejects stale or duplicate revisions.")]
-public sealed class BoardItemArchivedPlacementConsumer
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemMovedPlacementConsumer(WorkspaceWorkItemPlacementService service)
+    : IConsumer<BoardItemMovedIntegrationEventV2>
+{
+    public Task Consume(ConsumeContext<BoardItemMovedIntegrationEventV2> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceId, context.Message.ItemId, context.CancellationToken);
+}
+
+/// <summary>A sub-item follows its parent to the new board without a fact of its own, so the family is synced together.</summary>
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemMovedToBoardPlacementConsumer(WorkspaceWorkItemPlacementService service)
+    : IConsumer<BoardItemMovedToBoardIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<BoardItemMovedToBoardIntegrationEvent> context) =>
+        service.SyncItemWithSubItemsAsync(context.Message.WorkspaceIdValue, context.Message.ItemId, context.CancellationToken);
+}
+
+/// <summary>An archived item keeps its row with the archive flag, so archived items stay countable.</summary>
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemArchivedPlacementConsumer(WorkspaceWorkItemPlacementService service)
     : IConsumer<BoardItemArchivedIntegrationEventV2>
 {
-    private readonly WorkspaceWorkItemPlacementService _service;
-    private readonly ILogger<BoardItemArchivedPlacementConsumer> _logger;
+    public Task Consume(ConsumeContext<BoardItemArchivedIntegrationEventV2> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceId, context.Message.ItemId, context.CancellationToken);
+}
 
-    public BoardItemArchivedPlacementConsumer(
-        WorkspaceWorkItemPlacementService service,
-        ILogger<BoardItemArchivedPlacementConsumer> logger)
-    {
-        _service = service;
-        _logger = logger;
-    }
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemUnarchivedPlacementConsumer(WorkspaceWorkItemPlacementService service)
+    : IConsumer<BoardItemUnarchivedIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<BoardItemUnarchivedIntegrationEvent> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceIdValue, context.Message.ItemId, context.CancellationToken);
+}
 
-    public async Task Consume(ConsumeContext<BoardItemArchivedIntegrationEventV2> context)
-    {
-        var msg = context.Message;
-        if (msg.WorkspaceId is null)
-            return;
+/// <summary>An item in the trash is not counted: its row goes, and a restore brings it back from the producer.</summary>
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemDeletedPlacementConsumer(WorkspaceWorkItemPlacementService service)
+    : IConsumer<BoardItemDeletedIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<BoardItemDeletedIntegrationEvent> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceIdValue, context.Message.ItemId, context.CancellationToken);
+}
 
-        // Retention semantics: archived items stay projected with the archive
-        // flag rather than being deleted, so placement history remains visible.
-        var applied = await _service.MarkArchivedAsync(
-            msg.WorkspaceId.Value,
-            msg.ItemId,
-            revision: msg.Revision,
-            lastOccurredAt: msg.OccurredAt,
-            context.CancellationToken);
-
-        if (applied)
-            _logger.LogDebug("Placement projected: archived item {ItemId}", msg.ItemId);
-    }
+[OrderingNotApplicable(PlacementProjection.OrderingReason)]
+public sealed class BoardItemRestoredPlacementConsumer(WorkspaceWorkItemPlacementService service)
+    : IConsumer<BoardItemRestoredIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<BoardItemRestoredIntegrationEvent> context) =>
+        PlacementProjection.ItemChangedAsync(service, context.Message.WorkspaceIdValue, context.Message.ItemId, context.CancellationToken);
 }

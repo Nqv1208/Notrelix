@@ -36,7 +36,7 @@ import {
   useMentionField,
 } from "../../item-page/item-page-mention";
 import { itemPageCopy } from "../../item-page/item-page.copy";
-import { useCardPopup } from "../card-popup-context";
+import { canAddToCard, useCardPopup } from "../card-popup-context";
 import { IconBtn, PanelBtn, PersonMark, SmallBtn } from "../popup-ui";
 
 const FEED_LINK =
@@ -82,11 +82,11 @@ function CommentEntry({
   /** The comment was deleted: its replies stay under a placeholder (COL-006). */
   deleted?: boolean;
 }) {
-  const { card, callbacks, capabilities, copy } = useCardPopup();
+  const { card, callbacks, capabilities, copy, readOnly } = useCardPopup();
   const sheet = useItemSheetCopy();
   const [replying, setReplying] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const canReply = canWriteComment(capabilities) && !deleted;
+  const canReply = canAddToCard({ capabilities, readOnly }) && !deleted;
   const shown = showAll ? replies : replies.slice(0, VISIBLE_REPLIES);
   const more = replies.length - shown.length;
   return (
@@ -189,7 +189,8 @@ function Bubble({
   replyCount: number;
   onReply: () => void;
 }) {
-  const { data, callbacks, capabilities, copy, now, timeZone } = useCardPopup();
+  const { data, callbacks, capabilities, copy, now, readOnly, timeZone } =
+    useCardPopup();
   const t = copy.related.comments;
   const sheet = useItemSheetCopy();
   const own = canChangeOwnComment(
@@ -211,10 +212,9 @@ function Bubble({
   const edit = useCommentEdit(update.body, (body) =>
     callbacks.onUpdateUpdate(update.id, body, update.version ?? 0),
   );
-  const react =
-    canReply || canWriteComment(capabilities)
-      ? callbacks.onToggleReaction
-      : undefined;
+  const react = canAddToCard({ capabilities, readOnly })
+    ? callbacks.onToggleReaction
+    : undefined;
   const [confirming, setConfirming] = useState(false);
   const keepRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -465,8 +465,8 @@ function Composer() {
     useCardPopup();
   const t = copy.related.comments;
   const [open, setOpen] = useState(false);
-  // A card deleted or moved while open takes no comment: the unsent text stays in the notice to copy.
-  const disabled = !canWriteComment(capabilities) || readOnly === "gone";
+  // On a card deleted or moved while open the unsent text stays in the notice to copy.
+  const disabled = !canAddToCard({ capabilities, readOnly });
   const draft = useCommentDraft({
     cardId: card.id,
     disabled,

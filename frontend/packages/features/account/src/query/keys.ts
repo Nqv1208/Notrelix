@@ -26,6 +26,12 @@ export const accountQueryKeys = {
   /** The member's job title is a workspace fact of the person's own row. */
   memberProfile: (accountId: string, workspaceId: string) =>
     accountQueryKey(accountId, "account", "member-profile", workspaceId),
+  /** The Accounts the person belongs to (their own list, so it is read under the Account they act in). */
+  myAccounts: (accountId: string) =>
+    accountQueryKey(accountId, "account", "my-accounts"),
+  /** The plan name of one of the person's Accounts (Owner and Admin only), read under the Account they act in. */
+  planLabel: (accountId: string, ofAccountId: string) =>
+    accountQueryKey(accountId, "account", "plan-label", ofAccountId),
   /** The current Account and the caller's Account role. */
   current: (accountId: string) =>
     accountQueryKey(accountId, "account", "current"),

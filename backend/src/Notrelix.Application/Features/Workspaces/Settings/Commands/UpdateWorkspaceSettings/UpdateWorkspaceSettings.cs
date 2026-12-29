@@ -17,7 +17,9 @@ public record UpdateWorkspaceSettingsCommand(
     string? WeekStart = null
 ) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IExpectedVersionRequest
 {
-    public PermissionAction Action => PermissionAction.ManageWorkspace;
+    // Owner and Admin (Lead decision L8). The switches here are workspace policy, not lifecycle, so they take the
+    // workspace-settings action rather than the Owner-only ManageWorkspace.
+    public PermissionAction Action => PermissionAction.ManageWorkspaceSettings;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId, WorkspaceId);
     long IExpectedVersionRequest.ExpectedVersion => ExpectedVersion;
     ResourceRef IExpectedVersionRequest.Resource => Resource;
@@ -59,7 +61,9 @@ public class UpdateWorkspaceSettingsCommandHandler : IRequestHandler<UpdateWorks
             request.Size ?? workspace.Settings.Size,
             request.Language ?? workspace.Settings.Language,
             request.TimeZone ?? workspace.Settings.TimeZone,
-            request.WeekStart ?? workspace.Settings.WeekStart);
+            request.WeekStart ?? workspace.Settings.WeekStart,
+            // The API token cap has its own command (Owner only); this one never changes it.
+            workspace.Settings.ApiTokenMaxLifetimeDays);
 
         var before = workspace.Settings;
         var versionBefore = workspace.Version;

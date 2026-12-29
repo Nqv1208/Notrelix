@@ -436,6 +436,85 @@ describe("NotrelixSystemRailSurface", () => {
     }
   });
 
+  it("FUI[workspace.system-rail:account-switcher] lists the person's Accounts, marks the one in use and switches to another", () => {
+    for (const locale of LOCALES) {
+      const copy = systemRailCopyFixture(locale);
+      const onSwitch = vi.fn();
+      const onOpenAll = vi.fn();
+      const { view } = renderRail(systemRailOverlayScenario(locale), {
+        accountSwitcher: {
+          accounts: [
+            {
+              id: "a1",
+              name: "Minh An",
+              initials: "MA",
+              tone: "blue",
+              meta: "Owner",
+              current: true,
+            },
+            {
+              id: "a2",
+              name: "Studio HP",
+              initials: "HP",
+              tone: "sage",
+              meta: "Admin · Suspended",
+              current: false,
+            },
+          ],
+          onSwitch,
+          onOpenAll,
+        },
+      });
+      fireEvent.keyDown(
+        within(rail(copy)).getByRole("button", { name: copy.settings.label }),
+        { key: "Enter" },
+      );
+      const menu = screen.getByRole("menu", { name: copy.settings.menu });
+      expect(within(menu).getByText(copy.settings.accounts)).toBeTruthy();
+      const inUse = within(menu).getByRole("menuitem", {
+        name: copy.settings.accountInUse.replace("{{name}}", "Minh An"),
+      });
+      expect(inUse.getAttribute("aria-current")).toBe("true");
+      const other = within(menu).getByRole("menuitem", {
+        name: /Studio HP/,
+      });
+      expect(other.getAttribute("aria-current")).toBeNull();
+      expect(other.textContent).toContain("Admin · Suspended");
+      fireEvent.click(other);
+      expect(onSwitch).toHaveBeenCalledWith("a2");
+      view.unmount();
+
+      const again = renderRail(systemRailOverlayScenario(locale), {
+        accountSwitcher: { accounts: [], onSwitch, onOpenAll },
+      });
+      fireEvent.keyDown(
+        within(rail(copy)).getByRole("button", { name: copy.settings.label }),
+        { key: "Enter" },
+      );
+      fireEvent.click(
+        within(
+          screen.getByRole("menu", { name: copy.settings.menu }),
+        ).getByRole("menuitem", { name: copy.settings.accountsAll }),
+      );
+      expect(onOpenAll).toHaveBeenCalledTimes(1);
+      again.view.unmount();
+    }
+  });
+
+  it("FUI[workspace.system-rail:single-account] shows no account switcher without one", () => {
+    for (const locale of LOCALES) {
+      const copy = systemRailCopyFixture(locale);
+      const { view } = renderRail(systemRailOverlayScenario(locale));
+      fireEvent.keyDown(
+        within(rail(copy)).getByRole("button", { name: copy.settings.label }),
+        { key: "Enter" },
+      );
+      const menu = screen.getByRole("menu", { name: copy.settings.menu });
+      expect(within(menu).queryByText(copy.settings.accounts)).toBeNull();
+      view.unmount();
+    }
+  });
+
   it("FUI[workspace.system-rail:pin] toggles the pinned preference with a pressed state", () => {
     for (const locale of LOCALES) {
       const copy = systemRailCopyFixture(locale);

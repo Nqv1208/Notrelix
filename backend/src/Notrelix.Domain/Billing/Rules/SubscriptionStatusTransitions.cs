@@ -14,8 +14,8 @@ public static class SubscriptionStatusTransitions
         new Dictionary<SubscriptionStatus, SubscriptionStatus[]>
         {
             [SubscriptionStatus.Trialing] = new[] { SubscriptionStatus.Active, SubscriptionStatus.Canceled },
-            [SubscriptionStatus.Active] = new[] { SubscriptionStatus.PastDue, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
-            [SubscriptionStatus.PastDue] = new[] { SubscriptionStatus.Active, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
+            [SubscriptionStatus.Active] = new[] { SubscriptionStatus.PastDue, SubscriptionStatus.Unpaid, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
+            [SubscriptionStatus.PastDue] = new[] { SubscriptionStatus.Active, SubscriptionStatus.Unpaid, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
             [SubscriptionStatus.Unpaid] = new[] { SubscriptionStatus.Active, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
             [SubscriptionStatus.Incomplete] = new[] { SubscriptionStatus.Active, SubscriptionStatus.Canceled, SubscriptionStatus.Expired },
             [SubscriptionStatus.Canceled] = Array.Empty<SubscriptionStatus>(),

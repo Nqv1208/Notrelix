@@ -117,7 +117,7 @@ test("a guest sees only the channels they were added to, a role is denied postin
   expect(
     await apiRead<Channel[]>(guest, `${channelsPath}?browse=true`),
   ).toEqual([]);
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const asGuest = async (id: string) => {
     const r = await guest.request.get(`${api}${channelsPath}/${id}`);
     const body = JSON.parse(await r.text());
@@ -343,7 +343,7 @@ test("an admin exports a person's chat data from the settings dialog: only what 
   const workspace = await findWorkspace(owner, "Workspace 3");
   const ws = workspace.id;
   const channelsPath = `/workspaces/${ws}/chat/channels`;
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();

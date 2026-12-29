@@ -12,7 +12,8 @@ namespace Notrelix.Application.Features.Integrations.Calendar.Commands.Disconnec
 /// the last binding revokes it. Revoking a provider whose outcome is unknown
 /// is not attempted: provider cleanup is outside the M8 DB transaction.
 /// </summary>
-public record DisconnectCalendarCommand(Guid IntegrationId) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission
+[IdempotencyOperation("integrations.calendar.unlink.v1")]
+public record DisconnectCalendarCommand(Guid IntegrationId) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IIdempotentRequest
 {
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("integrations.calendar-integration"), IntegrationId);
     public PermissionAction Action => PermissionAction.ManageIntegrations;

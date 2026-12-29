@@ -617,6 +617,8 @@ export const vi = {
         serverTooLarge: "tệp lớn hơn 100 MB.",
         unsupportedType: "loại tệp này không được phép.",
         limitReached: "trang đã có tối đa số tệp.",
+        storageFull:
+          "gói của tài khoản không còn đủ dung lượng. Tệp đã xoá vẫn tính cho tới khi bị xoá hẳn, sau 30 ngày. Chủ tài khoản có thể nâng cấp gói.",
         forbidden: "bạn không có quyền thêm tệp vào trang này.",
         notFound: "trang không còn tồn tại.",
       },
@@ -1057,7 +1059,7 @@ export const vi = {
       creating: "Đang tạo…",
       createFailed: "Chưa tạo được liên kết. Chưa có gì thay đổi; thử lại nhé.",
       created:
-        "Sao chép liên kết ngay. Vì an toàn, liên kết chỉ hiện một lần; sau này bạn chỉ tắt được hoặc tạo liên kết mới.",
+        "Sao chép liên kết ngay. Vì an toàn, liên kết chỉ hiện một lần; sau này bạn chỉ tắt, đổi hoặc tạo liên kết mới được.",
       address: "Địa chỉ liên kết công khai",
       copy: "Sao chép",
       copied: "Đã sao chép",
@@ -1068,6 +1070,11 @@ export const vi = {
       revokeConfirm: "Tắt liên kết",
       revokeCancel: "Giữ lại",
       revokeFailed: "Chưa tắt được liên kết. Thử lại nhé.",
+      rotate: "Đổi liên kết",
+      rotateAsk:
+        "Đổi liên kết này? Liên kết cũ ngừng hoạt động ngay và bạn nhận một liên kết mới.",
+      rotateConfirm: "Đổi liên kết",
+      rotateFailed: "Chưa đổi được liên kết. Chưa có gì thay đổi; thử lại nhé.",
       none: "Chưa có liên kết công khai.",
     },
   },
@@ -1732,6 +1739,8 @@ export const en: DocPageCopy = {
         serverTooLarge: "the file is over 100 MB.",
         unsupportedType: "this type of file is not allowed.",
         limitReached: "the page already holds the most files.",
+        storageFull:
+          "there is not enough storage left in this account's plan. Deleted files count until they are erased for good, after 30 days. An account owner can upgrade the plan.",
         forbidden: "you can't add files to this page.",
         notFound: "the page no longer exists.",
       },
@@ -2172,7 +2181,7 @@ export const en: DocPageCopy = {
       creating: "Creating…",
       createFailed: "The link wasn't created. Nothing changed; try again.",
       created:
-        "Copy this link now. For safety it is shown only once; later you can only turn it off or make a new one.",
+        "Copy this link now. For safety it is shown only once; later you can only turn it off, rotate it or make a new one.",
       address: "Public link address",
       copy: "Copy",
       copied: "Copied",
@@ -2183,6 +2192,11 @@ export const en: DocPageCopy = {
       revokeConfirm: "Turn off link",
       revokeCancel: "Keep it",
       revokeFailed: "The link wasn't turned off. Try again.",
+      rotate: "Rotate",
+      rotateAsk:
+        "Rotate this link? The old link stops working at once and you get a new one.",
+      rotateConfirm: "Rotate link",
+      rotateFailed: "The link wasn't rotated. Nothing changed; try again.",
       none: "No public link yet.",
     },
   },

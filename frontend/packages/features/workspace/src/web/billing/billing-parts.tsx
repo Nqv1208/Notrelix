@@ -304,3 +304,39 @@ export const DIALOG_PANEL =
   "top-24 box-border flex w-[560px] max-w-[calc(100%-2rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-popover p-0 text-body leading-[1.45] font-normal shadow-dialog ring-0 sm:max-w-[calc(100%-2rem)] dark:bg-card";
 export const FIELD_LABEL =
   "text-crumb leading-[1.45] font-semibold text-muted-foreground";
+
+/**
+ * Where a billing operation (a checkout or a portal session) stands, as the person sees it. The provider call runs outside
+ * the request, so the page polls the operation: `pending` until it settles, `redirecting` once the hosted page is known.
+ */
+export type BillingOperationUi =
+  | "idle"
+  | "pending"
+  | "redirecting"
+  | "failed"
+  | "unknown"
+  | "alreadySubscribed"
+  | "noCustomer";
+
+/**
+ * The words shown under an operation's button when it ends without a hosted page. While it runs the button itself says so
+ * (its label changes and it is disabled), so there is nothing else to announce.
+ */
+export function OperationNote({
+  state,
+  words,
+}: {
+  state: BillingOperationUi;
+  words: Partial<Record<Exclude<BillingOperationUi, "idle">, string>>;
+}) {
+  const text = state === "idle" ? undefined : words[state];
+  if (!text) return null;
+  return (
+    <small
+      role="alert"
+      className="mt-1.5 block text-caption tracking-normal font-normal leading-[1.45] text-meta-foreground"
+    >
+      {text}
+    </small>
+  );
+}

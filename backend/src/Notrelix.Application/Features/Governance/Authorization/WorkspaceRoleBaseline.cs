@@ -78,6 +78,9 @@ public static class WorkspaceRoleBaseline
         // Making a dashboard visible to the whole workspace is an admin right (owner decision 2026-10-30); a Member keeps private dashboards.
         [PermissionAction.ManageDashboards] = new(A, A, D, D),
         [PermissionAction.ViewBilling] = new(A, D, D, D),
+        // Owner only: whoever opens the provider's portal can cancel the subscription or change the card. A custom role that is
+        // given ViewBilling to see invoices does not get it.
+        [PermissionAction.ManageBilling] = new(A, D, D, D),
 
         // Creating at the workspace root is a usage right; Guests are excluded. In a Space the
         // Space level decides (Editor on that Space).
@@ -167,7 +170,7 @@ public static class WorkspaceRoleBaseline
     public static bool AppliesToResourceKind(PermissionAction action, string? resourceKind) => action switch
     {
         PermissionAction.ViewWorkspace or PermissionAction.ViewMembers or PermissionAction.ManageWorkspaceSettings
-            or PermissionAction.ManageAutomation or PermissionAction.ViewBilling => true,
+            or PermissionAction.ManageAutomation or PermissionAction.ViewBilling or PermissionAction.ManageBilling => true,
         PermissionAction.ManageIntegrations =>
             resourceKind is "workspaces.workspace" or "integrations.calendar-integration" or "automation.rule",
         _ => resourceKind == "workspaces.workspace",

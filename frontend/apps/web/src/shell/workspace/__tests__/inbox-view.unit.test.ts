@@ -387,3 +387,35 @@ describe("snoozeUntil", () => {
     ]);
   });
 });
+
+describe("a connection that needs authorizing again (UC-INT-I04)", () => {
+  it("draws the connection as the target, names it and carries no other text", () => {
+    const dto = toInboxDto("ws-1", {
+      items: [
+        {
+          id: "k1",
+          type: "integrations.connection.expired",
+          createdAt: "2026-12-13T03:28:00.000Z",
+          unread: true,
+          excerpt: "Slack (Minh An)",
+          target: {
+            kind: "connection",
+            id: "conn-1",
+            title: "Slack (Minh An)",
+          },
+        },
+      ],
+    } as never);
+
+    expect(dto.items[0]?.type).toBe("connection_expired");
+    expect(dto.items[0]?.target).toMatchObject({
+      kind: "connection",
+      id: "conn-1",
+    });
+    expect(
+      toInboxEntries(dto.items, deps)[0]
+        ?.segments.map((s) => s.text)
+        .join(""),
+    ).toBe("Slack (Minh An) cần được uỷ quyền lại");
+  });
+});

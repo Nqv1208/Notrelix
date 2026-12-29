@@ -40,6 +40,7 @@ const PATHS: Record<AccountTab, string> = {
   providers: "providers",
   tokens: "tokens",
   workspaces: "workspaces",
+  accounts: "accounts",
 };
 
 /** Where each account page lives, as links the frame can use. */

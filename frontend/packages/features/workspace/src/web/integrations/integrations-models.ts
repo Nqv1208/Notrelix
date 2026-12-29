@@ -33,6 +33,8 @@ export interface IntegrationCatalogDto {
   readonly gate: { can: readonly string[]; alsoHas: readonly string[] } | null;
   /** False when the provider has no client id and secret in configuration: it cannot be connected. Absent means connectable. */
   readonly configured?: boolean;
+  /** True for a provider that is announced and has no adapter yet: its card has no Connect button. */
+  readonly comingSoon?: boolean;
 }
 export interface IntegrationsListDto {
   readonly serverTime: string;

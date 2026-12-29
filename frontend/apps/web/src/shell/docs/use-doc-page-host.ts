@@ -215,9 +215,9 @@ export const useDocPageHost: UseDocPageHost = (
   const workspaceSettings = useWorkspaceSettings(workspaceId);
   // The address of a link made a moment ago lives here only: the server keeps a digest and cannot show it again.
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
-  const [publicFailed, setPublicFailed] = useState<"create" | "revoke" | null>(
-    null,
-  );
+  const [publicFailed, setPublicFailed] = useState<
+    "create" | "revoke" | "rotate" | null
+  >(null);
   useEffect(() => {
     setCreatedUrl(null);
     setPublicFailed(null);
@@ -238,7 +238,9 @@ export const useDocPageHost: UseDocPageHost = (
         links: publicLinks.data ?? [],
         createdUrl,
         busy:
-          publicMutations.create.isPending || publicMutations.revoke.isPending,
+          publicMutations.create.isPending ||
+          publicMutations.revoke.isPending ||
+          publicMutations.rotate.isPending,
         failed: publicFailed,
       },
       create: (days) => {
@@ -255,6 +257,14 @@ export const useDocPageHost: UseDocPageHost = (
           onError: () => setPublicFailed("revoke"),
         });
       },
+      rotate: (linkId) => {
+        setPublicFailed(null);
+        publicMutations.rotate.mutate(linkId, {
+          onSuccess: (token) =>
+            setCreatedUrl(`${window.location.origin}/p/${token}`),
+          onError: () => setPublicFailed("rotate"),
+        });
+      },
       dismissCreated: () => setCreatedUrl(null),
       retry: () => {
         void publicLinks.refetch();
@@ -267,6 +277,7 @@ export const useDocPageHost: UseDocPageHost = (
     publicLinks,
     publicMutations.create,
     publicMutations.revoke,
+    publicMutations.rotate,
     workspaceSettings,
   ]);
 

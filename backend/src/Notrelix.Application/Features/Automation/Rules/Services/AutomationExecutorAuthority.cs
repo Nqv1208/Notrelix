@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Domain.Automation;
 using Notrelix.Domain.Automation.RulesEngine;
@@ -16,10 +17,12 @@ namespace Notrelix.Application.Features.Automation.Rules.Services;
 public sealed class AutomationExecutorAuthority
 {
     private readonly IWorkActionPort _workActions;
+    private readonly IAutomationSlackConnectionCheck? _slackConnections;
 
-    public AutomationExecutorAuthority(IWorkActionPort workActions)
+    public AutomationExecutorAuthority(IWorkActionPort workActions, IAutomationSlackConnectionCheck? slackConnections = null)
     {
         _workActions = workActions;
+        _slackConnections = slackConnections;
     }
 
     public async Task EnsureCanExecuteAsync(
@@ -88,6 +91,18 @@ public sealed class AutomationExecutorAuthority
             }
 
             await _workActions.EnsureBoardGroupAsync(board, targetGroup, principal, cancellationToken);
+            return;
+        }
+
+        if (string.Equals(action.Type, AutomationActionConfigs.Types.SlackMessage, StringComparison.OrdinalIgnoreCase))
+        {
+            // A Slack action names a connection of this workspace that can post now; the send checks it again.
+            if (!AutomationActionConfigs.TryParseSlackMessage(action.Configuration, out var connectionId, out _, out _))
+                throw Invalid("SlackMessage needs a connection, a channel and a text.");
+            // A host without the Slack check refuses the action rather than saving it unchecked.
+            if (_slackConnections is null) throw Invalid("Slack actions are not available on this host.");
+            var code = await _slackConnections.CheckUsableAsync(workspaceId, connectionId, cancellationToken);
+            if (code is not null) throw new DomainBusinessRuleException(code, SlackRefusal(code));
             return;
         }
 
@@ -270,6 +285,14 @@ public sealed class AutomationExecutorAuthority
 
         return new AutomationBrokenReference(kind, id, field);
     }
+
+    private static string SlackRefusal(string code) => code switch
+    {
+        AutomationRuleCodes.Automation_Action_SlackConnectionNotFound => "The Slack connection is not in this workspace.",
+        AutomationRuleCodes.Automation_Action_SlackConnectionNotActive => "The Slack connection is not active; reconnect it or choose another.",
+        AutomationRuleCodes.Automation_Action_SlackConnectionExpired => "The Slack connection has expired; reconnect it or choose another.",
+        _ => "The Slack connection was not granted chat:write; reconnect it to grant it.",
+    };
 
     private static DomainBusinessRuleException Invalid(string message) =>
         new(AutomationRuleCodes.Automation_Action_InvalidConfigJson, message);

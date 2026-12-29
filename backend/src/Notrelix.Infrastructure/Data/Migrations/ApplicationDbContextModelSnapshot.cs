@@ -1043,6 +1043,82 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("dashboard_widgets", "reporting");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Analytics.Schedules.ReportSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Cadence")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("cadence");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DashboardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dashboard_id");
+
+                    b.Property<DateTimeOffset?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_run_at");
+
+                    b.Property<DateTimeOffset>("NextRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_run_at");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.PrimitiveCollection<Guid[]>("RecipientUserIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("recipient_user_ids");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_report_schedules");
+
+                    b.HasIndex("DashboardId")
+                        .HasDatabaseName("idx_report_schedules_dashboard_id");
+
+                    b.HasIndex("NextRunAt")
+                        .HasDatabaseName("idx_report_schedules_next_run_at");
+
+                    b.ToTable("report_schedules", "reporting");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Analytics.Snapshots.ReportingSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1062,6 +1138,15 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data");
 
+                    b.Property<string>("MetricId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("metric_id");
+
+                    b.Property<int?>("MetricVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("metric_version");
+
                     b.Property<string>("ReportType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1074,6 +1159,14 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasDefaultValue(1)
                         .HasColumnName("schema_version");
 
+                    b.Property<DateTimeOffset?>("SourceCutoff")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_cutoff");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
                     b.Property<Guid>("WorkspaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("workspace_id");
@@ -1083,6 +1176,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_reporting_snapshots_workspace_id");
+
+                    b.HasIndex("WorkspaceId", "SubjectId", "MetricId", "MetricVersion", "SourceCutoff")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reporting_snapshots_lineage")
+                        .HasFilter("metric_id IS NOT NULL");
 
                     b.ToTable("reporting_snapshots", "reporting");
                 });
@@ -1418,6 +1516,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_automation_executions");
 
+                    b.HasIndex("FinishedAt")
+                        .HasDatabaseName("idx_automation_executions_finished_at");
+
                     b.HasIndex("RerunOfExecutionId")
                         .HasDatabaseName("idx_automation_executions_rerun_of")
                         .HasFilter("rerun_of_execution_id IS NOT NULL");
@@ -1659,6 +1760,65 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("scheduled_jobs", "automation");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paused");
+
+                    b.Property<DateTimeOffset?>("PausedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paused_at");
+
+                    b.Property<Guid?>("PausedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paused_by");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_workspace_automation_switches");
+
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_workspace_automation_switches_workspace");
+
+                    b.ToTable("workspace_automation_switches", "automation");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Automation.Templates.AutomationTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1758,11 +1918,32 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("error");
 
+                    b.Property<string>("ObjectId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("object_id");
+
+                    b.Property<int>("ParkAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("park_attempts");
+
+                    b.Property<DateTimeOffset>("ProviderCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("provider_created_at");
+
                     b.Property<string>("ProviderEventId")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_event_id");
+
+                    b.Property<string>("ProviderEventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("provider_event_type");
 
                     b.Property<string>("RawData")
                         .IsRequired()
@@ -1804,6 +1985,7 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasName("pk_billing_events");
 
                     b.HasIndex("ProviderEventId")
+                        .IsUnique()
                         .HasDatabaseName("idx_billing_events_provider_event_id");
 
                     b.HasIndex("Type")
@@ -1971,6 +2153,106 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("entitlements", "billing");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Billing.Operations.BillingOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<Guid>("OriginWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_workspace_id");
+
+                    b.Property<string>("PlanFamily")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_family");
+
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("ResultUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("result_url");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subscription_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_billing_operations");
+
+                    b.HasIndex("AccountId", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_account_requested");
+
+                    b.HasIndex("InvoiceId", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_invoice")
+                        .HasFilter("invoice_id IS NOT NULL");
+
+                    b.HasIndex("LeaseUntil", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_pending")
+                        .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("SubscriptionId", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_subscription")
+                        .HasFilter("subscription_id IS NOT NULL");
+
+                    b.ToTable("billing_operations", "billing");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Billing.Payments.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1981,6 +2263,20 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<decimal?>("AmountDue")
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("amount_due");
+
+                    b.Property<string>("BuyerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("buyer_name");
+
+                    b.Property<string>("BuyerTaxId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("buyer_tax_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1989,9 +2285,36 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateTimeOffset>("DueAt")
+                    b.Property<decimal?>("Discount")
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("discount");
+
+                    b.Property<DateTimeOffset?>("DueAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at");
+
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<DateTimeOffset?>("LastAppliedProviderCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_applied_provider_created_at");
+
+                    b.Property<string>("LastAppliedProviderEventId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("last_applied_provider_event_id");
+
+                    b.Property<DateTimeOffset?>("LastPaymentFailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_payment_failed_at");
+
+                    b.Property<bool>("LinesTruncated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("lines_truncated");
 
                     b.Property<string>("Number")
                         .IsRequired()
@@ -1999,15 +2322,38 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<int>("PaymentAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("payment_attempts");
+
+                    b.Property<string>("ProviderInvoiceId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_invoice_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
-                    b.Property<Guid>("SubscriptionId")
+                    b.Property<Guid?>("SubscriptionId")
                         .HasColumnType("uuid")
                         .HasColumnName("subscription_id");
+
+                    b.Property<decimal?>("Subtotal")
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal?>("Tax")
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("tax");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2031,11 +2377,18 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_invoices");
 
+                    b.HasIndex("ProviderInvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoices_provider_invoice_id");
+
                     b.HasIndex("SubscriptionId")
                         .HasDatabaseName("idx_invoices_subscription_id");
 
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_invoices_workspace_id");
+
+                    b.HasIndex("AccountId", "IssuedAt", "Id")
+                        .HasDatabaseName("idx_invoices_account_issued");
 
                     b.ToTable("invoices", "billing");
                 });
@@ -2047,7 +2400,7 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnName("id");
 
                     b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18,3)")
                         .HasColumnName("amount");
 
                     b.Property<string>("Currency")
@@ -2066,12 +2419,26 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("invoice_id");
 
-                    b.Property<decimal>("Quantity")
+                    b.Property<DateTimeOffset?>("PeriodEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateTimeOffset?>("PeriodStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("period_start");
+
+                    b.Property<int>("Position")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("position");
+
+                    b.Property<decimal?>("Quantity")
                         .HasColumnType("decimal(18,4)")
                         .HasColumnName("quantity");
 
-                    b.Property<decimal>("UnitAmount")
-                        .HasColumnType("decimal(18,2)")
+                    b.Property<decimal?>("UnitAmount")
+                        .HasColumnType("decimal(24,8)")
                         .HasColumnName("unit_amount");
 
                     b.HasKey("Id")
@@ -2107,6 +2474,18 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("declined_at");
+
+                    b.Property<int>("ExpiryMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("expiry_month");
+
+                    b.Property<int>("ExpiryYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("expiry_year");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")
                         .HasColumnName("is_default");
@@ -2116,6 +2495,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasColumnName("last4");
+
+                    b.Property<string>("NoticeKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("notice_key");
 
                     b.Property<string>("Provider")
                         .IsRequired()
@@ -2157,8 +2541,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payment_methods");
 
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payment_methods_account_default")
+                        .HasFilter("is_default AND status = 'Active'");
+
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_payment_methods_workspace_id");
+
+                    b.HasIndex("Provider", "ProviderMethodId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payment_methods_provider_method");
 
                     b.ToTable("payment_methods", "billing");
                 });
@@ -2322,6 +2715,43 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("plan_prices", "billing");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Billing.Sales.SalesRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("OriginWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_workspace_id");
+
+                    b.Property<string>("PlanFamily")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_family");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_requests");
+
+                    b.HasIndex("AccountId", "PlanFamily", "RequestedAt")
+                        .HasDatabaseName("idx_sales_requests_account_family_requested");
+
+                    b.ToTable("sales_requests", "billing");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Billing.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2332,9 +2762,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<int?>("BilledQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("billed_quantity");
+
                     b.Property<bool>("CancelAtPeriodEnd")
                         .HasColumnType("boolean")
                         .HasColumnName("cancel_at_period_end");
+
+                    b.Property<DateTimeOffset?>("CancellationChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancellation_changed_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2352,9 +2790,33 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_start");
 
+                    b.Property<DateTimeOffset?>("LastAppliedProviderCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_applied_provider_created_at");
+
+                    b.Property<string>("LastAppliedProviderEventId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("last_applied_provider_event_id");
+
+                    b.Property<int>("LastAppliedProviderEventRank")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("last_applied_provider_event_rank");
+
+                    b.Property<DateTimeOffset?>("PastDueSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("past_due_since");
+
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uuid")
                         .HasColumnName("plan_id");
+
+                    b.Property<string>("ProviderSubscriptionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_subscription_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -2367,6 +2829,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tier");
+
+                    b.PrimitiveCollection<string[]>("TrialedPlanFamilies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("trialed_plan_families")
+                        .HasDefaultValueSql("'{}'::text[]");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2390,8 +2859,18 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_subscriptions");
 
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_subscriptions_open_account")
+                        .HasFilter("workspace_id IS NULL AND status IN ('Trialing', 'Active', 'PastDue', 'Unpaid', 'Incomplete')");
+
                     b.HasIndex("PlanId")
                         .HasDatabaseName("idx_subscriptions_plan_id");
+
+                    b.HasIndex("ProviderSubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("idx_subscriptions_provider_subscription_id")
+                        .HasFilter("provider_subscription_id IS NOT NULL");
 
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_subscriptions_workspace_id");
@@ -3973,6 +4452,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_comments_parent_id");
 
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_comments_workspace_created_at")
+                        .HasFilter("deleted_at IS NULL");
+
                     b.ToTable("comments", "collab");
                 });
 
@@ -4013,6 +4496,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("MentionedId")
                         .HasDatabaseName("idx_mentions_mentioned_user_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_mentions_workspace_created_at");
 
                     b.ToTable("mentions", "collab", t =>
                         {
@@ -4860,6 +5346,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("idx_document_versions_page_version");
 
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_document_versions_workspace_created_at");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("WorkspaceId", "CreatedAt"), new[] { "PageId" });
+
                     b.ToTable("document_versions", "docs");
                 });
 
@@ -4926,6 +5417,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_resource_access_changes");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("idx_resource_access_changes_occurred_at");
 
                     b.HasIndex("RetentionUntil")
                         .HasDatabaseName("idx_resource_access_changes_retention");
@@ -6709,6 +7203,19 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ConflictDetectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conflict_detected_at");
+
+                    b.Property<DateTime?>("ConflictProviderDueDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conflict_provider_due_date");
+
+                    b.Property<string>("ConflictProviderTitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("conflict_provider_title");
+
                     b.Property<string>("ETag")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -6728,11 +7235,23 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("internal_event_id");
 
+                    b.Property<DateTimeOffset?>("ProviderDeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("provider_deleted_at");
+
                     b.HasKey("Id")
                         .HasName("pk_calendar_event_links");
 
                     b.HasIndex("IntegrationId")
                         .HasDatabaseName("idx_calendar_event_links_integration_id");
+
+                    b.HasIndex("IntegrationId", "ExternalEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_calendar_event_links_external");
+
+                    b.HasIndex("IntegrationId", "InternalEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_calendar_event_links_internal");
 
                     b.ToTable("calendar_event_links", "integration");
                 });
@@ -6771,9 +7290,29 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
 
+                    b.Property<string>("ExternalCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("external_calendar_id");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
+
+                    b.Property<string>("LastSyncErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("last_sync_error_code");
+
+                    b.Property<int>("LastSyncEventCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("last_sync_event_count");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("Provider")
                         .IsRequired()
@@ -6786,6 +7325,26 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("sync_direction");
+
+                    b.Property<DateTimeOffset?>("SyncRetryAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sync_retry_after");
+
+                    b.Property<Guid?>("SyncRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sync_run_id");
+
+                    b.Property<DateTimeOffset?>("SyncStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sync_started_at");
+
+                    b.Property<string>("SyncStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Idle")
+                        .HasColumnName("sync_status");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -10829,6 +11388,55 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("feature_usage_daily", "analytics");
                 });
 
+            modelBuilder.Entity("Notrelix.Infrastructure.Data.Analytics.ProjectionCheck", b =>
+                {
+                    b.Property<string>("ProjectionName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("projection_name");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<int>("Drifted")
+                        .HasColumnType("integer")
+                        .HasColumnName("drifted");
+
+                    b.Property<int>("ExtraRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("extra_rows");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed");
+
+                    b.Property<int>("MissingRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("missing_rows");
+
+                    b.Property<int>("Repaired")
+                        .HasColumnType("integer")
+                        .HasColumnName("repaired");
+
+                    b.Property<int>("StaleRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("stale_rows");
+
+                    b.Property<DateTimeOffset?>("VerifiedThrough")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_through");
+
+                    b.Property<int>("Workspaces")
+                        .HasColumnType("integer")
+                        .HasColumnName("workspaces");
+
+                    b.HasKey("ProjectionName")
+                        .HasName("pk_projection_checks");
+
+                    b.ToTable("projection_checks", "analytics");
+                });
+
             modelBuilder.Entity("Notrelix.Infrastructure.Data.Analytics.WorkspaceUsageDaily", b =>
                 {
                     b.Property<Guid>("WorkspaceId")
@@ -11887,6 +12495,76 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("outbox_messages", "messaging");
                 });
 
+            modelBuilder.Entity("Notrelix.Infrastructure.Data.Messaging.MessagingParkedEvent", b =>
+                {
+                    b.Property<string>("ConsumerName")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("consumer_name");
+
+                    b.Property<string>("StreamKey")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("stream_key");
+
+                    b.Property<long>("StreamVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stream_version");
+
+                    b.Property<string>("DeadLetterReason")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("dead_letter_reason");
+
+                    b.Property<DateTimeOffset?>("DeadLetteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dead_lettered_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("MessageName")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("message_name");
+
+                    b.Property<DateTimeOffset>("ParkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("parked_at");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload_json");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("schema_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("Parked")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("ConsumerName", "StreamKey", "StreamVersion")
+                        .HasName("pk_parked_events");
+
+                    b.HasIndex("ParkedAt")
+                        .HasDatabaseName("ix_parked_events_parked_at")
+                        .HasFilter("\"status\" = 'Parked'");
+
+                    b.ToTable("parked_events", "messaging");
+                });
+
             modelBuilder.Entity("Notrelix.Infrastructure.Data.Messaging.MessagingProcessedEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -12008,6 +12686,61 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasFilter("\"workspace_id\" IS NOT NULL");
 
                     b.ToTable("processed_events", "messaging");
+                });
+
+            modelBuilder.Entity("Notrelix.Infrastructure.Data.Messaging.MessagingStreamCursor", b =>
+                {
+                    b.Property<string>("ConsumerName")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("consumer_name");
+
+                    b.Property<string>("StreamKey")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("stream_key");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ConsumerName", "StreamKey")
+                        .HasName("pk_consumer_stream_cursors");
+
+                    b.ToTable("consumer_stream_cursors", "messaging");
+                });
+
+            modelBuilder.Entity("Notrelix.Infrastructure.Data.Messaging.MessagingStreamSequence", b =>
+                {
+                    b.Property<string>("StreamKey")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("stream_key");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("StreamKey")
+                        .HasName("pk_stream_sequences");
+
+                    b.ToTable("stream_sequences", "messaging");
                 });
 
             modelBuilder.Entity("Notrelix.Infrastructure.Data.Messaging.OutboxDeliveryAttempt", b =>
@@ -13589,6 +14322,16 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Analytics.Schedules.ReportSchedule", b =>
+                {
+                    b.HasOne("Notrelix.Domain.Analytics.Dashboards.Dashboard", null)
+                        .WithMany()
+                        .HasForeignKey("DashboardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_schedules_dashboards_dashboard_id");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Automation.Executions.AutomationExecution", b =>
                 {
                     b.HasOne("Notrelix.Domain.Automation.Rules.AutomationRule", null)
@@ -13797,7 +14540,7 @@ namespace Notrelix.Infrastructure.Data.Migrations
                                 .HasColumnName("id");
 
                             b1.Property<decimal>("Amount")
-                                .HasColumnType("decimal(18,2)")
+                                .HasColumnType("decimal(18,3)")
                                 .HasColumnName("amount_value");
 
                             b1.Property<string>("Currency")
@@ -13819,6 +14562,16 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.Navigation("Amount")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Billing.Payments.InvoiceLineItem", b =>
+                {
+                    b.HasOne("Notrelix.Domain.Billing.Payments.Invoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invoice_line_items_invoices_invoice_id");
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Billing.Plans.Plan", b =>
@@ -15835,6 +16588,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                                 .HasDefaultValue(false)
                                 .HasColumnName("settings_allow_public_sharing");
 
+                            b1.Property<int?>("ApiTokenMaxLifetimeDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("settings_api_token_max_lifetime_days");
+
                             b1.Property<string>("DefaultMemberRole")
                                 .IsRequired()
                                 .HasMaxLength(50)
@@ -15926,6 +16683,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
             modelBuilder.Entity("Notrelix.Domain.Automation.Executions.AutomationExecution", b =>
                 {
                     b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Billing.Payments.Invoice", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Billing.Plans.Plan", b =>

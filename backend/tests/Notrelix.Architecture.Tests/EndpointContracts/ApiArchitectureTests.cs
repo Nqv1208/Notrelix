@@ -38,6 +38,7 @@ public class ApiArchitectureTests
         "CreateCommentEndpoint.cs",
         "CreateShareLinkEndpoint.cs",
         "DisableShareLinkEndpoint.cs",
+        "RotateShareLinkEndpoint.cs",
         "GetCommentsEndpoint.cs",
         "GetResourceActivityEndpoint.cs",
         "GetResourcePermissionsEndpoint.cs",

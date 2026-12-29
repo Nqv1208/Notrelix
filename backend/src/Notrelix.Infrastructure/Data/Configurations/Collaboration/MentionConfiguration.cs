@@ -36,5 +36,8 @@ public class MentionConfiguration : IEntityTypeConfiguration<Mention>
         });
 
         builder.HasIndex(x => x.MentionedId).HasDatabaseName("idx_mentions_mentioned_user_id");
+
+        // The mentions of a Workspace over a window (the collaboration activity report). Built CONCURRENTLY by the migration.
+        builder.HasIndex(x => new { x.WorkspaceId, x.CreatedAt }).HasDatabaseName("ix_mentions_workspace_created_at");
     }
 }

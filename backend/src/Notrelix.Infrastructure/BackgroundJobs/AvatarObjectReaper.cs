@@ -11,6 +11,11 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 /// references. It is idempotent and retry safe: a failure on one object is logged and the object is
 /// retried by the next pass. The retention policy is shared with the attachment reaper
 /// (<see cref="AttachmentRetentionOptions"/>): the grace period must exceed the longest upload.
+///
+/// <para>Tenant scope: none (avatar objects belong to users, not to a workspace); it runs as the worker login and
+/// deletes only keys in the avatar layout. Batch bound: <c>AttachmentRetentionOptions.BatchSize</c> per store call.
+/// Occurrence identity: none is needed, because a pass is idempotent and the store elects one sweeper by an advisory
+/// lock, so a second instance skips the pass. Run record: one "pass finished" log entry with the counts.</para>
 /// </summary>
 internal sealed class AvatarObjectReaper
 {
@@ -74,10 +79,9 @@ internal sealed class AvatarObjectReaper
         }
 
         var completed = await FlushAsync();
-        if (deleted > 0)
-        {
-            _logger.LogInformation("Avatar object reaper removed {Deleted} unreferenced objects", deleted);
-        }
+        _logger.LogInformation(
+            "Avatar object reaper pass finished: {Deleted} unreferenced objects removed, sweep skipped {Skipped}",
+            deleted, !completed);
 
         return (deleted, !completed);
     }

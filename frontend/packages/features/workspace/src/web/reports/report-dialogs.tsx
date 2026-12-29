@@ -38,6 +38,8 @@ import {
   DASHBOARD_WEEKS,
   DASHBOARD_WIDGET_KINDS,
   GROUPED_TYPES,
+  KIND_SIZE,
+  METRIC_OF_KIND,
   WIDGET_TYPES,
   type DashboardWeeks,
   type DashboardWidgetKind,
@@ -108,6 +110,8 @@ export interface ReportExportDialogProps {
   readonly assigneeName: string | null;
   readonly dataAsOf: string;
   readonly timeZone: string;
+  /** The formats on offer; the first is chosen at first. */
+  readonly formats: readonly ("pdf" | "csv")[];
   /** The file being made or made; null before the person asks for one. */
   readonly job: ReportExportJobDto | null;
   readonly starting: boolean;
@@ -127,6 +131,7 @@ export function ReportExportDialog({
   assigneeName,
   dataAsOf,
   timeZone,
+  formats: offered,
   job,
   starting,
   failed,
@@ -135,13 +140,18 @@ export function ReportExportDialog({
   onClose,
 }: ReportExportDialogProps) {
   const c = copy.export;
-  const [format, setFormat] = React.useState<"pdf" | "csv">("pdf");
+  const [format, setFormat] = React.useState<"pdf" | "csv">(
+    offered[0] ?? "csv",
+  );
   const chosen = job?.format ?? format;
-  const locked = job !== null || starting;
+  const ended = job?.status === "failed" || job?.status === "expired";
+  const inProgress = job !== null && !ended && job.status !== "done";
+  // A failed or expired job leaves the dialog free for a new request.
+  const locked = (job !== null && !ended) || starting;
   const formats = [
     { id: "pdf" as const, title: c.pdf, body: c.pdfBody },
     { id: "csv" as const, title: c.csv, body: c.csvBody },
-  ];
+  ].filter((item) => offered.includes(item.id));
   const scope =
     (boardName ? formatCopy(c.scopeBoard, { board: boardName }) : "") +
     (time?.kind === "until"
@@ -161,7 +171,10 @@ export function ReportExportDialog({
     )
       return;
     event.preventDefault();
-    setFormat((current) => (current === "pdf" ? "csv" : "pdf"));
+    setFormat((current) => {
+      const at = offered.indexOf(current);
+      return offered[(at + 1) % offered.length] ?? current;
+    });
   };
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -261,14 +274,20 @@ export function ReportExportDialog({
               <span>
                 <b className="block font-semibold">{c.done}</b>
                 <small className="mt-0.5 block text-caption tracking-normal leading-[1.5] text-meta-foreground">
-                  {c.doneBody}
+                  {job.expiresAt ? c.doneBody : c.doneHere}
                 </small>
-                <small className="block text-caption tracking-normal leading-[1.5] text-meta-foreground">
-                  {c.expires}
-                </small>
+                {job.expiresAt ? (
+                  <small className="block text-caption tracking-normal leading-[1.5] text-meta-foreground">
+                    {c.expires}
+                  </small>
+                ) : null}
               </span>
             </div>
-          ) : job || starting ? (
+          ) : ended && !starting ? (
+            <p role="alert" className="m-0 text-crumb text-danger-text">
+              {job?.status === "expired" ? c.expired : c.failed}
+            </p>
+          ) : inProgress || starting ? (
             <div
               role="status"
               className="flex items-start gap-2.5 rounded-[10px] border border-line px-3 py-3 text-compact leading-[1.45]"
@@ -286,20 +305,22 @@ export function ReportExportDialog({
                     })}
                   </small>
                 ) : null}
-                <small className="mt-0.5 block text-caption tracking-normal leading-[1.5] text-meta-foreground">
-                  {c.expires}
-                </small>
+                {job?.expiresAt ? (
+                  <small className="mt-0.5 block text-caption tracking-normal leading-[1.5] text-meta-foreground">
+                    {c.expires}
+                  </small>
+                ) : null}
               </span>
             </div>
           ) : null}
-          {failed ? (
+          {failed && !ended ? (
             <p role="alert" className="m-0 text-crumb text-danger-text">
               {c.failed}
             </p>
           ) : null}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-line px-5 pt-3 pb-4">
-          {job && job.status === "running" ? (
+          {job && (job.status === "running" || job.status === "queued") ? (
             <span className="mr-auto text-caption tracking-normal leading-[1.45] text-meta-foreground">
               {c.slow}{" "}
               <button
@@ -323,7 +344,7 @@ export function ReportExportDialog({
               <ReportGlyph name="download" />
               {formatCopy(c.download, { filename: job.filename })}
             </a>
-          ) : job || starting ? (
+          ) : inProgress || starting ? (
             <button
               type="button"
               aria-disabled="true"
@@ -914,13 +935,6 @@ export function ReportAddWidgetDialog({
 
 // ── Add a dashboard widget ──────────────────────────────────────────────
 
-const KIND_SIZE: Readonly<Record<DashboardWidgetKind, ReportWidgetSize>> = {
-  ItemsByStatus: "half",
-  CompletedVsCreated: "wide",
-  OpenItemsPerAssignee: "side",
-  OverdueItems: "wide",
-};
-
 const NAME_LIMIT = 120;
 
 export interface ReportAddDashboardWidgetDialogProps {
@@ -948,20 +962,33 @@ export function ReportAddDashboardWidgetDialog({
   onRetryOptions,
 }: ReportAddDashboardWidgetDialogProps) {
   const c = copy.dash.add;
-  const [kind, setKind] = React.useState<DashboardWidgetKind>("ItemsByStatus");
+  const [picked, setKind] =
+    React.useState<DashboardWidgetKind>("ItemsByStatus");
   const [weeks, setWeeks] = React.useState<DashboardWeeks>(8);
   const [boardIds, setBoardIds] = React.useState<readonly string[]>([]);
   const [spaceIds, setSpaceIds] = React.useState<readonly string[]>([]);
   const [typed, setTyped] = React.useState<string | null>(null);
   const [touched, setTouched] = React.useState(false);
+  const data = options.status === "ready" ? options.data : null;
+  // The released Metrics the caller may build on decide which kinds are offered; before they load, all four.
+  const catalog = data?.catalog;
+  const offered = catalog
+    ? DASHBOARD_WIDGET_KINDS.filter((item) =>
+        catalog.some((metric) => metric.id === METRIC_OF_KIND[item]),
+      )
+    : DASHBOARD_WIDGET_KINDS;
+  const noMetrics = offered.length === 0;
+  const kind = offered.includes(picked) ? picked : (offered[0] ?? picked);
+  const metricOf = (item: DashboardWidgetKind) =>
+    catalog?.find((metric) => metric.id === METRIC_OF_KIND[item]);
   const name = typed ?? copy.dash.kinds[kind];
-  const invalid = name.trim() === "" || name.trim().length > NAME_LIMIT;
+  const invalid =
+    noMetrics || name.trim() === "" || name.trim().length > NAME_LIMIT;
   const toggle = (
     list: readonly string[],
     id: string,
     set: (next: readonly string[]) => void,
   ) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const data = options.status === "ready" ? options.data : null;
   const submit = () => {
     setTouched(true);
     if (invalid || adding) return;
@@ -971,6 +998,10 @@ export function ReportAddDashboardWidgetDialog({
       size: KIND_SIZE[kind],
       title: name.trim(),
       config: {
+        // A new widget shows the newest released version of its Metric.
+        ...(metricOf(kind)
+          ? { schemaVersion: 2, metricVersion: metricOf(kind)?.version }
+          : {}),
         scope: {
           ...(boardIds.length > 0 ? { boardIds } : {}),
           ...(spaceIds.length > 0 ? { spaceIds } : {}),
@@ -1014,7 +1045,7 @@ export function ReportAddDashboardWidgetDialog({
                 aria-labelledby="dash-add-kind"
                 className="grid grid-cols-2 gap-2"
               >
-                {DASHBOARD_WIDGET_KINDS.map((item) => (
+                {offered.map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -1029,10 +1060,24 @@ export function ReportAddDashboardWidgetDialog({
                     )}
                   >
                     <b className="font-semibold">{copy.dash.kinds[item]}</b>
-                    <small className={HINT}>{copy.dash.kindBodies[item]}</small>
+                    <small className={HINT}>
+                      {metricOf(item)?.meaning ?? copy.dash.kindBodies[item]}
+                    </small>
+                    {metricOf(item) ? (
+                      <small className={HINT}>
+                        {metricOf(item)?.freshness === "Projected"
+                          ? c.freshnessProjected
+                          : c.freshnessLive}
+                      </small>
+                    ) : null}
                   </button>
                 ))}
               </div>
+              {noMetrics ? (
+                <p role="status" className={HINT}>
+                  {c.catalogEmpty}
+                </p>
+              ) : null}
             </div>
             <div className="flex flex-col gap-1.5">
               <span className={LABEL}>{c.scope}</span>

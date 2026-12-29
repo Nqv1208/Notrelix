@@ -874,10 +874,10 @@ test("a parent's progress is its sub-items, a checklist keeps its own count, a f
   const outsider = await outsiderContext.newPage();
   await signIn(outsider, realUsers.workspaceGuest);
   const hidden = await outsider.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/board-items/${parentId}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/board-items/${parentId}`,
   );
   const absent = await outsider.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/board-items/${crypto.randomUUID()}`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/board-items/${crypto.randomUUID()}`,
   );
   expect(hidden.status()).toBe(404);
   expect(absent.status()).toBe(404);

@@ -7,5 +7,5 @@ internal static class SeatGates
 {
     public static IBillingSeatGate AlwaysAdmit { get; } =
         Mock.Of<IBillingSeatGate>(g =>
-            g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true));
+            g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(Notrelix.Application.Features.Billing.Public.BillingDecision.Allowed));
 }

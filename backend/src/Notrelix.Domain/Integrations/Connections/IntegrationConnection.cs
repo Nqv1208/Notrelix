@@ -1,4 +1,5 @@
 using Notrelix.Domain.Integrations.Connections.Events;
+using Notrelix.Domain.Integrations.Rules;
 using static Notrelix.Domain.Integrations.IntegrationRuleCodes;
 
 namespace Notrelix.Domain.Integrations.Connections;
@@ -130,7 +131,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
             Provider = provider,
             Status = IntegrationConnectionStatus.Active,
             ProviderAccountId = normalizedProviderAccountId,
-            ProviderAccountName = NormalizeProviderAccountId(providerAccountName),
+            ProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text,
             ConfigurationKind = IntegrationConfigurationSchema.KindOf(provider),
             ConfigurationVersion = IntegrationConfigurationSchema.KindOf(provider) is { } kind ? IntegrationConfigurationSchema.Current(kind) : 0,
             ExpiresAt = expiresAt,
@@ -169,6 +170,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Status = IntegrationConnectionStatus.Paused;
         ApplyAuditUpdate(pending);
         IncrementVersion();
+        RaiseStateChanged(occurredAt);
     }
 
     /// <summary>Lets a paused connection work again; it is active until a delivery fails.</summary>
@@ -181,6 +183,31 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Status = IntegrationConnectionStatus.Active;
         ApplyAuditUpdate(pending);
         IncrementVersion();
+        RaiseStateChanged(occurredAt);
+    }
+
+    /// <summary>
+    /// Points an outgoing webhook at another address. The caller has already checked the address; the signing secret does not change.
+    /// The same address is a no-op. A rate-limit wait belonged to the old receiver, so it ends with the old address.
+    /// </summary>
+    public void ChangeTargetUrl(string targetUrl, Guid updatedBy, DateTimeOffset occurredAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNullOrWhiteSpace(targetUrl);
+        if (Provider != IntegrationProvider.Webhook || Status is not (IntegrationConnectionStatus.Active or IntegrationConnectionStatus.Paused))
+        {
+            throw new BusinessRuleException(Integrations_Connection_NotUsable, "Only an active or paused outgoing webhook has an address to change.");
+        }
+
+        var trimmed = targetUrl.Trim();
+        if (string.Equals(TargetUrl, trimmed, StringComparison.Ordinal)) return;
+
+        var pending = PrepareAuditUpdate(updatedBy, occurredAt);
+        TargetUrl = trimmed;
+        RateLimitedUntil = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseStateChanged(occurredAt);
     }
 
     /// <summary>A delivery reached the target: a failing connection is healthy again; a paused one stays paused.</summary>
@@ -190,10 +217,12 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
         if (LastSuccessAt.HasValue && LastSuccessAt.Value >= occurredAt && Status != IntegrationConnectionStatus.Error) return;
 
+        var recovered = LastSuccessAt is null || LastDeliveryFailed || RateLimitedUntil is not null || Status == IntegrationConnectionStatus.Error;
         LastSuccessAt = occurredAt;
         RateLimitedUntil = null;
         if (Status == IntegrationConnectionStatus.Error) Status = IntegrationConnectionStatus.Active;
         IncrementVersion();
+        if (recovered) RaiseStateChanged(occurredAt);
     }
 
     /// <summary>
@@ -206,8 +235,10 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
         if (RateLimitedUntil is { } current && current >= until) return;
 
+        var started = RateLimitedUntil is null;
         RateLimitedUntil = until;
         IncrementVersion();
+        if (started) RaiseStateChanged(occurredAt);
     }
 
     /// <summary>The last delivery failed and no delivery has succeeded since: the sync health is Failed while the status stays as it was.</summary>
@@ -223,11 +254,17 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         Guard.NotNullOrWhiteSpace(error);
         if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
 
-        ErrorDetail = error.Trim();
+        var detail = error.Trim();
+        var news = !LastDeliveryFailed || ErrorDetail != detail;
+        ErrorDetail = detail;
         LastErrorAt = occurredAt;
         RateLimitedUntil = null;
         IncrementVersion();
+        if (news) RaiseStateChanged(occurredAt);
     }
+
+    private void RaiseStateChanged(DateTimeOffset occurredAt) =>
+        RaiseDomainEvent(new IntegrationConnectionStateChangedDomainEvent(AccountId, WorkspaceId, Id, occurredAt));
 
     public void Reconnect(
         string? providerAccountId, DateTimeOffset? expiresAt, Guid updatedBy, DateTimeOffset occurredAt, string? providerAccountName = null)
@@ -239,7 +276,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         }
 
         var normalizedProviderAccountId = NormalizeProviderAccountId(providerAccountId);
-        var normalizedProviderAccountName = NormalizeProviderAccountId(providerAccountName);
+        var normalizedProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text;
 
         // No-op detection: already Active with same values and no pending error
         if (Status == IntegrationConnectionStatus.Active &&

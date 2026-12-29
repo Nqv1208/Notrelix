@@ -59,7 +59,7 @@ public class AutomationSecretFieldGuardTests
 
     [Theory]
     [InlineData("""{"webhookPath":"notrelix-card_assigned"}""")]
-    [InlineData("""{"channel":"general","message":"rotate your password soon"}""")]
+    [InlineData("""{"connectionId":"4a1f0c2e-1b7d-4f0e-9c1a-2d3e4f5a6b7c","channel":"general","text":"rotate your password soon"}""")]
     [InlineData("""{"fieldId":"f1","value":"plain text"}""")]
     [InlineData("""{"targetGroupId":"4a1f0c2e-1b7d-4f0e-9c1a-2d3e4f5a6b7c"}""")]
     [InlineData("""{"userId":"4a1f0c2e-1b7d-4f0e-9c1a-2d3e4f5a6b7c","optionId":"4a1f0c2e-1b7d-4f0e-9c1a-2d3e4f5a6b7c"}""")]

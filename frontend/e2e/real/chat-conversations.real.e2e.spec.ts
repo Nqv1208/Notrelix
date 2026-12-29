@@ -404,7 +404,7 @@ test("direct and group conversations, the join point, leaving, blocking and hidi
     (await messages(owner, group.id)).filter((m) => m.kind === "system").length,
   ).toBe(systemBefore + 1);
   const gone = await outsider.page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}${chat}/spaces/${group.id}/messages`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}${chat}/spaces/${group.id}/messages`,
   );
   expect(
     gone.status(),

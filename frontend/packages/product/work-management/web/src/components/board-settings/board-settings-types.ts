@@ -12,6 +12,7 @@ import type {
   AutomationFieldValueType,
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationCheckResult,
+  WorkspaceAutomationTestResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
@@ -315,6 +316,8 @@ export interface WorkspaceRulesPanelProps {
   readonly people: readonly WorkspaceRuleChoice[];
   /** The fields a rule can write (text, number, date and checkbox) or test (text and number). */
   readonly fields: readonly WorkspaceRuleField[];
+  /** For stories and tests: the clock the schedule's next-run preview counts from; absent = now. */
+  readonly now?: Date;
   readonly onReload: () => void;
   readonly onCreate: (
     input: CreateWorkspaceAutomationInput,
@@ -339,6 +342,13 @@ export interface WorkspaceRulesPanelProps {
   ) => Promise<WorkspaceAutomationWriteResult>;
   /** Reads what would refuse turning a rule on, changing nothing. */
   readonly onCheck: (ruleId: string) => Promise<WorkspaceAutomationCheckResult>;
+  /** The cards of this board a rule can be test-run on (the first few the board holds). */
+  readonly items: readonly WorkspaceRuleChoice[];
+  /** A dry run of a rule for a sample card: which steps would run, with nothing run and nothing written. */
+  readonly onTestRun: (
+    ruleId: string,
+    itemId: string | null,
+  ) => Promise<WorkspaceAutomationTestResult>;
   /** Cancels a Queued run of a rule; the runs list is re-read afterwards. */
   readonly onCancelRun: (
     ruleId: string,

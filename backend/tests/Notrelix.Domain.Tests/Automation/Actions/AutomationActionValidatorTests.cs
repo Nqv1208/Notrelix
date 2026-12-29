@@ -88,20 +88,35 @@ public class AutomationActionValidatorTests
         act.Should().Throw<BusinessRuleException>().WithMessage("*'templateId'*'subject'*");
     }
 
+    private const string SlackConnection = "6f1c2a3e-0000-4000-8000-000000000001";
+
     [Fact]
-    public void Validate_SlackMessage_WithChannel_ShouldNotThrow()
+    public void Validate_SlackMessage_WithConnectionChannelAndText_ShouldNotThrow()
     {
-        var action = AutomationActionDefinition.Create("SlackMessage", "{\"channel\":\"#general\"}");
+        var action = AutomationActionDefinition.Create("SlackMessage", $"{{\"connectionId\":\"{SlackConnection}\",\"channel\":\"#general\",\"text\":\"Done\"}}");
         var act = () => AutomationActionValidator.Validate(action);
         act.Should().NotThrow();
     }
 
-    [Fact]
-    public void Validate_SlackMessage_WithoutChannel_ShouldThrow()
+    [Theory]
+    [InlineData("{\"channel\":\"#general\",\"text\":\"Done\"}", "'connectionId'")]
+    [InlineData("{\"connectionId\":\"not-a-guid\",\"channel\":\"#general\",\"text\":\"Done\"}", "'connectionId'")]
+    [InlineData("{\"connectionId\":\"6f1c2a3e-0000-4000-8000-000000000001\",\"text\":\"Done\"}", "'channel'")]
+    [InlineData("{\"connectionId\":\"6f1c2a3e-0000-4000-8000-000000000001\",\"channel\":\"has space\",\"text\":\"Done\"}", "'channel'")]
+    [InlineData("{\"connectionId\":\"6f1c2a3e-0000-4000-8000-000000000001\",\"channel\":\"#general\"}", "'text'")]
+    [InlineData("{\"connectionId\":\"6f1c2a3e-0000-4000-8000-000000000001\",\"channel\":\"#general\",\"text\":\"   \"}", "'text'")]
+    public void Validate_SlackMessage_RefusesAMissingOrMalformedField(string configuration, string field)
     {
-        var action = AutomationActionDefinition.Create("SlackMessage", "{\"foo\":\"bar\"}");
-        var act = () => AutomationActionValidator.Validate(action);
-        act.Should().Throw<BusinessRuleException>().WithMessage("*'channel'*");
+        var act = () => AutomationActionValidator.Validate(AutomationActionDefinition.Create("SlackMessage", configuration));
+        act.Should().Throw<BusinessRuleException>().WithMessage($"*{field}*");
+    }
+
+    [Fact]
+    public void Validate_SlackMessage_RefusesTextOverTheLimit()
+    {
+        var text = new string('a', AutomationActionValidator.SlackMessageMaxTextLength + 1);
+        var act = () => AutomationActionValidator.Validate(AutomationActionDefinition.Create("SlackMessage", $"{{\"connectionId\":\"{SlackConnection}\",\"channel\":\"#general\",\"text\":\"{text}\"}}"));
+        act.Should().Throw<BusinessRuleException>().WithMessage("*'text'*");
     }
 
     [Fact]

@@ -43,7 +43,7 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'account.workspace_routes',
         'automation.ai_agent_runs', 'automation.ai_agents', 'automation.automation_executions',
-        'automation.automation_rules', 'automation.scheduled_jobs',
+        'automation.automation_rules', 'automation.scheduled_jobs', 'automation.workspace_automation_switches',
         'billing.entitlements', 'billing.feature_usage_ledger', 'billing.invoices', 'billing.payment_methods',
         'billing.subscriptions', 'billing.usage_metrics', 'billing.workspace_feature_usages',
         'collab.attachment_pending_uploads', 'collab.attachments', 'collab.comments', 'collab.mentions',
@@ -54,7 +54,7 @@ BEGIN
         'governance.share_links', 'governance.workspace_policies',
         'integration.outbound_delivery_log_entries', 'integration.webhook_deliveries', 'integration.webhook_subscriptions',
         'reporting.dashboard_sources', 'reporting.dashboard_widgets', 'reporting.dashboards',
-        'reporting.reporting_snapshots', 'reporting.workspace_work_item_placements',
+        'reporting.report_schedules', 'reporting.reporting_snapshots', 'reporting.workspace_work_item_placements',
         'search.search_documents',
         'work.approval_requests', 'work.board_fields', 'work.board_groups', 'work.board_item_connections',
         'work.board_item_key_aliases', 'work.board_item_labels', 'work.board_item_links', 'work.board_item_members',

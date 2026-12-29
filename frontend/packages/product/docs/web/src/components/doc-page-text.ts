@@ -12,7 +12,7 @@ import type { DocSegment, DocTaskResolution } from "./doc-page-models";
  * These helpers move between the stored string, the segments the surfaces
  * render and the DOM of an editable block.
  */
-const TASK_TOKEN = /\[\[task:([^\]\s]+)\]\]/g;
+const TASK_TOKEN = /\[\[task:([^[\]\s]+)\]\]/g;
 
 export function taskToken(taskId: string): string {
   return `[[task:${taskId}]]`;

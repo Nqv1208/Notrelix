@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.Domain.WorkManagement.Fields;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -169,6 +171,7 @@ public sealed class CreateBoardInWorkspacePipelineTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
 
         services.AddScoped<ApplicationDbContext>(sp =>
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));

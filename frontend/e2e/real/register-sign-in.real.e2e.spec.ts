@@ -67,7 +67,7 @@ test("a new person registers, sees the neutral step, confirms the email and sign
   const firstAnswer = await register(page, person);
   // Registering opens no session.
   const noSession = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/auth/me`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/auth/me`,
   );
   expect(noSession.status()).toBe(401);
 
@@ -110,7 +110,7 @@ test("a new person registers, sees the neutral step, confirms the email and sign
   // Nothing in the page tells an existing address from a new one.
   expect(secondAnswer).toBe(firstAnswer);
   const stillNoSession = await page.request.get(
-    `${process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1"}/auth/me`,
+    `${process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1"}/auth/me`,
   );
   expect(stillNoSession.status()).toBe(401);
 

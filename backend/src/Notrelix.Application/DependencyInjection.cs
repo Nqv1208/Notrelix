@@ -147,9 +147,13 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IWorkspaceMemberFacts, Notrelix.Application.Features.Workspaces.Members.Services.WorkspaceMemberFacts>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Teams.ITeamMembershipFacts, Notrelix.Application.Features.Workspaces.Teams.Services.TeamMembershipFacts>();
         services.AddScoped<Notrelix.Application.Features.Governance.Roles.CustomRoleChangeRecorder>();
+        services.AddScoped<Notrelix.Application.Features.Governance.Public.Roles.ICustomRoleHolderFacts, Notrelix.Application.Features.Governance.Roles.CustomRoleHolderFacts>();
         services.AddScoped<Notrelix.Application.Features.Chat.Messages.Services.ChatSystemMessages>();
         services.AddScoped<Notrelix.Application.Features.Chat.Audit.Services.ChatAuditFacts>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Services.DashboardWidgetFigures>();
+        // The export opens the dashboard exactly as the screen does, so it takes the handler itself.
+        services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard.DashboardOpener>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard.GetDashboardQueryHandler>();
         services.AddScoped<Notrelix.Application.Features.Chat.Links.Services.ChatResourceViews>();
         services.AddScoped<Notrelix.Application.Features.Chat.Members.Services.ChatWorkspaceExit>();
         services.AddSingleton<Notrelix.Application.Common.Realtime.Gateway.IRealtimePresenceRegistry, Notrelix.Application.Common.Realtime.Gateway.RealtimePresenceRegistry>();
@@ -223,6 +227,7 @@ public static class DependencyInjection
 
         // Producer-owned public target actions (WorkManagement item mutations)
         services.AddScoped<MoveBoardItemUseCase>();
+        services.AddScoped<ApplyCalendarChangeUseCase>();
         services.AddScoped<IWorkItemActions, WorkItemActions>();
         services.AddScoped<IWorkItemActionAuthorizer, WorkItemActionAuthorizer>();
         services.AddScoped<IBoardItemTargetAuthorizer, BoardItemTargetAuthorizer>();
@@ -290,16 +295,32 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Accounts.Operator.OperatorAccountService>();
         services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorPlanCatalogService>();
         services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorAccountBillingService>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorSalesRequestService>();
 
         // Producer-owned public capability surface (Billing)
         services.AddScoped<IBillingCapabilityFacts, BillingCapabilityFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingOverdueReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Invoices.InvoicePaymentReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Subscriptions.BillingStandingReader>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Provider.BillingCustomerProvisioner>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Webhooks.BillingWebhookReceiptRecorder>();
+        services.AddScoped<Notrelix.Application.Features.Automation.Public.RunOutcomes.IAutomationRunFacts,
+            Notrelix.Application.Features.Automation.Executions.Services.AutomationRunFactsService>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Public.PageActivity.IPageActivityFacts,
+            Notrelix.Application.Features.Documents.Pages.Services.PageActivityFactsService>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Public.SyncOutcomes.IConnectionSyncFacts,
+            Notrelix.Application.Features.Integrations.Connections.Services.ConnectionSyncFactsService>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Public.Reports.IWorkReportFacts,
             Notrelix.Application.Features.WorkManagement.BoardItems.Services.WorkReportFactsService>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.SpaceSubtree.ISpaceSubtreeFacts,
             Notrelix.Application.Features.Workspaces.Spaces.Services.SpaceSubtreeFacts>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Settings.IWorkspaceTimeZoneFacts,
+            Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts>();
+        services.AddScoped<BillingLimitResolver>();
         services.AddScoped<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate, BillingSeatGate>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate, BillingStorageGate>();
 
         // Producer-owned public capacity action (Billing hard-quota consume/release)
         services.AddScoped<IBillingCapacityActions, BillingCapacityActions>();
@@ -311,6 +332,7 @@ public static class DependencyInjection
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationBoardLifecycle>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRuleStanding>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRunnerAccess>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Realtime.AutomationExecutionRealtime>();
         services.AddScoped<
             global::Notrelix.Application.Features.Automation.Executions.Services.AutomationMoveItemUseCase>();
 
@@ -324,6 +346,7 @@ public static class DependencyInjection
         services.AddScoped<
             Notrelix.Application.Features.Integrations.Calendar.Processing.ICalendarWebhookProcessingUseCase,
             Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarWebhookProcessingUseCase>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarSyncUseCase>();
 
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddMaps(assembly), assembly);

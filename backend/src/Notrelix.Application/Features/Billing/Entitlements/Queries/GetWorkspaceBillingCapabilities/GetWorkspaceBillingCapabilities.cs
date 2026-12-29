@@ -69,18 +69,11 @@ public class GetWorkspaceBillingCapabilitiesQueryHandler
                     IsUnlimited: fact.IsAvailable && fact.Limit is null,
                     fact.Limit,
                     code == BillingCapabilityCode.StorageGb
-                        ? await StorageUsedGbAsync(accountId, request.WorkspaceId, cancellationToken)
+                        ? await _usageReader.StorageUsedGbAsync(accountId, request.WorkspaceId, cancellationToken)
                         : fact.Used ?? 0,
                     fact.Remaining));
         }
 
         return Result<IReadOnlyList<BillingCapabilityDto>>.Success(capabilities);
-    }
-
-    /// <summary>Storage is shown to two decimals so a few megabytes do not read as a whole gigabyte.</summary>
-    private async Task<decimal> StorageUsedGbAsync(Guid accountId, Guid workspaceId, CancellationToken cancellationToken)
-    {
-        var usage = await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken);
-        return Math.Round(usage.StorageBytes / (decimal)BillingCapabilityFactsProvider.BytesPerGb, 2);
     }
 }

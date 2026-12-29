@@ -1,3 +1,4 @@
+using Notrelix.Application.Events.Integrations;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -262,7 +263,7 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
     {
         var (connectionId, _, workspaceId) = await SeedBindingAsync(WebhookPath);
         await using var db = _db.CreateOwnerContext(SystemTenant());
-        var useCase = new CalendarWebhookProcessingUseCase(db);
+        var useCase = new CalendarWebhookProcessingUseCase(db, new IntegrationEventCollector());
 
         var outcome = await useCase.ProcessAsync(
             new CalendarWebhookProcessingInput(
@@ -290,7 +291,7 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
         tenant.SetWorkspace(accountId, workspaceId, Guid.NewGuid());
 
         await using var db = _db.CreateOwnerContext(tenant);
-        var outcome = await new CalendarWebhookProcessingUseCase(db).ProcessAsync(
+        var outcome = await new CalendarWebhookProcessingUseCase(db, new IntegrationEventCollector()).ProcessAsync(
             new CalendarWebhookProcessingInput(
                 Guid.NewGuid(),
                 connectionId,
@@ -305,6 +306,40 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
         outcome.Should().Be(CalendarWebhookProcessingOutcome.Completed);
     }
 
+    /// <summary>UC-INT-H03: a changed provider event publishes one product-neutral fact; a duplicate delivery of the same change publishes nothing more.</summary>
+    [Fact]
+    public async Task ProcessingUseCase_PublishesOneNeutralFact_AndADuplicateDeliveryPublishesNone()
+    {
+        var (connectionId, accountId, workspaceId) = await SeedBindingAsync(WebhookPath);
+        var externalEventId = Guid.NewGuid().ToString();
+        var targetId = Guid.NewGuid();
+        var (body, _, _) = SignedCallback(externalEventId, targetId);
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetWorkspace(accountId, workspaceId, Guid.NewGuid());
+        var events = new IntegrationEventCollector();
+
+        async Task DeliverAsync()
+        {
+            await using var db = _db.CreateOwnerContext(tenant);
+            var outcome = await new CalendarWebhookProcessingUseCase(db, events).ProcessAsync(
+                new CalendarWebhookProcessingInput(
+                    Guid.NewGuid(), connectionId, workspaceId, Provider, externalEventId, "payload-hash", DateTimeOffset.UtcNow, body),
+                CancellationToken.None);
+            await db.SaveChangesAsync();
+            outcome.Should().Be(CalendarWebhookProcessingOutcome.Completed);
+        }
+
+        await DeliverAsync();
+        var first = events.CapturePending().Events.OfType<CalendarEventChangedV1>().Should().ContainSingle().Subject;
+        first.Change.Should().Be("changed");
+        first.ItemId.Should().Be(targetId);
+        first.ItemKind.Should().Be("work-management.board-item");
+        first.ExternalEventId.Should().Be(externalEventId);
+
+        await DeliverAsync();
+        events.CapturePending().Events.OfType<CalendarEventChangedV1>().Should().ContainSingle("the same change published nothing more");
+    }
+
     [Fact]
     public async Task ProcessingUseCase_SkipsAnUnsupportedResourceKind_AndChangesNothing()
     {
@@ -317,7 +352,7 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
 
         await using (var db = _db.CreateOwnerContext(tenant))
         {
-            var outcome = await new CalendarWebhookProcessingUseCase(db).ProcessAsync(
+            var outcome = await new CalendarWebhookProcessingUseCase(db, new IntegrationEventCollector()).ProcessAsync(
                 new CalendarWebhookProcessingInput(
                     Guid.NewGuid(), connectionId, workspaceId, Provider, externalEventId, "payload-hash", DateTimeOffset.UtcNow, body),
                 CancellationToken.None);
@@ -365,7 +400,7 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
         });
 
         await using var db = _db.CreateOwnerContext(SystemTenant());
-        var outcome = await new CalendarWebhookProcessingUseCase(db).ProcessAsync(
+        var outcome = await new CalendarWebhookProcessingUseCase(db, new IntegrationEventCollector()).ProcessAsync(
             new CalendarWebhookProcessingInput(
                 Guid.NewGuid(),
                 connectionId,

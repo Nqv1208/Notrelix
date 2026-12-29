@@ -234,6 +234,22 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
     }
 
     [Fact]
+    public async Task AScopeThatWasNotApprovedAgain_LeavesTheConnection()
+    {
+        var connection = await SeedAsync("provider-account-1", null, expired: true);
+        connection.AddScope("calendar.readonly", UserId, Now);
+        connection.AddScope("calendar.events", UserId, Now);
+        await _context.SaveChangesAsync();
+
+        (await RunAsync(Command())).Succeeded.Should().BeTrue();
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        (await _context.IntegrationScopes.Where(s => s.ConnectionId == connection.Id).Select(s => s.Scope).ToListAsync())
+            .Should().Equal("calendar.readonly");
+    }
+
+    [Fact]
     public async Task TheAccessTokenLifetimeTheProviderStated_BecomesTheConnectionsExpiry()
     {
         _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))

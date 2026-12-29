@@ -202,6 +202,8 @@ export interface MockWorkspaceSettingsRecord {
   invitationExpiryDays: number;
   timeZone: string;
   weekStart: "monday" | "sunday";
+  /** Longest lifetime of a new API token in days; `null` = only the platform maximum (365). */
+  apiTokenMaxLifetimeDays: number | null;
 }
 
 /** Mirrors the producer's member-rule outcomes (WSP-008). */
@@ -819,6 +821,7 @@ export class MockStore {
         cardId: "card-main-0001",
         title: "Release Checklist",
         position: 1,
+        version: 1,
       });
       this.insertChecklistItem({
         id: "chki-0001",
@@ -3709,6 +3712,21 @@ export class MockStore {
     return this.checklistsById.get(id);
   }
 
+  /** The list an item is in: the one whose version a write to the item names. */
+  getChecklistOfItem(itemId: string): MockChecklistRecord | undefined {
+    const item = this.checklistItemsById.get(itemId);
+    return item && this.checklistsById.get(item.checklistId);
+  }
+
+  private checklistChanged(checklistId: string): void {
+    const chk = this.checklistsById.get(checklistId);
+    if (chk)
+      this.checklistsById.set(checklistId, {
+        ...chk,
+        version: chk.version + 1,
+      });
+  }
+
   createChecklist(cardId: string, title: string): MockChecklistRecord {
     const card = this.cardsById.get(cardId);
     if (!card) {
@@ -3722,6 +3740,7 @@ export class MockStore {
       cardId,
       title: title || "Checklist",
       position: existing.length + 1,
+      version: 1,
     };
     this.insertChecklist(chk);
     return chk;
@@ -3738,7 +3757,10 @@ export class MockStore {
       title: patch.title ?? chk.title,
       position: patch.position !== undefined ? patch.position : chk.position,
     };
+    if (updated.title === chk.title && updated.position === chk.position)
+      return true;
     this.checklistsById.set(checklistId, updated);
+    this.checklistChanged(checklistId);
     return true;
   }
 
@@ -3778,6 +3800,7 @@ export class MockStore {
       assigneeId: null,
     };
     this.insertChecklistItem(item);
+    this.checklistChanged(checklistId);
     return item;
   }
 
@@ -3801,7 +3824,12 @@ export class MockStore {
       assigneeId:
         patch.assigneeId !== undefined ? patch.assigneeId : item.assigneeId,
     };
+    const changed = (
+      ["title", "isChecked", "dueDate", "assigneeId"] as const
+    ).some((key) => updated[key] !== item[key]);
+    if (!changed) return true;
     this.checklistItemsById.set(itemId, updated);
+    this.checklistChanged(item.checklistId);
     return true;
   }
 
@@ -3814,6 +3842,7 @@ export class MockStore {
       item.id,
     );
     this.checklistItemsById.delete(itemId);
+    this.checklistChanged(item.checklistId);
     return true;
   }
 
@@ -3836,10 +3865,13 @@ export class MockStore {
       .filter((id) => id !== checklistId);
     const at = placeAmong(ids, previousSiblingId, nextSiblingId);
     ids.splice(at, 0, checklistId);
+    const place = chk.position;
     ids.forEach((id, index) => {
       const current = this.checklistsById.get(id)!;
       this.checklistsById.set(id, { ...current, position: index + 1 });
     });
+    if (this.checklistsById.get(checklistId)!.position !== place)
+      this.checklistChanged(checklistId);
     return true;
   }
 
@@ -3853,9 +3885,11 @@ export class MockStore {
     if (!item) return false;
     const set = this.checklistItemIdsByChecklistId.get(item.checklistId);
     if (!set) return false;
+    const place = Array.from(set).indexOf(itemId);
     const ids = Array.from(set).filter((id) => id !== itemId);
     ids.splice(placeAmong(ids, previousSiblingId, nextSiblingId), 0, itemId);
     this.checklistItemIdsByChecklistId.set(item.checklistId, new Set(ids));
+    if (ids.indexOf(itemId) !== place) this.checklistChanged(item.checklistId);
     return true;
   }
 
@@ -4444,6 +4478,7 @@ export class MockStore {
         invitationExpiryDays: 7,
         timeZone: "Asia/Ho_Chi_Minh",
         weekStart: "monday",
+        apiTokenMaxLifetimeDays: null,
       };
       this.settingsByWorkspaceId.set(workspaceId, settings);
     }

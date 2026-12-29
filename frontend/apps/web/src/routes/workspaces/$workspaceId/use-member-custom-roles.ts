@@ -77,7 +77,7 @@ export function useMemberCustomRoles({
   enabled: boolean;
   copy: WorkspaceMembersCopy;
   manageHref: string | null;
-  /** Sets the member's built-in role after the custom one is taken off. */
+  /** Sets the member's built-in role, before the custom one is taken off. */
   changeBuiltInRole: (
     member: WorkspaceMember,
     role: WorkspaceRole,
@@ -180,6 +180,7 @@ export function useMemberCustomRoles({
         return outcomes;
       },
       onChange: async (member, target) => {
+        let builtInSaved = false;
         try {
           if (target.kind === "custom") {
             await change.mutateAsync({
@@ -187,14 +188,23 @@ export function useMemberCustomRoles({
               roleId: target.role.id,
             });
           } else {
-            await change.mutateAsync({ userId: member.userId, roleId: null });
-            if (target.role !== member.role)
+            // The new role first: the plan may refuse it, and until the custom role is off the person
+            // keeps exactly the rights they had.
+            if (target.role !== member.role) {
               await changeBuiltInRole(member, target.role);
+              builtInSaved = true;
+            }
+            await change.mutateAsync({ userId: member.userId, roleId: null });
           }
         } catch (error) {
-          return assignFailureOf(error);
+          const failure = assignFailureOf(error);
+          if (!builtInSaved) return failure;
+          return failure === "billing-owner-only"
+            ? "custom-kept-billing"
+            : "custom-kept";
+        } finally {
+          seatsChanged();
         }
-        seatsChanged();
         toast.success(
           formatCopy(copy.toasts.roleChanged, {
             name: member.name,

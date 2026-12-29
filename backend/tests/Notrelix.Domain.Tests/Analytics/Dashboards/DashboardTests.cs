@@ -24,6 +24,33 @@ public class DashboardTests
     }
 
     [Fact]
+    public void Duplicate_ShouldCopyWidgetsIntoAPrivateDashboardOwnedByTheCaller()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var owner = Guid.NewGuid();
+        var caller = Guid.NewGuid();
+        var source = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Source", owner, now);
+        source.ChangeVisibility(DashboardVisibility.Workspace, owner, now);
+        var config = JsonValue.Create("{\"weeks\":8,\"scope\":{}}");
+        source.AddWidget("Status", WidgetType.ItemsByStatus, config, WidgetPosition.Create(0, 0, 4, 1), owner, now);
+
+        var copy = Dashboard.Duplicate(source, " Copy ", caller, now);
+
+        copy.Id.Should().NotBe(source.Id);
+        copy.Name.Should().Be("Copy");
+        copy.OwnerUserId.Should().Be(caller);
+        copy.Visibility.Should().Be(DashboardVisibility.Private);
+        copy.WorkspaceId.Should().Be(source.WorkspaceId);
+        var widget = copy.Widgets.Should().ContainSingle().Which;
+        widget.Id.Should().NotBe(source.Widgets.Single().Id);
+        widget.DashboardId.Should().Be(copy.Id);
+        widget.Title.Should().Be("Status");
+        widget.Config.Value.Should().Be(config.Value);
+        source.Widgets.Should().ContainSingle();
+        source.OwnerUserId.Should().Be(owner);
+    }
+
+    [Fact]
     public void Rename_ShouldUpdateName_AndRaiseEvent()
     {
         var now = DateTimeOffset.UtcNow;

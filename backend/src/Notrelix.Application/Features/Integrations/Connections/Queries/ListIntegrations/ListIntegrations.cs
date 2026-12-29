@@ -39,6 +39,7 @@ public class ListIntegrationsQueryHandler : IRequestHandler<ListIntegrationsQuer
             .Select(entry => new IntegrationCatalogEntryDto(
                 entry.Key,
                 entry.Method == IntegrationConnectMethod.Webhook || _settings.IsConfigured(entry.Provider)))
+            .Concat(IntegrationCatalog.ComingSoon.Select(key => new IntegrationCatalogEntryDto(key, false, true)))
             .ToList();
 
         return Result<IntegrationsOverviewDto>.Success(new IntegrationsOverviewDto(

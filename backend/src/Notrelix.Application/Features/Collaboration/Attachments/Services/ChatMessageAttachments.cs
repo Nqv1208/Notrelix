@@ -1,4 +1,5 @@
 using global::Notrelix.Application.Common.Storage;
+using global::Notrelix.Application.Features.Billing.Public.Storage;
 using global::Notrelix.Application.Features.Collaboration.Abstractions;
 using global::Notrelix.Application.Features.Collaboration.Public.Attachments;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,7 @@ public sealed class ChatMessageAttachments(
     IStorageService storage,
     IRequestRollbackCompensations compensations,
     IAttachmentTargetLock targetLock,
+    IBillingStorageGate storageGate,
     IOptions<AttachmentUploadOptions> options,
     ILogger<ChatMessageAttachments> logger) : IChatMessageAttachments
 {
@@ -24,7 +26,7 @@ public sealed class ChatMessageAttachments(
     {
         var hints = audio is null ? null : new AudioUploadHints(audio.DurationHintMs, audio.Waveform, audio.MaxBytes);
         var uploaded = await AttachmentTargetOperations.UploadStoredFileAsync(
-            context, requestContext, clock, storage, compensations, targetLock, options.Value,
+            context, requestContext, clock, storage, compensations, targetLock, storageGate, options.Value,
             AttachmentTargets.ChatMessage, messageId, fileName, content, hints, cancellationToken);
 
         var dto = uploaded.Attachment;

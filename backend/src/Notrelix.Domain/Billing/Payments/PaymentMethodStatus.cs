@@ -4,5 +4,6 @@ public enum PaymentMethodStatus
 {
     Active,
     Expired,
-    Invalid
+    Invalid,
+    Removed
 }

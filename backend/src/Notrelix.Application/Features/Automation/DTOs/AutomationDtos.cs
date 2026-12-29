@@ -63,3 +63,25 @@ public record AutomationExecutionDto(
     string? FailureClass = null,
     Guid? RerunOfExecutionId = null,
     int? RerunStepIndex = null);
+
+/// <summary>UC-AUT-G06: one step of a rule's test run, <c>would-run</c> or <c>not-run</c>.</summary>
+public record AutomationRuleTestStepDto(int Index, string Type, string Outcome);
+
+/// <summary>
+/// UC-AUT-G06: what a rule would do for a sample item, with nothing run and nothing written. <c>Outcome</c> is
+/// <c>would-run</c>, <c>conditions-not-met</c>, <c>conditions-unevaluable</c> (the item cannot be read) or <c>blocked</c>
+/// (<c>Problems</c> lists what stops the rule, the same findings as the check before turning it on).
+/// </summary>
+public record AutomationRuleTestDto(
+    string Outcome,
+    IReadOnlyList<AutomationRuleCheckItemDto> Problems,
+    IReadOnlyList<AutomationRuleTestStepDto> Steps);
+
+/// <summary>UC-AUT-B06: a manual rule a person can run on an item of its board.</summary>
+public record ManualAutomationRuleDto(Guid Id, string Name);
+
+/// <summary>
+/// UC-AUT-B06: what pressing Run kept. <c>Status</c> is the execution's status name; a Skipped run carries its
+/// stable <c>Reason</c> (for example the item did not meet the rule's conditions).
+/// </summary>
+public record ManualAutomationRunDto(Guid ExecutionId, string Status, string? Reason);

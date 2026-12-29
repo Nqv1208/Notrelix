@@ -8,6 +8,8 @@ import { DatesPanel } from "./pickers/dates-panel";
 import { PeoplePanel } from "./pickers/people-panel";
 import { ChecklistPanel } from "./pickers/checklist-panel";
 import { AddMenu } from "./add-menu";
+import { PopupRunAutomation } from "./popup-run-automation";
+import { PopupCalendar } from "./popup-calendar";
 
 /** One quick button that owns the picker anchored under it. */
 function PickerButton({
@@ -28,6 +30,7 @@ function PickerButton({
   return (
     <PanelPopover
       open={open}
+      label={label}
       anchor={pickerAnchor}
       onOpenChange={(next) =>
         openPicker(next ? id : null, next ? null : undefined)
@@ -91,6 +94,8 @@ export function PopupQuickRow() {
         >
           {() => <PeoplePanel onClose={close} />}
         </PickerButton>
+        {creating ? null : <PopupRunAutomation />}
+        {creating ? null : <PopupCalendar />}
       </fieldset>
     </div>
   );

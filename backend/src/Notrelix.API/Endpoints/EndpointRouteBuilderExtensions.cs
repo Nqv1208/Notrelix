@@ -25,6 +25,7 @@ using Notrelix.API.Endpoints.Automation.Executions;
 using Notrelix.API.Endpoints.Automation.Rules;
 using Notrelix.API.Endpoints.Analytics;
 using Notrelix.API.Endpoints.Billing;
+using Notrelix.API.Endpoints.Billing.Webhooks;
 using Notrelix.API.Endpoints.Collaboration.Activity;
 using Notrelix.API.Endpoints.Collaboration.Attachments;
 using Notrelix.API.Endpoints.Collaboration.Comments;
@@ -40,6 +41,7 @@ using Notrelix.API.Endpoints.Documents.Templates;
 using Notrelix.API.Endpoints.Documents.Versions;
 using Notrelix.API.Endpoints.Integrations.Calendar;
 using Notrelix.API.Endpoints.Integrations.Connections;
+using Notrelix.API.Endpoints.Governance.AuditLog;
 using Notrelix.API.Endpoints.Governance.ResourcePermissions;
 using Notrelix.API.Endpoints.Governance.ShareLinks;
 using Notrelix.API.Endpoints.Governance.Roles;
@@ -211,6 +213,7 @@ public static class EndpointRouteBuilderExtensions
         app.MapResourcePermissionsEndpoints();
         app.MapShareLinksEndpoints();
         app.MapCustomRoleEndpoints_();
+        app.MapAuditLogEndpoints_();
 
         // Automation
         app.MapRulesEndpoints();
@@ -218,6 +221,7 @@ public static class EndpointRouteBuilderExtensions
 
         // Billing
         app.MapBillingEndpoints();
+        app.MapStripeWebhookRoute();
         app.MapAnalyticsEndpoints();
 
         // Admin

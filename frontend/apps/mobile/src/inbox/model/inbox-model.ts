@@ -99,6 +99,8 @@ function templateFor(entry: InboxEntryDto): Template {
         template: excerpt ? f.formResponse : f.formResponsePlain,
         strong: ["form", "title"],
       };
+    case "connection_expired":
+      return { template: f.connectionExpired, strong: ["title"] };
     case "chat_mention":
       return pick(f.chatMention, f.chatMentionPlain);
     case "chat_direct":
@@ -209,7 +211,8 @@ export function toInboxRows(
           ? [boardTitle, target.key].filter(Boolean).join(" · ") || null
           : null;
     const open: InboxOpenTarget =
-      target.id === null
+      // A connection is mended on the web Integrations page; the app has no screen for it.
+      target.id === null || target.kind === "connection"
         ? { kind: "none" }
         : target.kind === "item"
           ? { kind: "item", itemId: target.id, boardId: target.boardId }

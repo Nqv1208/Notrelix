@@ -77,6 +77,8 @@ export interface AccountTokensSurfaceProps {
   readonly denied: boolean;
   /** The producer's now (ms), so ages and expiries read against one clock. */
   readonly now: number;
+  /** The workspace's cap on a token's life in days; an active token issued for longer is flagged, not revoked. */
+  readonly maxLifetimeDays?: number | null;
   readonly flow: AccountTokensIssueFlow | null;
   readonly busy: boolean;
   readonly loadingMore: boolean;
@@ -103,6 +105,20 @@ const DLG = "h-9 px-3.5 text-nav";
 const COLS = "grid-cols-[minmax(0,1.6fr)_130px_130px_92px]";
 const ROW =
   "grid items-center gap-3.5 px-4 max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-2";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** An active token whose whole life is longer than the workspace's cap (issued before the cap was lowered). */
+export function isOverCap(
+  token: AccountApiToken,
+  maxLifetimeDays: number | null | undefined,
+): boolean {
+  if (!maxLifetimeDays || token.status !== "active" || !token.expiresAt)
+    return false;
+  const life = Date.parse(token.expiresAt) - Date.parse(token.createdAt);
+  // A whole day of slack: the producer counts the cap from the moment of issue.
+  return life > (maxLifetimeDays + 1) * DAY_MS;
+}
 
 function dateOf(locale: string, value: string): string {
   return new Intl.DateTimeFormat(locale, {
@@ -838,6 +854,7 @@ export function AccountTokensSurface(props: AccountTokensSurfaceProps) {
     section,
     denied,
     now,
+    maxLifetimeDays,
     flow,
     busy,
     loadingMore,
@@ -987,6 +1004,11 @@ export function AccountTokensSurface(props: AccountTokensSurfaceProps) {
                         {copy.noExpiry}
                       </Tag>
                     )}
+                    {isOverCap(token, maxLifetimeDays) ? (
+                      <span className="ml-1.5" title={copy.overCapHint}>
+                        <Tag>{copy.overCap}</Tag>
+                      </span>
+                    ) : null}
                   </div>
                   <div
                     role="cell"

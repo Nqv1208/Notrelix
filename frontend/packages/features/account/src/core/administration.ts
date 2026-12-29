@@ -12,6 +12,8 @@ export type MemberAction = "Suspend" | "Reactivate" | "Remove";
 export interface AccountInfo {
   readonly id: string;
   readonly name: string;
+  readonly slug: string;
+  readonly legalName: string;
   readonly status: AccountStatus;
   readonly version: number;
   readonly myRole: AccountRoleName | null;
@@ -26,6 +28,21 @@ export interface AccountMember {
   readonly status: MemberStatus;
   readonly version: number;
   readonly isMe: boolean;
+}
+
+/** One page of the people list; `total` is the number of rows the filters match. */
+export interface AccountMemberPage {
+  readonly items: readonly AccountMember[];
+  readonly nextCursor: string | null;
+  readonly total: number;
+}
+
+/** What the people list is asked for; empty text means no filter. */
+export interface AccountMemberQuery {
+  readonly search?: string;
+  readonly role?: AccountRoleName | "";
+  readonly status?: "Active" | "Suspended" | "";
+  readonly cursor?: string | null;
 }
 
 export interface AccountInvitation {
@@ -180,6 +197,8 @@ export function parseAccountInfo(wire: unknown): AccountInfo {
   return {
     id: str(a.id),
     name: str(a.name),
+    slug: str(a.slug),
+    legalName: str(a.legalName),
     status: status(a.status),
     version: num(a.version),
     myRole: ASSIGNABLE_ROLES.find((r) => r === a.myRole) ?? null,
@@ -197,6 +216,15 @@ export function parseMember(wire: unknown): AccountMember {
     status: m.status === "Suspended" ? "Suspended" : "Active",
     version: num(m.version),
     isMe: m.isMe === true,
+  };
+}
+
+export function parseMemberPage(wire: unknown): AccountMemberPage {
+  const p = row(wire, "member page");
+  return {
+    items: Array.isArray(p.items) ? p.items.map(parseMember) : [],
+    nextCursor: typeof p.nextCursor === "string" ? p.nextCursor : null,
+    total: num(p.total),
   };
 }
 
