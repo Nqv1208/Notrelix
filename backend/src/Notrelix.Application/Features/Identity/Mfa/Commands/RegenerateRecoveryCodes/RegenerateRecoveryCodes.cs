@@ -28,6 +28,7 @@ public sealed class RegenerateRecoveryCodesCommandHandler
     private readonly ISecurityStepUpService _stepUpService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<RegenerateRecoveryCodesCommandHandler> _logger;
+    private readonly ISecurityActivityRecorder _activity;
 
     public RegenerateRecoveryCodesCommandHandler(
         IIdentityDbContext context,
@@ -35,8 +36,10 @@ public sealed class RegenerateRecoveryCodesCommandHandler
         IMfaRecoveryCodeGenerator recoveryGenerator,
         ISecurityStepUpService stepUpService,
         IDateTimeProvider dateTimeProvider,
-        ILogger<RegenerateRecoveryCodesCommandHandler> logger)
+        ILogger<RegenerateRecoveryCodesCommandHandler> logger,
+        ISecurityActivityRecorder activity)
     {
+        _activity = activity;
         _context = context;
         _currentUser = currentUser;
         _recoveryGenerator = recoveryGenerator;
@@ -82,6 +85,7 @@ public sealed class RegenerateRecoveryCodesCommandHandler
         var codeHashes = plaintextCodes.Select(_recoveryGenerator.Hash).ToArray();
         var newBatch = MfaRecoveryBatch.Create(userId, codeHashes, now, userId);
         _context.MfaRecoveryBatches.Add(newBatch);
+        _activity.Audit(userId, IdentitySecurityChanges.RecoveryCodesRegenerated, now, _currentUser.SessionId);
 
         _logger.LogInformation("Recovery codes regenerated for {UserId} (batch {BatchId})", userId, newBatch.Id);
 

@@ -16507,6 +16507,54 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+        #[serde(
+            rename = "actorUserId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub actor_user_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "ipAddress",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub ip_address: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "occurredAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub occurred_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub result: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "sessionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub session_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "userAgent",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_agent: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesIdentityProfilesCommandsUpdateEmailUpdateEmailCommand`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -91784,6 +91832,212 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            actor_user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            ip_address: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            occurred_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            result: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            session_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            user_agent: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            fn default() -> Self {
+                Self {
+                    actor_user_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    ip_address: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    occurred_at: Ok(Default::default()),
+                    result: Ok(Default::default()),
+                    session_id: Ok(Default::default()),
+                    user_agent: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            pub fn actor_user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.actor_user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for actor_user_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn ip_address<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ip_address = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for ip_address: {e}")
+                    });
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn occurred_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.occurred_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for occurred_at: {e}")
+                    });
+                self
+            }
+            pub fn result<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.result = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for result: {e}")
+                    });
+                self
+            }
+            pub fn session_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.session_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for session_id: {e}")
+                    });
+                self
+            }
+            pub fn user_agent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_agent = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_agent: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto,
+        >
+        for super::NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    actor_user_id: value.actor_user_id?,
+                    id: value.id?,
+                    ip_address: value.ip_address?,
+                    kind: value.kind?,
+                    occurred_at: value.occurred_at?,
+                    result: value.result?,
+                    session_id: value.session_id?,
+                    user_agent: value.user_agent?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto,
+        >
+        for NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto,
+            ) -> Self {
+                Self {
+                    actor_user_id: Ok(value.actor_user_id),
+                    id: Ok(value.id),
+                    ip_address: Ok(value.ip_address),
+                    kind: Ok(value.kind),
+                    occurred_at: Ok(value.occurred_at),
+                    result: Ok(value.result),
+                    session_id: Ok(value.session_id),
+                    user_agent: Ok(value.user_agent),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIdentityProfilesCommandsUpdateEmailUpdateEmailCommand {
             email: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -134056,6 +134310,25 @@ let response = client.operator_billing_sales_requests_list()
         &self,
     ) -> builder::OperatorBillingSalesRequestsList<'_> {
         builder::OperatorBillingSalesRequestsList::new(self)
+    }
+    /**Identity security changes, newest first, by person and kind; never a secret; every read is audited
+
+Sends a `GET` request to `/operator/v1/identity/security-events`
+
+```ignore
+let response = client.operator_identity_security_events()
+    .before(before)
+    .before_id(before_id)
+    .kind(kind)
+    .take(take)
+    .user_id(user_id)
+    .send()
+    .await;
+```*/
+    pub fn operator_identity_security_events(
+        &self,
+    ) -> builder::OperatorIdentitySecurityEvents<'_> {
+        builder::OperatorIdentitySecurityEvents::new(self)
     }
     /**Dead-lettered outbox messages, oldest first (metadata only, never a payload)
 
@@ -203041,6 +203314,145 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_sales_requests_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_identity_security_events`]
+
+[`Client::operator_identity_security_events`]: super::Client::operator_identity_security_events*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorIdentitySecurityEvents<'a> {
+        client: &'a super::Client,
+        before: Result<Option<::chrono::DateTime<::chrono::offset::Utc>>, String>,
+        before_id: Result<Option<::uuid::Uuid>, String>,
+        kind: Result<Option<::std::string::String>, String>,
+        take: Result<Option<i32>, String>,
+        user_id: Result<Option<::uuid::Uuid>, String>,
+    }
+    impl<'a> OperatorIdentitySecurityEvents<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                before: Ok(None),
+                before_id: Ok(None),
+                kind: Ok(None),
+                take: Ok(None),
+                user_id: Ok(None),
+            }
+        }
+        pub fn before<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+        {
+            self.before = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: chrono :: DateTime < :: chrono :: offset :: Utc >` for before failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn before_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.before_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for before_id failed".to_string()
+                });
+            self
+        }
+        pub fn kind<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.kind = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for kind failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn take<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.take = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for take failed".to_string());
+            self
+        }
+        pub fn user_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.user_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for user_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/operator/v1/identity/security-events`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIdentityOperatorOperatorIdentitySecurityEventDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, before, before_id, kind, take, user_id } = self;
+            let before = before.map_err(Error::InvalidRequest)?;
+            let before_id = before_id.map_err(Error::InvalidRequest)?;
+            let kind = kind.map_err(Error::InvalidRequest)?;
+            let take = take.map_err(Error::InvalidRequest)?;
+            let user_id = user_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/identity/security-events", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("before", &before))
+                .query(&QueryParam::new("beforeId", &before_id))
+                .query(&QueryParam::new("kind", &kind))
+                .query(&QueryParam::new("take", &take))
+                .query(&QueryParam::new("userId", &user_id))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_identity_security_events",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

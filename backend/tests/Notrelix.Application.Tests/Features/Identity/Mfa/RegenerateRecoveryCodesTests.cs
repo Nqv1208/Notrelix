@@ -2,6 +2,7 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Mfa;
 using Notrelix.Application.Features.Identity.Mfa.Abstractions;
 using Notrelix.Application.Features.Identity.Mfa.Commands.RegenerateRecoveryCodes;
+using Notrelix.Application.Features.Identity.Security.Abstractions;
 using Notrelix.Application.Features.Identity.Security.DTOs;
 using Notrelix.Domain.Identity.Mfa;
 
@@ -10,6 +11,7 @@ namespace Notrelix.Application.Tests.Features.Identity.Mfa;
 public class RegenerateRecoveryCodesTests : IdentityHandlerTestBase
 {
     private readonly Mock<IMfaRecoveryCodeGenerator> _recovery = new();
+    private readonly Mock<ISecurityActivityRecorder> _activity = new();
 
     public RegenerateRecoveryCodesTests()
     {
@@ -28,7 +30,8 @@ public class RegenerateRecoveryCodesTests : IdentityHandlerTestBase
         _recovery.Object,
         StepUpServiceMock.Object,
         DateTimeProviderMock.Object,
-        new Mock<ILogger<RegenerateRecoveryCodesCommandHandler>>().Object);
+        new Mock<ILogger<RegenerateRecoveryCodesCommandHandler>>().Object,
+        _activity.Object);
 
     private UserMfaMethod ActiveMethod(Guid? userId = null)
     {
@@ -60,6 +63,7 @@ public class RegenerateRecoveryCodesTests : IdentityHandlerTestBase
         batches.Should().HaveCount(2);
         batches.Count(b => b.InvalidatedAt is null).Should().Be(1);
         batches.Single(b => b.InvalidatedAt is null).Id.Should().Be(result.Data!.MfaMethodId);
+        _activity.Verify(a => a.Audit(TestUserId, IdentitySecurityChanges.RecoveryCodesRegenerated, TestNow, TestSessionId), Times.Once);
     }
 
     [Theory]
@@ -94,6 +98,7 @@ public class RegenerateRecoveryCodesTests : IdentityHandlerTestBase
 
         result.TypedErrors.Should().ContainSingle(e => e.Code == "identity.security.step-up-invalid");
         old.InvalidatedAt.Should().BeNull();
+        _activity.VerifyNoOtherCalls();
         _recovery.Verify(r => r.Generate(It.IsAny<int>()), Times.Never);
     }
 
