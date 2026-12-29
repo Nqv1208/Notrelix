@@ -817,6 +817,10 @@ describe.each([
 
     const name = within(form).getByLabelText(t.form.name);
     expect((name as HTMLInputElement).value).toBe(template.name);
+    // Overdue means not done: the condition the template adds says so.
+    expect(within(form).getByLabelText(t.form.since).textContent).toContain(
+      t.form.sinceDue,
+    );
     const save = within(form).getByRole("button", { name: t.form.submit });
     expect((save as HTMLButtonElement).disabled).toBe(true);
     choose(within(form).getByLabelText(t.form.person), "Lan Phạm");
