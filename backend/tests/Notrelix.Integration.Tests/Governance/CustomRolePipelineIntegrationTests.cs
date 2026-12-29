@@ -290,13 +290,21 @@ public sealed class CustomRolePipelineIntegrationTests : IAsyncLifetime
         await OrgTreeTestHost.SendIdempotentAsync(asOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, pays.Id));
         (await AssignmentsAsync(stack.WorkspaceId)).Should().ContainSingle();
 
-        // Nor can the Admin take billing from the manager, by moving them to another role or by taking theirs off.
+        // Nor can an account Admin take billing from the manager, by moving them to another role or by taking theirs off. This
+        // one also owns the workspace, so only the billing right stands in the way.
+        await _host.WithSystemContextAsync(seed =>
+        {
+            return seed.AccountMembers.IgnoreQueryFilters().Where(m => m.AccountId == stack.AccountId && m.UserId == workspaceOwner)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.Role, AccountRole.Admin));
+        });
+        await _host.WithSystemContextAsync(seed => new AccessGrantProjectionService(seed)
+            .SyncAccountMemberGrantAsync(stack.AccountId, workspaceOwner, AccountRole.Admin, OrgTreeTestHost.BaseTime, CancellationToken.None));
         var plain = await SendRoleAsync(asOwner, Create("Plain", added: [], removed: ["CreateBoard"]));
         var moved = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
-            asAdmin, new AssignCustomRoleCommand(stack.WorkspaceId, member, plain.Id)));
+            asWorkspaceOwner, new AssignCustomRoleCommand(stack.WorkspaceId, member, plain.Id)));
         moved.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
         var removed = await RefusedAsync<DomainBusinessRuleException>(() => OrgTreeTestHost.SendIdempotentAsync(
-            asAdmin, new RemoveCustomRoleAssignmentCommand(stack.WorkspaceId, member)));
+            asWorkspaceOwner, new RemoveCustomRoleAssignmentCommand(stack.WorkspaceId, member)));
         removed.RuleCode.Should().Be(GovernanceRuleCodes.Governance_Role_BillingOwnerOnly);
         (await AssignmentsAsync(stack.WorkspaceId)).Should().ContainSingle();
 
