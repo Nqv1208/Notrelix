@@ -68,6 +68,23 @@ internal sealed class PaymentMethodNoticeService(
                 logger.LogError(ex, "PaymentMethodNotices pass failed");
             }
 
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var reminded = await scope.ServiceProvider
+                    .GetRequiredService<BillingReminderRunner>()
+                    .RunOnceAsync(_options.PageSize, stoppingToken);
+                if (reminded > 0) logger.LogInformation("Billing reminders: {Sent} sent", reminded);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Billing reminders pass failed");
+            }
+
             await Task.Delay(_options.Interval, stoppingToken);
         }
     }

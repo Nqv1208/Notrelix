@@ -87,6 +87,7 @@ public static class BillingRegistration
         services.AddScoped<IBillingEventStore, BillingEventStore>();
         services.AddScoped<IPaymentMethodNoticeStore, PaymentMethodNoticeStore>();
         services.AddScoped<PaymentMethodNoticeRunner>();
+        services.AddScoped<BillingReminderRunner>();
         services.AddScoped<BillingEventRunner>();
         services.AddScoped<IBillingLifecycleStore, BillingLifecycleStore>();
         services.AddScoped<BillingLifecycleRunner>();

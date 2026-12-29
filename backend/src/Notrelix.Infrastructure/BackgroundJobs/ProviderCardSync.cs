@@ -101,20 +101,8 @@ internal sealed class ProviderCardSync(
                 : BillingEventDecision.Fail($"The provider refused to list the cards ({read.ErrorCode}).");
         }
 
-        // A card kept by the provider was entered for the account; it is filed under the workspace whose person last went to the
-        // provider's pages, else the account's first workspace, because its notices go to that workspace's billing managers.
-        var workspaceId = await context.Database
-            .SqlQuery<Guid?>($"""
-                SELECT w.id AS "Value"
-                  FROM workspace.workspaces w
-                  LEFT JOIN LATERAL (
-                       SELECT max(o.requested_at) AS last_visit FROM billing.billing_operations o
-                        WHERE o.account_id = w.account_id AND o.origin_workspace_id = w.id) v ON true
-                 WHERE w.account_id = {accountId} AND w.deleted_at IS NULL
-                 ORDER BY v.last_visit DESC NULLS LAST, w.created_at, w.id
-                 LIMIT 1
-                """)
-            .FirstOrDefaultAsync(cancellationToken);
+        // A card kept by the provider was entered for the account; it is filed under the workspace its notices go through.
+        var workspaceId = await BillingNoticeWorkspace.FindAsync(context, accountId, cancellationToken);
         if (workspaceId is not { } workspace) return BillingEventDecision.Fail("The account has no workspace.");
 
         var cards = read.Value!.Cards;
