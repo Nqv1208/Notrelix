@@ -29,19 +29,20 @@ public static class PlanCatalogSeed
         [
             (BillingCapabilityCode.AutomationRule, 5), (BillingCapabilityCode.MemberSeat, 10),
             (BillingCapabilityCode.StorageGb, 2), (BillingCapabilityCode.GuestSeat, 5),
-            (BillingCapabilityCode.WorkspaceCount, 1),
+            (BillingCapabilityCode.WorkspaceCount, 1), (BillingCapabilityCode.ConnectionCount, 3),
         ]),
         new(ProId, "pro", "Pro", SubscriptionTier.Pro, 89_000,
         [
             (BillingCapabilityCode.AutomationRule, 100), (BillingCapabilityCode.MemberSeat, 500),
             (BillingCapabilityCode.StorageGb, 100), (BillingCapabilityCode.GuestSeat, 200),
-            (BillingCapabilityCode.WorkspaceCount, 5),
+            (BillingCapabilityCode.WorkspaceCount, 5), (BillingCapabilityCode.ConnectionCount, 25),
         ]),
         new(EnterpriseId, "enterprise", "Enterprise", SubscriptionTier.Enterprise, 0,
         [
             (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
             (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
             (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null),
+            (BillingCapabilityCode.ConnectionCount, null),
         ]),
     ];
 

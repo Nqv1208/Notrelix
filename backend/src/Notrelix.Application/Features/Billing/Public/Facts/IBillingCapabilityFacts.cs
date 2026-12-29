@@ -17,8 +17,11 @@ public static class BillingCapabilityCode
     /// <summary>How many non-deleted workspaces one account may hold (owner decision 2026-12-13).</summary>
     public const string WorkspaceCount = "WORKSPACE_COUNT";
 
+    /// <summary>How many live integration connections (every provider) one workspace may hold.</summary>
+    public const string ConnectionCount = "CONNECTION_COUNT";
+
     /// <summary>Every capability Billing currently defines.</summary>
-    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount];
+    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount, ConnectionCount];
 }
 
 /// <summary>

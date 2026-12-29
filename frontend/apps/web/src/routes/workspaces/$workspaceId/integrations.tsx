@@ -368,7 +368,12 @@ function AvailableIntegrationsPage() {
       );
       window.location.assign(result.authorizeUrl);
     },
-    onError: failed,
+    onError: (error) => {
+      const refused = (error as { details?: { errorCode?: string } }).details
+        ?.errorCode;
+      if (refused === "plan.limit_reached") toast.error(copy.planLimit);
+      else failed();
+    },
   });
   const pause = useMutation({
     mutationFn: (paused: boolean) =>
@@ -501,10 +506,17 @@ function AvailableIntegrationsPage() {
       await refresh();
       setSearch({});
     },
-    onError: (error) =>
+    onError: (error) => {
+      const refusal = error as {
+        message?: string;
+        details?: { errorCode?: string };
+      };
       setUrlError(
-        (error as { message?: string }).message?.trim() || copy.unavailable,
-      ),
+        refusal.details?.errorCode === "plan.limit_reached"
+          ? copy.planLimit
+          : refusal.message?.trim() || copy.unavailable,
+      );
+    },
   });
 
   const body = itemKey ? (
