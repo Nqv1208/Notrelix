@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   reports: false,
   search: {} as Record<string, unknown>,
+  connection: "connected",
 }));
 
 vi.mock("@/config/backend-capabilities", () => ({
@@ -20,6 +21,17 @@ vi.mock("@/config/backend-capabilities", () => ({
 }));
 vi.mock("@tanstack/react-router", () => ({
   useSearch: () => state.search,
+}));
+vi.mock("../realtime/use-realtime-connection", () => ({
+  useRealtimeConnection: () => ({
+    state: state.connection,
+    lostAt: null,
+    reconnect: () => undefined,
+  }),
+}));
+vi.mock("@notrelix/i18n", async (original) => ({
+  ...(await original()),
+  useLocale: () => ({ locale: "en" }),
 }));
 vi.mock("../routes/workspaces/$workspaceId/reports/work-report-page", () => ({
   WorkReportPage: () => <p>work report</p>,
@@ -39,6 +51,7 @@ let host: HTMLElement | undefined;
 beforeEach(() => {
   state.reports = false;
   state.search = {};
+  state.connection = "connected";
 });
 
 afterEach(() => {
@@ -80,5 +93,15 @@ describe("The Reports page on each backend", () => {
 
     state.search = { report: "r1" };
     expect(mount()).toBe("work report");
+  });
+
+  it("says so while the live connection is coming back, and nothing while it is up", () => {
+    state.reports = true;
+    expect(mount()).toBe("report list");
+    act(() => root?.unmount());
+    host?.remove();
+
+    state.connection = "reconnecting";
+    expect(mount()).toBe("report listReconnecting…");
   });
 });
