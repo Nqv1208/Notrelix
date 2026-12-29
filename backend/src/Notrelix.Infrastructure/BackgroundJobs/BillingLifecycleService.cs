@@ -92,6 +92,23 @@ internal sealed class BillingLifecycleService(
                 logger.LogError(ex, "Billed members pass failed");
             }
 
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var stopped = await scope.ServiceProvider
+                    .GetRequiredService<BillingAccountClosureRunner>()
+                    .RunOnceAsync(_options.BatchSize, stoppingToken);
+                if (stopped > 0) logger.LogInformation("Billing of closed accounts stopped for {Count} subscriptions", stopped);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Closed accounts billing pass failed");
+            }
+
             await Task.Delay(_options.Interval, stoppingToken);
         }
     }
