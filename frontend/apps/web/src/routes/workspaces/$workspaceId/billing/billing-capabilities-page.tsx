@@ -235,6 +235,9 @@ export function BillingCapabilitiesPage() {
           onContactSales={() => contact.mutate()}
           checkout={checkout.state}
           onSubscribe={(planCode) => checkout.start(planCode)}
+          memberCount={
+            capabilities.data?.find((c) => c.code === "MEMBER_SEAT")?.used
+          }
           onRetry={() => void plan.refetch()}
         />
       ) : (

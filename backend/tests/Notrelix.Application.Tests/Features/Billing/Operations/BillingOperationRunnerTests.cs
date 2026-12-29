@@ -110,6 +110,9 @@ public class BillingOperationRunnerTests
             Changes.Add(request);
             return Task.FromResult(Result ?? BillingProviderResult<ProviderSubscriptionTerms>.Success(new(request.CancelAtPeriodEnd)));
         }
+
+        public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(string providerSubscriptionId, int quantity, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     private static ClaimedBillingOperation OfInvoice(BillingOperationKind kind, string? providerInvoiceId = "in_1") =>
@@ -138,6 +141,20 @@ public class BillingOperationRunnerTests
         sent.PlanFamily.Should().Be("pro");
         sent.ReturnPath.Should().Be($"/workspaces/{WorkspaceId:D}/billing", "the return address is chosen here, never taken from a request");
         store.SuccessUrl.Should().Be("https://checkout.stripe.com/c/pay/cs_test_1");
+    }
+
+    [Fact]
+    public async Task ACheckout_ChargesForEveryMember_WithAKeyOfItsOwnPerNumber()
+    {
+        var store = new FakeStore { Claim = Claimed(BillingOperationKind.Checkout) with { MemberSeats = 7 }, Customer = "cus_1" };
+        var provider = new FakeProvider();
+
+        await Runner(store, provider).RunOnceAsync(10, CancellationToken.None);
+
+        var sent = provider.Checkouts.Should().ContainSingle().Subject;
+        sent.Quantity.Should().Be(7);
+        sent.IdempotencyKey.Should().Be(
+            "notrelix-billing-operation-11111111-2222-4333-8444-555555555555-7", "the provider refuses a known key with another quantity");
     }
 
     [Fact]

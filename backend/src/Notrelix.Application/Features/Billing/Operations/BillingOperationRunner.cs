@@ -96,7 +96,11 @@ public sealed class BillingOperationRunner(
         var key = OperationKeyPrefix + id.ToString("D");
         var session = claim.Kind == BillingOperationKind.Checkout
             ? await provider.CreateCheckoutSessionAsync(
-                new CreateProviderCheckout(key, claim.AccountId, customerId, claim.PlanFamily!, returnPath), cancellationToken)
+                new CreateProviderCheckout(
+                    // The provider refuses a key it saw with other values, and the members may change between two attempts.
+                    claim.MemberSeats > 1 ? $"{key}-{claim.MemberSeats}" : key,
+                    claim.AccountId, customerId, claim.PlanFamily!, returnPath, claim.MemberSeats),
+                cancellationToken)
             : await provider.CreatePortalSessionAsync(new CreateProviderPortal(key, customerId, returnPath), cancellationToken);
 
         if (!session.Succeeded) return await SettleFailureAsync(id, session.ErrorCode!, session.Retryable, cancellationToken);

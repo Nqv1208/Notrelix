@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -59,7 +60,7 @@ internal sealed class StripeBillingProvider(
                 new("mode", "subscription"),
                 new("customer", request.ProviderCustomerId),
                 new("line_items[0][price]", priceId),
-                new("line_items[0][quantity]", "1"),
+                new("line_items[0][quantity]", request.Quantity.ToString(CultureInfo.InvariantCulture)),
                 new("success_url", returnUrl + "?checkout=success"),
                 new("cancel_url", returnUrl + "?checkout=canceled"),
                 new("client_reference_id", accountId),
@@ -128,6 +129,47 @@ internal sealed class StripeBillingProvider(
             ? BillingProviderResult<ProviderSubscriptionTerms>.Failure(BillingProviderErrors.NotApplied, retryable: false)
             : terms;
     }
+
+    public async Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
+        string providerSubscriptionId, int quantity, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("sub_", providerSubscriptionId) || quantity < 1)
+            return BillingProviderResult<ProviderSubscriptionQuantity>.Failure(BillingProviderErrors.Rejected, retryable: false);
+
+        var item = await GetAsync($"v1/subscriptions/{providerSubscriptionId}", "a subscription", ReadOnlyItem, cancellationToken);
+        if (!item.Succeeded) return BillingProviderResult<ProviderSubscriptionQuantity>.Failure(item.ErrorCode!, item.Retryable);
+        if (item.Value!.Quantity == quantity)
+            return BillingProviderResult<ProviderSubscriptionQuantity>.Success(new ProviderSubscriptionQuantity(quantity));
+
+        // Setting a number is the same however often it is asked, so each request has its own key: a key per number would answer a
+        // return to an earlier number from the provider's memory and change nothing.
+        return await PostFormAsync(
+            $"v1/subscription_items/{item.Value.Id}", Guid.NewGuid().ToString("D"), "a member quantity",
+            [
+                new("quantity", quantity.ToString(CultureInfo.InvariantCulture)),
+                new("proration_behavior", "create_prorations"),
+            ],
+            root => IsObject(root, "subscription_item") && ReadQuantity(root) is { } billed ? new ProviderSubscriptionQuantity(billed) : null,
+            cancellationToken);
+    }
+
+    private sealed record SubscriptionItemLine(string Id, int Quantity);
+
+    /// <summary>The one line of the subscription. With several, none is known to be the members, so nothing is changed.</summary>
+    private static SubscriptionItemLine? ReadOnlyItem(JsonElement root) =>
+        IsObject(root, "subscription")
+        && root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object
+        && items.TryGetProperty("data", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() == 1
+        && list[0].ValueKind == JsonValueKind.Object
+        && list[0].TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && IsIdOf("si_", id.GetString()!)
+        && ReadQuantity(list[0]) is { } quantity
+            ? new SubscriptionItemLine(id.GetString()!, quantity)
+            : null;
+
+    private static int? ReadQuantity(JsonElement item) =>
+        item.TryGetProperty("quantity", out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var quantity)
+            ? quantity
+            : null;
 
     private static ProviderSubscriptionTerms? ReadTerms(JsonElement root) =>
         IsObject(root, "subscription")
