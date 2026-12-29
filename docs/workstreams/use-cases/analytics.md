@@ -128,7 +128,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-I02 | Collaboration activity report | I | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): comments and mentions per week on the readable pages and board items, counts only, read live through a published Collaboration fact; the screen waits for a drawn board |
 | UC-ANA-J01 | Automation run outcome report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): counts of finished runs by outcome and failure class over the last weeks, read live through a published Automation fact, Owner and Admin only; the screen waits for a drawn board |
 | UC-ANA-J02 | Integration sync health report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): finished and failed deliveries and the last success per connection, Owner and Admin only; a calendar connection has no count because no row is kept per run; the screen waits for a drawn board |
-| UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner | no | no | none | no | DEFINED | no source contract |
+| UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner or billing manager | yes | n/a | none | no | DONE | Usage against plan limits from Billing facts, with members added per week; the screen waits for a drawn board. |
 | UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | yes | n/a | none | no | DONE | Five source sections over the same weeks, each ready, not permitted or unavailable; the screen waits for a drawn board. |
 | UC-ANA-M01 | List the dashboards and reports I may open | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M02 | Open one report or dashboard | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
@@ -502,8 +502,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, permission denied, stale.
 - Rules: ANA022; product sections 62 to 64.
 - Acceptance: Given 8 of 10 seats used, When opened, Then the report shows 8 of 10 and the trend.
-- Evidence: BE none · FE none (billing page shows current plan, separate) · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/usage-report?weeks=` (`GetSeatUsageReport.cs`, permission `ViewBilling`, figures from `IBillingCapabilityFacts`, trend from the daily usage rollup) · FE none · Design none · Tests `SeatUsageReportAppRoleTests` (application role) · Real e2e none
+- State: DONE (2026-12-29). Back end only; the screen waits for a drawn board. Seats, guests, storage, automation rules and workspaces are account-wide against the plan limit. The trend is members added to this workspace per week, not a history of seats in use: no such history is kept.
 
 ## Capability L: Cross-context report composition
 
@@ -512,7 +512,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Actors and permission: workspace member. Each source keeps its own permission.
 - Preconditions: each source has a certified projection, or a live count published by its context.
 - Input: the workspace and the number of weeks (1 to 26). There is one composed report, so no report id.
-- Output: sections for work, documents, collaboration, automation and integrations over the same weeks (Monday 00:00 UTC), each `ready`, `not_permitted` or `unavailable`, each ready one with its own `generatedAt`; `complete` is false when a source could not be read. Billing seats and usage are not a section until K01.
+- Output: sections for work, documents, collaboration, automation and integrations over the same weeks (Monday 00:00 UTC), each `ready`, `not_permitted` or `unavailable`, each ready one with its own `generatedAt`; `complete` is false when a source could not be read. Billing seats and usage are not a section: they are the separate seat and usage report (K01), behind `ViewBilling`.
 - Main flow: `GET /api/v1/workspaces/{workspaceId}/composed-report?weeks=` sends each source's report query, each with its own authorization and transaction.
 - No-op / rejection / concurrency / retry: one source down gives a partial report with that section marked unavailable, never a silent zero. A person outside the workspace gets 404 for the whole report.
 - UI states: loading, success, partial, stale, permission denied. No screen until a Final-Reports board is drawn; figures are counted live, so there is no stale state.
@@ -1175,6 +1175,7 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-G01 · The overview needs a drawn board before it is built; pages are counted once Documents publishes the I01 fact, and the first release may show members and boards only with a note that pages are coming. · The Final-Reports board covers only the four shipped widget kinds, and the owner rule is that a screen matches a drawn board.
 - 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
 - 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
+- 2026-12-29 · UC-ANA-K01 · The report reads Billing capability facts under `ViewBilling` as it is evaluated today. Its trend is members added per week from the usage rollup, labelled as joins. · No history of seats in use exists, and keeping one would need a new snapshot store; joins are recorded already and are not presented as seats.
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
 - 2026-12-29 · UC-ANA-X02 · The read is weekly totals per metric over completed weeks, with no input, and the 5-tenant floor is applied per week and metric inside the database function. · A date range, a second granularity or a grand total would let a hidden bucket be worked out by subtraction.
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.

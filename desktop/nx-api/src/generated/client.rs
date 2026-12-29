@@ -10935,6 +10935,73 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub added: ::std::option::Option<i32>,
+        #[serde(
+            rename = "weekStart",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub week_start: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+        #[serde(
+            rename = "generatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub generated_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "membersAdded",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub members_added: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub usage: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub included: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub used: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsReportsReportAssigneeDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -66360,6 +66427,306 @@ pub mod types {
                     generated_at: Ok(value.generated_at),
                     since: Ok(value.since),
                     weeks: Ok(value.weeks),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            added: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            week_start: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            fn default() -> Self {
+                Self {
+                    added: Ok(Default::default()),
+                    week_start: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            pub fn added<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.added = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for added: {e}")
+                    });
+                self
+            }
+            pub fn week_start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.week_start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for week_start: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    added: value.added?,
+                    week_start: value.week_start?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+            ) -> Self {
+                Self {
+                    added: Ok(value.added),
+                    week_start: Ok(value.week_start),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            generated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            members_added: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            usage: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            fn default() -> Self {
+                Self {
+                    generated_at: Ok(Default::default()),
+                    members_added: Ok(Default::default()),
+                    usage: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            pub fn generated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for generated_at: {e}")
+                    });
+                self
+            }
+            pub fn members_added<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportMembersAddedWeekDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.members_added = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for members_added: {e}")
+                    });
+                self
+            }
+            pub fn usage<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.usage = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for usage: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    generated_at: value.generated_at?,
+                    members_added: value.members_added?,
+                    usage: value.usage?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto,
+            ) -> Self {
+                Self {
+                    generated_at: Ok(value.generated_at),
+                    members_added: Ok(value.members_added),
+                    usage: Ok(value.usage),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            included: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            limit: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            used: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            fn default() -> Self {
+                Self {
+                    code: Ok(Default::default()),
+                    included: Ok(Default::default()),
+                    limit: Ok(Default::default()),
+                    used: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            pub fn code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn included<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.included = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for included: {e}")
+                    });
+                self
+            }
+            pub fn limit<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.limit = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for limit: {e}")
+                    });
+                self
+            }
+            pub fn used<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.used = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for used: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    code: value.code?,
+                    included: value.included?,
+                    limit: value.limit?,
+                    used: value.used?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportUsageAgainstLimitDto,
+            ) -> Self {
+                Self {
+                    code: Ok(value.code),
+                    included: Ok(value.included),
+                    limit: Ok(value.limit),
+                    used: Ok(value.used),
                 }
             }
         }
@@ -133894,6 +134261,24 @@ let response = client.workspaces_workspaces_transfer_ownership()
     ) -> builder::WorkspacesWorkspacesTransferOwnership<'_> {
         builder::WorkspacesWorkspacesTransferOwnership::new(self)
     }
+    /**Get seats and usage against the plan limits, with the members added per week
+
+Needs ViewBilling. Seats, storage, automation rules and workspaces are account-wide and read now; membersAdded counts joins to this workspace per week and is not a history of seats in use.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/usage-report`
+
+```ignore
+let response = client.analytics_reports_get_seat_usage_report()
+    .workspace_id(workspace_id)
+    .weeks(weeks)
+    .send()
+    .await;
+```*/
+    pub fn analytics_reports_get_seat_usage_report(
+        &self,
+    ) -> builder::AnalyticsReportsGetSeatUsageReport<'_> {
+        builder::AnalyticsReportsGetSeatUsageReport::new(self)
+    }
     /**List the work item placements of the Boards the caller can read, as a cursor page
 
 Cursor-paginated (default 50, max 200), in item id order. Only items on Boards the caller may read are returned. Pass nextCursor back as cursor for the next page.
@@ -200921,6 +201306,92 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "workspaces_workspaces_transfer_ownership",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_reports_get_seat_usage_report`]
+
+[`Client::analytics_reports_get_seat_usage_report`]: super::Client::analytics_reports_get_seat_usage_report*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsReportsGetSeatUsageReport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        weeks: Result<Option<i32>, String>,
+    }
+    impl<'a> AnalyticsReportsGetSeatUsageReport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                weeks: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn weeks<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.weeks = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for weeks failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/usage-report`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetSeatUsageReportSeatUsageReportDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, weeks } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let weeks = weeks.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/usage-report", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("weeks", &weeks))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_reports_get_seat_usage_report",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

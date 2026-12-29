@@ -60,7 +60,7 @@ public class BillingSubscriptionLifecycleTests
     private readonly Mock<IActorLookupService> _actors = new();
 
     private GetWorkspaceBillingSubscriptionQueryHandler Query(bool mayManage = true) =>
-        new(Resolver(), Catalog(), _context.Object, _requestContext.Object, Standing(mayManage), _members.Object, _holders.Object, _actors.Object);
+        new(Resolver(), Catalog(), _context.Object, _requestContext.Object, Standing(mayManage), new BillingManagerReader(_members.Object, _holders.Object), _actors.Object);
 
     // The right is asked for the command itself, so the page offers exactly what the pipeline would let through.
     private BillingStandingReader Standing(bool mayManage)

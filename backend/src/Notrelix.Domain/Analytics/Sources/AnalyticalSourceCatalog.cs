@@ -70,6 +70,10 @@ public static class AnalyticalSourceCatalog
         registry.Admit(new AnalyticalSource(
             "workspaces.member-added", "Workspaces", Events, ["WorkspaceMemberAddedIntegrationEvent"],
             CountedOnce, "One workspace, one day.", OnItsDay, CountStays, Counts));
+        registry.Admit(new AnalyticalSource(
+            "billing.capability-usage", "Billing", Query, ["IBillingCapabilityFacts"],
+            "Account id and capability code.", "One account; people who hold ViewBilling only.", Live,
+            "Billing's own figure: what Billing stops counting leaves it at once.", Counts));
         return registry;
     }
 }
