@@ -54,6 +54,9 @@ internal sealed class BillingEventStore(
 
     public async Task<BillingEventOutcomeKind?> ApplyAsync(Guid eventId, CancellationToken cancellationToken)
     {
+        // One scope serves a whole pass: a row read for an earlier event would be served again from memory, although another
+        // worker may have changed it since.
+        context.ChangeTracker.Clear();
         using var system = new SystemContextScope(tenant, logger, "billing-event.apply", ApplyReason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);

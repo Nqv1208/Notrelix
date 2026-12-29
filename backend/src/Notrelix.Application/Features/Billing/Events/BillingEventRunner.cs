@@ -1,4 +1,5 @@
 using System.Data.Common;
+
 namespace Notrelix.Application.Features.Billing.Events;
 
 /// <summary>The store that applies stored provider events. Each call handles one event in its own unit of work.</summary>

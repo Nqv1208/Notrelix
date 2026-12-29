@@ -70,8 +70,8 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| X | BIL-024 Hardening/security | 6 | 3 | 2 | 0 | 1 | 0 | 0 |
-| | **All** | **99** | **20** | **16** | **8** | **22** | **32** | **1** |
+| X | BIL-024 Hardening/security | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
+| | **All** | **99** | **19** | **16** | **8** | **23** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -221,7 +221,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
 | UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Every billing change writes an account audit entry, shown only to who holds ViewBilling. Missing: a plan change made at the provider names both tiers but not the person; operator plan changes are in the operator audit only |
-| UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | No | No | No | No | DEFINED | No consumer of the closure fact |
+| UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | Yes | No | No | No | HARDENING | No run against the provider; the subscription ends with its period, not at once |
 | UC-BIL-X06 | Keep commercial evidence after product or account deletion | X | System | No | No | No | No | DEFINED | Retention period not decided (Part 4) |
 
 # 3. Use cases
@@ -1124,7 +1124,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §71; spec BILREQ069.
 - Acceptance: Given cancel then a late renew event, then the subscription stays canceled.
 - Evidence: BE Yes (`BillingEventRunner`, `BillingEventDecider`, `ProviderEventFacts`, `BillingEventStore` in the worker, `BillingEventProcessingService`; `Subscription.IsSupersededBy`, `ApplyProviderState`; migration `AddBillingSubscriptionProviderState`) · FE none · Design none · Tests: `BillingEventDeciderTests` (older, same-time tie-break, unknown subscription parked, invalid transition failed), `BillingEventRunnerTests` (failure isolation), `SubscriptionProviderStateTests`, `BillingEventApplicationStateTests` · Real e2e none.
-- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); past due and its grace are UC-BIL-S01 and S02. Two events of the same second are ordered by how much they say about the subscription, then by id, and the end of a subscription is applied whatever arrived before it. An active or trialing created or updated event that is behind only an invoice event still gives its plan, period and cancel flag, and the status stays as the invoice left it: a real checkout sends the paid invoice and the created subscription in one second, with no update after them.
+- State: IMPLEMENTING — Built: a Received event of a mapped type is applied by the worker (`Billing:EventProcessing`), one unit of work per event with the receipt row locked `FOR UPDATE SKIP LOCKED` and the account's subscription rows locked. The subscription keeps the last applied event (provider time, then event id); an older or equal event is Superseded and changes nothing. An event for a subscription not yet linked is Parked (retry every 30 seconds times the park count, failed after 12). Mapping: `customer.subscription.created|updated` applies the provider status, period and cancel flag when the closed transition table allows it; `customer.subscription.deleted` cancels; `invoice.paid` returns PastDue, Unpaid or Incomplete to Active; `invoice.payment_failed` moves Active to PastDue. Unknown statuses, missing periods and forbidden transitions are Failed and recorded. Each applied change writes an `AccountAdminChange` of kind `BillingSubscriptionChanged` with no payload. Missing: a real-role database test (Docker was unavailable, so the integration filter could not run); the plan does not change from events (no Stripe price to plan mapping yet); past due and its grace are UC-BIL-S01 and S02. Two events of the same second are ordered by how much they say about the subscription, then by id, and the end of a subscription is applied whatever arrived before it. An active or trialing created or updated event that is behind only an invoice event still gives its plan, period and cancel flag, and the status stays as the invoice left it: a real checkout sends the paid invoice and the created subscription in one second, with no update after them. An event that ends as Failed is visible only as an error log line: no screen or operator route lists such events.
 
 ## Q. BIL-017 Provider state reconciliation
 
@@ -1641,14 +1641,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Actors and permission: System (Accounts owns closure).
 - Preconditions: Accounts closes an account.
 - Input: Account id.
-- Output: Subscription canceled, future billing stopped, invoices kept.
-- Main flow: 1. Accounts publishes closure. 2. Billing cancels and keeps evidence.
-- No-op / rejection / concurrency / retry: Billing never deletes the Account. Repeat is a no-op.
+- Output: Subscription ends with its period, no further renewal, invoices kept.
+- Main flow: 1. An account is closed. 2. The billing worker finds its provider subscription still renewing and asks the provider to end it with its period. 3. The provider's event records the end on the subscription and in the account audit.
+- No-op / rejection / concurrency / retry: Billing never deletes the Account. A repeat asks for the same setting and changes nothing. Reopening the account does not resume the subscription; the Owner resumes it from the billing page.
 - UI states: None.
 - Rules: Product §75, §76 BIL-027; spec BILREQ079.
 - Acceptance: Given a closed account, then no new invoice is issued and old ones remain.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No consumer of the closure fact.
+- Evidence: BE `BillingAccountClosureRunner`, `BillingAccountClosureStore`, run by `BillingLifecycleService` · FE none · Design none · Tests Application `BillingAccountClosureRunnerTests`, Integration `BillingOverdueAndCancelRealRoleTests` (worker login) · Real e2e none
+- State: HARDENING — built from the account's state, so a missed pass is made by the next one; not run against the provider.
 
 ### UC-BIL-X06 Keep commercial evidence after product or account deletion
 - Capability: X. BIL-024 Hardening/security
