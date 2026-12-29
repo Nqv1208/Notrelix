@@ -19,10 +19,12 @@ namespace Notrelix.Integration.Tests.Rls;
 public sealed class AnalyticsUsageLiveFactsAppRoleTests : IAsyncLifetime
 {
     private const string Endpoint = "notrelix-board-created-usage";
+    private const string ItemEndpoint = "notrelix-board-item-created-usage";
     private static readonly DateTimeOffset Monday = new(2026, 12, 7, 23, 50, 0, TimeSpan.Zero);
 
     private readonly AppRoleTestContainer _fixture;
-    private readonly Deliveries _deliveries = new();
+    private readonly Deliveries _deliveries = new(Endpoint);
+    private readonly Deliveries _itemDeliveries = new(ItemEndpoint);
     private AppRoleTenant _a = null!;
     private AppRoleTenant _b = null!;
     private WebApplicationFactory<Program> _factory = null!;
@@ -38,6 +40,7 @@ public sealed class AnalyticsUsageLiveFactsAppRoleTests : IAsyncLifetime
         _factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
         _bus = _factory.Services.GetRequiredService<IBus>();
         _bus.ConnectReceiveObserver(_deliveries);
+        _bus.ConnectReceiveObserver(_itemDeliveries);
     }
 
     public Task DisposeAsync()
@@ -46,21 +49,21 @@ public sealed class AnalyticsUsageLiveFactsAppRoleTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    /// <summary>Counts finished deliveries on the rollup's endpoint; a repeat is proven to have arrived, not assumed.</summary>
-    private sealed class Deliveries : IReceiveObserver
+    /// <summary>Counts finished deliveries on one rollup endpoint; a repeat is proven to have arrived, not assumed.</summary>
+    private sealed class Deliveries(string endpoint) : IReceiveObserver
     {
         private int _finished;
         public ConcurrentBag<Exception> Faults { get; } = [];
 
         public Task PostReceive(ReceiveContext context)
         {
-            if (context.InputAddress.AbsolutePath.EndsWith(Endpoint, StringComparison.Ordinal)) Interlocked.Increment(ref _finished);
+            if (context.InputAddress.AbsolutePath.EndsWith(endpoint, StringComparison.Ordinal)) Interlocked.Increment(ref _finished);
             return Task.CompletedTask;
         }
 
         public Task ConsumeFault<T>(ConsumeContext<T> context, TimeSpan duration, string consumerType, Exception exception) where T : class
         {
-            if (context.ReceiveContext.InputAddress.AbsolutePath.EndsWith(Endpoint, StringComparison.Ordinal)) Faults.Add(exception);
+            if (context.ReceiveContext.InputAddress.AbsolutePath.EndsWith(endpoint, StringComparison.Ordinal)) Faults.Add(exception);
             return Task.CompletedTask;
         }
 
@@ -119,5 +122,23 @@ public sealed class AnalyticsUsageLiveFactsAppRoleTests : IAsyncLifetime
         await _deliveries.ReachAsync(8);
 
         (await BoardsPerDayAsync(_a)).Values.Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task OneItemCreatedDeliveredTwice_IsOneItem()
+    {
+        var fact = new BoardItemCreatedIntegrationEventV2(
+            Guid.CreateVersion7(), _a.AccountId, Guid.CreateVersion7(), Guid.CreateVersion7(), _a.WorkspaceId, "Item", 1,
+            Guid.CreateVersion7(), OccurredAt: Monday);
+
+        await _bus.Publish(fact);
+        await _itemDeliveries.ReachAsync(1);
+        await _bus.Publish(fact);
+        await _itemDeliveries.ReachAsync(2);
+
+        _itemDeliveries.Faults.Should().BeEmpty();
+        await using var owner = _fixture.CreateOwnerContext();
+        var day = await owner.WorkspaceUsageDaily.AsNoTracking().SingleAsync();
+        (day.WorkspaceId, day.UsageDate, day.ItemsCreated).Should().Be((_a.WorkspaceId, DateOnly.FromDateTime(Monday.UtcDateTime), 1));
     }
 }
