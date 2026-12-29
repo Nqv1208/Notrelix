@@ -1689,6 +1689,76 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/usage-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get seats and usage against the plan limits, with the members added per week",
+        "description": "Needs ViewBilling. Seats, storage, automation rules and workspaces are account-wide and read now; membersAdded counts joins to this workspace per week and is not a history of seats in use.",
+        "operationId": "Analytics.Reports.GetSeatUsageReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/composed-report": {
       "get": {
         "tags": [
@@ -53516,6 +53586,66 @@
             "items": {
               "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto"
+            },
+            "nullable": true
+          },
+          "membersAdded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         },
