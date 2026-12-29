@@ -159,6 +159,13 @@ function conditionReady(condition: AutomationConditionInput): boolean {
   }
 }
 
+/** Whether a condition asks who caused the trigger: a person or team test, also inside a group. */
+function asksWhoDidIt(condition: AutomationConditionInput): boolean {
+  return condition.type === "set"
+    ? condition.conditions.some(asksWhoDidIt)
+    : condition.type === "actor" || condition.type === "team";
+}
+
 let draftKey = 0;
 interface Keyed<T> {
   readonly key: number;
@@ -539,6 +546,7 @@ function ConditionList({
   match,
   types,
   nested = false,
+  scheduled,
   panel,
   copy,
   onChange,
@@ -549,6 +557,8 @@ function ConditionList({
   match: AutomationConditionMatch;
   types: readonly (typeof CONDITION_TYPES)[number][];
   nested?: boolean;
+  /** A scheduled rule has no person who caused it, so it takes no person or team test. */
+  scheduled: boolean;
   panel: WorkspaceRulesPanelProps;
   copy: WorkspaceRulesCopy;
   onChange: (next: AutomationConditionInput[]) => void;
@@ -599,6 +609,7 @@ function ConditionList({
                 match={entry.match}
                 types={types}
                 nested
+                scheduled={scheduled}
                 panel={panel}
                 copy={copy}
                 onChange={(conditions) =>
@@ -624,6 +635,14 @@ function ConditionList({
               />
             </>
           )}
+          {scheduled && entry.type !== "set" && asksWhoDidIt(entry) ? (
+            <p
+              role="alert"
+              className="m-0 basis-full text-crumb text-danger-text"
+            >
+              {t.noPersonOnSchedule}
+            </p>
+          ) : null}
           <button
             type="button"
             aria-label={fillCopy(t.removeCondition, { index: index + 1 })}
@@ -718,7 +737,8 @@ export function WorkspaceRuleEditor({
     (!scheduled || isScheduleReady(schedule)) &&
     actions.length > 0 &&
     actions.every((entry) => actionReady(entry.value)) &&
-    conditions.every(conditionReady);
+    conditions.every(conditionReady) &&
+    !(scheduled && conditions.some(asksWhoDidIt));
 
   const patchAction = (key: number, next: AutomationActionInput) =>
     setActions((list) =>
@@ -868,6 +888,7 @@ export function WorkspaceRuleEditor({
           id={`${id}-conditions`}
           entries={conditions}
           match={conditionsMatch}
+          scheduled={scheduled}
           // A scheduled rule has no person who caused it.
           types={CONDITION_TYPES.filter(
             (type) => !scheduled || (type !== "actor" && type !== "team"),

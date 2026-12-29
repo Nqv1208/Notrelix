@@ -806,6 +806,45 @@ describe.each([
     );
   }, 20_000);
 
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-person", locale)}keeps a person or team condition when the trigger becomes a schedule, says why on it and keeps the save locked until it is removed (${locale})`, () => {
+    renderRules(copy);
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    const add = (name: string) =>
+      fireEvent.click(within(form).getByRole("button", { name }));
+    const trigger = () => within(form).getByLabelText(t.form.trigger);
+    const save = within(form).getByRole("button", {
+      name: t.form.submit,
+    }) as HTMLButtonElement;
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Nhắc việc" },
+    });
+    choose(trigger(), t.triggers.ItemCreated);
+    add(t.form.addGroup);
+    const group = within(form).getByRole("group", {
+      name: fillCopy(t.form.groupTitle, { index: 1 }),
+    });
+    fireEvent.click(
+      within(group).getByRole("button", { name: t.form.conditionTypes.actor }),
+    );
+    choose(within(group).getByLabelText(t.form.person), "Lan Phạm");
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    expect(save.disabled).toBe(false);
+
+    choose(trigger(), t.triggers.ScheduleTrigger);
+    expect(within(group).getByRole("alert").textContent).toBe(
+      t.form.noPersonOnSchedule,
+    );
+    expect(save.disabled).toBe(true);
+
+    fireEvent.click(
+      within(group).getByRole("button", {
+        name: fillCopy(t.form.removeCondition, { index: 1 }),
+      }),
+    );
+    expect(within(form).queryByRole("alert")).toBeNull();
+  });
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-triggers", locale)}offers the triggers the runtime fires on (three facts and a schedule) and no other (${locale})`, () => {
     renderRules(copy);
     fireEvent.click(screen.getByRole("button", { name: t.create }));
