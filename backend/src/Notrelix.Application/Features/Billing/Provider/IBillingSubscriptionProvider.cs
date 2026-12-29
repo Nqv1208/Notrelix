@@ -16,7 +16,14 @@ public interface IBillingSubscriptionProvider
     /// </summary>
     Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
         string providerSubscriptionId, int quantity, CancellationToken cancellationToken);
+
+    /// <summary>Every subscription the provider holds for the customer, ended ones too, each as the provider describes it.</summary>
+    Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(
+        string providerCustomerId, CancellationToken cancellationToken);
 }
+
+/// <summary>The provider's subscription objects, as JSON. They name a payment method by id only.</summary>
+public sealed record ProviderSubscriptions(IReadOnlyList<string> Objects);
 
 /// <summary>The number of members the provider bills, as it answered.</summary>
 public sealed record ProviderSubscriptionQuantity(int Quantity);

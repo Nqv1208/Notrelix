@@ -450,4 +450,18 @@ public class StripeBillingProviderTests
         transport.Requests.Should().HaveCount(requests);
         transport.Requests.Should().OnlyContain(r => r.Method == HttpMethod.Get);
     }
+
+    [Fact]
+    public async Task TheSubscriptionsOfACustomer_AreReadWithTheEndedOnes_EachAsTheProviderDescribesIt()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"object\":\"list\",\"data\":[{\"id\":\"sub_1\"},{\"id\":\"sub_2\"}]}"));
+
+        var result = await provider.ListSubscriptionsAsync("cus_1", CancellationToken.None);
+
+        result.Value!.Objects.Should().Equal("{\"id\":\"sub_1\"}", "{\"id\":\"sub_2\"}");
+        transport.Requests.Should().ContainSingle().Which.RequestUri
+            .Should().Be(new Uri("https://api.stripe.com/v1/subscriptions?customer=cus_1&status=all&limit=100"));
+        (await provider.ListSubscriptionsAsync("cus_1&status=x", CancellationToken.None)).ErrorCode
+            .Should().Be(BillingProviderErrors.Rejected);
+    }
 }
