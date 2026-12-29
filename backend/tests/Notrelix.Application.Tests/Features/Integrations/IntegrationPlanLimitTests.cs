@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Common.Exceptions;
-using Notrelix.Application.Common.Security;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;

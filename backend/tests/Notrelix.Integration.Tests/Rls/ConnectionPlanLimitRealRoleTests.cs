@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
-using Notrelix.Domain.Identity.Users;
 using Notrelix.Infrastructure.Data.Migrations;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
