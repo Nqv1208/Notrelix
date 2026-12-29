@@ -15,6 +15,8 @@ public class ResetMemberMfaCommandHandlerTests : WorkspaceHandlerTestBase
     private readonly Mock<ISecurityStepUpService> _stepUp = new();
     private readonly Mock<IIdentityUserAccess> _access = new();
     private readonly Mock<IMemberOtherAccountFacts> _otherAccounts = new();
+    private readonly Mock<IMemberEmailDisclosure> _emails = new();
+    private readonly Mock<IActorLookupService> _actors = new();
 
     /// <summary>The target the proof was given for; the real service refuses any other.</summary>
     private string? _proofGivenFor;
@@ -29,19 +31,24 @@ public class ResetMemberMfaCommandHandlerTests : WorkspaceHandlerTestBase
             .Setup(s => s.ConsumeBoundAsync(Proof, TestUserId, _sessionId, StepUpPurpose.ResetMemberMfa, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string _, Guid _, Guid _, StepUpPurpose _, string target, CancellationToken _) =>
                 _proofGivenFor is null || _proofGivenFor == target ? Result.Success() : Invalid());
-        _access.Setup(a => a.ResetMfaAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _access.Setup(a => a.ResetMfaAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<SecurityNoticeRecipient>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _emails.Setup(e => e.ResolveAsync(TestWorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string> { [_memberId] = "member@example.com" });
+        _actors.Setup(a => a.FindAsync(_memberId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ActorSnapshot(_memberId, "Member", null));
     }
 
     private static Result Invalid() => Result.Failure(new ApplicationError(
         "identity.security.step-up-invalid", "Invalid.", ApplicationErrorType.Validation));
 
     private ResetMemberMfaCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, _stepUp.Object, _access.Object, _otherAccounts.Object);
+        DbContextMock.Object, RequestContextMock.Object, _stepUp.Object, _access.Object, _otherAccounts.Object,
+        _emails.Object, _actors.Object);
 
     private ResetMemberMfaCommand Reset(string proof = Proof) => new(TestWorkspaceId, _memberId, proof);
 
     private void NothingMayHaveBeenReset() =>
-        _access.Verify(a => a.ResetMfaAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _access.Verify(a => a.ResetMfaAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<SecurityNoticeRecipient>(), It.IsAny<CancellationToken>()), Times.Never);
 
     private void SeedOwnerAndMember() =>
         SetupMembers(CreateMember(WorkspaceRole.Owner), CreateMember(WorkspaceRole.Member, _memberId));
@@ -54,7 +61,7 @@ public class ResetMemberMfaCommandHandlerTests : WorkspaceHandlerTestBase
         var result = await CreateSut().Handle(Reset(), CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
-        _access.Verify(a => a.ResetMfaAsync(_memberId, TestUserId, It.IsAny<CancellationToken>()), Times.Once);
+        _access.Verify(a => a.ResetMfaAsync(TestWorkspaceId, _memberId, new SecurityNoticeRecipient("member@example.com", "Member"), It.IsAny<CancellationToken>()), Times.Once);
         _stepUp.Verify(s => s.ConsumeBoundAsync(
             Proof, TestUserId, _sessionId, StepUpPurpose.ResetMemberMfa,
             StepUpTarget.MemberMfaReset(TestWorkspaceId, _memberId), It.IsAny<CancellationToken>()), Times.Once);
@@ -114,8 +121,9 @@ public class ResetMemberMfaCommandHandlerTests : WorkspaceHandlerTestBase
     [Fact]
     public async Task AnOwnersFactors_AreRefused_EvenWithAValidProof()
     {
-        // The target owns another workspace in the same scope, so no Owner is reachable.
-        SetupMembers(CreateMember(WorkspaceRole.Owner), CreateMember(WorkspaceRole.Owner, _memberId));
+        // The database says so: the caller cannot see every workspace the member may own.
+        SeedOwnerAndMember();
+        _otherAccounts.Setup(f => f.OwnsAWorkspaceAsync(TestWorkspaceId, _memberId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var act = () => CreateSut().Handle(Reset(), CancellationToken.None);
 

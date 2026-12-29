@@ -8,4 +8,7 @@ namespace Notrelix.Application.Features.Workspaces.Public.Members;
 public interface IMemberOtherAccountFacts
 {
     Task<bool> IsActiveInAnotherAccountAsync(Guid accountId, Guid workspaceId, Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Is the member an active Owner of any workspace, including ones the caller cannot see. Same caller rule.</summary>
+    Task<bool> OwnsAWorkspaceAsync(Guid workspaceId, Guid userId, CancellationToken cancellationToken);
 }
