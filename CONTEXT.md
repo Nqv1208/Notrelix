@@ -850,7 +850,6 @@ The current manifest includes feature packages such as:
 @notrelix/features-auth
 @notrelix/features-workspace
 @notrelix/features-account
-@notrelix/features-billing
 @notrelix/features-integrations
 @notrelix/features-notifications
 @notrelix/features-activity

@@ -61,7 +61,7 @@ public static class EmailTemplateService
         + Paragraph($"Hi {userName},")
         + Paragraph(detail)
         + Facts([("Card", cardLabel)])
-        + Paragraph("Owners of the workspace can update it from Plans and billing.")
+        + Paragraph("People who manage billing can update it from Plans and billing.")
         + Button("Open billing", link);
 
     /// <summary>The welcome mail; the "Open Notrelix" button is there only when the app address is known.</summary>

@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.PaymentMethods;
+using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Infrastructure.Configuration;
 using Notrelix.Infrastructure.Data;
@@ -9,7 +10,7 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 /// <summary>
 /// Reads the default cards that need a notice and sends one, under the background login. Sending is one unit of work: the
 /// period is claimed on the card with a conditional update (a concurrent worker finds it claimed and sends nothing) and one email
-/// per Owner of the card's workspace is queued in the same commit, so a notice is queued once or not at all. The email names the
+/// per billing manager of the card's workspace is queued in the same commit, so a notice is queued once or not at all. The email names the
 /// card by brand and last four digits only.
 /// </summary>
 internal sealed class PaymentMethodNoticeStore(
@@ -18,16 +19,17 @@ internal sealed class PaymentMethodNoticeStore(
     IRlsSessionContext rls,
     IEmailOutboxWriter outbox,
     IOptions<FrontendOptions> frontend,
+    BillingManagerReader managers,
     ILogger<PaymentMethodNoticeStore> logger) : IPaymentMethodNoticeStore
 {
     private static readonly SystemOperationReason NoticeReason =
-        new("Billing", "Warn the Owners about a payment method that expires or was declined");
+        new("Billing", "Warn the billing managers about a payment method that expires or was declined");
 
     private sealed record CandidateRow(
         Guid Id, Guid AccountId, Guid WorkspaceId, string Brand, string Last4, int ExpiryMonth, int ExpiryYear,
         DateTimeOffset? DeclinedAt, string? NoticeKey);
 
-    private sealed record OwnerRow(Guid UserId, string Email, string Name);
+    private sealed record RecipientRow(Guid UserId, string Email, string Name);
 
     public async Task<IReadOnlyList<PaymentMethodNoticeCandidate>> ListCandidatesAsync(
         DateTimeOffset now, Guid? after, int take, CancellationToken cancellationToken)
@@ -65,16 +67,16 @@ internal sealed class PaymentMethodNoticeStore(
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
 
-        var owners = await context.Database
-            .SqlQuery<OwnerRow>($"""
+        var managerIds = (await managers.ListAsync(card.WorkspaceId, cancellationToken)).Select(m => m.UserId).ToArray();
+        var recipients = await context.Database
+            .SqlQuery<RecipientRow>($"""
                 SELECT u.id AS user_id, u.email, u.name
-                  FROM workspace.workspace_members m
-                  JOIN identity.users u ON u.id = m.user_id
-                 WHERE m.workspace_id = {card.WorkspaceId} AND m.role = 'Owner' AND m.status = 'Active' AND u.status = 'Active'
+                  FROM identity.users u
+                 WHERE u.id = ANY({managerIds}) AND u.status = 'Active'
                  ORDER BY u.id
                 """)
             .ToListAsync(cancellationToken);
-        if (owners.Count == 0)
+        if (recipients.Count == 0)
         {
             await transaction.RollbackAsync(cancellationToken);
             return false;
@@ -95,18 +97,18 @@ internal sealed class PaymentMethodNoticeStore(
         var label = $"{BrandName(card.Brand)} ending {card.Last4}";
         var link = (frontend.AppBaseUrlOrNull() ?? string.Empty) + $"/workspaces/{card.WorkspaceId:D}/billing";
         var html = (string name) => EmailTemplateService.PaymentMethodNotice(name, headline, detail, label, link);
-        foreach (var owner in owners)
+        foreach (var recipient in recipients)
         {
             await outbox.QueueRenderedEmailAsync(
                 new QueueRenderedEmailRequest(
-                    DeduplicationKey: $"billing.payment-method-notice:{card.Id:N}:{noticeKey}:{owner.UserId:N}",
-                    RecipientEmail: owner.Email,
-                    RecipientName: owner.Name,
+                    DeduplicationKey: $"billing.payment-method-notice:{card.Id:N}:{noticeKey}:{recipient.UserId:N}",
+                    RecipientEmail: recipient.Email,
+                    RecipientName: recipient.Name,
                     Subject: $"{headline} — Notrelix",
-                    BodyHtml: html(owner.Name),
+                    BodyHtml: html(recipient.Name),
                     BodyText: null,
                     WorkspaceId: card.WorkspaceId,
-                    RecipientUserId: owner.UserId,
+                    RecipientUserId: recipient.UserId,
                     SourceContext: "billing",
                     TemplateKey: "billing.payment-method-notice"),
                 cancellationToken);
