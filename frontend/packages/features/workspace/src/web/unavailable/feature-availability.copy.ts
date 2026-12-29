@@ -144,7 +144,7 @@ export const en = {
       note: "A paid plan starts once the payment is confirmed. When members join or leave, the next invoice is adjusted for the days left in the period. Nothing is deleted when a limit is lower.",
     },
     unavailableTitle: "Not available yet",
-    unavailableBody: "Buying extra seats is not available yet.",
+    unavailableBody: "Seats are not bought: members are billed as they join.",
   },
 };
 
@@ -295,7 +295,8 @@ export const vi: FeatureAvailabilityCopy = {
       note: "Gói trả phí bắt đầu khi thanh toán được xác nhận. Khi có thành viên vào hoặc rời đi, hoá đơn kế tiếp được điều chỉnh theo số ngày còn lại của kỳ. Không có gì bị xoá khi hạn mức thấp hơn.",
     },
     unavailableTitle: "Chưa khả dụng",
-    unavailableBody: "Mua thêm chỗ chưa khả dụng.",
+    unavailableBody:
+      "Không cần mua chỗ: thành viên được tính tiền khi tham gia.",
   },
 };
 

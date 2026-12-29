@@ -64,6 +64,16 @@ public sealed class BillingPlanCatalogAppRoleTests : IAsyncLifetime
 
     private string ContactUrl(AppRoleTenant tenant) => $"/api/v1/workspaces/{tenant.WorkspaceId}/billing/contact-sales";
 
+    private async Task<long> SalesAuditCountAsync(Guid accountId)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingSalesRequested'", connection);
+        command.Parameters.AddWithValue("a", accountId);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     private async Task<long> RequestCountAsync(Guid accountId)
     {
         await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
@@ -165,6 +175,7 @@ public sealed class BillingPlanCatalogAppRoleTests : IAsyncLifetime
             two.RootElement.GetProperty("alreadyRequested").GetBoolean().Should().BeTrue();
         }
         (await RequestCountAsync(_a.AccountId)).Should().Be(1);
+        (await SalesAuditCountAsync(_a.AccountId)).Should().Be(1, "the repeated request leaves no second entry");
 
         var read = await SendAsync(_a.User, HttpMethod.Get, PlanUrl(_a));
         using var json = JsonDocument.Parse(read.Body);

@@ -66,6 +66,18 @@ public static class AccountAdminChangeKinds
     public const string BillingInvoiceDocumentRequested = "BillingInvoiceDocumentRequested";
     public const string BillingCancellationRequested = "BillingCancellationRequested";
     public const string BillingResumeRequested = "BillingResumeRequested";
+    public const string BillingPaymentMethodChanged = "BillingPaymentMethodChanged";
+    public const string BillingCheckoutRequested = "BillingCheckoutRequested";
+    public const string BillingPortalRequested = "BillingPortalRequested";
+    public const string BillingSalesRequested = "BillingSalesRequested";
+
+    /// <summary>The changes about money: only a reader who holds ViewBilling is shown them.</summary>
+    public static readonly IReadOnlyList<string> Billing =
+    [
+        BillingCustomerCreated, BillingSubscriptionChanged, BillingInvoiceChanged, BillingInvoicePaymentRequested,
+        BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested,
+        BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
+    ];
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -74,6 +86,7 @@ public static class AccountAdminChangeKinds
         MemberRoleChanged, OwnershipTransferred, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
         BillingInvoiceChanged, BillingInvoicePaymentRequested, BillingInvoiceDocumentRequested,
         BillingCancellationRequested, BillingResumeRequested,
+        BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
     ];
 
     public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);

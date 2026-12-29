@@ -1,5 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Application.Features.Governance.Public.Roles;
+using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Accounts.Audit;
 
 namespace Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit;
@@ -51,10 +53,15 @@ public sealed class ListAccountAuditQueryHandler
     private readonly IAccountDbContext _context;
     private readonly ICurrentRequestContext _request;
     private readonly IActorLookupService _actors;
+    private readonly IWorkspaceMemberFacts _members;
+    private readonly ICustomRoleHolderFacts _roleHolders;
 
     public ListAccountAuditQueryHandler(
-        IAccountDbContext context, ICurrentRequestContext request, IActorLookupService actors)
+        IAccountDbContext context, ICurrentRequestContext request, IActorLookupService actors,
+        IWorkspaceMemberFacts members, ICustomRoleHolderFacts roleHolders)
     {
+        _members = members;
+        _roleHolders = roleHolders;
         _context = context;
         _request = request;
         _actors = actors;
@@ -65,6 +72,9 @@ public sealed class ListAccountAuditQueryHandler
     {
         var accountId = _request.RequireAccountId();
         var changes = _context.AccountAdminChanges.AsNoTracking().Where(c => c.AccountId == accountId);
+        // Left out before paging, so neither the page nor its cursor shows that there was anything else.
+        if (!await HoldsViewBillingAsync(accountId, cancellationToken))
+            changes = changes.Where(c => !AccountAdminChangeKinds.Billing.Contains(c.Kind));
         if (query.Kinds is { Count: > 0 } kinds)
             changes = changes.Where(c => kinds.Contains(c.Kind));
         if (query.ActorUserId is { } actorId)
@@ -98,5 +108,16 @@ public sealed class ListAccountAuditQueryHandler
                 r.Summary,
                 r.OccurredAt)).ToList(),
             hasMore));
+    }
+
+    /// <summary>ViewBilling is held in a workspace: by its active Owner, or by an active member whose custom role adds it.</summary>
+    private async Task<bool> HoldsViewBillingAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var memberships = await _members.ListActiveMembershipsAsync(accountId, _request.UserId, cancellationToken);
+        if (memberships.Any(m => m.IsOwner))
+            return true;
+
+        var held = await _roleHolders.ListWorkspacesHeldAsync(accountId, _request.UserId, nameof(PermissionAction.ViewBilling), cancellationToken);
+        return memberships.Any(m => held.Contains(m.WorkspaceId));
     }
 }

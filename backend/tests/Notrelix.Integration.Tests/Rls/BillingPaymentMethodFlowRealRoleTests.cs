@@ -320,6 +320,15 @@ public sealed class BillingPaymentMethodFlowRealRoleTests : IAsyncLifetime
         (await RowsAsync(_a.AccountId)).Should().Equal(
             new Row("pm_one", "Active", false, 2031, _a.WorkspaceId), new Row("pm_two", "Removed", false, 2028, _a.WorkspaceId));
         (await RowsAsync(_b.AccountId)).Should().BeEmpty();
+
+        // One entry per event that changed a card, by nobody: the late copy changed nothing.
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var audit = new NpgsqlCommand(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPaymentMethodChanged' AND actor_user_id IS NULL",
+            connection);
+        audit.Parameters.AddWithValue("a", _a.AccountId);
+        ((long)(await audit.ExecuteScalarAsync())!).Should().Be(3);
     }
 
     [Fact]

@@ -180,6 +180,9 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         (await OperationCountAsync(_a.AccountId)).Should().Be(1);
         provider.CustomerCalls.Should().Be(0);
         provider.SessionCalls.Should().Be(0, "the request makes no provider call");
+        (await OwnerScalarAsync<long>(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingCheckoutRequested' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(1, "one stored request, one entry");
 
         var read = await SendAsync(factory, _a.User, HttpMethod.Get, Billing(_a, $"operations/{first}"));
         read.Body.RootElement.GetProperty("status").GetString().Should().Be("Pending", "a pending operation is never reported as success");
@@ -280,6 +283,9 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         read.Body.RootElement.GetProperty("kind").GetString().Should().Be("Portal");
         read.Body.RootElement.GetProperty("url").GetString().Should().Be("https://billing.stripe.com/p/session/test_op");
         provider.CustomerCalls.Should().Be(0, "the stored customer is reused");
+        (await OwnerScalarAsync<long>(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPortalRequested' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(1, "one stored request, one entry");
     }
 
     [Theory]

@@ -115,7 +115,7 @@ describe("Feature availability", () => {
     expect(
       screen.getByRole("meter", { name: "Quy tắc tự động hoá" }),
     ).toBeTruthy();
-    expect(screen.getByText(/Mua thêm chỗ chưa khả dụng/)).toBeTruthy();
+    expect(screen.getByText(/Không cần mua chỗ/)).toBeTruthy();
   });
 
   it("FUI[workspace.billing-capabilities:states] retries a failed load and tells a member why the page is closed", () => {

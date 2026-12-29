@@ -199,6 +199,10 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         var rows = await ListAsync(_a);
         rows.Single(r => r.IsDefault).Id.Should().Be(two.Id);
         rows.Should().Contain(r => r.Id == one.Id && !r.IsDefault);
+        // Two cards added and one change of default: the refused, repeated and unknown requests leave no entry.
+        (await OwnerScalarAsync(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPaymentMethodChanged' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(3);
     }
 
     [Fact]
@@ -227,6 +231,9 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         (await ListAsync(_a)).Should().ContainSingle().Which.Should().Match<(Guid Id, bool IsDefault, string Last4)>(r => r.Id == two.Id && r.IsDefault);
         (await OwnerScalarAsync("SELECT count(*) FROM billing.payment_methods WHERE id = @i AND status = 'Removed'", ("i", one.Id)))
             .Should().Be(1, "the removed row stays as history");
+        (await OwnerScalarAsync(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPaymentMethodChanged' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(3);
     }
 
     [Fact]

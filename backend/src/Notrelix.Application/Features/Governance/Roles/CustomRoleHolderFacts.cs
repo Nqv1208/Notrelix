@@ -13,4 +13,13 @@ public sealed class CustomRoleHolderFacts(IGovernanceDbContext context) : ICusto
             .Select(a => a.MemberId)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Guid>> ListWorkspacesHeldAsync(Guid accountId, Guid userId, string action, CancellationToken cancellationToken)
+    {
+        return await context.MemberRoleAssignments.AsNoTracking().IgnoreQueryFilters()
+            .Where(a => a.AccountId == accountId && a.MemberId == userId
+                && context.CustomRoles.Any(r => r.Id == a.CustomRoleId && r.Permissions.Any(p => p.Action == action && p.IsAllowed)))
+            .Select(a => a.WorkspaceId)
+            .ToListAsync(cancellationToken);
+    }
 }

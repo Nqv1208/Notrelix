@@ -85,6 +85,9 @@ BEGIN
     v_id := gen_random_uuid();
     INSERT INTO billing.sales_requests (id, account_id, origin_workspace_id, requested_by, plan_family, requested_at)
     VALUES (v_id, p_account, p_workspace, p_user, p_plan_family, p_at);
+    INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+    VALUES (gen_random_uuid(), p_account, 'BillingSalesRequested', p_user,
+            'Talking to sales about the ' || p_plan_family || ' plan was requested.', p_at);
     RETURN QUERY SELECT v_id, p_at, true;
 END;
 $$;

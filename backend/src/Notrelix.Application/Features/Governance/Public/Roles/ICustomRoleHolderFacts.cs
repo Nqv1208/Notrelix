@@ -4,4 +4,7 @@ namespace Notrelix.Application.Features.Governance.Public.Roles;
 public interface ICustomRoleHolderFacts
 {
     Task<IReadOnlyList<Guid>> ListHoldersAsync(Guid workspaceId, string action, CancellationToken cancellationToken);
+
+    /// <summary>The Workspaces of the Account in which the person holds a custom role that adds the action.</summary>
+    Task<IReadOnlyList<Guid>> ListWorkspacesHeldAsync(Guid accountId, Guid userId, string action, CancellationToken cancellationToken);
 }

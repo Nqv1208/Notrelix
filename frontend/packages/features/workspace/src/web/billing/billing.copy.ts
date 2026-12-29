@@ -101,7 +101,7 @@ export const en = {
     transfer: "Bank transfer by invoice",
     transferHint: "Default for yearly plans",
     card: "{{brand}} •••• {{last4}}",
-    cardOk: "Expires {{expires}} · for extra seats",
+    cardOk: "Expires {{expires}}",
     cardDeclined: "Declined {{day}} · expires {{expires}}",
     changeCard: "Change card",
     changeCardLabel: "Change the {{brand}} •••• {{last4}} card",
@@ -155,7 +155,8 @@ export const en = {
       " no new members or guests can join until it is paid. Everyone already here keeps working.",
     sinceLead: "Since {{day}}:",
     nowLead: "Now:",
-    askOwner: "Only an Owner can pay it or change the card. Ask one of them.",
+    askOwner:
+      "Only billing managers can pay it or change the card. Ask one of them.",
   },
   compare: {
     title: "Compare plans",
@@ -462,7 +463,7 @@ export const en = {
         "Waiting for the payment provider to confirm the cancellation. This page updates by itself.",
       waitingResume:
         "Waiting for the payment provider to confirm that the plan continues. This page updates by itself.",
-      askOwner: "Only an Owner can cancel or keep the plan.",
+      askOwner: "Only billing managers can cancel or keep the plan.",
       arranged:
         "Notrelix set this plan up for your account. Contact Notrelix to end it.",
       effects: {
@@ -539,7 +540,7 @@ export const en = {
     confirming: "Saving the card",
     addNote:
       "You enter the card on the payment provider's page. Notrelix keeps only the brand, the last four digits and the expiry.",
-    readOnly: "You can see the cards. Only Owners can change them.",
+    readOnly: "You can see the cards. Only billing managers can change them.",
     saveAgain: "Save the card again",
     warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
     warnExpiringBody:
@@ -669,7 +670,7 @@ export const vi: BillingCopy = {
     transfer: "Chuyển khoản theo hoá đơn",
     transferHint: "Mặc định cho gói năm",
     card: "{{brand}} •••• {{last4}}",
-    cardOk: "Hết hạn {{expires}} · cho chỗ mua thêm",
+    cardOk: "Hết hạn {{expires}}",
     cardDeclined: "Bị từ chối {{day}} · hết hạn {{expires}}",
     changeCard: "Đổi thẻ",
     changeCardLabel: "Đổi thẻ {{brand}} •••• {{last4}}",
@@ -725,7 +726,7 @@ export const vi: BillingCopy = {
     sinceLead: "Từ {{day}}:",
     nowLead: "Hiện tại:",
     askOwner:
-      "Chỉ Chủ sở hữu mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một Chủ sở hữu.",
+      "Chỉ người quản lý thanh toán mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một người trong số họ.",
   },
   compare: {
     title: "So sánh các gói",
@@ -1028,7 +1029,7 @@ export const vi: BillingCopy = {
         "Đang chờ cổng thanh toán xác nhận việc huỷ. Trang này tự cập nhật.",
       waitingResume:
         "Đang chờ cổng thanh toán xác nhận gói được tiếp tục. Trang này tự cập nhật.",
-      askOwner: "Chỉ Chủ sở hữu mới huỷ hoặc giữ gói được.",
+      askOwner: "Chỉ người quản lý thanh toán mới huỷ hoặc giữ gói được.",
       arranged:
         "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
       effects: {
@@ -1105,7 +1106,8 @@ export const vi: BillingCopy = {
     confirming: "Đang lưu thẻ",
     addNote:
       "Bạn nhập thẻ trên trang của cổng thanh toán. Notrelix chỉ lưu loại thẻ, 4 số cuối và ngày hết hạn.",
-    readOnly: "Bạn xem được thẻ. Chỉ Chủ sở hữu mới thay đổi được.",
+    readOnly:
+      "Bạn xem được thẻ. Chỉ người quản lý thanh toán mới thay đổi được.",
     saveAgain: "Lưu lại thẻ",
     warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
     warnExpiringBody:
