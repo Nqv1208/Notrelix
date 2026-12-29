@@ -11,7 +11,6 @@ using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data;
-using Notrelix.Infrastructure.Identity.Services;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 using Npgsql;
