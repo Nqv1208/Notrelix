@@ -87,11 +87,14 @@ public static class BillingRegistration
         services.AddScoped<IBillingEventStore, BillingEventStore>();
         services.AddScoped<IPaymentMethodNoticeStore, PaymentMethodNoticeStore>();
         services.AddScoped<PaymentMethodNoticeRunner>();
+        services.AddScoped<BillingReminderRunner>();
         services.AddScoped<BillingEventRunner>();
         services.AddScoped<IBillingLifecycleStore, BillingLifecycleStore>();
         services.AddScoped<BillingLifecycleRunner>();
         services.AddScoped<IBillingSeatQuantityStore, BillingSeatQuantityStore>();
         services.AddScoped<BillingSeatQuantityRunner>();
+        services.AddScoped<IBillingReconciliationStore, BillingReconciliationStore>();
+        services.AddScoped<BillingReconciliationRunner>();
         services.AddScoped<IBillingAccountClosureStore, BillingAccountClosureStore>();
         services.AddScoped<BillingAccountClosureRunner>();
         services.AddScoped<IBillingTrialStore, BoundedBillingTrialStore>();

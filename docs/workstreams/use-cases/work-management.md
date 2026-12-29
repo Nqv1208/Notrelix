@@ -61,13 +61,13 @@ The product doc also owns approvals, labels, templates, import, export, search a
 | L | Timeline view | WM-012 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | M | Dashboard projection | WM-013 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | N | Form input | WM-014 | 6 | 0 | 0 | 0 | 0 | 5 | 1 |
-| O | Activity and event production | WM-015 | 4 | 0 | 0 | 0 | 0 | 3 | 1 |
+| O | Activity and event production | WM-015 | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | P | Realtime synchronization | WM-016 | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | Q | Automation handoff | WM-017 | 3 | 0 | 0 | 0 | 0 | 2 | 1 |
 | R | Collaboration handoff | WM-018 | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
 | S | Billing and entitlement integration | WM-019 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | T | Performance and hardening | WM-020 | 5 | 0 | 0 | 0 | 0 | 3 | 2 |
-|  | Total |  | 171 | 0 | 0 | 0 | 0 | 164 | 7 |
+|  | Total |  | 171 | 0 | 0 | 0 | 0 | 166 | 5 |
 
 Counts cover the 171 live use cases. A further 8 are retired by decision and listed in part 6.1; with them the catalog holds 179 use cases, all of the prior catalog. Seven of the 171 are enterprise-baseline additions.
 
@@ -330,7 +330,7 @@ Column values: BE and FE say `yes`, `partial`, `no`, or `not applicable` (no ser
 | UC-WM-N06 | Submit a public (anonymous) form | N | Public (anonymous) | yes | yes | none | none | DONE | Per-form principal (RLS 034), captcha, rate limits per address and per form, Owner/Admin switch, anonymous page /f/{key} |
 | UC-WM-O01 | Read item activity / history | O | Viewer and above | yes | yes | complete | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e; the page cap of 100 not driven in the browser; action-to-fact uniqueness proven at the fact level only (one consumer per fact, one line per delivery); owner check |
 | UC-WM-O02 | Provide first-work-item facts for getting-started | O | System | partial | not applicable | not applicable | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: the adapter exists in Infrastructure (FirstWorkItemFactsAdapter); no test of it was found; add one. |
-| UC-WM-O03 | Expose events and projections to Analytics | O | Analytics (consumer) | partial | not applicable | not applicable | none | BLOCKED | 38 integration events; three consumers implemented and the rest are logging stubs (defect B-13); blocked on the Analytics consumers, target version 1.0 |
+| UC-WM-O03 | Expose events and projections to Analytics | O | Analytics (consumer) | yes | not applicable | not applicable | none | DONE | duplicate ItemCreated counted once under the worker login (2026-12-29) |
 | UC-WM-O04 | Publish stable Work Management facts | O | System | partial | not applicable | not applicable | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: Single-logical-event proof under retry |
 | UC-WM-P01 | See a colleague's change live | P | Any viewer | yes | yes | complete | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e spec for two users on one board and card, tests of the notifier and the adapter, and owner check. |
 | UC-WM-P02 | Keep editing safe while others edit | P | Editor | not applicable | yes | complete | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e spec, tests that an unsaved draft and a drag survive a frame, the table cell choice driven live, and owner check. |
@@ -2520,9 +2520,8 @@ Team capability WM-015.
 - UI states: none: system behaviour with no screen of its own
 - Rules: product sections 111, 113-114, 119; WM-031; WMREQ118-123, WMREQ128
 - Acceptance: Given a duplicate delivery of one ItemCreated, then no double count.
-- Evidence: BE 38 integration events; 3 consumers implemented, rest Stub · FE not applicable · Design not applicable (no screen) · Tests none found · Real e2e none
-- State: BLOCKED — 38 integration events; three consumers implemented and the rest are logging stubs (defect B-13). Blocked on the Analytics consumers; target version 1.0 (lead decision 2026-11-20, 0.1.0 scope trim; earlier scope 2026-11-04 put it in 0.2).
-- Deferred to 0.2 (lead ruling 2026-11-19): needs the Analytics module's consumers; the Work Management side (the published events) is built, the remaining consumers are Analytics-owned.
+- Evidence: BE Analytics consumes the item facts through the outbox: the usage rollup (`UsageRollupConsumers.cs`, one count per event id) and the seven placement consumers (`WorkItemPlacementConsumers.cs`) · FE not applicable · Design not applicable (no screen) · Tests Integration `Rls/AnalyticsUsageLiveFactsAppRoleTests.OneItemCreatedDeliveredTwice_IsOneItem` (production message graph, worker login: two deliveries, one item on the day) and `Rls/AnalyticsPlacementLiveFactsAppRoleTests` (HTTP on the application login, outbox, worker) · Real e2e none
+- State: DONE (set 2026-12-29). The acceptance holds under the worker login. The Work Management logging stubs of defect B-13 are not Analytics consumers and stay listed there.
 
 ### UC-WM-O04 Publish stable Work Management facts
 - Capability: O Activity and event production (WM-015)

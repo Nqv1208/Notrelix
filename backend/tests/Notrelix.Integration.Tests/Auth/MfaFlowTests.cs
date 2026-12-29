@@ -1100,7 +1100,7 @@ public sealed class MfaFlowTests : IAsyncLifetime
             await using var context = _fixture.CreatePostgresOwnerContext();
             var handler = new RegenerateRecoveryCodesCommandHandler(
                 context, Actor(userId, sessionId).Object, _recoveryGenerator, StepUp(context), _time.Object,
-                NullLogger<RegenerateRecoveryCodesCommandHandler>.Instance);
+                NullLogger<RegenerateRecoveryCodesCommandHandler>.Instance, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>());
             var result = await handler.Handle(new RegenerateRecoveryCodesCommand { StepUpToken = stepUpToken }, CancellationToken.None);
             await context.SaveChangesAsync();
             return result;

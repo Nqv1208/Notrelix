@@ -28,6 +28,7 @@ public static class OperatorRegistration
         services.AddScoped<Notrelix.Application.Features.Analytics.Operator.IOperatorProjectionHealth, OperatorProjectionHealth>();
         services.AddScoped<Notrelix.Application.Features.Automation.Operator.IOperatorAutomationHealth, OperatorAutomationHealth>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Operator.IOperatorUsageTotals, OperatorUsageTotals>();
+        services.AddScoped<Notrelix.Application.Features.Identity.Operator.IOperatorIdentitySecurityEvents, OperatorIdentitySecurityEvents>();
         services.AddScoped<IOperatorsDbContext>(sp => sp.GetRequiredService<Data.ApplicationDbContext>());
 
         var options = configuration.GetSection(OperatorOptions.SectionName).Get<OperatorOptions>() ?? new OperatorOptions();

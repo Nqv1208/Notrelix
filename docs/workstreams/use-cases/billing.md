@@ -65,13 +65,13 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | P | BIL-016 Provider webhook idempotency | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | Q | BIL-017 Provider state reconciliation | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 12 | 4 | 5 | 0 | 0 | 3 | 0 |
-| S | BIL-019 Trial/grace/delinquency | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
+| S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 3 | 3 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 2 | 0 | 2 | 0 | 0 |
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
-| | **All** | **99** | **19** | **16** | **8** | **23** | **32** | **1** |
+| | **All** | **99** | **17** | **16** | **8** | **25** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -81,7 +81,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: a workspace Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05). A tenant has no plan switch; the platform operator changes the plan.
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
-5. **An overdue account gets no message.** The state, the grace, the seat stop, the recovery and the banner are built (UC-BIL-S01 to S04); e-mail and in-app notices are not (UC-BIL-S05).
+5. **An overdue account gets email, not an inbox notification.** The state, the grace, the seat stop, the recovery, the banner and the emails are built (UC-BIL-S01 to S05); the inbox notification is not.
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
@@ -185,7 +185,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-P01 | Make duplicate webhook delivery harmless | P | System | Yes | No | No | No | IMPLEMENTING | Built: unique provider event id, replay and concurrent delivery store one receipt (real-role test) |
 | UC-BIL-P02 | Ignore unknown provider events safely | P | System | Yes | No | No | No | IMPLEMENTING | Built: unmapped type kept as Unmapped and Ignored, answered 2xx (real-role test) |
 | UC-BIL-P03 | Apply out-of-order events correctly | P | System | No | No | No | No | IMPLEMENTING | Built: worker applies receipts to subscription state; out-of-order events are Superseded; no database-level run yet |
-| UC-BIL-Q01 | Reconcile a subscription with the provider | Q | System; scoped repair by privileged operator | No | No | No | No | DEFINED | Billing state read is built in the plan query; no provider pull, no reconciliation worker |
+| UC-BIL-Q01 | Reconcile a subscription with the provider | Q | System; scoped repair by privileged operator | Yes | No | No | No | HARDENING | The worker reads the provider every 6 hours and applies differences as events; invoices not compared, no operator trigger, no Stripe sandbox run |
 | UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-Q03 | Check a seat purchase that is still waiting for the bank | Q | Billing managers | No | Mock | dang-xu-ly | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R01 | Move an account to another plan (platform operator) | R | Platform operator | Yes | Real | so-sanh-goi | billing-plan | DONE | Design not diffed (no operator artboard); the tenant page does not say who changed the plan |
@@ -195,7 +195,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-R05 | Cancel a scheduled downgrade | R | Billing managers | No | Mock | tong-quan | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R06 | Schedule cancellation at the period end | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | HARDENING | A request the provider accepts was never run against Stripe (no key); no board |
 | UC-BIL-R07 | Resume a scheduled cancellation | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | HARDENING | A request the provider accepts was never run against Stripe (no key); no board |
-| UC-BIL-R08 | Apply cancellation at the period end | R | System | Yes | Real | No | billing-overdue-and-cancel | DONE | A lost end message waits for the reconciliation of UC-BIL-Q01 |
+| UC-BIL-R08 | Apply cancellation at the period end | R | System | Yes | Real | No | billing-overdue-and-cancel | DONE | A lost end message is found by the reconciliation of UC-BIL-Q01 |
 | UC-BIL-R09 | Terminate a subscription immediately | R | Platform operator | Yes | Real | No | billing-plan | DONE | No operator artboard |
 | UC-BIL-R10 | Get a quote for extra seats | R | Billing managers | No | Mock | mua-cho | No | IMPLEMENTING | Mock-only |
 | UC-BIL-R11 | Buy extra seats | R | Billing managers | No | Mock | mua-cho, dang-xu-ly | No | IMPLEMENTING | Mock-only |
@@ -204,8 +204,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S02 | Block only new members while overdue | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | The grace length is a recorded lead decision (14 days); the owner may change the setting |
 | UC-BIL-S03 | Recover from past due when payment settles | S | System | Yes | Real | No | billing-overdue-and-cancel | DONE | No fact leaves the context yet (UC-BIL-U01) |
 | UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | HARDENING | A payment that succeeds was never run against Stripe (no key, as in UC-BIL-M01); no bank transfer |
-| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | Needs notification contract with Collaboration |
-| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | No | No | No | No | DEFINED | No trial yet (UC-BIL-B03) |
+| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
+| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | The Owner reads the free seats; an Admin may not read billing; buying seats is mock-only (UC-BIL-R10) |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
@@ -1138,8 +1138,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §23, §24 BIL-009, §72; spec BILREQ070-072, BILREQ103.
 - Acceptance: Given a missed webhook, when reconcile runs, then state converges.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE `BillingReconciliationRunner`, `BillingReconciliationStore`, `StripeBillingProvider.ListSubscriptionsAsync`, `BillingLifecycleService` · FE none (no UI) · Design none · Tests `BillingReconciliationRunnerTests`, `BillingReconciliationRealRoleTests` (lost checkout, lost cancellation), `StripeBillingProviderTests` · Real e2e none
+- State: HARDENING — Built: every `Billing:Lifecycle:ReconcileInterval` (default 6 hours) the worker lists each paying account's subscriptions at the provider. A difference in link, status, cancellation, period, billed members or plan is logged and stored as a subscription event, which the event worker applies by the rules of a delivered one (order, closed status table, audit). Not built: invoices are not compared, so an invoice whose events were all lost stays as it was; no operator can ask for one subscription; no alert on the differences (UC-BIL-V02). Not proven: a run against the Stripe sandbox.
 
 ### UC-BIL-Q02 Resolve an operation with unknown outcome
 - Capability: Q. BIL-017 Provider state reconciliation
@@ -1281,7 +1281,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §26, §27, §30; spec BILREQ019.
 - Acceptance: Given a due cancellation, when the worker runs twice, then the account is on Free once.
 - Evidence: BE `BillingEventDecider` (an end is applied whatever arrived before it), `BillingEventStore`, `BillingLifecycleDecider`, `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` · Design none · Tests Application `BillingEventDeciderTests`, `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnEndIsAskedAtTheProvider_...`, `AScheduledEndNoProviderKnows_...`, `AnEndSchedule_ReportedLate_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
-- State: DONE — Built: the end is applied once and audited, the account is on Free limits with a Free subscription of its own, and boards and members stay; a repeated, late or out-of-order report changes nothing. Precedent for the missing board and Stripe run: UC-BIL-R02. Not built: a report the provider never delivered is found only by the reconciliation of UC-BIL-Q01.
+- State: DONE — Built: the end is applied once and audited, the account is on Free limits with a Free subscription of its own, and boards and members stay; a repeated, late or out-of-order report changes nothing. Precedent for the missing board and Stripe run: UC-BIL-R02. Not built: a report the provider never delivered is found by the reconciliation of UC-BIL-Q01 within 6 hours.
 
 ### UC-BIL-R09 Terminate a subscription immediately
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1408,8 +1408,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Notices.
 - Rules: Product §29; enterprise baseline (Stripe retries and emails), Part 5.
 - Acceptance: Given a failure, when the schedule runs, then notices go at day 0, 3 and 7.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs notification contract with Collaboration.
+- Evidence: BE `BillingReminderRunner` (email through the email outbox, one per subscription, failure and step), run by `PaymentMethodNoticeService`; recipients `BillingManagerReader` · FE the overdue banner on Plans and billing · Design none · Tests Integration `BillingReminderRealRoleTests` (worker login) · Real e2e none
+- State: HARDENING — Built: email on the day of the failure, then 3 and 7 days later, and the banner on the page. Not built: a Collaboration inbox notification (no billing intent contract there). The email was not driven on the real stack.
 
 ### UC-BIL-S06 Remind before a trial ends (enterprise baseline)
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1422,8 +1422,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Banner.
 - Rules: Product §28; enterprise baseline (Stripe `trial_will_end`), Part 5.
 - Acceptance: Given a trial ending in 3 days, when the worker runs twice, then one reminder is sent.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No trial yet (UC-BIL-B03).
+- Evidence: BE `BillingReminderRunner` · FE Plans and billing shows the trial end · Design none · Tests Integration `BillingReminderRealRoleTests` · Real e2e none
+- State: HARDENING — Built: one email to the billing managers 3 days before a trial ends. The email was not driven on the real stack.
 
 ## T. BIL-020 Billing frontend
 

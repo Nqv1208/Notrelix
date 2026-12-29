@@ -102,6 +102,9 @@ public class BillingOperationRunnerTests
 
     private sealed class FakeSubscriptions : IBillingSubscriptionProvider
     {
+        public Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(string providerCustomerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public BillingProviderResult<ProviderSubscriptionTerms>? Result { get; set; }
         public List<SetProviderCancellation> Changes { get; } = [];
 

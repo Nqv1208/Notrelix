@@ -84,6 +84,9 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private sealed class FakeSubscriptions : IBillingSubscriptionProvider
     {
+        public Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(string providerCustomerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public List<SetProviderCancellation> Changes { get; } = [];
         public BillingProviderResult<ProviderSubscriptionTerms>? Result { get; set; }
 
