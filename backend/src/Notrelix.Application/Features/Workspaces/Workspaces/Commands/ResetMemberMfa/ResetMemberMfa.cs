@@ -29,11 +29,16 @@ public class ResetMemberMfaCommandHandler : IRequestHandler<ResetMemberMfaComman
     private readonly ISecurityStepUpService _stepUp;
     private readonly IIdentityUserAccess _userAccess;
     private readonly IMemberOtherAccountFacts _otherAccounts;
+    private readonly IMemberEmailDisclosure _emails;
+    private readonly IActorLookupService _actors;
 
     public ResetMemberMfaCommandHandler(
         IWorkspaceDbContext context, ICurrentRequestContext requestContext,
-        ISecurityStepUpService stepUp, IIdentityUserAccess userAccess, IMemberOtherAccountFacts otherAccounts)
+        ISecurityStepUpService stepUp, IIdentityUserAccess userAccess, IMemberOtherAccountFacts otherAccounts,
+        IMemberEmailDisclosure emails, IActorLookupService actors)
     {
+        _emails = emails;
+        _actors = actors;
         _otherAccounts = otherAccounts;
         _context = context;
         _requestContext = requestContext;
@@ -60,15 +65,21 @@ public class ResetMemberMfaCommandHandler : IRequestHandler<ResetMemberMfaComman
         if (member.Role == WorkspaceRole.Guest)
             throw new BusinessRuleException("A Guest's second factor cannot be reset by a workspace Owner.");
 
-        // An Owner of any workspace (and the caller) is out of reach: their own recovery code is their path.
-        var targetIsOwner = request.MemberId == callerId || await _context.WorkspaceMembers.AnyAsync(
-            m => m.UserId == request.MemberId && m.Role == WorkspaceRole.Owner
-                && m.Status == WorkspaceMemberStatus.Active, ct);
+        // An Owner of any workspace or of the Account (and the caller) is out of reach: their own recovery code is their path.
+        // An Account administrator is reachable for an Account Owner only. Asked of the database: this caller cannot see it all.
+        var targetIsOwner = request.MemberId == callerId
+            || await _otherAccounts.IsResetProtectedAsync(request.WorkspaceId, request.MemberId, ct);
         if (targetIsOwner)
-            throw new BusinessRuleException("An Owner's second factor cannot be reset in the product.");
+            throw new BusinessRuleException("The second factor of an Owner or an Account administrator cannot be reset here.");
 
         if (await _otherAccounts.IsActiveInAnotherAccountAsync(caller.AccountId, request.WorkspaceId, request.MemberId, ct))
             throw new BusinessRuleException("This person is also a member of another Account, so their second factor cannot be reset here.");
+
+        // The notice's address, read as the Owner before anything is spent.
+        var emails = await _emails.ResolveAsync(request.WorkspaceId, [request.MemberId], ct);
+        if (!emails.TryGetValue(request.MemberId, out var email))
+            throw new NotFoundException(nameof(WorkspaceMember), request.MemberId);
+        var name = (await _actors.FindAsync(request.MemberId, ct))?.Name ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(request.StepUpToken) || _requestContext.SessionId is not { } sessionId)
         {
@@ -84,7 +95,7 @@ public class ResetMemberMfaCommandHandler : IRequestHandler<ResetMemberMfaComman
         if (!proof.Succeeded)
             return proof;
 
-        if (!await _userAccess.ResetMfaAsync(request.MemberId, callerId, ct))
+        if (!await _userAccess.ResetMfaAsync(request.WorkspaceId, request.MemberId, new SecurityNoticeRecipient(email, name), ct))
             throw new NotFoundException(nameof(WorkspaceMember), request.MemberId);
 
         return Result.Success();
