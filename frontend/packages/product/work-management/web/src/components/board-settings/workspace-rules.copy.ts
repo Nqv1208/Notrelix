@@ -179,6 +179,8 @@ export const workspaceRulesEn = {
     matchAll: "All conditions",
     matchAny: "Any condition",
     addGroup: "Group",
+    noPersonOnSchedule:
+      "A scheduled rule has no person who caused it. Remove this condition to save.",
     groupTitle: "Group {{index}}",
     team: "Team",
     since: "Since",
@@ -697,6 +699,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     matchAll: "Tất cả điều kiện",
     matchAny: "Bất kỳ điều kiện nào",
     addGroup: "Cụm điều kiện",
+    noPersonOnSchedule:
+      "Quy tắc theo lịch không có người gây ra. Hãy xoá điều kiện này để lưu.",
     groupTitle: "Cụm {{index}}",
     team: "Nhóm người",
     since: "Tính từ",
