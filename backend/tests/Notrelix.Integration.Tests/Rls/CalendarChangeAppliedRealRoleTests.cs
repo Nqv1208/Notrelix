@@ -3,6 +3,8 @@ using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.BoardGroups;
 using Notrelix.Domain.WorkManagement.Items;
+using Notrelix.Application.Features.Workspaces.Settings.Services;
+using Notrelix.Domain.Workspaces.Workspaces;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 
@@ -38,6 +40,9 @@ public sealed class CalendarChangeAppliedRealRoleTests : IAsyncLifetime
         await using var owner = _fixture.CreateOwnerContext(system);
         owner.BoardGroups.Add(group);
         owner.BoardItems.Add(item);
+        // Not the default zone, so the assertion below shows the zone was read on this login.
+        var workspace = await owner.Workspaces.SingleAsync(w => w.Id == _a.WorkspaceId);
+        workspace.UpdateSettings(WorkspaceSettings.Create(timeZone: "Asia/Tokyo"), _a.User.Id, DateTimeOffset.UtcNow.AddDays(1));
         await owner.SaveChangesAsync();
         _itemId = item.Id;
     }
@@ -53,7 +58,7 @@ public sealed class CalendarChangeAppliedRealRoleTests : IAsyncLifetime
         var rls = new Notrelix.Infrastructure.Data.Rls.RlsSessionContext(
             worker, Microsoft.Extensions.Options.Options.Create(new Notrelix.Application.Common.Data.Rls.RlsOptions { Enabled = true, SetSessionContext = true }), tenant);
         await rls.ApplyAsync(CancellationToken.None);
-        var outcome = await new ApplyCalendarChangeUseCase(worker, FakeDateTimeProvider.WithFixedTime(Now))
+        var outcome = await new ApplyCalendarChangeUseCase(worker, FakeDateTimeProvider.WithFixedTime(Now), new WorkspaceTimeZoneFacts(worker))
             .ApplyAsync(workspaceNamedByFact, _itemId, "Ship it on Friday", new DateTime(2026, 12, 18), _a.User.Id, CancellationToken.None);
         await worker.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -75,7 +80,7 @@ public sealed class CalendarChangeAppliedRealRoleTests : IAsyncLifetime
 
         var item = await ReadAsync();
         item.Name.Should().Be("Ship it on Friday");
-        item.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero));
+        item.DueAt.Should().Be(new DateTimeOffset(2026, 12, 18, 8, 0, 0, TimeSpan.Zero), "17:00 in the workspace's zone");
         item.UpdatedBy.Should().Be(_a.User.Id);
     }
 

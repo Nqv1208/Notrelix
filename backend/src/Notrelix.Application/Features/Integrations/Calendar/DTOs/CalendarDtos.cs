@@ -39,14 +39,16 @@ public record CalendarIntegrationDto(
 );
 
 /// <summary>
-/// How one binding holds an item: the link is kept after the provider removes the event (`ProviderDeleted`), and the conflict is
-/// present while the provider copy differs from what Notrelix holds. Read by those who manage integrations.
+/// How one binding stands to an item: `Linked` when it holds the item (the link is kept after the provider removes the event, shown
+/// as `ProviderDeleted`), and the conflict while the provider copy differs from what Notrelix holds. A binding that does not hold the
+/// item is listed too when it can take it (Push or Both), so the item can be added to it. Read by those who manage integrations.
 /// </summary>
 public record CalendarItemLinkDto(
     Guid IntegrationId,
     string Provider,
     string? CalendarId,
     string SyncDirection,
+    bool Linked,
     bool ProviderDeleted,
     CalendarConflictDto? Conflict
 );

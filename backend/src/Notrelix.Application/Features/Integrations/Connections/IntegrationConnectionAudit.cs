@@ -19,6 +19,9 @@ public static class IntegrationConnectionAudit
     public const string Disconnected = "IntegrationDisconnected";
     public const string CalendarLinked = "IntegrationCalendarLinked";
 
+    /// <summary>The row names the item by id only: the title is the person's text and is never copied into the audit.</summary>
+    public const string CalendarItemPushed = "IntegrationCalendarItemPushed";
+
     /// <summary>The provider refused the refresh token, so the grant is over and the connection needs reauthorization.</summary>
     public const string GrantEnded = "IntegrationGrantEnded";
 
