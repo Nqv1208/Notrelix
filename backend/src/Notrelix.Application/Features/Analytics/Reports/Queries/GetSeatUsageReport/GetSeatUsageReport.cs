@@ -4,7 +4,7 @@ using Notrelix.Application.Features.Billing.Public.Facts;
 
 namespace Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport;
 
-/// <param name="Code">A Billing capability code: MEMBER_SEAT, GUEST_SEAT, STORAGE_GB, AUTOMATION_RULE or WORKSPACE_COUNT.</param>
+/// <param name="Code">A Billing capability code: member seats, guest seats, storage in GB, automation rules or workspaces.</param>
 /// <param name="Used">In use across the whole account now.</param>
 /// <param name="Limit">The plan's limit; null when unlimited or when the plan does not include the capability.</param>
 public sealed record UsageAgainstLimitDto(string Code, bool Included, int Used, int? Limit);
