@@ -806,6 +806,61 @@ describe.each([
     );
   }, 20_000);
 
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-template", locale)}fills a new rule from a built-in template, leaves its targets to be chosen and saves an ordinary rule (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    const startFrom = within(form).getByLabelText(t.form.startFrom);
+    const template = t.form.templates.overdueNotify;
+    choose(startFrom, template.name);
+
+    const name = within(form).getByLabelText(t.form.name);
+    expect((name as HTMLInputElement).value).toBe(template.name);
+    // Overdue means not done: the condition the template adds says so.
+    expect(within(form).getByLabelText(t.form.since).textContent).toContain(
+      t.form.sinceDue,
+    );
+    const save = within(form).getByRole("button", { name: t.form.submit });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    choose(within(form).getByLabelText(t.form.person), "Lan Phạm");
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: template.name,
+          trigger: "ScheduleTrigger",
+          conditions: [{ type: "elapsed", since: "due", days: "1" }],
+          actions: [
+            expect.objectContaining({
+              type: "NotifyMember",
+              message: template.message,
+            }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-template-blank", locale)}starts the form over when the person goes back to a blank rule, and offers no template on an edit (${locale})`, () => {
+    renderRules(copy);
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    const startFrom = within(form).getByLabelText(t.form.startFrom);
+    choose(startFrom, t.form.templates.createdMove.name);
+    choose(startFrom, t.form.startBlank);
+    const name = within(form).getByLabelText(t.form.name);
+    expect((name as HTMLInputElement).value).toBe("");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: new RegExp(`^${t.edit}`) })[0]!,
+    );
+    expect(
+      within(
+        screen.getByRole("form", { name: t.form.editTitle }),
+      ).queryByLabelText(t.form.startFrom),
+    ).toBeNull();
+  });
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-person", locale)}keeps a person or team condition when the trigger becomes a schedule, says why on it and keeps the save locked until it is removed (${locale})`, () => {
     renderRules(copy);
     fireEvent.click(screen.getByRole("button", { name: t.create }));
