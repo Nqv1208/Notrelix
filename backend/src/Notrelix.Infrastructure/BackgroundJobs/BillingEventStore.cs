@@ -117,6 +117,7 @@ internal sealed class BillingEventStore(
                     // An end is applied even when it reads as out of order; the order of the row never goes back for it.
                     if (!row.IsSupersededBy(receipt.ProviderCreatedAt, receipt.ProviderEventId, rank))
                         row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
+                    var tierBefore = row.Tier;
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     var billedBefore = row.BilledQuantity;
                     var membersChanged = facts.Quantity is { } quantity && row.ApplyProviderQuantity(quantity, now) && billedBefore is not null;
@@ -130,7 +131,7 @@ internal sealed class BillingEventStore(
                             row.AccountId,
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
-                            "A provider update moved the subscription to another plan.",
+                            $"A provider update moved the subscription from the {tierBefore} plan to the {row.Tier} plan.",
                             now));
                     }
                     else if (changed)

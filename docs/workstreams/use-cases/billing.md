@@ -70,8 +70,8 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **21** | **16** | **8** | **21** | **32** | **1** |
+| X | BIL-024 Hardening/security | 6 | 3 | 2 | 0 | 1 | 0 | 0 |
+| | **All** | **99** | **20** | **16** | **8** | **22** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -220,7 +220,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | IMPLEMENTING | Built: cross-tenant tests for the plan, capability and invoice reads. Remaining: worker and transactional policy split for billing tables not proven |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Dom | No | No | No | DEFINED | No redaction test |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
-| UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | No | No | No | No | DEFINED | Governance audit contract not used by Billing |
+| UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Every billing change writes an account audit entry, shown only to who holds ViewBilling. Missing: a plan change made at the provider names both tiers but not the person; operator plan changes are in the operator audit only |
 | UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | No | No | No | No | DEFINED | No consumer of the closure fact |
 | UC-BIL-X06 | Keep commercial evidence after product or account deletion | X | System | No | No | No | No | DEFINED | Retention period not decided (Part 4) |
 
@@ -1629,8 +1629,12 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Success.
 - Rules: Product §96; spec BILREQ100; team spec section 70.
 - Acceptance: Given a plan change, then an audit entry names the actor and both plans.
-- Evidence: BE none (domain events only) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Governance audit contract not used by Billing.
+- Evidence: BE account audit entries for customer, subscription, plan, billed members, invoice, cancel/resume, trial, checkout,
+  portal, sales request and card changes; `ListAccountAuditQuery` leaves them out for a reader without ViewBilling · FE the
+  account audit shows the summaries · Design none · Tests `BillingAuditReadRealRoleTests` and the Billing real-role classes ·
+  Real e2e none
+- State: HARDENING — a plan change made at the provider names both tiers but no person (the provider's event names none);
+  operator plan changes are recorded in the operator audit only.
 
 ### UC-BIL-X05 Coordinate Billing when an account closes
 - Capability: X. BIL-024 Hardening/security

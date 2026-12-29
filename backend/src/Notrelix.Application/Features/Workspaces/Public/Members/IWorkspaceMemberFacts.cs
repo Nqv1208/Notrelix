@@ -20,6 +20,9 @@ public interface IWorkspaceMemberFacts
     /// <summary>The active Owners of the Workspace.</summary>
     Task<IReadOnlyList<Guid>> ListActiveOwnerIdsAsync(Guid workspaceId, CancellationToken cancellationToken);
 
+    /// <summary>The live Workspaces of the Account in which the person is an active member, with their role in each.</summary>
+    Task<IReadOnlyList<(Guid WorkspaceId, string Role)>> ListActiveMembershipsAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
+
     /// <summary>The active Owner and Admin members of the Workspace: who manages it and its integrations.</summary>
     Task<IReadOnlyList<Guid>> ListActiveAdministratorIdsAsync(Guid workspaceId, CancellationToken cancellationToken);
 }

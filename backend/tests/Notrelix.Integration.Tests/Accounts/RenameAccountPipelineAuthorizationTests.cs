@@ -280,6 +280,9 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
             RenameAccountCommandHandler>();
         services.AddScoped<AccountAdminChangeLog>();
         services.AddScoped<IActorLookupService, ActorLookupService>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Abstractions.IWorkspaceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IWorkspaceMemberFacts, Notrelix.Application.Features.Workspaces.Members.Services.WorkspaceMemberFacts>();
+        services.AddScoped<Notrelix.Application.Features.Governance.Public.Roles.ICustomRoleHolderFacts, Notrelix.Application.Features.Governance.Roles.CustomRoleHolderFacts>();
         services.AddTransient<
             IRequestHandler<ListAccountAuditQuery, Notrelix.Application.Common.Models.Result<AccountAuditPageDto>>,
             ListAccountAuditQueryHandler>();

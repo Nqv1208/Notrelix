@@ -41,6 +41,19 @@ public sealed class WorkspaceMemberFacts : IWorkspaceMemberFacts
             .Select(m => m.UserId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<(Guid WorkspaceId, string Role)>> ListActiveMembershipsAsync(
+        Guid accountId, Guid userId, CancellationToken cancellationToken)
+    {
+        var rows = await _context.WorkspaceMembers
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(m => m.AccountId == accountId && m.UserId == userId && m.Status == WorkspaceMemberStatus.Active
+                && _context.Workspaces.Any(w => w.Id == m.WorkspaceId && w.DeletedAt == null))
+            .Select(m => new { m.WorkspaceId, m.Role })
+            .ToListAsync(cancellationToken);
+        return rows.Select(m => (m.WorkspaceId, m.Role.ToString())).ToList();
+    }
+
     public async Task<IReadOnlyList<Guid>> ListActiveAdministratorIdsAsync(Guid workspaceId, CancellationToken cancellationToken) =>
         await _context.WorkspaceMembers
             .AsNoTracking()
