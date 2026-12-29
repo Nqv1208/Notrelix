@@ -10422,6 +10422,27 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metric: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub tenants: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub total: ::std::option::Option<i64>,
+        #[serde(
+            rename = "weekStart",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub week_start: ::std::option::Option<::chrono::naive::NaiveDate>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetPlacementDriftPlacementDriftDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -63832,6 +63853,117 @@ pub mod types {
                     last_check: Ok(value.last_check),
                     name: Ok(value.name),
                     state: Ok(value.state),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            metric: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            tenants: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            total: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            week_start: ::std::result::Result<
+                ::std::option::Option<::chrono::naive::NaiveDate>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            fn default() -> Self {
+                Self {
+                    metric: Ok(Default::default()),
+                    tenants: Ok(Default::default()),
+                    total: Ok(Default::default()),
+                    week_start: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            pub fn metric<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric: {e}")
+                    });
+                self
+            }
+            pub fn tenants<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tenants = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for tenants: {e}")
+                    });
+                self
+            }
+            pub fn total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for total: {e}")
+                    });
+                self
+            }
+            pub fn week_start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::naive::NaiveDate>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.week_start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for week_start: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    metric: value.metric?,
+                    tenants: value.tenants?,
+                    total: value.total?,
+                    week_start: value.week_start?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto,
+        > for NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto,
+            ) -> Self {
+                Self {
+                    metric: Ok(value.metric),
+                    tenants: Ok(value.tenants),
+                    total: Ok(value.total),
+                    week_start: Ok(value.week_start),
                 }
             }
         }
@@ -133006,6 +133138,18 @@ let response = client.operator_analytics_projections_list()
     ) -> builder::OperatorAnalyticsProjectionsList<'_> {
         builder::OperatorAnalyticsProjectionsList::new(self)
     }
+    /**Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited
+
+Sends a `GET` request to `/operator/v1/analytics/usage`
+
+```ignore
+let response = client.operator_analytics_usage()
+    .send()
+    .await;
+```*/
+    pub fn operator_analytics_usage(&self) -> builder::OperatorAnalyticsUsage<'_> {
+        builder::OperatorAnalyticsUsage::new(self)
+    }
     /**What operators changed, newest first
 
 Sends a `GET` request to `/operator/v1/audit`
@@ -201067,6 +201211,61 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_analytics_projections_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_analytics_usage`]
+
+[`Client::operator_analytics_usage`]: super::Client::operator_analytics_usage*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorAnalyticsUsage<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> OperatorAnalyticsUsage<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/operator/v1/analytics/usage`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesAnalyticsOperatorUsageTotalDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client } = self;
+            let url = format!("{}/operator/v1/analytics/usage", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_analytics_usage",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
