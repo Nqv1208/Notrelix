@@ -76,7 +76,7 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
-            "SELECT count(*) FROM notifications.email_outbox WHERE template_key = @t AND workspace_id = @w", connection);
+            "SELECT count(*) FROM notifications.email_outbox WHERE starts_with(deduplication_key, @t) AND workspace_id = @w", connection);
         command.Parameters.AddWithValue("t", template);
         command.Parameters.AddWithValue("w", workspaceId);
         return (long)(await command.ExecuteScalarAsync())!;
@@ -95,10 +95,10 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
             _clock.UtcNow = T0.AddDays(day).AddMinutes(1);
             await RunAsync();
             (await RunAsync()).Should().Be(0, "each step is sent once");
-            (await EmailsAsync("billing.payment-overdue", _a.WorkspaceId)).Should().Be(total, $"day {day}");
+            (await EmailsAsync("billing.overdue:", _a.WorkspaceId)).Should().Be(total, $"day {day}");
         }
 
-        (await EmailsAsync("billing.payment-overdue", _b.WorkspaceId)).Should().Be(0);
+        (await EmailsAsync("billing.overdue:", _b.WorkspaceId)).Should().Be(0);
     }
 
     [Fact]
@@ -120,6 +120,6 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         _clock.UtcNow = T0.AddDays(11).AddMinutes(1);
         (await RunAsync()).Should().Be(1);
         (await RunAsync()).Should().Be(0);
-        (await EmailsAsync("billing.trial-ending", _a.WorkspaceId)).Should().Be(1);
+        (await EmailsAsync("billing.trial-ending:", _a.WorkspaceId)).Should().Be(1);
     }
 }
