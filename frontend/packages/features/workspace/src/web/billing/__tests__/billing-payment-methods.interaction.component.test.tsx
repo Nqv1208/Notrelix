@@ -121,7 +121,7 @@ describe("Billing payment methods", () => {
     ]);
     expect(screen.getByText("Visa •••• 4821 hết hạn 01/2027")).toBeTruthy();
     expect(
-      screen.getByText(/Chủ sở hữu không gian làm việc có thể làm việc này/),
+      screen.getByText(/Người quản lý thanh toán có thể làm việc này/),
     ).toBeTruthy();
     expect(screen.getByText(copy.paymentMethods.tagExpiring)).toBeTruthy();
   });

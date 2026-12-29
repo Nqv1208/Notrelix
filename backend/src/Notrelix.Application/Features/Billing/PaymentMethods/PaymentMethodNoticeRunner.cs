@@ -17,7 +17,7 @@ public interface IPaymentMethodNoticeStore
         DateTimeOffset now, Guid? after, int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Sends the notice once: claims the period on the card and queues one email to each Owner of the card's workspace, in one
+    /// Sends the notice once: claims the period on the card and queues one email to each billing manager of the card's workspace, in one
     /// commit. Returns false when the period was already claimed, the card is no longer an active default, or nobody could be
     /// told (then nothing is claimed and a later pass tries again).
     /// </summary>

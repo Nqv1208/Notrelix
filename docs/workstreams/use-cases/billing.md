@@ -866,16 +866,16 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K05 Warn before a card expires or when it is declined (enterprise baseline)
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (notice): the Owners of the workspace the card was added through.
+- Actors and permission: Billing managers (notice) of the workspace the card was added through: its Owners and the active members whose role manages billing.
 - Preconditions: Method expires soon or a charge failed.
 - Input: Method status.
 - Output: In-app and email notice naming who can fix it.
-- Main flow: 1. The worker lists the default cards in the warning window or declined. 2. For each, the rule that the page also uses decides the warning: expiring from the first day of the month before the expiry month, expired from the month after it, declined after a failed payment (applied from the provider's payment-failed event, cleared by the next paid invoice). 3. The worker claims the period on the card and queues one email to each Owner in the same commit. The page shows the same warning as a banner that names the card and says Owners can fix it.
+- Main flow: 1. The worker lists the default cards in the warning window or declined. 2. For each, the rule that the page also uses decides the warning: expiring from the first day of the month before the expiry month, expired from the month after it, declined after a failed payment (applied from the provider's payment-failed event, cleared by the next paid invoice). 3. The worker claims the period on the card and queues one email to each billing manager in the same commit. The page shows the same warning as a banner that names the card and says people who manage billing can fix it.
 - No-op / rejection / concurrency / retry: One notice per period.
 - UI states: Banner.
 - Rules: Product §29; enterprise baseline (Stripe, Atlassian), Part 5.
 - Acceptance: Given a card expiring next month, when the worker runs twice, then one notice is sent.
-- Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `ProviderCardSync` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per Owner per period) · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the banner of a card that expires next month)
+- Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `BillingManagerReader`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `ProviderCardSync` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per billing manager per period) · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the banner of a card that expires next month)
 - State: INTEGRATING — Notices are an email and the in-app banner; no Collaboration inbox notification was written because no billing intent contract exists there (see Lane decisions). The email and a declined payment were not driven on the real stack, and the banner is not measured against `qua-han`.
 
 ## L. BIL-012 Invoice lifecycle
@@ -1767,6 +1767,7 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-13 UC-BIL-K04: the last card is refused only while an Active, PastDue or Unpaid subscription above Free exists; a trial or a Free account may remove its only card, because a charge has nowhere to go only once money is owed.
 - 2026-12-13 UC-BIL-K04: payment method changes are not written to the account admin change log, because adding an audit kind touches the Accounts area; the row (created_by, updated_by, version, Removed) is the history for now.
 - 2026-12-13 UC-BIL-K05: the notice goes to the Owners of the workspace the card was added through, as email and as the page banner, one per card and period (an expiry month, or one failed charge); an inbox notification needs a billing intent contract in Collaboration that does not exist.
+- 2026-12-29 UC-BIL-K05: the notice goes to the billing managers of that workspace (Owners and holders of a role that manages billing), the same people the page names.
 - 2026-12-13 UC-BIL-K05: a card counts as expiring from the first day of the month before its expiry month and as expired from the month after it (valid through the end of the expiry month, UTC), the same rule on the page and in the worker.
 - 2026-12-13 UC-BIL-K05: a failed payment marks the default card declined once per streak and the next paid invoice clears it, so provider retries do not repeat the notice.
 - 2026-12-13 UC-BIL-K01: the add flow has no artboard in `Final-Billing.dc.html` (it shows the card row and an Đổi thẻ link only); it is drawn in the Final-* shell as a box with in-place confirmation, and no canvas was published.

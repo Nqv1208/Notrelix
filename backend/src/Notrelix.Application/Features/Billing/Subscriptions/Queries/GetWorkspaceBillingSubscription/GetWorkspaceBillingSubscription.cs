@@ -2,8 +2,6 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Trials;
-using Notrelix.Application.Features.Governance.Public.Roles;
-using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription;
@@ -78,8 +76,7 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
     IBillingDbContext context,
     ICurrentRequestContext requestContext,
     BillingStandingReader standing,
-    IWorkspaceMemberFacts members,
-    ICustomRoleHolderFacts roleHolders,
+    BillingManagerReader billingManagers,
     IActorLookupService actors)
     : IRequestHandler<GetWorkspaceBillingSubscriptionQuery, Result<BillingSubscriptionOverviewDto>>
 {
@@ -133,17 +130,11 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
 
     private async Task<IReadOnlyList<BillingManagerDto>> ManagersAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
-        var owners = await members.ListActiveOwnerIdsAsync(workspaceId, cancellationToken);
-        // A role stays assigned while its holder is suspended, so only active members count.
-        var delegated = (await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken))
-            .Intersect(await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken))
-            .Except(owners)
-            .ToList();
-        var names = (await actors.FindManyAsync([.. owners, .. delegated], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
-        return owners.Select(id => (Id: id, IsOwner: true))
-            .Concat(delegated.Select(id => (Id: id, IsOwner: false)))
-            .Where(m => names.ContainsKey(m.Id))
-            .Select(m => new BillingManagerDto(m.Id, names[m.Id], m.IsOwner))
+        var managers = await billingManagers.ListAsync(workspaceId, cancellationToken);
+        var names = (await actors.FindManyAsync([.. managers.Select(m => m.UserId)], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
+        return managers
+            .Where(m => names.ContainsKey(m.UserId))
+            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner))
             .OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
