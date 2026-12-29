@@ -44,6 +44,10 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapGetSeatUsageReport();
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/composed-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetComposedReport();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-report")
             .WithTags("Analytics")

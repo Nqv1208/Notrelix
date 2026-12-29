@@ -662,6 +662,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/composed-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the work, documents, collaboration, automation and integration reports of a workspace over the same weeks
+         * @description Workspace members. Each section says ready, not_permitted or unavailable; a section that is not ready has no data, never zeros. complete is false when a source could not be read.
+         */
+        get: operations["Analytics.Reports.GetComposedReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -12661,6 +12681,38 @@ export interface components {
             generatedAt?: string;
             report?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkReportDto"];
         };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            weeks?: number;
+            complete?: boolean;
+            work?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto"];
+            documents?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto"];
+            collaboration?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto"];
+            automation?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto"];
+            integrations?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkspaceReportDto"];
+        };
         "Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto": {
             category?: string | null;
             /** Format: int32 */
@@ -17703,6 +17755,57 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetComposedReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

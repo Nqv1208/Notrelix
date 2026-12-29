@@ -13,17 +13,17 @@ internal static class TestBaselinePlans
     public static Plan Free => Build("free", "Free", SubscriptionTier.Free, 1, FreeId,
         (BillingCapabilityCode.AutomationRule, 5), (BillingCapabilityCode.MemberSeat, 10),
         (BillingCapabilityCode.StorageGb, 2), (BillingCapabilityCode.GuestSeat, 5),
-        (BillingCapabilityCode.WorkspaceCount, 1));
+        (BillingCapabilityCode.WorkspaceCount, 1), (BillingCapabilityCode.ConnectionCount, 3));
 
     public static Plan Pro => Build("pro", "Pro", SubscriptionTier.Pro, 1, ProId,
         (BillingCapabilityCode.AutomationRule, 100), (BillingCapabilityCode.MemberSeat, 500),
         (BillingCapabilityCode.StorageGb, 100), (BillingCapabilityCode.GuestSeat, 200),
-        (BillingCapabilityCode.WorkspaceCount, 5));
+        (BillingCapabilityCode.WorkspaceCount, 5), (BillingCapabilityCode.ConnectionCount, 25));
 
     public static Plan Enterprise => Build("enterprise", "Enterprise", SubscriptionTier.Enterprise, 1, EnterpriseId,
         (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
         (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
-        (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null));
+        (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null), (BillingCapabilityCode.ConnectionCount, null));
 
     public static readonly Guid FreeId = Guid.Parse("0b5f0f1e-7a3c-7c10-8a00-000000000001");
     public static readonly Guid ProId = Guid.Parse("0b5f0f1e-7a3c-7c10-8a00-000000000002");

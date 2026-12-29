@@ -1759,6 +1759,86 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/composed-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get the work, documents, collaboration, automation and integration reports of a workspace over the same weeks",
+        "description": "Workspace members. Each section says ready, not_permitted or unavailable; a section that is not ready has no data, never zeros. complete is false when a source could not be read.",
+        "operationId": "Analytics.Reports.GetComposedReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/work-report": {
       "get": {
         "tags": [
@@ -53200,6 +53280,103 @@
           },
           "report": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.WorkReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "weeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "work": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto"
+          },
+          "collaboration": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto"
+          },
+          "integrations": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.WorkspaceReportDto"
           }
         },
         "additionalProperties": false

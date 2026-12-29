@@ -10582,6 +10582,127 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub automation: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub collaboration: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub complete: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub documents: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+        >,
+        #[serde(
+            rename = "generatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub generated_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub integrations: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub weeks: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub work: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub data: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub data: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetCollaborationActivityReportCollaborationActivityReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub data: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetDocumentsActivityReportDocumentsActivityReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub data: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetIntegrationSyncReportIntegrationSyncReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub data: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsReportsWorkspaceReportDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -64615,6 +64736,619 @@ pub mod types {
                     board_id: Ok(value.board_id),
                     generated_at: Ok(value.generated_at),
                     report: Ok(value.report),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            automation: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+                >,
+                ::std::string::String,
+            >,
+            collaboration: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+                >,
+                ::std::string::String,
+            >,
+            complete: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            documents: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+                >,
+                ::std::string::String,
+            >,
+            generated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            integrations: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+                >,
+                ::std::string::String,
+            >,
+            weeks: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            work: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            fn default() -> Self {
+                Self {
+                    automation: Ok(Default::default()),
+                    collaboration: Ok(Default::default()),
+                    complete: Ok(Default::default()),
+                    documents: Ok(Default::default()),
+                    generated_at: Ok(Default::default()),
+                    integrations: Ok(Default::default()),
+                    weeks: Ok(Default::default()),
+                    work: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            pub fn automation<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.automation = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for automation: {e}")
+                    });
+                self
+            }
+            pub fn collaboration<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.collaboration = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for collaboration: {e}")
+                    });
+                self
+            }
+            pub fn complete<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.complete = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for complete: {e}")
+                    });
+                self
+            }
+            pub fn documents<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.documents = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for documents: {e}")
+                    });
+                self
+            }
+            pub fn generated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for generated_at: {e}")
+                    });
+                self
+            }
+            pub fn integrations<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.integrations = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for integrations: {e}")
+                    });
+                self
+            }
+            pub fn weeks<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.weeks = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for weeks: {e}")
+                    });
+                self
+            }
+            pub fn work<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.work = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for work: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    automation: value.automation?,
+                    collaboration: value.collaboration?,
+                    complete: value.complete?,
+                    documents: value.documents?,
+                    generated_at: value.generated_at?,
+                    integrations: value.integrations?,
+                    weeks: value.weeks?,
+                    work: value.work?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto,
+        > for NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto,
+            ) -> Self {
+                Self {
+                    automation: Ok(value.automation),
+                    collaboration: Ok(value.collaboration),
+                    complete: Ok(value.complete),
+                    documents: Ok(value.documents),
+                    generated_at: Ok(value.generated_at),
+                    integrations: Ok(value.integrations),
+                    weeks: Ok(value.weeks),
+                    work: Ok(value.work),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            data: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+                >,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            fn default() -> Self {
+                Self {
+                    data: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            pub fn data<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.data = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for data: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    data: value.data?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfAutomationRunReportDto,
+            ) -> Self {
+                Self {
+                    data: Ok(value.data),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            data: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetCollaborationActivityReportCollaborationActivityReportDto,
+                >,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            fn default() -> Self {
+                Self {
+                    data: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            pub fn data<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetCollaborationActivityReportCollaborationActivityReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.data = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for data: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    data: value.data?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfCollaborationActivityReportDto,
+            ) -> Self {
+                Self {
+                    data: Ok(value.data),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            data: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetDocumentsActivityReportDocumentsActivityReportDto,
+                >,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            fn default() -> Self {
+                Self {
+                    data: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            pub fn data<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetDocumentsActivityReportDocumentsActivityReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.data = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for data: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    data: value.data?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfDocumentsActivityReportDto,
+            ) -> Self {
+                Self {
+                    data: Ok(value.data),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            data: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetIntegrationSyncReportIntegrationSyncReportDto,
+                >,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            fn default() -> Self {
+                Self {
+                    data: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            pub fn data<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetIntegrationSyncReportIntegrationSyncReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.data = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for data: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    data: value.data?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfIntegrationSyncReportDto,
+            ) -> Self {
+                Self {
+                    data: Ok(value.data),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            data: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsReportsWorkspaceReportDto,
+                >,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            fn default() -> Self {
+                Self {
+                    data: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            pub fn data<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsWorkspaceReportDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.data = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for data: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    data: value.data?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsComposedReportSectionDtoOfWorkspaceReportDto,
+            ) -> Self {
+                Self {
+                    data: Ok(value.data),
+                    status: Ok(value.status),
                 }
             }
         }
@@ -130796,6 +131530,24 @@ let response = client.workspaces_search_command_search()
     ) -> builder::WorkspacesSearchCommandSearch<'_> {
         builder::WorkspacesSearchCommandSearch::new(self)
     }
+    /**Get the work, documents, collaboration, automation and integration reports of a workspace over the same weeks
+
+Workspace members. Each section says ready, not_permitted or unavailable; a section that is not ready has no data, never zeros. complete is false when a source could not be read.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/composed-report`
+
+```ignore
+let response = client.analytics_reports_get_composed_report()
+    .workspace_id(workspace_id)
+    .weeks(weeks)
+    .send()
+    .await;
+```*/
+    pub fn analytics_reports_get_composed_report(
+        &self,
+    ) -> builder::AnalyticsReportsGetComposedReport<'_> {
+        builder::AnalyticsReportsGetComposedReport::new(self)
+    }
     /**Get the workspace figures
 
 Owner or Admin. Active members only (suspended and removed people are not counted), the Spaces the caller can see, Teams and pending invitations, and whether the workspace is archived. A Member or Guest is forbidden; a person outside the workspace is told it does not exist. Read-only, so an archived workspace still answers.
@@ -185834,6 +186586,92 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "workspaces_search_command_search",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_reports_get_composed_report`]
+
+[`Client::analytics_reports_get_composed_report`]: super::Client::analytics_reports_get_composed_report*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsReportsGetComposedReport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        weeks: Result<Option<i32>, String>,
+    }
+    impl<'a> AnalyticsReportsGetComposedReport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                weeks: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn weeks<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.weeks = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for weeks failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/composed-report`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsReportsComposedComposedReportDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, weeks } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let weeks = weeks.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/composed-report", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("weeks", &weeks))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_reports_get_composed_report",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

@@ -45,6 +45,9 @@ public interface IBillingUsageReader
     /// <summary>How many non-deleted workspaces the account holds, archived ones included.</summary>
     Task<int> CountWorkspacesAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>How many live (not deleted, not revoked) integration connections the workspace holds, every provider.</summary>
+    Task<int> CountConnectionsAsync(Guid workspaceId, CancellationToken cancellationToken);
+
     /// <summary>True when the user is an active Owner of the account.</summary>
     Task<bool> IsAccountOwnerAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
 }

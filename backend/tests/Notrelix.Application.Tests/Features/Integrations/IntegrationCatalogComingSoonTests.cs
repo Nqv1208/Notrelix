@@ -42,12 +42,15 @@ public class IntegrationCatalogComingSoonTests
     [MemberData(nameof(Keys))]
     public async Task StartingAuthorization_ForAPlannedProvider_IsRefused_AndBuildsNoAddress(string key)
     {
+        using var context = new TestIntegrationDbContext(new DbContextOptionsBuilder<TestIntegrationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var settings = new Mock<IIntegrationProviderSettings>();
         settings.Setup(s => s.IsConfigured(It.IsAny<IntegrationProvider>())).Returns(true);
         var client = new Mock<IIntegrationOAuthClient>();
         var state = new Mock<IIntegrationOAuthStateProtector>();
         var handler = new StartIntegrationAuthorizationQueryHandler(
-            settings.Object, client.Object, state.Object, new FakeCurrentRequestContext().AsUser(Guid.NewGuid()));
+            settings.Object, client.Object, state.Object, new FakeCurrentRequestContext().AsUser(Guid.NewGuid()),
+            context, IntegrationBillingFacts.Allowing().Object);
 
         var result = await handler.Handle(new StartIntegrationAuthorizationQuery(WorkspaceId, key, "https://api.example.test"), default);
 
