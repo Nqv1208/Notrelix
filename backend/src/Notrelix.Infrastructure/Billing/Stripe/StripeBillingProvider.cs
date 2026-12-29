@@ -153,6 +153,20 @@ internal sealed class StripeBillingProvider(
             cancellationToken);
     }
 
+    public async Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(
+        string providerCustomerId, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("cus_", providerCustomerId))
+            return BillingProviderResult<ProviderSubscriptions>.Failure(BillingProviderErrors.Rejected, retryable: false);
+        // shortcut: one page of 100, follow has_more if one customer ever holds more subscriptions than that
+        return await GetAsync(
+            $"v1/subscriptions?customer={providerCustomerId}&status=all&limit=100", "a subscription list",
+            root => root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
+                ? new ProviderSubscriptions([.. data.EnumerateArray().Select(s => s.GetRawText())])
+                : null,
+            cancellationToken);
+    }
+
     private sealed record SubscriptionItemLine(string Id, int Quantity);
 
     /// <summary>The one line of the subscription. With several, none is known to be the members, so nothing is changed.</summary>
