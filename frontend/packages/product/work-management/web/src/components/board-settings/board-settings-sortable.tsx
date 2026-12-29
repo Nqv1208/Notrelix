@@ -56,7 +56,10 @@ export function SortableList({
   children,
 }: {
   ids: readonly string[];
-  onReorder: (ids: string[]) => ReorderOutcome | Promise<ReorderOutcome>;
+  onReorder: (
+    ids: string[],
+    movedId: string,
+  ) => ReorderOutcome | Promise<ReorderOutcome>;
   /** What a screen reader hears after a move by Alt+Arrow (position is 1-based). */
   announce?: (id: string, position: number, total: number) => string;
   children: (order: readonly string[]) => ReactNode;
@@ -81,7 +84,7 @@ export function SortableList({
       setOrder(next);
       let failed = false;
       try {
-        const outcome = await onReorder(next);
+        const outcome = await onReorder(next, movedId);
         failed = typeof outcome === "object" && outcome !== null && !outcome.ok;
       } catch {
         failed = true;
