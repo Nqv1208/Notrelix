@@ -57,3 +57,10 @@ FROM pg_policies
 WHERE schemaname IN ('account', 'identity', 'workspace', 'governance', 'authz', 'work', 'docs', 'collab', 'chat', 'automation', 'integration', 'billing', 'reporting', 'search', 'notifications', 'activity', 'analytics', 'events', 'messaging', 'audit', 'ops')
 GROUP BY schemaname
 ORDER BY schemaname;
+
+-- 5. audit.security_events is read by no tenant scope through the application login: a row about a person has no
+--    account or workspace, and the only other door is the operator function of 059.
+SELECT schemaname, tablename, policyname, 'APP_READS_SECURITY_EVENTS' AS issue
+FROM pg_policies
+WHERE schemaname = 'audit' AND tablename = 'security_events'
+  AND 'notrelix_app' = ANY(roles) AND cmd IN ('SELECT', 'ALL') AND qual <> 'false';
