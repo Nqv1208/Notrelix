@@ -1,6 +1,5 @@
 using Notrelix.Application.Features.Governance.Public.Roles;
 using Notrelix.Application.Features.Workspaces.Public.Members;
-using Notrelix.Domain.Governance.Permissions;
 
 namespace Notrelix.Application.Features.Billing.Subscriptions;
 
