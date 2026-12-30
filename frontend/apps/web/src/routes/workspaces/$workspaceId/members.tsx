@@ -43,6 +43,7 @@ import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
 import { useInviteSeats } from "./billing/use-invite-seats";
+import { useBillingManagers } from "./billing/use-billing";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import {
   toastFailure,
@@ -250,10 +251,14 @@ export function MembersPage() {
     changeBuiltInRole,
   });
 
+  // Seats are a billing figure: asked only for a person the billing managers name.
+  const billingManagers = useBillingManagers(
+    workspaceId,
+    viewer.canListMembers,
+  );
   const inviteSeats = useInviteSeats(
     workspaceId,
-    // Whoever may invite may also hold billing; for anyone else the read is refused and the dialog says nothing.
-    viewer.role === "owner" || viewer.role === "admin",
+    billingManagers.some((manager) => manager.userId === viewer.userId),
   );
 
   const onInvite = useCallback(

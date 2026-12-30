@@ -35,6 +35,8 @@ public sealed class SeatUsageReportAppRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "seats-a@example.com", "Aaa", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "seats-b@example.com", "Bbb", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         // The Owner and seven members are eight seats.
         for (var n = 1; n <= 7; n++)
             _member = await AppRoleMembers.AddAsync(_fixture, _a, $"Mem{n}", WorkspaceRole.Member, WorkspaceMemberStatus.Active, "hash");
