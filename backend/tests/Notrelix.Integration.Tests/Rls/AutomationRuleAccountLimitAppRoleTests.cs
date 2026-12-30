@@ -138,6 +138,9 @@ public sealed class AutomationRuleAccountLimitAppRoleTests : IAsyncLifetime
         (await UsedRulesAsync(_first)).Should().Be(0);
         await SwitchedOnAsync(_first, FreeLimit);
 
+        // What the cancel notice would name agrees with the count.
+        (await NamedRuleSlotsAsync()).Should().Be(FreeLimit);
+
         // Restored, the account is over its limit: everything stays on and only another one is refused.
         await ChangeWorkspaceAsync(_second, w => w.Restore(_a.User.Id, DateTimeOffset.UtcNow));
         (await UsedRulesAsync(_first)).Should().Be(FreeLimit * 2);
@@ -259,6 +262,24 @@ public sealed class AutomationRuleAccountLimitAppRoleTests : IAsyncLifetime
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         while ((long)(await waiting.ExecuteScalarAsync(deadline.Token))! < count)
             await Task.Delay(20, deadline.Token);
+    }
+
+    private async Task<long> NamedRuleSlotsAsync()
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(_fixture.AppConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var command = new Npgsql.NpgsqlCommand(
+            "SELECT set_config('app.current_user_id', @user, true), set_config('app.current_account_id', @account, true), " +
+            "set_config('app.current_workspace_id', @workspace, true)", connection);
+        command.Parameters.AddWithValue("user", _a.User.Id.ToString());
+        command.Parameters.AddWithValue("account", _a.AccountId.ToString());
+        command.Parameters.AddWithValue("workspace", _first.ToString());
+        await command.ExecuteNonQueryAsync();
+        command.CommandText = "SELECT count(*) FROM ops.billing_rule_slot_order(@a, @w)";
+        command.Parameters.AddWithValue("a", _a.AccountId);
+        command.Parameters.AddWithValue("w", _first);
+        return (long)(await command.ExecuteScalarAsync())!;
     }
 
     private async Task<long> VersionAsync(Guid rule)

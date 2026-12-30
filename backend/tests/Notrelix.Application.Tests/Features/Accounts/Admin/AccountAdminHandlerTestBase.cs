@@ -108,7 +108,7 @@ public abstract class AccountAdminHandlerTestBase
     protected sealed class FakeWorkspaces(params Guid[] ids) : IAccountWorkspaceFacts
     {
         public Task<IReadOnlyList<AccountWorkspaceFact>> ListAsync(Guid accountId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<AccountWorkspaceFact>>(ids.Select(i => new AccountWorkspaceFact(i, "WS", "ws", "Active")).ToList());
+            Task.FromResult<IReadOnlyList<AccountWorkspaceFact>>(ids.Select(i => new AccountWorkspaceFact(i, "WS", "ws", "Active", default)).ToList());
     }
 
     protected sealed class FakeTokens : IOneTimeTokenService

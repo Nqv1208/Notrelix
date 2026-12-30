@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Automation.Public.RuleSlots;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Plans;
@@ -12,7 +13,8 @@ namespace Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSub
 /// <see cref="Limit"/> by <see cref="Over"/>. Not included: the account has it now and the next plan does not, so there is no limit
 /// to be over.
 /// </summary>
-public sealed record SubscriptionEndEffectDto(string Code, bool IsIncluded, int? Limit, decimal Used, decimal? Over);
+public sealed record SubscriptionEndEffectDto(
+    string Code, bool IsIncluded, int? Limit, decimal Used, decimal? Over, SubscriptionEndItemsDto? Items = null);
 
 /// <summary>
 /// The plan the account falls back to when its paid plan ends, the day that happens (null when no paid plan is running) and what
@@ -41,6 +43,8 @@ public sealed class PreviewSubscriptionEndQueryHandler(
     BillingLimitResolver limits,
     IBillingCapabilityFacts facts,
     IBillingUsageReader usage,
+    SubscriptionEndItemsReader items,
+    IAccountRuleSlotFacts rules,
     ICurrentRequestContext requestContext,
     IDateTimeProvider clock)
     : IRequestHandler<PreviewSubscriptionEndQuery, Result<SubscriptionEndPreviewDto>>
@@ -56,9 +60,13 @@ public sealed class PreviewSubscriptionEndQueryHandler(
         foreach (var code in BillingCapabilityCode.All)
         {
             var now = await facts.GetCapabilityAsync(accountId, request.WorkspaceId, code, requestedAmount: 0, cancellationToken);
-            var used = code == BillingCapabilityCode.StorageGb
-                ? await usage.StorageUsedGbAsync(accountId, request.WorkspaceId, cancellationToken)
-                : now?.Used ?? 0;
+            // The usage ledger is read under the caller's row visibility, which misses rules of workspaces they do not hold.
+            var used = code switch
+            {
+                BillingCapabilityCode.StorageGb => await usage.StorageUsedGbAsync(accountId, request.WorkspaceId, cancellationToken),
+                BillingCapabilityCode.AutomationRule => (await rules.ListAsync(accountId, request.WorkspaceId, cancellationToken)).Count,
+                _ => now?.Used ?? 0,
+            };
             var then = await limits.ResolveOnPlanAsync(
                 accountId, request.WorkspaceId, code, next, endsAt ?? clock.UtcNow, cancellationToken);
 
@@ -69,7 +77,9 @@ public sealed class PreviewSubscriptionEndQueryHandler(
             }
             else if (then.Max is { } max && used > max)
             {
-                effects.Add(new SubscriptionEndEffectDto(code, IsIncluded: true, max, used, used - max));
+                var named = await items.ReadAsync(
+                    accountId, request.WorkspaceId, code, (int)Math.Ceiling(used - max), cancellationToken);
+                effects.Add(new SubscriptionEndEffectDto(code, IsIncluded: true, max, used, used - max, named));
             }
         }
 

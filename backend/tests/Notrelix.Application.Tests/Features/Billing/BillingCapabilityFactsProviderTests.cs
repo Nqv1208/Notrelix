@@ -53,8 +53,11 @@ public class BillingCapabilityFactsProviderTests
 
     private void SetupUsage(params FeatureUsageLedger[] ledger)
     {
-        var mock = TestBillingDbSet.Create(ledger.ToList());
-        _contextMock.Setup(c => c.FeatureUsageLedger).Returns(mock.Object);
+        _contextMock.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(ledger.ToList()).Object);
+        _usageReader
+            .Setup(r => r.GetCapacityUsedAsync(
+                AccountId, It.IsAny<Guid?>(), BillingCapabilityCode.AutomationRule, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ledger.Where(l => l.AccountId == AccountId).Sum(l => l.Delta));
     }
 
     private static Entitlement ActiveEntitlement(

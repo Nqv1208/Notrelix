@@ -10,6 +10,12 @@ export interface BillingEndEffectDto {
   readonly code: string;
   readonly limit: number | null;
   readonly used: number;
+  /** Which things are over, when the limit counts things with names. */
+  readonly items?: {
+    readonly names: readonly string[];
+    readonly more: number;
+    readonly hidden: number;
+  };
 }
 
 /** What the end of the paid plan would mean, as the backend works it out. */
@@ -69,12 +75,53 @@ export function BillingEndEffects({
             {effects.map((effect) => (
               <li key={effect.code} className={cn(BOX_TEXT, "text-foreground")}>
                 {words(effect)}
+                {effect.items && (
+                  <OverItems copy={copy} formatters={formatters} {...effect} />
+                )}
               </li>
             ))}
           </ul>
+          {effects.some((effect) => effect.items) && (
+            <p className={cn(BOX_TEXT, "mt-1")}>{copy.order}</p>
+          )}
           <p className={cn(BOX_TEXT, "mt-1")}>{copy.stays}</p>
         </>
       )}
     </div>
+  );
+}
+
+/** The names the person may see, then how many more there are and how many are not named to them. */
+function OverItems({
+  copy,
+  formatters,
+  code,
+  items,
+}: {
+  copy: BillingCopy["subscription"]["end"]["effects"];
+  formatters: BillingFormatters;
+  code: string;
+  items?: BillingEndEffectDto["items"];
+}) {
+  if (!items) return null;
+  const { names, more, hidden } = items;
+  return (
+    <ul className="m-0 mt-0.5 flex list-[circle] flex-col pl-4 text-muted-foreground">
+      {names.map((name, index) => (
+        <li key={`${index}:${name}`} className="break-words">
+          {name}
+        </li>
+      ))}
+      {more > 0 && (
+        <li>{formatCopy(copy.more, { count: formatters.number(more) })}</li>
+      )}
+      {hidden > 0 && (
+        <li>
+          {formatCopy(copy.hidden[code] ?? copy.hiddenOther, {
+            count: formatters.number(hidden),
+          })}
+        </li>
+      )}
+    </ul>
   );
 }

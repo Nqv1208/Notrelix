@@ -12864,6 +12864,10 @@ pub mod types {
         )]
         pub is_included: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub limit: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub over: ::std::option::Option<f64>,
@@ -12872,6 +12876,22 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndEffectDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndEffectDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub hidden: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub more: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub names: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
             Default::default()
         }
     }
@@ -75338,6 +75358,12 @@ pub mod types {
                 ::std::option::Option<bool>,
                 ::std::string::String,
             >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+                >,
+                ::std::string::String,
+            >,
             limit: ::std::result::Result<
                 ::std::option::Option<i32>,
                 ::std::string::String,
@@ -75357,6 +75383,7 @@ pub mod types {
                 Self {
                     code: Ok(Default::default()),
                     is_included: Ok(Default::default()),
+                    items: Ok(Default::default()),
                     limit: Ok(Default::default()),
                     over: Ok(Default::default()),
                     used: Ok(Default::default()),
@@ -75385,6 +75412,22 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for is_included: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
                     });
                 self
             }
@@ -75436,6 +75479,7 @@ pub mod types {
                 Ok(Self {
                     code: value.code?,
                     is_included: value.is_included?,
+                    items: value.items?,
                     limit: value.limit?,
                     over: value.over?,
                     used: value.used?,
@@ -75452,9 +75496,104 @@ pub mod types {
                 Self {
                     code: Ok(value.code),
                     is_included: Ok(value.is_included),
+                    items: Ok(value.items),
                     limit: Ok(value.limit),
                     over: Ok(value.over),
                     used: Ok(value.used),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+            hidden: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            more: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            names: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+            fn default() -> Self {
+                Self {
+                    hidden: Ok(Default::default()),
+                    more: Ok(Default::default()),
+                    names: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+            pub fn hidden<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.hidden = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for hidden: {e}")
+                    });
+                self
+            }
+            pub fn more<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.more = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for more: {e}")
+                    });
+                self
+            }
+            pub fn names<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.names = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for names: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    hidden: value.hidden?,
+                    more: value.more?,
+                    names: value.names?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+        >
+        for NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsQueriesPreviewSubscriptionEndSubscriptionEndItemsDto,
+            ) -> Self {
+                Self {
+                    hidden: Ok(value.hidden),
+                    more: Ok(value.more),
+                    names: Ok(value.names),
                 }
             }
         }

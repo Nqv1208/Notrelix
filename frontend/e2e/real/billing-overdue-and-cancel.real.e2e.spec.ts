@@ -207,9 +207,53 @@ test("a plan ends at the period end only when the provider says so, can be kept 
     page.getByText("What the account uses today fits the Free plan."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Not now" }).click();
-  await createOwnedWorkspace(page, `Second ${now}`);
+  const second = await createOwnedWorkspace(page, `Second ${now}`);
+  // Six rules switched on, one more than Free holds: the sixth is the one listed as over.
+  const boardId = typeof board.data === "string" ? board.data : board.data!.id;
+  const { lists } = await apiRead<{ lists: { id: string }[] }>(
+    page,
+    `/boards/${boardId}/full`,
+  );
+  const rules = `/workspaces/${account.workspaceId}/automations`;
+  for (let index = 1; index <= 6; index++) {
+    const made = await apiWrite<string>(page, "POST", rules, {
+      name: `Rule number ${index}`,
+      boardId,
+      triggerEvent: "ItemCreated",
+      triggerConfiguration: "{}",
+      actions: [
+        {
+          type: "MoveItem",
+          configuration: JSON.stringify({ targetGroupId: lists[1]!.id }),
+        },
+      ],
+    });
+    expect(made.status, `create rule ${index}`).toBeLessThan(300);
+    const { version } = (
+      await apiRead<{ id: string; version: number }[]>(
+        page,
+        `${rules}?boardId=${boardId}`,
+      )
+    ).find((rule) => rule.id === made.data)!;
+    expect(
+      (
+        await apiWrite(page, "PATCH", `${rules}/${made.data}/enabled`, {
+          isEnabled: true,
+          boardId,
+          expectedVersion: version,
+        })
+      ).status,
+      `switch rule ${index} on`,
+    ).toBeLessThan(300);
+  }
   await page.getByRole("button", { name: "Cancel subscription" }).click();
   await expect(page.getByText("2 workspaces, Free allows 1")).toBeVisible();
+  await expect(page.getByText(second.name, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("6 automation rules, Free allows 5"),
+  ).toBeVisible();
+  await expect(page.getByText("Rule number 6", { exact: true })).toBeVisible();
+  await expect(page.getByText("Rule number 1", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel the plan" }).click();
   await expect(
     page.getByText(/The payment provider did not take the request/),
@@ -271,7 +315,6 @@ test("a plan ends at the period end only when the provider says so, can be kept 
   await expect(
     page.getByRole("button", { name: "Cancel subscription" }),
   ).toHaveCount(0);
-  const boardId = typeof board.data === "string" ? board.data : board.data!.id;
   expect(
     (await apiRead<{ title: string }>(page, `/boards/${boardId}`)).title,
   ).toBe("Stays after the plan");

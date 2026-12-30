@@ -55526,6 +55526,30 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "items": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsDto": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "more": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hidden": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

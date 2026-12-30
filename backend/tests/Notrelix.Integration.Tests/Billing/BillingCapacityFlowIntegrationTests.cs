@@ -86,10 +86,30 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
+    private static BillingLimitResolver NewLimits(IBillingDbContext ctx, IDateTimeProvider clock) =>
+        new(ctx, clock,
+            new Notrelix.Application.Features.Billing.Plans.BillingPlanResolver(ctx, clock, new Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader(ctx)));
+
+    // These tests use the owner login, which has no session for the account count to check access against: the count is
+    // read from the ledger directly (its access rule is proven on the application login), the lock stays the real one.
+    private static IBillingUsageReader NewUsage(IBillingDbContext ctx)
+    {
+        var real = new Notrelix.Infrastructure.Billing.BillingUsageReader((ApplicationDbContext)ctx);
+        var usage = new Mock<IBillingUsageReader>();
+        usage.Setup(u => u.LockCapacityAdmissionAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid account, CancellationToken ct) => real.LockCapacityAdmissionAsync(account, ct));
+        usage.Setup(u => u.GetCapacityUsedAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async (Guid account, Guid? _, string code, CancellationToken ct) =>
+                await ctx.FeatureUsageLedger.Where(l => l.AccountId == account && l.FeatureCode == code)
+                    .SumAsync(l => (decimal?)l.Delta, ct) ?? 0);
+        return usage.Object;
+    }
+
     private static BillingCapabilityFactsProvider NewFacts(IBillingDbContext ctx, IDateTimeProvider clock) =>
-        new(ctx, new Notrelix.Infrastructure.Billing.BillingUsageReader((ApplicationDbContext)ctx),
-            new BillingLimitResolver(ctx, clock,
-                new Notrelix.Application.Features.Billing.Plans.BillingPlanResolver(ctx, clock, new Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader(ctx))));
+        new(ctx, NewUsage(ctx), NewLimits(ctx, clock));
+
+    private static BillingCapacityActions NewCapacity(IBillingDbContext ctx, IDateTimeProvider clock) =>
+        new(ctx, NewFacts(ctx, clock), NewUsage(ctx), NewLimits(ctx, clock));
 
     [Fact(DisplayName = "TAC-XPK-BILLING-LAST-SLOT - two concurrent enables, one remaining slot")]
     public async Task TwoConcurrentEnableCommands_OneRemainingSlot_ExactlyOneWins_AndOneSlotConsumed()
@@ -157,9 +177,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         tenant.SetWorkspace(accountId, workspaceId, ownerId);
         await using var context = _db.CreateOwnerContext(tenant);
         await using var tx = await context.Database.BeginTransactionAsync();
-        var capacity = new BillingCapacityActions(
-            context,
-            NewFacts(context, clock.Object));
+        var capacity = NewCapacity(context, clock.Object);
 
         var op = new BillingCapacityOperationIdentity(
             accountId, workspaceId, BillingCapabilityCode.AutomationRule,
@@ -234,7 +252,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
             var tenant = new FakeCurrentTenantContext();
             tenant.SetWorkspace(accountId, workspaceId, ownerId);
             await using var ctx = _db.CreateOwnerContext(tenant);
-            var capacity = new BillingCapacityActions(ctx, NewFacts(ctx, clock.Object));
+            var capacity = NewCapacity(ctx, clock.Object);
             var op = new BillingCapacityOperationIdentity(
                 accountId, workspaceId, BillingCapabilityCode.AutomationRule,
                 Amount: 1, LogicalOperationId: logicalOperationId, SourceResource: sourceResource,
@@ -305,7 +323,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
             var tenant = new FakeCurrentTenantContext();
             tenant.SetWorkspace(accountId, workspaceId, ownerId);
             await using var ctx = _db.CreateOwnerContext(tenant);
-            var capacity = new BillingCapacityActions(ctx, NewFacts(ctx, clock.Object));
+            var capacity = NewCapacity(ctx, clock.Object);
             var op = new BillingCapacityOperationIdentity(
                 accountId, workspaceId, BillingCapabilityCode.AutomationRule,
                 Amount: 1, LogicalOperationId: Guid.CreateVersion7(), SourceResource: sourceResource,
@@ -356,9 +374,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         tenant.SetWorkspace(accountId, workspaceId, ownerId);
         await using var context = _db.CreateOwnerContext(tenant);
         await using var tx = await context.Database.BeginTransactionAsync();
-        var capacity = new BillingCapacityActions(
-            context,
-            NewFacts(context, clock.Object));
+        var capacity = NewCapacity(context, clock.Object);
         var op = new BillingCapacityOperationIdentity(
             accountId, workspaceId, BillingCapabilityCode.AutomationRule,
             Amount: 1, LogicalOperationId: Guid.CreateVersion7(), SourceResource: "materialized-history",
@@ -419,9 +435,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
                 ApplyResourceScope: false),
             async ct =>
             {
-                var capacity = new BillingCapacityActions(
-                    context,
-                    NewFacts(context, clock.Object));
+                var capacity = NewCapacity(context, clock.Object);
                 await capacity.ConsumeAsync(new ConsumeCapacityRequest(op), ct);
                 throw new ConflictException("simulated AutomationRule persistence failure");
             },
@@ -503,9 +517,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         tenant.SetWorkspace(accountId, workspaceId, ownerId);
         await using var context = _db.CreateOwnerContext(tenant);
         await using var tx = await context.Database.BeginTransactionAsync();
-        var capacity = new BillingCapacityActions(
-            context,
-            NewFacts(context, clock.Object));
+        var capacity = NewCapacity(context, clock.Object);
 
         // Drive the two-unit grant to full capacity through the real production
         // capacity action: two distinct consumes journal +1 each in the ledger.
@@ -847,7 +859,9 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         services.AddScoped<IBillingCapacityActions>(sp =>
             new BillingCapacityActions(
                 sp.GetRequiredService<IBillingDbContext>(),
-                sp.GetRequiredService<IBillingCapabilityFacts>()));
+                sp.GetRequiredService<IBillingCapabilityFacts>(),
+                NewUsage(sp.GetRequiredService<IBillingDbContext>()),
+                NewLimits(sp.GetRequiredService<IBillingDbContext>(), sp.GetRequiredService<IDateTimeProvider>())));
 
         services.AddScoped<
             IRequestHandler<CreateAutomationRuleCommand, Result<Guid>>,

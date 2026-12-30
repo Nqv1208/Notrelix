@@ -55,7 +55,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
-| I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 1 | 3 | 0 |
+| I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | J | BIL-010 Billing administration | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 1 | 0 | 0 | 0 | 4 | 1 |
@@ -66,12 +66,12 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | Q | BIL-017 Provider state reconciliation | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 2 | 0 | 1 | 6 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
-| T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 1 | 3 | 0 |
+| T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 1 | 3 | 0 |
-| | **All** | **95** | **12** | **7** | **3** | **8** | **64** | **1** |
+| | **All** | **95** | **12** | **7** | **3** | **6** | **66** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -157,7 +157,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-I02 | Give a capacity slot back when the resource is deleted | I | Producer context (Automation rule deletion) | Yes | No | No | No | DONE | |
 | UC-BIL-I03 | Keep committed usage when a limit shrinks | I | System | Yes | Real | No | plan-limits | DONE | Usage over a smaller limit stays; only new use is refused |
 | UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | No | No | No | No | DEFINED | No repair command |
-| UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | HARDENING | Counts per capability shown; the over-limit things are not named |
+| UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | DONE | Names the caller may see; the rest are counted. Stored files are a size, not a list |
 | UC-BIL-J01 | Let account Owners and delegates view billing | J | Account Owner, delegate | Yes | Real | No | billing-plan | DONE | Account Owners and delegates only |
 | UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | DONE | Through a custom role; an account Owner decides |
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | Yes | Real | chi-xem | No | DONE | View-only page names the managers |
@@ -203,7 +203,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
 | UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Billing managers | Yes | Real | tong-quan | feature-availability | DONE | Loading, error, forbidden, offline and conflict proven |
-| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | Screen review and real run done; holding invitations back is a product point |
+| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | DONE | The dialog says how many can join; an invitation takes no seat |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | DONE | A plan refusal names an account owner; a missing permission names who can grant access |
 | UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | DONE | The notice says seats are not bought |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
@@ -662,16 +662,16 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 ### UC-BIL-I01 Take one capacity slot for a new quota-bearing resource
 - Capability: I. BIL-009 Usage limit enforcement handoff
 - Actors and permission: Producer context (Automation rule creation).
-- Preconditions: Capability has a ceiling; the request is inside the producer's transaction.
+- Preconditions: Capability has a ceiling (the plan's ceiling holds for the whole account, across its workspaces); the request is inside the producer's transaction.
 - Input: Operation identity: account, workspace, capability, amount, logical operation id, source resource, actor, time.
 - Output: Usage row increased and one ledger row appended, atomically with the resource.
-- Main flow: 1. Producer calls `IBillingCapacityActions.ConsumeAsync`. 2. Billing replays or conflicts by logical id. 3. Usage row consumes; ledger row is written in the same transaction.
-- No-op / rejection / concurrency / retry: Replay with same payload returns AlreadyConsumed. Same id with different payload raises `CapacityOperationConflictException`. Over the ceiling the aggregate refuses.
+- Main flow: 1. Producer calls `IBillingCapacityActions.ConsumeAsync`. 2. Billing replays or conflicts by logical id. 3. Billing takes the account's capacity lock, the workspace's usage row consumes and the account's use (`ops.billing_capacity_used`, deleted workspaces left out) is checked against the account's limit; the ledger row is written in the same transaction.
+- No-op / rejection / concurrency / retry: Replay with same payload returns AlreadyConsumed. Same id with different payload raises `CapacityOperationConflictException`. Over the ceiling the request is refused with `limit_reached`; two workspaces racing for the last slot take the lock in turn, so one wins. A grant for one workspace caps that workspace; only a grant above the account's limit lets it go past the account's limit, up to the grant.
 - UI states: Limit reached on the rule form.
 - Rules: Product §92-§95 BIL-031, BIL-032; spec BILREQ035-039, BILREQ107.
 - Acceptance: Given one slot left, when two creates race, then one wins and one is refused. Given a retried id, then one consume.
 - Evidence: BE `Features/Billing/Capacity/BillingCapacityActions.cs`, caller `Features/Automation/Rules/Commands/CreateAutomationRule/CreateAutomationRule.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Automation/Rules/CreateAutomationRuleBillingGateTests.cs`, `backend/tests/Notrelix.Architecture.Tests/LayerRules/BillingCapacitySemanticsArchitectureTests.cs` · Real e2e none
-- State: DONE — A slot is taken when a rule is turned on. Proven on the application login: two requests for the last slot, one wins; a repeat of it takes no second slot (`AutomationPlanDowngradeAppRoleTests`). Automation is the only producer.
+- State: DONE — A slot is taken when a rule is turned on. Proven on the application login: two requests for the last slot, one wins; a repeat of it takes no second slot (`AutomationPlanDowngradeAppRoleTests`), and across two workspaces of one account (`AutomationRuleAccountLimitAppRoleTests`). Automation is the only producer.
 
 ### UC-BIL-I02 Give a capacity slot back when the resource is deleted
 - Capability: I. BIL-009 Usage limit enforcement handoff
@@ -685,7 +685,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §94; spec BILREQ041.
 - Acceptance: Given a deleted rule, when released twice, then capacity returns once.
 - Evidence: BE `Features/Billing/Capacity/BillingCapacityActions.cs`, caller `Features/Automation/Rules/Commands/DeleteAutomationRule/DeleteAutomationRule.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs` · Real e2e none
-- State: DONE — Proven on the application login: a delete sent twice gives the slot back once. A restored rule comes back off and takes a slot only when it is turned on (UC-AUT-A07).
+- State: DONE — Proven on the application login: a delete sent twice gives the slot back once, and a slot given back in one workspace is free for another. Rules of a deleted workspace take no slot; after a restore they count again, stay on, and only another one is refused. A restored rule comes back off and takes a slot only when it is turned on (UC-AUT-A07).
 
 ### UC-BIL-I03 Keep committed usage when a limit shrinks
 - Capability: I. BIL-009 Usage limit enforcement handoff
@@ -720,14 +720,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Actors and permission: Billing managers.
 - Preconditions: Plan below current usage is considered.
 - Input: Target plan.
-- Output: List of capabilities that go over and what becomes read-only.
+- Output: The capabilities that go over, the things over each limit by name where the caller may see them, and that only adding more is refused.
 - Main flow: 1. Manager opens the preview. 2. Billing compares usage to target limits. 3. UI lists effects.
 - No-op / rejection / concurrency / retry: Read only; nothing changes.
 - UI states: Loading, success, error, destructive confirmation (none: non-destructive).
 - Rules: Product §102; spec BILREQ023.
 - Acceptance: Given 8 rules and a target limit of 5, when previewed, then 3 over-limit rules are listed.
-- Evidence: BE `GET /workspaces/{workspaceId}/billing/subscription/end-preview` (`Billing.Subscription.PreviewEnd`, `ViewBilling`), `PreviewSubscriptionEndQueryHandler`, `BillingLimitResolver.ResolveOnPlanAsync` · FE `billing-end-effects.tsx` in `billing-subscription-surface.tsx`, `billing/billing-api.ts` (`endPreview`) · Design none (drawn from the page's own parts) · Tests Application `PreviewSubscriptionEndQueryHandlerTests` (over, exactly at the limit, a lost capability, a grant that outlives the plan, a usage read that fails), Integration `BillingNonMemberDisclosureTests` (outsiders get one answer), component `billing-subscription.interaction.component.test.tsx` (`cancel-over-limit`, `cancel-fits`, `cancel-checking`, `cancel-check-failed`) · Real e2e `billing-overdue-and-cancel.real.e2e.spec.ts` (everything fits; with a second workspace, two against one; passed 2026-12-30)
-- State: HARDENING — Built and proven (real run of 2026-12-30 on the real backend: `billing-overdue-and-cancel` passed with two workspaces against one; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark): before a paid plan is cancelled the page lists each capability the account uses above the last day's limit, as used against allowed. The drawn page `ha-goi` is for a lower paid plan (UC-BIL-R04). Missing for DONE: the acceptance line asks for the 3 over-limit rules to be listed and the page gives the count, not their names. Decide whether counts are enough.
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/subscription/end-preview` (`Billing.Subscription.PreviewEnd`, `ViewBilling`), `PreviewSubscriptionEndQueryHandler`, `BillingLimitResolver.ResolveOnPlanAsync`, `SubscriptionEndItemsReader` over the published ports of Workspaces, Automation and Integrations, `061_billing_over_limit.sql` · FE `billing-end-effects.tsx` in `billing-subscription-surface.tsx`, `billing/billing-api.ts` (`endPreview`) · Design none (drawn from the page's own parts) · Tests Application `PreviewSubscriptionEndQueryHandlerTests` (over, exactly at the limit, a lost capability, a grant that outlives the plan, a usage read that fails), Integration `BillingNonMemberDisclosureTests` (outsiders get one answer), `BillingOverLimitNamesRealRoleTests` (real logins: hidden workspace and other account never named), component `billing-subscription.interaction.component.test.tsx` (`cancel-over-limit`, `cancel-fits`, `cancel-checking`, `cancel-check-failed`) · Real e2e `billing-overdue-and-cancel.real.e2e.spec.ts` (everything fits; the second workspace and the sixth rule are named; passed 2026-12-30)
+- State: DONE — Rule use is the account's, without deleted workspaces: the count, the refusal and the names agree. Built and proven (real run of 2026-12-30: `billing-overdue-and-cancel` passed with a second workspace and six rules against the Free limits; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark): before a paid plan is cancelled the page lists each capability over the last day's limit and names what counts as over, which is what was added after the limit was full; nothing is switched off. At most ten names per limit, then how many more. A name is shown only where the caller may see it: a workspace they belong to, a person they share a workspace with, a rule of a workspace they own, a connection of the current workspace when they own it; the rest are counted. Stored files are a size and are not listed one by one. The drawn page `ha-goi` is for a lower paid plan (UC-BIL-R04).
 
 ## J. BIL-010 Billing administration
 
@@ -1386,14 +1386,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Actors and permission: Workspace Admin inviting people.
 - Preconditions: Seat summary shows no free seat.
 - Input: Emails, role.
-- Output: Invites up to the free seats; for the rest a way to buy seats or ask a manager.
-- Main flow: 1. Dialog loads the seat summary. 2. It sends the allowed ones. 3. It names the manager when the viewer cannot buy.
+- Output: The invitations are sent; a billing manager is told how many of them can join with the free seats and where the plans are.
+- Main flow: 1. Dialog loads the seat summary. 2. It says how many can join when more are invited than seats are free. 3. It sends the invitations.
 - No-op / rejection / concurrency / retry: Server gate is authority (UC-BIL-F01).
 - UI states: Loading, validation error, pending, permission denied.
 - Rules: Product §91, §101; owner decision 46.
-- Acceptance: Given 6 seats left, when 8 are invited, then 6 go and 2 are stopped with a buy link.
+- Acceptance: Given 6 seats left, when 8 are invited, then the dialog says 6 can join and links to the plans, and the 8 invitations are sent (owner decision 2026-12-30: an invitation takes no seat; joining does, UC-BIL-F01).
 - Evidence: BE `GET /workspaces/{workspaceId}/billing/capabilities` (UC-BIL-E02) · FE `invite-seats.tsx` in the invitation dialog, `billing/use-invite-seats.ts`; mock `billing/seat-invite.tsx`, `billing-dialogs.tsx` · Design `Final-Billing.dc.html` `het-cho` (mock dialog) · Tests component `workspace-members.invite-seats.component.test.tsx`, `members-invite-seats.component.test.tsx`, `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e `seat-limit.real.e2e.spec.ts` (with ten of ten taken the dialog says so and links to the plans; passed 2026-12-30)
-- State: HARDENING — Built and proven (real run of 2026-12-30 on the real backend: `seat-limit` passed with ten of ten taken; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark): a billing manager reads the free seats in the invitation dialog, is told when more people are invited than seats are free, and where the plans are. Whoever may not read billing is told nothing about seats. The one gap is the acceptance line itself: an invitation is still sent at the limit, because it takes no seat and joining does (UC-BIL-F01). The drawn dialog `het-cho` holds invitations back and sells seats, and seats are not bought (part 6.1). Missing for DONE: the owner's choice between holding the extra invitations back and rewording the acceptance line.
+- State: DONE — Built and proven (real run of 2026-12-30 on the real backend: `seat-limit` passed with ten of ten taken; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark): a billing manager reads the free seats in the invitation dialog, is told when more people are invited than seats are free, and where the plans are. Whoever may not read billing is told nothing about seats. The drawn dialog `het-cho`, which holds invitations back and sells seats, is not built: owner decision 2026-12-30 keeps the built behaviour, and seats are not bought (part 6.1).
 
 ### UC-BIL-T03 Tell not entitled from not authorized
 - Capability: T. BIL-020 Billing frontend
@@ -1771,3 +1771,5 @@ Not run: reminder emails (UC-BIL-K05, S05, S06; the overdue state was over befor
 - 2026-12-28 UC-BIL-I05: the server compares the use of today with the limits of the day the plan ends, not the browser with the Free plan: a limit an operator granted may still run on that day, and the browser does not see its end date.
 - 2026-12-28 UC-BIL-T02: the invitation dialog tells the Owner about seats and stops nothing. An invitation takes no seat and may be accepted when one is free; holding it back at the limit is what the drawn dialog does and is a decision for the owner.
 - 2026-12-28 UC-BIL-R11 (owner decision): Pro is billed for each member, not for seats bought ahead. A checkout charges for the people who hold a member seat (`ops.billing_account_usage`, at least one; guests are free), and `BillingSeatQuantityRunner` keeps the provider's quantity equal to them after anyone joins or leaves. The rest of the period is prorated on the next invoice (`create_prorations`), also as a credit. The quantity on the subscription (`billed_quantity`) follows the provider's events only, and each change is on the account's history. So nobody buys, quotes, checks or gives back seats: UC-BIL-R10, R11, R12 and Q03 have nothing left to build, and they are retired since 2026-12-29 (part 6.1). Their mock dialogs are still reached by the mock build and were left in place.
+- 2026-12-30 UC-BIL-I05 (owner decision): the things over a limit are listed by name before a paid plan is cancelled. A name is given only where the caller may see it, the rest are counted; the list is what was added after the limit was full, since a limit refuses only new things.
+- 2026-12-30 UC-BIL-T02 (owner decision): an invitation is sent when seats are full, because it takes no seat; the dialog says how many can join. The drawn dialog that holds invitations back is not built.
