@@ -743,7 +743,8 @@ export function AccountSecurityPage() {
           service={service}
           plans={{
             href: accountAdminLinks(workspaceId).billing,
-            open: () => void navigate({ href: accountAdminLinks(workspaceId).billing }),
+            open: () =>
+              void navigate({ href: accountAdminLinks(workspaceId).billing }),
           }}
         />
       }

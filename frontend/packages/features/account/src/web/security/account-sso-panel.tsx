@@ -1022,12 +1022,12 @@ function RequireRow({
             : result.failure === "plan-unknown"
               ? copy.sso.plan.unknown
               : result.failure === "not-ready"
-            ? t.notReady
-            : result.failure === "in-use"
-              ? t.inUse
-              : result.failure === "forbidden"
-                ? copy.sso.forbiddenAction
-                : copy.sso.failed,
+                ? t.notReady
+                : result.failure === "in-use"
+                  ? t.inUse
+                  : result.failure === "forbidden"
+                    ? copy.sso.forbiddenAction
+                    : copy.sso.failed,
       });
   };
   return (
@@ -1138,7 +1138,13 @@ export function AccountSsoPanel({
                   <a
                     href={plans.href}
                     onClick={(event) => {
-                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                      if (
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey
+                      )
+                        return;
                       event.preventDefault();
                       plans.open();
                     }}

@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Security;
 using Notrelix.Application.Features.Billing.Public.Facts;
 
 namespace Notrelix.Application.Features.Accounts.Sso;
