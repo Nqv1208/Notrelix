@@ -35,7 +35,6 @@
  */
 import { defineMockOperation } from "../../operations/types";
 import {
-  created,
   forbidden,
   noContent,
   notFound,
