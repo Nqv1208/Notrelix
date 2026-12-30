@@ -51,23 +51,34 @@ internal sealed class BillingLifecycleStore(
         foreach (var accountId in accountIds)
         {
             context.ChangeTracker.Clear();
-            try
-            {
-                await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-                await rls.ApplyAsync(cancellationToken);
-                context.Subscriptions.Add(Subscription.Create(accountId, free.PlanId, free.Tier, start, end, createdBy: null, now));
-                await context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                created++;
-            }
-            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-            {
-                // Another writer created the account's subscription first: the account has one, which is the goal.
-            }
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+            await rls.ApplyAsync(cancellationToken);
+            if (await TryAddDefaultSubscriptionAsync(context, accountId, free, start, end, now, cancellationToken)) created++;
+            await transaction.CommitAsync(cancellationToken);
         }
 
         context.ChangeTracker.Clear();
         return created;
+    }
+
+    /// <summary>
+    /// Adds the account's default Free subscription in the caller's unit of work. False when another writer created the
+    /// account's subscription first: the account has one, which is the goal. The save's savepoint keeps the unit of work usable.
+    /// </summary>
+    internal static async Task<bool> TryAddDefaultSubscriptionAsync(
+        ApplicationDbContext context, Guid accountId, BillingPlanDefinition free, DateTimeOffset start, DateTimeOffset end,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        context.Subscriptions.Add(Subscription.Create(accountId, free.PlanId, free.Tier, start, end, createdBy: null, now));
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return false;
+        }
     }
 
     public async Task<IReadOnlyList<Guid>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)

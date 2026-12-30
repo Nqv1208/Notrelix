@@ -199,6 +199,58 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
             },
         });
 
+    /// <summary>
+    /// A new account has no subscription row until the lifecycle pass runs, up to a minute later, and checkout does not wait
+    /// for it. A payment event that arrives first is applied to the Free row that pass would have created.
+    /// </summary>
+    [Fact]
+    public async Task TheFirstEventOfAnAccountWithoutASubscriptionRow_IsAppliedAtOnce()
+    {
+        var clock = new MutableClock(T0);
+        using var factory = Host(clock, "price_pro_live");
+        await SeedCustomerAsync(_a);
+        await RecordReceiptAsync(
+            "evt_first_1", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            PricedSubscriptionEvent("evt_first_1", T0, "sub_first_1", "active", "price_pro_live", T0, T0.AddDays(30), "customer.subscription.created"),
+            "sub_first_1", T0, T0);
+
+        (await RunPassAsync(factory)).Should().Be(new BillingEventRunSummary(1, 0, 0, 0, 0));
+
+        (await SubscriptionAsync(_a.AccountId)).ProviderSubscriptionId.Should().Be("sub_first_1");
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.ProId);
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(1);
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _b.AccountId)))
+            .Should().Be(0, "only the account of the event gets a row");
+    }
+
+    [Fact]
+    public async Task AnEventForAClosedAccountWithoutASubscriptionRow_CreatesNone_AndIsParked()
+    {
+        var clock = new MutableClock(T0);
+        using var factory = Host(clock);
+        await SeedCustomerAsync(_a);
+        await OwnerCountAsync(
+            "WITH closed AS (UPDATE account.accounts SET status = 'Suspended' WHERE id = @a RETURNING 1) SELECT count(*) FROM closed",
+            ("a", _a.AccountId));
+        await RecordReceiptAsync(
+            "evt_closed_1", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            SubscriptionEvent("evt_closed_1", "customer.subscription.created", T0, "sub_closed_1", "active", T0, T0.AddDays(30)),
+            "sub_closed_1", T0, T0);
+
+        (await RunPassAsync(factory)).Should().Be(new BillingEventRunSummary(0, 0, 1, 0, 0));
+
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(0);
+    }
+
+    private async Task SeedCustomerAsync(AppRoleTenant tenant)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.BillingCustomers.Add(BillingCustomer.Create(tenant.AccountId, CustomerId, null, T0.AddDays(-1)));
+        await owner.SaveChangesAsync();
+    }
+
     private async Task SeedFreeSubscriptionAsync(AppRoleTenant tenant)
     {
         var system = new FakeCurrentTenantContext();
