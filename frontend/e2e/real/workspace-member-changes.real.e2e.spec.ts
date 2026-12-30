@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiRead, apiWrite, realUsers, signIn } from "./support/real-session";
 import {
+  allowGuestInvites,
   createOwnedWorkspace,
   joinAs,
   membersOf,
@@ -186,6 +187,8 @@ test("an Owner removes a member from the roster; the member loses the workspace 
     page,
     "Remove member",
   );
+  // A workspace starts without guests, and lowering somebody to Guest needs them.
+  await allowGuestInvites(page, workspace.id);
   const first0 = await rowOf(page, workspace.id, first.me.userId);
 
   // A role change moves the member's version, so a removal that still carries the old one is stale.

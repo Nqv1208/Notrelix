@@ -51,8 +51,8 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
 | C | BIL-003 Subscription transition policy | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
 | D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
-| E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 1 | 3 | 0 |
-| F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 1 | 2 | 0 |
+| E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 1 | 3 | 0 |
@@ -66,12 +66,12 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | Q | BIL-017 Provider state reconciliation | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 2 | 0 | 1 | 6 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
-| T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 3 | 1 | 0 |
+| T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 1 | 3 | 0 |
 | U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 1 | 3 | 0 |
-| | **All** | **95** | **12** | **7** | **3** | **12** | **60** | **1** |
+| | **All** | **95** | **12** | **7** | **3** | **8** | **64** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -142,11 +142,11 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | DONE | |
 | UC-BIL-E02 | See what billing grants, with limit and use | E | Billing managers | Yes | Real | tong-quan | feature-availability, billing-plan | DONE | Every granted limit with its use |
 | UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Yes | Part | No | No | DONE | A failing read cannot be produced on the real stack; proven by fault injection |
-| UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | HARDENING | The screenshot review and the real run on this code |
+| UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | DONE | Seats, workspaces and roles say why; proven in a browser |
 | UC-BIL-F01 | Admit a member or guest seat when an invitation is accepted | F | Invited person (server-side gate in Workspaces) | Yes | Mock | het-cho | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | IMPLEMENTING | No product request uses the marker today |
 | UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Yes | Real | No | plan-limits | DONE | A deleted file counts until it is erased (30 days) |
-| UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | HARDENING | The screenshot review and the real run on this code; restoring a workspace is never refused, by decision |
+| UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | DONE | Every way of joining asks the same gate; restoring a workspace is never refused, by decision |
 | UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Dom | No | No | No | DEFINED | Metering is not enabled |
 | UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | No | No | No | No | DEFINED | Depends on UC-BIL-G01 |
 | UC-BIL-H01 | Read current-period usage | H | Billing managers | No | Mock | tong-quan | No | DEFINED | Backend has no metered periods |
@@ -203,9 +203,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
 | UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Billing managers | Yes | Real | tong-quan | feature-availability | DONE | Loading, error, forbidden, offline and conflict proven |
-| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | A billing manager reads the free seats; anyone else is told nothing about them |
-| UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
-| UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | HARDENING | The notice says seats are not bought |
+| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | Screen review and real run done; holding invitations back is a product point |
+| UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | DONE | A plan refusal names an account owner; a missing permission names who can grant access |
+| UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | DONE | The notice says seats are not bought |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | Yes | Real | No | No | DONE | |
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | DONE | Sandbox run 2026-12-30 |
@@ -424,6 +424,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given a plan change, when reconcile runs twice, then entitlements match the new plan once.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingLimitResolver.cs` (an active grant first, the plan of the subscription otherwise), `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanResolver.cs` (which revision applies in each subscription state) · FE none · Design none · Tests Application `BillingCapabilityFactsProviderTests`, `BillingPlanTests` (a kept revision, an archived one, past due, canceled, a plan the catalog no longer holds) · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (limits follow a plan change)
 - State: DONE — Decided 2026-12-24: a limit is worked out from the subscription each time it is read, so a plan change needs no reconcile and there is no second record that can disagree; rows with source Subscription are not made, and nothing caches a limit (UC-BIL-U02). `BillingPlanTests` covers the revision per subscription state; `billing-plan` (real, passed 2026-12-30) shows limits following a plan change.
+
 ### UC-BIL-D02 Grant a manual entitlement override
 - Capability: D. BIL-004 Entitlement model
 - Actors and permission: the platform operator (owner decision 2026-10-31); support access to tenant data is a later, consent-based step and is not part of this.
@@ -481,6 +482,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given Pro, when a billing manager opens billing, then automation shows `N of 100` and seats `N of 500`.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `billing/billing-capabilities-page.tsx`, `billing/billing-api.ts` (`capabilities`) · Design `Final-Billing.dc.html` `tong-quan` · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``GetWorkspaceBillingCapabilitiesTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsagePolicyTests.cs` · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`, `billing-plan.real.e2e.spec.ts`
 - State: DONE — Real run of 2026-12-30 on the real backend: a Pro account reads `N of 100` automation rules and `N of 500` member seats; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark. Compared with `tong-quan`: the artboard's two columns, the use per workspace (UC-BIL-H04) and the metered runs (UC-BIL-G, H) are not built; the page is one column of limits. A mounted or refocused page reads again; there is no push to an open page, and this use case asks for none.
+
 ### UC-BIL-E03 Fail closed when the decision cannot be made
 - Capability: E. BIL-005 Entitlement evaluation
 - Actors and permission: System.
@@ -507,7 +509,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §101; spec BILREQ033, BILREQ056, BILREQ099.
 - Acceptance: Given limit reached, when creation is refused, then the error code is the limit code, not a generic 403.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Billing/Public/BillingRefusal.cs` (one vocabulary: `not_included`, `limit_reached`, `on_hold`, `unavailable`), `ProblemDetailsMapper` (the `planReason` member next to the rule code), `MemberSeatRefusal`, `BillingCapacityActions`, `CreateWorkspace` · FE `frontend/packages/foundation/contracts/src/client/plan-refusal.ts` · Design none · Tests Application `BillingDecisionFailureTests`, `BillingCapacityActionsTests`, `CreateWorkspaceCommandHandlerTests`, `AcceptInvitationCommandHandlerTests`; API `PlanRefusalProblemTests`; Integration `BillingSeatPathsRealRoleTests` (the code and the reason over HTTP on every way of joining) · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` and `workspace-create.real.e2e.spec.ts` (`limit_reached`), `billing-overdue-and-cancel.real.e2e.spec.ts` (`on_hold`), all passed 2026-12-24
-- State: HARDENING — Built: seats, custom roles, workspaces and automation rules say why in `planReason`; the code of the rule that refused stays what it was. Accepting an invitation answered a refused seat as a validation error with a sentence; it answers the same coded refusal as the other ways now. The word `on_hold` is neutral: a person who manages members reads that a payment is overdue, an invited person does not. A stored file over the plan is refused with `attachment.storage_limit_reached` and its reason (UC-BIL-F03). The dialog that gives a built-in role to a person with a custom role names the reason too. Missing for DONE: the screenshot review of the role dialog, the role menu and the create-workspace dialog (Vietnamese, 1440, 1024 and 390 px, light and dark) and the real journeys on this code.
+- State: DONE — Real run of 2026-12-30 on the real backend: `seat-limit`, `workspace-create` and `workspace-member-changes` specs passed; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark for the role dialog, the role menu and the create-workspace dialog. The refusal words named the workspace Owner or nobody; they name an account owner now (decision of 2026-12-29). The overdue refusal (`on_hold`) passed in `billing-overdue-and-cancel`.
 
 ## F. BIL-006 Product entitlement contract
 
@@ -565,7 +567,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §77, §84; spec BILREQ090; cross-team: [cross-team-dependencies](../cross-team-dependencies.md) section 16.
 - Acceptance: Given the seat limit reached, when a member is added directly, then it is refused.
 - Evidence: BE `UpdateMemberRole` (Guest to or from any other role), `CreateWorkspace` (the creator), `AddMember`, `ActivateMember`, `InvitationAcceptanceService`, `AssignCustomRoleCommand`, all through `IBillingSeatGate.AdmitAsync`; `backend/src/Notrelix.Infrastructure/Data/Rls/RlsSqlScripts/018_billing_usage.sql` (one definition of who takes which seat, used by the count and by the check) · FE `workspace-members.copy.ts`, `pending-invitations-menu.tsx`, `create-workspace-dialog.tsx` name the reason and who can change it · Design none (existing dialogs and rows) · Tests Integration `BillingSeatPathsRealRoleTests` (over HTTP on the application role: each way of joining at the limit and with one seat free, guest seats apart, two ways at once for the last seat, workspaces created at once, an account over its limit, a restored workspace, a custom role, a guest with a custom role who becomes a member on a full plan), component `members-custom-role-to-built-in.component.test.tsx`, `SsoSignInAppRoleTests` (a sign-in through SSO makes no workspace member); Application `UpdateMemberRoleSeatTests` · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` (1 passed 2026-12-24: accepting, raising a guest and creating a workspace at the limit), `workspace-create.real.e2e.spec.ts` (a Pro account holds five workspaces and is refused the sixth), `workspace-member-changes.real.e2e.spec.ts` (2 passed)
-- State: HARDENING — Built: two ways passed the limit before and do not now: raising a Guest to a member role, and the creator of a workspace; workspaces created at once could also pass the workspace limit. Never asked, on purpose: signing in through SSO or a verified domain (an Account member, in no workspace), the first workspace of a new account, restoring a workspace (its people were admitted once; nobody new gets in while the account is over). A person with a custom role who is given a built-in role keeps the custom role when the plan refuses the seat: the built-in role is saved first. A Guest whose custom role is based on Member already counts as a member and needs no new seat; one based on Guest does. Missing for DONE: the screenshot review of the role dialog, the role menu and the create-workspace dialog (Vietnamese, 1440, 1024 and 390 px, light and dark) and the real journeys on this code.
+- State: DONE — Real run of 2026-12-30 on the real backend: `seat-limit`, `workspace-create` and `workspace-member-changes` specs passed; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark for the role dialog, the role menu and the create-workspace dialog. The refusal words named the workspace Owner or nobody; they name an account owner now (decision of 2026-12-29). The direct add at the limit stays proven over HTTP by `BillingSeatPathsRealRoleTests`.
 
 ## G. BIL-007 Usage event/record contract
 
@@ -698,6 +700,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given 8 rules and a limit of 5, when a rule is created, then it is refused and the 8 stay.
 - Evidence: BE `BillingCapacityActions.ReconcileLimitsAsync` · FE the notice before a cancellation (UC-BIL-I05) · Design none (the notice is drawn from the page's own parts) · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs` · Real e2e `frontend/e2e/real/plan-limits.real.e2e.spec.ts` (passed 2026-12-25: with two rules on, the limit falls to one; both stay on, the third is refused with `limit_reached`, and a rule over the limit can still be turned off), `billing-plan.real.e2e.spec.ts` (limits follow the plan)
 - State: DONE — Real run of 2026-12-30 on the real backend: `plan-limits` passed (rules stay, the next is refused); the notice before a cancellation passed in `billing-overdue-and-cancel` and was read on screenshots.
+
 ### UC-BIL-I04 Repair capacity from the ledger
 - Capability: I. BIL-009 Usage limit enforcement handoff
 - Actors and permission: System repair path.
@@ -741,6 +744,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given an account Admin who owns a workspace, when they read billing there, then permission denied. Given an account Owner who is a member, then success. Given a delegate, then success until the role is taken away.
 - Evidence: BE `Features/Billing/Plans/Queries/GetWorkspaceBillingPlan/GetWorkspaceBillingPlan.cs`, `Entitlements/Queries/.../GetWorkspaceBillingCapabilities.cs` · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx` (`forbidden` state hides nav) · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``GetWorkspaceBillingCapabilitiesTests.cs` · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts`, `billing-delegate.real.e2e.spec.ts`
 - State: DONE — Product owner decision 2026-12-29: no workspace role holds billing. Proven over HTTP on the application login (`BillingAccountOwnerRealRoleTests`), another account included. Real run of 2026-12-30 on the real backend: the account owner reads it, a workspace admin is refused, a delegate reads it until the role is taken away (`billing-delegate`).
+
 ### UC-BIL-J02 Delegate billing management to a member
 - Capability: J. BIL-010 Billing administration
 - Actors and permission: Account owner.
@@ -754,6 +758,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given a delegate, when they open billing, then they can manage; a non-manager sees view-only.
 - Evidence: BE `CustomRoleRules.EnsureBillingAuthorityAsync`, `ICustomRoleHolderFacts`, `GetWorkspaceBillingSubscriptionQueryHandler` (`managers`) · FE `billing-subscription-surface.tsx`, `account-role-editor-surface.tsx`, `account-role-archive-dialog.tsx` · Tests `CustomRolePipelineIntegrationTests.ABillingRole_IsWrittenAndGivenByAnAccountOwnerOnly_AndManagingIncludesSeeing`, `BillingOverdueAndCancelRealRoleTests.ADelegateWithABillingRole_ManagesIt_AndIsListedBesideTheOwner` · Real e2e `frontend/e2e/real/billing-delegate.real.e2e.spec.ts`
 - State: DONE — Decided 2026-12-28: billing is delegated with a custom role that adds `ManageBilling` (it adds `ViewBilling` with it). Only an account Owner writes such a role, takes the billing actions out of it, gives it to somebody, or archives it while it has holders. Custom roles are part of the Enterprise plan; on the other plans only account Owners are billing managers. Real run of 2026-12-30 on the real backend: `billing-delegate` passed (view only, then manage, listed `Through a role`, then taken away).
+
 ### UC-BIL-J03 Show a view-only billing page to people who cannot manage
 - Capability: J. BIL-010 Billing administration
 - Actors and permission: Workspace people without billing management.
@@ -825,6 +830,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given a Visa ending 4821, when a manager opens billing, then `Visa •••• 4821` is shown.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/payment-methods` (Billing.PaymentMethods.List, `ListPaymentMethodsQueryHandler`, bounded read `ops.list_payment_methods`), `ProviderCardSync` · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/use-payment-methods.ts` · Design `Final-Billing.dc.html` `tong-quan`, `qua-han` (box `Thanh toán`) · Tests Application `PaymentMethodHandlerTests` (warnings, who may only read), Integration `BillingPaymentMethodRealRoleTests` (own account only, another account refused) and `BillingPaymentMethodFlowRealRoleTests` (cards changed on the provider's pages, a late event, an outage, an unknown customer, a reader sees and changes nothing), FE `billing-payment-methods.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts`
 - State: DONE — Real run of 2026-12-30 on the real backend: `billing-payment-methods` passed with cards put in the database (no provider key in that stack; the provider's own pages were run in part 6.2); `Visa •••• 4821` with its declined mark read on screenshots, Vietnamese and English, 1440, 1024 and 390 px, light and dark. Compared by eye with the box of `tong-quan` and `qua-han`, not measured box by box: the built box has its own actions and no bank transfer or invoice address, which are not built.
+
 ### UC-BIL-K03 Replace the default payment method
 - Capability: K. BIL-011 Payment-method lifecycle
 - Actors and permission: Billing managers (`ManageBilling`: Account Owner, or a delegate through a custom role).
@@ -1374,6 +1380,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given a Member, when they open the route, then forbidden and no billing nav.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests `billing-route.component.test.tsx`, `use-subscription-change.component.test.tsx` (conflict), `offline-policy.component.test.tsx` · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
 - State: DONE — Real run of 2026-12-30 on the real backend: forbidden with no billing nav (`billing-plan`, `billing-payment-methods`), and screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark of the page, the error with retry, the offline notice of the app and the refusal of a cancel made on an old version. Route test `billing-route.component.test.tsx`. The plan comparison did not fit a phone (the two subscribe buttons lay over each other); it keeps its columns and scrolls now.
+
 ### UC-BIL-T02 Stop an invitation at the seat limit and offer more seats
 - Capability: T. BIL-020 Billing frontend
 - Actors and permission: Workspace Admin inviting people.
@@ -1385,8 +1392,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, validation error, pending, permission denied.
 - Rules: Product §91, §101; owner decision 46.
 - Acceptance: Given 6 seats left, when 8 are invited, then 6 go and 2 are stopped with a buy link.
-- Evidence: BE `GET /workspaces/{workspaceId}/billing/capabilities` (UC-BIL-E02) · FE `invite-seats.tsx` in the invitation dialog, `billing/use-invite-seats.ts`; mock `billing/seat-invite.tsx`, `billing-dialogs.tsx` · Design `Final-Billing.dc.html` `het-cho` (mock dialog) · Tests component `workspace-members.invite-seats.component.test.tsx`, `members-invite-seats.component.test.tsx`, `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e `seat-limit.real.e2e.spec.ts` (with ten of ten taken the dialog says so and links to the plans; this step is written, not run yet)
-- State: HARDENING — Built: a billing manager reads the free member or guest seats in the invitation dialog, is told when more people are invited than seats are free, that nobody new can join while a payment is overdue, and where the plans are. An invitation is still sent at the limit: it takes no seat, joining does (UC-BIL-F01). Missing: the screenshot review and the real run of this line; whoever may not read billing is told nothing about seats; the drawn dialog `het-cho` holds invitations back and sells seats, which waits for the owner (UC-BIL-R10, J05).
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/capabilities` (UC-BIL-E02) · FE `invite-seats.tsx` in the invitation dialog, `billing/use-invite-seats.ts`; mock `billing/seat-invite.tsx`, `billing-dialogs.tsx` · Design `Final-Billing.dc.html` `het-cho` (mock dialog) · Tests component `workspace-members.invite-seats.component.test.tsx`, `members-invite-seats.component.test.tsx`, `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e `seat-limit.real.e2e.spec.ts` (with ten of ten taken the dialog says so and links to the plans; passed 2026-12-30)
+- State: HARDENING — Built and proven (real run of 2026-12-30 on the real backend: `seat-limit` passed with ten of ten taken; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark): a billing manager reads the free seats in the invitation dialog, is told when more people are invited than seats are free, and where the plans are. Whoever may not read billing is told nothing about seats. The one gap is the acceptance line itself: an invitation is still sent at the limit, because it takes no seat and joining does (UC-BIL-F01). The drawn dialog `het-cho` holds invitations back and sells seats, and seats are not bought (part 6.1). Missing for DONE: the owner's choice between holding the extra invitations back and rewording the acceptance line.
 
 ### UC-BIL-T03 Tell not entitled from not authorized
 - Capability: T. BIL-020 Billing frontend
@@ -1400,7 +1407,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §101; spec BILREQ098, BILREQ099; `DESIGN.md` section 25.
 - Acceptance: Given a limit reached, then the prompt names billing managers; given a permission gap, then it names workspace admins.
 - Evidence: BE UC-BIL-E04 · FE `frontend/packages/features/workspace/src/core/model/errors.ts` (a plan refusal is never shown as a missing permission), `pending-invitations.copy.ts`, `workspace-shell.copy.ts`, `workspace-members.copy.ts` (en and vi), `create-workspace-dialog.tsx` (upgrade offered only for the plan) · Design `Final-Billing.dc.html` `het-cho` · Tests unit `plan-refusal.unit.test.ts`, `workspace-pages-model.unit.test.ts`; component `create-workspace-dialog.forbidden.component.test.tsx`, `pending-invitations-menu.interaction.component.test.tsx`, `members-suspend-activate.component.test.tsx`; API `PlanRefusalProblemTests.AMissingPermission_IsNeverAPlanRefusal` · Real e2e `frontend/e2e/real/seat-limit.real.e2e.spec.ts` (1 passed 2026-12-24: the refusals of the plan name the plan)
-- State: HARDENING — Decided 2026-12-24: the codes stay and `planReason` says why, so no new code per limit was needed; the account owner is named until billing managers exist (UC-BIL-J05). Built: a plan refusal names the account owner and may offer the plan page, a missing permission names who can grant access and never offers an upgrade. The dialog that gives a built-in role to a person with a custom role names the plan or the overdue payment, and says that nothing changed. Missing for DONE: the screenshot review of the role dialog, the role menu and the create-workspace dialog (Vietnamese, 1440, 1024 and 390 px, light and dark) and the real journeys on this code.
+- State: DONE — Real run of 2026-12-30 on the real backend: `seat-limit`, `workspace-create` and `workspace-member-changes` specs passed; screenshots read in Vietnamese and English, 1440, 1024 and 390 px, light and dark for the role dialog, the role menu and the create-workspace dialog. The refusal words named the workspace Owner or nobody; they name an account owner now (decision of 2026-12-29). The missing permission (`Only an owner can change roles.`) is read by an Admin in `workspace-member-changes`.
 
 ### UC-BIL-T04 Say plainly what is not available yet
 - Capability: T. BIL-020 Billing frontend
@@ -1414,7 +1421,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §103 (no final success before reconciliation); spec BILREQ095.
 - Acceptance: Given the real backend, then the notice is visible and no console error appears.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/capabilities` (Billing.Capabilities.List, `GetWorkspaceBillingCapabilitiesQueryHandler`) · FE `billing/billing-capabilities-page.tsx` · Design none · Tests none · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts`
-- State: HARDENING — Invoices left the notice with UC-BIL-L01 and payment methods with UC-BIL-K01. Since the seat purchase was retired (part 6.1) the notice says that seats are not bought.
+- State: DONE — Real run of 2026-12-30 on the real backend: `feature-availability` passed (notice shown, no console error); the notice is on the screenshots of the page.
 
 ## U. BIL-021 Billing events
 
@@ -1521,6 +1528,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Acceptance: Given a user of account A, when they read account B billing, then NotFound.
 - Evidence: BE `backend/src/Notrelix.Infrastructure/Billing/BillingUsageReader.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsagePolicyTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/BillingNonMemberDisclosureTests.cs`, `BillingTableIsolationRealRoleTests` · Real e2e none
 - State: DONE — `BillingNonMemberDisclosureTests` answers an outsider and an unknown workspace the same; `BillingTableIsolationRealRoleTests` proves on the real database logins that the application login reads no row of another account in any billing table, and a new table fails until it is decided on; `BillingPaymentMethodRealRoleTests` and `BillingAccountOwnerRealRoleTests` refuse another account. The operator routes use their own principal, which reads across accounts by design.
+
 ### UC-BIL-X02 Never touch card data or secrets
 - Capability: X. BIL-024 Hardening/security
 - Actors and permission: System.
