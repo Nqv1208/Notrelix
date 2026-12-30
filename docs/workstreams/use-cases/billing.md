@@ -69,9 +69,9 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
+| W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 1 | 3 | 0 |
-| | **All** | **95** | **12** | **7** | **3** | **6** | **66** | **1** |
+| | **All** | **95** | **12** | **7** | **3** | **5** | **67** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -211,7 +211,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
-| UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | HARDENING | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
+| UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | DONE | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | DONE | Request paths and every seeded billing table proven across accounts on the real roles |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
@@ -1510,8 +1510,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, error.
 - Rules: Product §105; spec BILREQ096, BILREQ111.
 - Acceptance: Given a catalog change in the backend, then the page shows it without a frontend release.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API · Design none · Tests `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`
-- State: HARDENING — No route or screen uses a hard-coded catalog, and the unused `features-billing` package with its constants is deleted. Not proven: a catalog change seen in a browser without a frontend release.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`; the plan name comes from the database catalog), `GET /operator/v1/billing/plans` · FE the route's plan card (`billing/billing-api.ts`, `currentName`) and `frontend/apps/operator` read the catalog from the API · Design none · Tests `frontend/packages/dev/mock-backend/src/__tests__/billing-plan.unit.test.ts` · Real e2e `billing-plan.real.e2e.spec.ts`, `billing-catalog-change.real.e2e.spec.ts`
+- State: DONE — No route or screen uses a hard-coded catalog, and the unused `features-billing` package with its constants is deleted. Real run of 2026-12-30: with the built frontend running, the Pro plan's name and price were changed in the database and the plan comparison showed the new ones after a reload (`billing-catalog-change`).
 
 ## X. BIL-024 Hardening/security
 
