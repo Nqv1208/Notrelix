@@ -17,7 +17,7 @@ public sealed record BillingSubscriptionNextChangeDto(string Kind, DateTimeOffse
 public sealed record BillingTrialOfferDto(string PlanCode, string PlanName, int Days);
 
 /// <summary>Somebody who may manage billing from this workspace: an Owner of it, or a holder of a role that adds the right.</summary>
-public sealed record BillingManagerDto(Guid UserId, string Name, bool IsOwner);
+public sealed record BillingManagerDto(Guid UserId, string Name, bool IsOwner, DateTimeOffset? Since = null);
 
 /// <summary>
 /// The subscription of the workspace's account in one read: the plan it is on, its status, its period and its next change, and
@@ -134,7 +134,7 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
         var names = (await actors.FindManyAsync([.. managers.Select(m => m.UserId)], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
         return managers
             .Where(m => names.ContainsKey(m.UserId))
-            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner))
+            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner, m.Since))
             .OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

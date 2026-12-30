@@ -9,13 +9,17 @@ namespace Notrelix.Application.Features.Billing.Subscriptions;
 /// </summary>
 public sealed class BillingManagerReader(IWorkspaceMemberFacts members, ICustomRoleHolderFacts roleHolders)
 {
-    public async Task<IReadOnlyList<(Guid UserId, bool IsOwner)>> ListAsync(Guid workspaceId, CancellationToken cancellationToken)
+    /// <summary>A delegate comes with the day the role was given; an Owner was never assigned to billing.</summary>
+    public async Task<IReadOnlyList<(Guid UserId, bool IsOwner, DateTimeOffset? Since)>> ListAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
         var owners = await members.ListActiveOwnerIdsAsync(workspaceId, cancellationToken);
         // A role stays assigned while its holder is suspended, so only active members count.
-        var delegated = (await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken))
-            .Intersect(await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken))
-            .Except(owners);
-        return [.. owners.Select(id => (id, true)), .. delegated.Select(id => (id, false))];
+        var holders = await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken);
+        var active = (await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken)).Except(owners).ToHashSet();
+        return
+        [
+            .. owners.Select(id => (id, true, (DateTimeOffset?)null)),
+            .. holders.Where(h => active.Contains(h.UserId)).Select(h => (h.UserId, false, (DateTimeOffset?)h.AssignedAt)),
+        ];
     }
 }

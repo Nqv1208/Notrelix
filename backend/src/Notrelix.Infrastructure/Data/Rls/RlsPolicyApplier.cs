@@ -64,6 +64,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.057_child_row_read_fast_path.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.058_operator_usage_totals.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.059_identity_security_events.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.060_member_mfa_reset.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

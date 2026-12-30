@@ -20,6 +20,7 @@ public static class SecurityRegistration
         services.AddScoped<IStepUpProofStore, StepUpProofStore>();
         services.AddScoped<SecurityActivityStore>();
         services.AddScoped<ISecurityActivityRecorder>(sp => sp.GetRequiredService<SecurityActivityStore>());
+        services.AddScoped<Notrelix.Application.Features.Identity.Users.Services.IMemberMfaResetStore, MemberMfaResetStore>();
         services.AddScoped<ISecurityActivityReader>(sp => sp.GetRequiredService<SecurityActivityStore>());
 
         return services;

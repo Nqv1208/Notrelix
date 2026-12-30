@@ -118,6 +118,12 @@ describe("workspace custom roles", () => {
         details: { ruleCode: "Governance_Role_Archived" },
       }),
     ).toBe("archived");
+    expect(
+      assignFailureOf({
+        status: 422,
+        ruleCode: "Governance_Role_BillingOwnerOnly",
+      }),
+    ).toBe("billing-owner-only");
     expect(assignFailureOf({ status: 403 })).toBe("forbidden");
     expect(assignFailureOf({ status: 404 })).toBe("gone");
     expect(assignFailureOf(new Error("x"))).toBe("failed");
