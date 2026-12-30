@@ -9,7 +9,8 @@ namespace Notrelix.Infrastructure.Billing.Operations;
 /// function (migration 052), on the application connection and with the request's session context applied first, so the function
 /// sees the account and person of the request and refuses any other.
 /// </summary>
-internal sealed class BoundedBillingSubscriptionOperationStore(ApplicationDbContext context, IRlsSessionContext rls)
+internal sealed class BoundedBillingSubscriptionOperationStore(
+    ApplicationDbContext context, IRlsSessionContext rls, ICorrelationContext correlation, ILogger<BoundedBillingSubscriptionOperationStore> logger)
     : IBillingSubscriptionOperationStore
 {
     private sealed record StoredRow(string Outcome, Guid? OperationId, string? Status);
@@ -42,6 +43,10 @@ internal sealed class BoundedBillingSubscriptionOperationStore(ApplicationDbCont
             row = await CallAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+
+        logger.LogInformation(
+            "Billing operation {OperationId} ({Kind}): request {RequestedId} answered {Outcome}, correlation {CorrelationId}",
+            row.OperationId, kind, operationId, row.Outcome, correlation.CorrelationId);
 
         return new RecordedSubscriptionOperation(
             Enum.Parse<BillingOperationRequestOutcome>(row.Outcome),

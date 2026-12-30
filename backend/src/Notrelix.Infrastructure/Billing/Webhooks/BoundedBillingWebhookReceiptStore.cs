@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Infrastructure.Data;
 
@@ -11,7 +12,8 @@ namespace Notrelix.Infrastructure.Billing.Webhooks;
 /// </summary>
 internal sealed class BoundedBillingWebhookReceiptStore(
     ApplicationDbContext context,
-    BillingWebhookReceiptRecorder recorder) : IBillingWebhookReceiptStore
+    BillingWebhookReceiptRecorder recorder,
+    ILogger<BoundedBillingWebhookReceiptStore> logger) : IBillingWebhookReceiptStore
 {
     public async Task<BillingReceiptOutcome> StoreAsync(VerifiedBillingEvent verifiedEvent, CancellationToken cancellationToken)
     {
@@ -25,6 +27,9 @@ internal sealed class BoundedBillingWebhookReceiptStore(
                     {receipt.ProviderCreatedAt}, {receipt.ReceivedAt}) AS "Value"
                 """)
             .SingleAsync(cancellationToken);
+        logger.LogInformation(
+            "Billing provider event {ProviderEventId} ({EventType}) received: {Answer}, operation {OperationId}",
+            receipt.ProviderEventId, receipt.ProviderEventType, answer, BillingOperationTrace.OperationIdOf(verifiedEvent.RawBody));
 
         return answer switch
         {
