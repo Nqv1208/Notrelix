@@ -17,7 +17,6 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import {
-  billingKeys,
   capabilitiesQuery,
   useBillingApi,
   useBillingLinks,
