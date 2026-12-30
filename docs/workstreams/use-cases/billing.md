@@ -78,14 +78,14 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 ## 1.3 The ten most important gaps
 
 1. **The real product is mock-only.** Seat quote and purchase, and a downgrade to a lower paid plan have no backend endpoint (UC-BIL-R04, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
-2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: a workspace Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05). A tenant has no plan switch; the platform operator changes the plan.
+2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: an active account Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05); no workspace role gives them. A tenant has no plan switch; the platform operator changes the plan.
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
 4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
 5. **An overdue account gets email, not an inbox notification.** The state, the grace, the seat stop, the recovery, the banner and the emails are built (UC-BIL-S01 to S05); the inbox notification is not.
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
 8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
-9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). Billing managers do not exist yet, so the words name an account owner (UC-BIL-J05).
+9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). The words name an account owner.
 10. **Plan-change safety.** Account-level plan change has no expected version, no idempotency key, and no uniqueness guard for one active subscription (see 1.4).
 
 ## 1.4 Defects in shipped code
@@ -123,7 +123,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-BIL-A01 | See the current plan and the plan catalog | A | Workspace Owner (`ViewBilling` on the workspace; a custom role may add it; owner-approved tightening 2026-10-31, was Owner and Admin; see UC-BIL-J05) | Yes | Real | tong-quan | billing-plan | DONE | Design not diffed in a browser (no browser run in this lane) |
+| UC-BIL-A01 | See the current plan and the plan catalog | A | Billing managers (`ViewBilling`: account Owner or delegate) | Yes | Real | tong-quan | billing-plan | DONE | Design not diffed in a browser (no browser run in this lane) |
 | UC-BIL-A02 | Compare plans side by side | A | Billing managers (Owner, delegated manager) | Yes | Real | so-sanh-goi | No | DONE | Buy-seats and downgrade actions per tier belong to R; no browser diff |
 | UC-BIL-A03 | Maintain the plan catalog by revision | A | Platform operator | Yes | Real | No | No | DONE | No real spec publishes a revision (no e2e in this lane); the operator console has no artboard |
 | UC-BIL-A04 | Keep price history readable after a price change | A | System; read by billing managers on invoices | Yes | No | No | No | DONE | Invoice lines copy the price at issue in UC-BIL-L02 |
@@ -140,7 +140,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
 | UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | HARDENING | Seat and storage usage is computed per call (up to three reads) |
-| UC-BIL-E02 | See what billing grants, with limit and use | E | Workspace Owner and Admin | Yes | Real | tong-quan | feature-availability, billing-plan | HARDENING | Four capabilities read one by one (bounded) |
+| UC-BIL-E02 | See what billing grants, with limit and use | E | Billing managers | Yes | Real | tong-quan | feature-availability, billing-plan | HARDENING | Four capabilities read one by one (bounded) |
 | UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Yes | Part | No | No | DONE | A failing read cannot be produced on the real stack; proven by fault injection |
 | UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | HARDENING | The screenshot review and the real run on this code |
 | UC-BIL-F01 | Admit a member or guest seat when an invitation is accepted | F | Invited person (server-side gate in Workspaces) | Yes | Mock | het-cho | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
@@ -158,7 +158,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-I03 | Keep committed usage when a limit shrinks | I | System | Yes | Real | No | plan-limits | HARDENING | The notice before a cancellation waits for its screenshot review and real run (UC-BIL-I05) |
 | UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | No | No | No | No | DEFINED | No repair command |
 | UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | HARDENING | The screenshot review and the real run; only for the end of a paid plan, the one downgrade a tenant has |
-| UC-BIL-J01 | Let workspace Owner and Admin view billing | J | Workspace Owner, Admin | Yes | Real | No | billing-plan | HARDENING | Interim permission |
+| UC-BIL-J01 | Let account Owners and delegates view billing | J | Account Owner, delegate | Yes | Real | No | billing-plan | HARDENING | Interim permission |
 | UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | HARDENING | Through a custom role; an account Owner decides |
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | Yes | Real | chi-xem | No | DONE | View-only page names the managers |
 | UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
@@ -206,10 +206,10 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | HARDENING | A payment that succeeds was never run against Stripe (no key, as in UC-BIL-M01); no bank transfer |
 | UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
 | UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
-| UC-BIL-T01 | Open Plans and billing with every state | T | Workspace Owner, Admin | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
-| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | The Owner reads the free seats; an Admin may not read billing; buying seats is mock-only (UC-BIL-R10) |
+| UC-BIL-T01 | Open Plans and billing with every state | T | Billing managers | Yes | Real | tong-quan | feature-availability | HARDENING | Two pages behind `backendCapabilities.billingPlans` |
+| UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | HARDENING | A billing manager reads the free seats; anyone else is told nothing about them; buying seats is mock-only (UC-BIL-R10) |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
-| UC-BIL-T04 | Say plainly what is not available yet | T | Workspace Owner, Admin | Yes | Real | No | feature-availability | HARDENING | Remove when extra seats are real |
+| UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | HARDENING | Remove when extra seats are real |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | No | No | No | No | DEFINED | No cache exists |
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | No | No | No | No | DEFINED | No operation model yet |
@@ -229,7 +229,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-A01 See the current plan and the plan catalog
 - Capability: A. BIL-001 Plan/catalog model
-- Actors and permission: Workspace Owner (`ViewBilling` on the workspace; a custom role may add it; owner-approved tightening 2026-10-31, was Owner and Admin; see UC-BIL-J05).
+- Actors and permission: Billing managers (`ViewBilling`: account Owner, or a delegate through a custom role; product owner decision 2026-12-29).
 - Preconditions: Caller is signed in and holds the workspace. The workspace belongs to an account.
 - Input: Workspace id from the route.
 - Output: Current plan code, name, tier, revision, price per member per month and limits; the catalog (the newest active revision of every family, each with the same fields and `contractPriced`); the subscription state; the account's open contact-sales request (UC-BIL-A05).
@@ -243,7 +243,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-A02 Compare plans side by side
 - Capability: A. BIL-001 Plan/catalog model
-- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it; delegated managers arrive with UC-BIL-J05).
+- Actors and permission: Billing managers (`ViewBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: Account has a current plan.
 - Input: None.
 - Output: A table with one column per catalog plan and one row for the price and one per capability limit (members, guests, storage, automation rules, custom roles), the current plan marked, the account's own price shown when the catalog now lists a newer one, and Contact sales on the contract-priced plan.
@@ -475,7 +475,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-E02 See what billing grants, with limit and use
 - Capability: E. BIL-005 Entitlement evaluation
-- Actors and permission: Workspace Owner and Admin.
+- Actors and permission: Billing managers (`ViewBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: Caller holds the workspace.
 - Input: Workspace id.
 - Output: One row each for automation rules, member seats, guest seats, storage: granted, unlimited, limit, used, remaining.
@@ -735,19 +735,19 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ## J. BIL-010 Billing administration
 
-### UC-BIL-J01 Let workspace Owner and Admin view billing
+### UC-BIL-J01 Let account Owners and delegates view billing
 - Capability: J. BIL-010 Billing administration
-- Actors and permission: Workspace Owner, Admin.
-- Preconditions: Caller holds the workspace.
+- Actors and permission: active account Owner; a delegate through a custom role.
+- Preconditions: Caller is a member of the workspace.
 - Input: Workspace id.
-- Output: Billing reads succeed for them; others get NotFound.
+- Output: Billing reads succeed for them; a member without the right is refused and told whom to ask; a non-member gets NotFound.
 - Main flow: 1. Pipeline checks `ViewBilling` on resource `billing.plan` or `billing.capability`. 2. Handler runs.
 - No-op / rejection / concurrency / retry: Not entitled and not authorized are different (UC-BIL-T03).
 - UI states: Permission denied hides the page and its nav.
 - Rules: Product §78, §79 BIL-028; spec BILREQ054, BILREQ055.
-- Acceptance: Given a Member, when they read billing, then NotFound. Given an Admin, then success.
+- Acceptance: Given an account Admin who owns a workspace, when they read billing there, then permission denied. Given an account Owner who is a member, then success. Given a delegate, then success until the role is taken away.
 - Evidence: BE `Features/Billing/Plans/Queries/GetWorkspaceBillingPlan/GetWorkspaceBillingPlan.cs`, `Entitlements/Queries/.../GetWorkspaceBillingCapabilities.cs` · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx` (`forbidden` state hides nav) · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``GetWorkspaceBillingCapabilitiesTests.cs` · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts`
-- State: HARDENING — Interim permission; see UC-BIL-J05. No cross-tenant test.
+- State: HARDENING — Product owner decision 2026-12-29: no workspace role holds billing. Proven over HTTP on the application login (`BillingAccountOwnerRealRoleTests`), another account included. Missing: the owner's run in the browser.
 
 ### UC-BIL-J02 Delegate billing management to a member
 - Capability: J. BIL-010 Billing administration
@@ -761,7 +761,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §78, §79 BIL-028; spec BILREQ053, BILREQ054, BILREQ092; Governance owns the permission.
 - Acceptance: Given a delegate, when they open billing, then they can manage; a non-manager sees view-only.
 - Evidence: BE `CustomRoleRules.EnsureBillingAuthorityAsync`, `ICustomRoleHolderFacts`, `GetWorkspaceBillingSubscriptionQueryHandler` (`managers`) · FE `billing-subscription-surface.tsx`, `account-role-editor-surface.tsx`, `account-role-archive-dialog.tsx` · Tests `CustomRolePipelineIntegrationTests.ABillingRole_IsWrittenAndGivenByAnAccountOwnerOnly_AndManagingIncludesSeeing`, `BillingOverdueAndCancelRealRoleTests.ADelegateWithABillingRole_ManagesIt_AndIsListedBesideTheOwner` · Real e2e none
-- State: HARDENING — Decided 2026-12-28: billing is delegated with a custom role that adds `ManageBilling` (it adds `ViewBilling` with it). Only an account Owner writes such a role, takes the billing actions out of it, gives it to somebody, or archives it while it has holders. Custom roles are part of the Enterprise plan; on the other plans several workspace Owners are the billing managers. The billing page lists who manages. A delegate is listed with the month the role was given (an Owner of the workspace was never assigned, so shows none), and the members page says that only an account Owner gives such a role. Not proven: no real end-to-end run.
+- State: HARDENING — Decided 2026-12-28: billing is delegated with a custom role that adds `ManageBilling` (it adds `ViewBilling` with it). Only an account Owner writes such a role, takes the billing actions out of it, gives it to somebody, or archives it while it has holders. Custom roles are part of the Enterprise plan; on the other plans only account Owners are billing managers. Since 2026-12-29 a workspace Owner can be given such a role (they keep the Owner role), because being one gives no billing; delegating in a workspace needs a person who may change member roles there and is an account Owner. The billing page lists who manages. A delegate is listed with the month the role was given (an account Owner was never assigned, so shows none), and the members page says that only an account Owner gives such a role. Not proven: no real end-to-end run.
 
 ### UC-BIL-J03 Show a view-only billing page to people who cannot manage
 - Capability: J. BIL-010 Billing administration
@@ -803,13 +803,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §78, §79 BIL-028; spec BILREQ054, BILREQ055, BILREQ092; Part 5.
 - Acceptance: Given a person with a paid feature but no billing permission, when they read invoices, then NotFound.
 - Evidence: BE `PermissionAction.ViewBilling` / `ManageBilling`, `WorkspaceRoleBaseline` · Tests `BillingPermissionMapTests`, `BillingInvoiceRealRoleTests`, `BillingOverdueAndCancelRealRoleTests.WhoMayNotManageBilling_AndAnotherAccount_ChangeNothing` · Real e2e none
-- State: DONE — Every billing read names `ViewBilling` and every billing change names `ManageBilling`; a workspace Owner holds both and no other built-in role does. Exporting an invoice document is a read.
+- State: DONE — Every billing read names `ViewBilling` and every billing change names `ManageBilling`; an account Owner holds both and no workspace role does. Exporting an invoice document is a read.
 
 ## K. BIL-011 Payment-method lifecycle
 
 ### UC-BIL-K01 Add a payment method through the provider's hosted form
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (the Owner; `ManageBilling` on the workspace, which no other role holds; delegated managers arrive with UC-BIL-J05).
+- Actors and permission: Billing managers (`ManageBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: A payment provider is configured (Stripe, secret key set); without it the add is refused with a named rule and nothing is stored.
 - Input: None from Notrelix; the provider collects the card.
 - Output: A PaymentMethod with provider reference, brand, last 4, expiry, status.
@@ -823,7 +823,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K02 See the card or bank transfer on file
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it).
+- Actors and permission: Billing managers (`ViewBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: Account has a method.
 - Input: Workspace id.
 - Output: Brand, last 4, expiry, status ok or declined, or transfer.
@@ -837,7 +837,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K03 Replace the default payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (the Owner; `ManageBilling`).
+- Actors and permission: Billing managers (`ManageBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: At least one method exists.
 - Input: Method id.
 - Output: Exactly one default.
@@ -851,7 +851,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K04 Remove a payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (the Owner; `ManageBilling`).
+- Actors and permission: Billing managers (`ManageBilling`: Account Owner, or a delegate through a custom role).
 - Preconditions: Method exists; not the only one while a paid plan is active.
 - Input: Method id.
 - Output: Method deactivated at provider and in Billing.
@@ -865,7 +865,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K05 Warn before a card expires or when it is declined (enterprise baseline)
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (notice) of the workspace the card was added through: its Owners and the active members whose role manages billing.
+- Actors and permission: Billing managers (notice) of the workspace the card was added through: the account Owners and that workspace's active delegates.
 - Preconditions: Method expires soon or a charge failed.
 - Input: Method status.
 - Output: In-app and email notice naming who can fix it.
@@ -881,7 +881,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-L01 List invoices
 - Capability: L. BIL-012 Invoice lifecycle
-- Actors and permission: Billing managers (`ViewBilling`: the Owner, or a custom role the Owner grants).
+- Actors and permission: Billing managers (`ViewBilling`: account Owner, or a delegate through a custom role).
 - Preconditions: Account has invoices.
 - Input: Workspace id, an optional cursor and page size (default 50, at most 200).
 - Output: Issued invoices of the account, newest first: number, date, due date, status, total, first line, period.
@@ -1181,7 +1181,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - No-op / rejection / concurrency / retry: Same revision while its full term runs: no-op, no audit. Same revision on a trial, overdue, set to cancel or with less than a year left: it gets the full term, audited. A revision that is no longer sold: 409, except for the account that is on it. Stale version: 409. The first plan change can race (no unique index on active account subscriptions, see Part 2 defects).
 - UI states: Operator console, tenant detail (select, reason dialog); the tenant sees a read-only plan card.
 - Rules: Product §31-§34 BIL-012; owner decision 2026-10-31 (the platform operator changes plans); spec BILREQ016.
-- Acceptance: Given a tenant on Pro, when the operator moves it to Free, then the tenant's billing page shows the Free limits. Given a workspace Admin who is not the Owner, then no switcher and no plan read.
+- Acceptance: Given a tenant on Pro, when the operator moves it to Free, then the tenant's billing page shows the Free limits. Given a person who holds no billing right, then no switcher and no plan read.
 - Evidence: BE `PUT /operator/v1/accounts/{accountId}/billing/plan` (`Operator.Billing.ChangePlan`, `OperatorAccountBillingService.ChangePlanAsync`); partial unique index `ux_subscriptions_open_account` (B01) · FE `frontend/apps/operator` tenant detail; `billing/billing-capabilities-page.tsx` (read-only card) · Design `Final-Billing.dc.html` `so-sanh-goi` (tenant side only) · Tests Application `OperatorBillingServiceTests` (provider-billed refusal added), `BillingPlanTests` (12), Integration `OperatorConsoleIntegrationTests` (29), `BillingLifecycleRealRoleTests` (one open row per account), `OperatorConsoleIntegrationTests` (`A_plan_the_operator_gives_outlives_...`: the lifecycle worker leaves the plan alone) · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts` (passed 2026-11-01: operator signs in, moves the tenant Free, Enterprise, Pro; the tenant owner sees 10, unlimited, 500; the audit row shows the reason)
 - State: DONE — Built: the operator moves an account to an active catalog revision with a reason and an optional expected version, audited in one transaction; the first-change race is closed by the one-open-row index (a loser of the race gets a conflict and retries); a subscription that the payment provider bills is refused with a conflict, because the provider's next event would put the plan back (the plan is changed at the provider, or the subscription is terminated by UC-BIL-R09). Not built: no operator artboard exists, so no design diff; the tenant page does not name who changed the plan.
 
@@ -1197,7 +1197,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §32; spec BILREQ016, BILREQ022.
 - Acceptance: Given a manager on Free, when they upgrade and pay, then Pro limits apply after settlement.
 - Evidence: BE `POST /workspaces/{workspaceId}/billing/checkout` (UC-BIL-N02), `BillingEventStore.ApplyPlanFromPriceAsync`, `ProviderEventFacts.PriceId`, `Subscription.ApplyProviderPlan` · FE `billing-catalog-surface.tsx` (subscribe), `billing-subscription-surface.tsx` (checkout return notes), `billing-capabilities-page.tsx` (reads again until the plan is paid) · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests Domain `SubscriptionProviderPlanTests`, Application `ProviderEventFactsTests`, Integration `BillingEventProcessorRealRoleTests` (`ASettledCheckout_...`, `AnIncompleteCheckout_...`), component `billing-subscription.interaction.component.test.tsx` · Real e2e `frontend/e2e/real/billing-payment.real.e2e.spec.ts` (back from checkout the page waits; a message with a wrong signature is refused and the plan stays Free; the signed message moves the open page to Pro)
-- State: DONE — Built: the Owner subscribes from the plan comparison; the checkout operation (one per click, pending shown) sends the browser to the provider's page; when the provider reports the subscription Active or Trialing at a mapped price (`Billing:Stripe:Prices`), the subscription moves to that family's newest active plan once and is audited, so the paid limits apply only after settlement; an incomplete payment or an unmapped price changes nothing; back on the page, a note says it waits and the page reads again every 3 seconds for up to 2 minutes. Not built: not run against Stripe test mode (no key in this lane); a paid account changes or leaves its plan in the provider's portal (UC-BIL-N03); proration is the provider's; no board for the confirming and canceled notes.
+- State: DONE — Built: a billing manager subscribes from the plan comparison; the checkout operation (one per click, pending shown) sends the browser to the provider's page; when the provider reports the subscription Active or Trialing at a mapped price (`Billing:Stripe:Prices`), the subscription moves to that family's newest active plan once and is audited, so the paid limits apply only after settlement; an incomplete payment or an unmapped price changes nothing; back on the page, a note says it waits and the page reads again every 3 seconds for up to 2 minutes. Not built: not run against Stripe test mode (no key in this lane); a paid account changes or leaves its plan in the provider's portal (UC-BIL-N03); proration is the provider's; no board for the confirming and canceled notes.
 
 ### UC-BIL-R03 Preview a downgrade
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1253,7 +1253,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §26, §27 BIL-010; spec BILREQ019.
 - Acceptance: Given an active subscription, when cancellation is scheduled twice, then one request is recorded.
 - Evidence: BE `POST /workspaces/{workspaceId}/billing/subscription/cancel` (`Billing.Subscription.Cancel`, `ManageBilling`), `CancelSubscriptionCommand`, `ops.request_billing_subscription_operation` (`052_billing_subscription_operations.sql`), `BillingOperationRunner`, `StripeBillingProvider.SetCancelAtPeriodEndAsync`, `Subscription.ApplyProviderState` · FE `frontend/packages/features/workspace/src/web/billing/billing-subscription-surface.tsx`, `billing/use-subscription-change.ts` · Design none (drawn from the page's own parts) · Tests Domain `SubscriptionProviderStateTests`, `BillingOperationTests`, Application `SubscriptionChangeCommandHandlerTests`, `BillingOperationRunnerTests`, Infrastructure `StripeBillingProviderTests`, Integration `BillingOverdueAndCancelRealRoleTests`, component `billing-subscription.interaction.component.test.tsx`, `use-subscription-change.component.test.tsx` · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
-- State: HARDENING — Built: the Owner asks, the request is an operation at the provider and the page waits for the provider's report; the account is audited for the request and for the change. Missing for DONE: a run in which Stripe accepts the request (no key in this lane; the real run proves the refusal, and the change from a signed message). A trial, Free and a plan the operator set up have no cancel action.
+- State: HARDENING — Built: a billing manager asks, the request is an operation at the provider and the page waits for the provider's report; the account is audited for the request and for the change. Missing for DONE: a run in which Stripe accepts the request (no key in this lane; the real run proves the refusal, and the change from a signed message). A trial, Free and a plan the operator set up have no cancel action.
 
 ### UC-BIL-R07 Resume a scheduled cancellation
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1429,7 +1429,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-T01 Open Plans and billing with every state
 - Capability: T. BIL-020 Billing frontend
-- Actors and permission: Workspace Owner, Admin.
+- Actors and permission: Billing managers; anyone else is told whom to ask.
 - Preconditions: Route reached.
 - Input: Workspace id.
 - Output: The page, or a loading, error or forbidden state.
@@ -1453,7 +1453,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §91, §101; owner decision 46.
 - Acceptance: Given 6 seats left, when 8 are invited, then 6 go and 2 are stopped with a buy link.
 - Evidence: BE `GET /workspaces/{workspaceId}/billing/capabilities` (UC-BIL-E02) · FE `invite-seats.tsx` in the invitation dialog, `billing/use-invite-seats.ts`; mock `billing/seat-invite.tsx`, `billing-dialogs.tsx` · Design `Final-Billing.dc.html` `het-cho` (mock dialog) · Tests component `workspace-members.invite-seats.component.test.tsx`, `members-invite-seats.component.test.tsx`, `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e `seat-limit.real.e2e.spec.ts` (with ten of ten taken the dialog says so and links to the plans; this step is written, not run yet)
-- State: HARDENING — Built: the Owner reads the free member or guest seats in the invitation dialog, is told when more people are invited than seats are free, that nobody new can join while a payment is overdue, and where the plans are. An invitation is still sent at the limit: it takes no seat, joining does (UC-BIL-F01). Missing: the screenshot review and the real run of this line; an Admin may not read billing, so the dialog says nothing to them; the drawn dialog `het-cho` holds invitations back and sells seats, which waits for the owner (UC-BIL-R10, J05).
+- State: HARDENING — Built: a billing manager reads the free member or guest seats in the invitation dialog, is told when more people are invited than seats are free, that nobody new can join while a payment is overdue, and where the plans are. An invitation is still sent at the limit: it takes no seat, joining does (UC-BIL-F01). Missing: the screenshot review and the real run of this line; whoever may not read billing is told nothing about seats; the drawn dialog `het-cho` holds invitations back and sells seats, which waits for the owner (UC-BIL-R10, J05).
 
 ### UC-BIL-T03 Tell not entitled from not authorized
 - Capability: T. BIL-020 Billing frontend
@@ -1471,7 +1471,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-T04 Say plainly what is not available yet
 - Capability: T. BIL-020 Billing frontend
-- Actors and permission: Workspace Owner, Admin.
+- Actors and permission: Billing managers; anyone else is told whom to ask.
 - Preconditions: Real backend has no extra-seat purchase and no payment-method page.
 - Input: None.
 - Output: A notice that buying extra seats is not available yet.
@@ -1642,7 +1642,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Input: Account id.
 - Output: Subscription ends with its period, no further renewal, invoices kept.
 - Main flow: 1. An account is closed. 2. The billing worker finds its provider subscription still renewing and asks the provider to end it with its period. 3. The provider's event records the end on the subscription and in the account audit.
-- No-op / rejection / concurrency / retry: Billing never deletes the Account. A repeat asks for the same setting and changes nothing. Reopening the account does not resume the subscription; the Owner resumes it from the billing page.
+- No-op / rejection / concurrency / retry: Billing never deletes the Account. A repeat asks for the same setting and changes nothing. Reopening the account does not resume the subscription; a billing manager resumes it from the billing page.
 - UI states: None.
 - Rules: Product §75, §76 BIL-027; spec BILREQ079.
 - Acceptance: Given a closed account, then no new invoice is issued and old ones remain.
@@ -1671,6 +1671,7 @@ None. All three Billing endpoints appear in Evidence lines: `GET .../billing/pla
 
 - Product decision (owner, 2026-10-26): Billing options accepted: the artboard's four tiers, account-level scope, no payment provider yet and payments mock-only, overdue blocks new members only and never data, plan change is development-only (superseded 2026-10-31: the platform operator changes the plan, a tenant never does), contact sales is stored as a request. Used by UC-BIL-A05, F01, R01, R11, S02, S04, K01.
 - Product decision (owner, 2026-10-26): no billing plan gates in Work Management for now; capability checks stay behind the entitlement port and allow. Used by UC-BIL-F02.
+- Product decision (owner, 2026-12-29, replaces the rule of 2026-10-31 and the interim roles below): only an active account Owner, and a person an account Owner delegates through a custom role, holds `ViewBilling` and `ManageBilling`; a workspace Owner holds neither for being one. Used by UC-BIL-J01, J02, J05 and every billing read and change.
 - Lead decision (2026-10-30): Notrelix has three roles for billing today. The account owner may switch plan in development. Workspace Owner and Admin may read billing (interim). Billing managers (owner plus delegates) become the managing role when Governance adds billing actions (UC-BIL-J05).
 - Lead decision (2026-10-30): one trial per account per plan family, 14 days, no card required, on conversion without a payment method the account moves to Free (Stripe pause-style behavior, [Stripe test guidance](https://tessl.io/registry/testland/stripe-subscription-billing-test-author)). Used by UC-BIL-B03, B04.
 - Lead decision (2026-10-30): past due has a 14-day grace with retries and notices at day 0, 3 and 7; after grace only new members and guests are blocked (matches decision 46). Used by UC-BIL-S01, S02, S05.
@@ -1687,7 +1688,7 @@ For `docs/product/billing.md`:
 - Add to "Past due": retries and notices at day 0, 3, 7 (the 14-day grace and what it stops are there since 2026-12-24).
 - Add to "Late usage": late facts apply to the next period and are flagged late.
 - Add to "Retention": 10-year retention of invoices, payments and usage evidence.
-- Add a section "Billing administration roles": account owner, billing managers (delegates), workspace Owner and Admin (interim, read only); one account can have several managers.
+- Add a section "Billing administration roles": account Owners and delegates (billing managers); one account can have several managers.
 - Add a section "Invoice profile": company, tax id, address, email on the Billing Customer; VAT stored on each invoice at issue and never recomputed.
 - Add a section "Seats": removal at renewal, not below seats in use; extra seats prorated by days left in the period.
 - Add a section "Notices": card expiry, dunning and trial-end notices go to billing managers through Collaboration.

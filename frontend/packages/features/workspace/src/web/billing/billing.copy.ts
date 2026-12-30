@@ -432,7 +432,7 @@ export const en = {
       title: "Billing managers",
       viewOnly:
         "You can see billing but not change it. Ask one of these people.",
-      owner: "Owner",
+      owner: "Account owner",
       role: "Through a role",
       roleSince: "Through a role · since {{month}}",
     },
@@ -1002,7 +1002,7 @@ export const vi: BillingCopy = {
       title: "Người quản lý thanh toán",
       viewOnly:
         "Bạn xem được thanh toán nhưng không thay đổi được. Hãy nhờ một trong những người này.",
-      owner: "Chủ sở hữu",
+      owner: "Chủ tài khoản",
       role: "Theo vai trò",
       roleSince: "Theo vai trò · từ {{month}}",
     },

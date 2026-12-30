@@ -37,6 +37,8 @@ export interface CustomRoleChoice {
   readonly here: number;
   /** Its difference from the base, such as "+2 −8"; empty when it matches the base. */
   readonly diff: string;
+  /** Delegates billing; the only kind of role a workspace Owner can be given. */
+  readonly billing?: boolean;
 }
 
 export type RoleTarget =
@@ -82,6 +84,8 @@ export interface MemberCustomRoles {
   readonly frozen: boolean;
   /** The custom role each member holds here, by user id. */
   readonly held: ReadonlyMap<string, CustomRoleChoice>;
+  /** Whom to ask about seats: the billing managers by name. */
+  readonly billingManagers?: readonly string[];
   /** Account administration's roles page, for people who may open it. */
   readonly manageHref: string | null;
   /** Member seats as last read; null while unknown, so a Guest is still asked to confirm. */

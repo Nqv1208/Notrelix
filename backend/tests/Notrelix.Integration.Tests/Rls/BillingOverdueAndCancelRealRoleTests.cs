@@ -57,6 +57,8 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-end-a@example.com", "EndA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-end-b@example.com", "EndB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
         {
             [BillingOperationProcessingOptions.SectionName + ":Enabled"] = "false",
