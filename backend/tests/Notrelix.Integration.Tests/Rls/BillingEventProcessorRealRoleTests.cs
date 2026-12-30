@@ -199,6 +199,115 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
             },
         });
 
+    /// <summary>
+    /// A new account has no subscription row until the lifecycle pass runs, up to a minute later, and checkout does not wait
+    /// for it. A payment event that arrives first is applied to the Free row that pass would have created.
+    /// </summary>
+    [Fact]
+    public async Task TheFirstEventOfAnAccountWithoutASubscriptionRow_IsAppliedAtOnce()
+    {
+        var clock = new MutableClock(T0);
+        using var factory = Host(clock, "price_pro_live");
+        await SeedCustomerAsync(_a);
+        await RecordReceiptAsync(
+            "evt_first_1", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            PricedSubscriptionEvent("evt_first_1", T0, "sub_first_1", "active", "price_pro_live", T0, T0.AddDays(30), "customer.subscription.created"),
+            "sub_first_1", T0, T0);
+
+        (await RunPassAsync(factory)).Should().Be(new BillingEventRunSummary(1, 0, 0, 0, 0));
+
+        (await SubscriptionAsync(_a.AccountId)).ProviderSubscriptionId.Should().Be("sub_first_1");
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.ProId);
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(1);
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _b.AccountId)))
+            .Should().Be(0, "only the account of the event gets a row");
+        (await StartedRecordsAsync(_a.AccountId, except: Guid.Empty)).Should().BeGreaterThan(0, "the row the processor creates is on record");
+    }
+
+    [Fact]
+    public async Task AnEventForAClosedAccountWithoutASubscriptionRow_CreatesNone_AndIsParked()
+    {
+        var clock = new MutableClock(T0);
+        using var factory = Host(clock);
+        await SeedCustomerAsync(_a);
+        await OwnerCountAsync(
+            "WITH closed AS (UPDATE account.accounts SET status = 'Suspended' WHERE id = @a RETURNING 1) SELECT count(*) FROM closed",
+            ("a", _a.AccountId));
+        await RecordReceiptAsync(
+            "evt_closed_1", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            SubscriptionEvent("evt_closed_1", "customer.subscription.created", T0, "sub_closed_1", "active", T0, T0.AddDays(30)),
+            "sub_closed_1", T0, T0);
+
+        (await RunPassAsync(factory)).Should().Be(new BillingEventRunSummary(0, 0, 1, 0, 0));
+
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(0);
+    }
+
+    /// <summary>
+    /// The other writer (the lifecycle pass) inserts the Free row after the processor read that there is none: the processor's
+    /// insert waits on the unique index, loses when the other commits, and applies the event to the winner's row in the same
+    /// unit of work, leaving nothing of its own insert behind.
+    /// </summary>
+    [Fact]
+    public async Task ALostRaceForTheDefaultRow_AppliesTheEventToTheWinnersRow_OnTheSamePass()
+    {
+        var clock = new MutableClock(T0);
+        using var factory = Host(clock, "price_pro_live");
+        await SeedCustomerAsync(_a);
+        await RecordReceiptAsync(
+            "evt_race_1", "customer.subscription.created", BillingEventType.SubscriptionCreated,
+            PricedSubscriptionEvent("evt_race_1", T0, "sub_race_1", "active", "price_pro_live", T0, T0.AddDays(30), "customer.subscription.created"),
+            "sub_race_1", T0, T0);
+
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var other = _fixture.CreateOwnerContext(system);
+        await using var uncommitted = await other.Database.BeginTransactionAsync();
+        var winner = Subscription.Create(
+            _a.AccountId, PlanCatalogSeed.FreeId, SubscriptionTier.Free, T0, T0.AddDays(30), null, T0);
+        other.Subscriptions.Add(winner);
+        await other.SaveChangesAsync();
+
+        var pass = Task.Run(() => RunPassAsync(factory));
+        // The processor cannot see the uncommitted row, so it inserts and blocks on the unique index. Commit only then.
+        using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60)))
+        {
+            while (await OwnerCountAsync(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 0)
+            {
+                pass.IsCompleted.Should().BeFalse("the insert waits for the other writer");
+                await Task.Delay(20, limit.Token);
+            }
+        }
+
+        await uncommitted.CommitAsync();
+
+        (await pass).Should().Be(new BillingEventRunSummary(1, 0, 0, 0, 0));
+        (await OwnerCountAsync("SELECT count(*) FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(1);
+        (await SubscriptionAsync(_a.AccountId)).ProviderSubscriptionId.Should().Be("sub_race_1");
+        (await PlanIdOfAsync(_a.AccountId)).Should().Be(PlanCatalogSeed.ProId);
+        (await ReceiptAsync("evt_race_1")).Status.Should().Be("Processed");
+        (await StartedRecordsAsync(_a.AccountId, except: winner.Id))
+            .Should().Be(0, "the losing insert leaves neither an event log nor an outbox row");
+    }
+
+    /// <summary>Event log and outbox rows that say a subscription of the account was started, other than <paramref name="except"/>.</summary>
+    private Task<long> StartedRecordsAsync(Guid accountId, Guid except) => OwnerCountAsync(
+        """
+        SELECT (SELECT count(*) FROM events.domain_event_logs l WHERE to_jsonb(l)::text ILIKE '%subscription%started%' AND to_jsonb(l)::text LIKE @a AND to_jsonb(l)::text NOT LIKE @w)
+             + (SELECT count(*) FROM messaging.outbox_messages o WHERE to_jsonb(o)::text ILIKE '%subscription%started%' AND to_jsonb(o)::text LIKE @a AND to_jsonb(o)::text NOT LIKE @w)
+        """,
+        ("a", $"%{accountId}%"), ("w", $"%{except}%"));
+
+    private async Task SeedCustomerAsync(AppRoleTenant tenant)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.BillingCustomers.Add(BillingCustomer.Create(tenant.AccountId, CustomerId, null, T0.AddDays(-1)));
+        await owner.SaveChangesAsync();
+    }
+
     private async Task SeedFreeSubscriptionAsync(AppRoleTenant tenant)
     {
         var system = new FakeCurrentTenantContext();

@@ -1,6 +1,8 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Operations;
+using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
@@ -25,6 +27,7 @@ internal sealed class BillingEventStore(
     IRlsSessionContext rls,
     IOptionsMonitor<StripeBillingOptions> stripe,
     ProviderCardSync cards,
+    BillingPlanCatalogReader catalog,
     IDateTimeProvider clock,
     ILogger<BillingEventStore> logger) : IBillingEventStore
 {
@@ -75,11 +78,14 @@ internal sealed class BillingEventStore(
             return null;
         }
 
-        var receipt = await context.BillingEvents.SingleAsync(e => e.Id == eventId, cancellationToken);
+        var stored = await context.BillingEvents.AsNoTracking().SingleAsync(e => e.Id == eventId, cancellationToken);
         var now = clock.UtcNow;
-        var facts = ProviderEventFacts.Parse(receipt.RawData.Value);
+        var facts = ProviderEventFacts.Parse(stored.RawData.Value);
 
         var accountId = await ResolveAccountAsync(facts, cancellationToken);
+        if (accountId is { } owner && facts.SubscriptionId is { } named && BillingEventDecider.CarriesState(stored.Type))
+            await EnsureDefaultSubscriptionAsync(owner, named, now, cancellationToken);
+        var receipt = await context.BillingEvents.SingleAsync(e => e.Id == eventId, cancellationToken);
         var (linked, linkTarget) = await ResolveAsync(facts, accountId, cancellationToken);
         var target = linked ?? linkTarget;
         var snapshot = target is null
@@ -396,6 +402,34 @@ internal sealed class BillingEventStore(
                  LIMIT 1
                 """)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The lifecycle pass gives a new account its Free subscription up to a minute after sign-up, and a purchase does not wait
+    /// for it. An event of a live account that has no open subscription row yet gets the row that pass would create, so there
+    /// is one to link; a subscription the account already has under this provider id is left to <see cref="ResolveAsync"/>.
+    /// </summary>
+    private async Task EnsureDefaultSubscriptionAsync(
+        Guid accountId, string providerSubscriptionId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var missing = await context.Database
+            .SqlQuery<Guid>($"""
+                SELECT a.id AS "Value" FROM account.accounts a
+                 WHERE a.id = {accountId} AND a.status IN ('Active', 'Trialing') AND a.deleted_at IS NULL
+                   AND NOT EXISTS (
+                       SELECT 1 FROM billing.subscriptions s
+                        WHERE s.account_id = a.id AND s.workspace_id IS NULL
+                          AND (s.status IN ('Trialing', 'Active', 'PastDue', 'Unpaid', 'Incomplete')
+                               OR s.provider_subscription_id = {providerSubscriptionId}))
+                """)
+            .ToListAsync(cancellationToken);
+        if (missing.Count == 0) return;
+
+        var free = await catalog.GetDefaultAsync(cancellationToken);
+        var (start, end) = BillingLifecycleDecider.NextFreePeriod(now, now);
+        await BillingLifecycleStore.TryAddDefaultSubscriptionAsync(context, accountId, free, start, end, now, cancellationToken);
+        // Drops the added row and what its save queued, also when another writer won; every read below is fresh.
+        context.ChangeTracker.Clear();
     }
 
     /// <summary>
