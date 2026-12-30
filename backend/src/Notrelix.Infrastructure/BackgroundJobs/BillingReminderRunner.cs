@@ -104,7 +104,7 @@ public sealed class BillingReminderRunner
 
         if (await BillingNoticeWorkspace.FindAsync(_context, reminder.AccountId, cancellationToken) is not { } workspaceId)
             return false;
-        var managerIds = (await _managers.ListAsync(workspaceId, cancellationToken)).Select(m => m.UserId).ToArray();
+        var managerIds = (await _managers.ListAsync(reminder.AccountId, workspaceId, cancellationToken)).Select(m => m.UserId).ToArray();
         var recipients = await _context.Database
             .SqlQuery<RecipientRow>($"""
                 SELECT u.id AS user_id, u.email, u.name

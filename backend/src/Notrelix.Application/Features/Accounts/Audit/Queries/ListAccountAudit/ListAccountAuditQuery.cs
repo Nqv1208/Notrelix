@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Public.Roles;
 using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Accounts.Audit;
@@ -55,11 +56,13 @@ public sealed class ListAccountAuditQueryHandler
     private readonly IActorLookupService _actors;
     private readonly IWorkspaceMemberFacts _members;
     private readonly ICustomRoleHolderFacts _roleHolders;
+    private readonly IAccountMembershipFacts _accounts;
 
     public ListAccountAuditQueryHandler(
         IAccountDbContext context, ICurrentRequestContext request, IActorLookupService actors,
-        IWorkspaceMemberFacts members, ICustomRoleHolderFacts roleHolders)
+        IWorkspaceMemberFacts members, ICustomRoleHolderFacts roleHolders, IAccountMembershipFacts accounts)
     {
+        _accounts = accounts;
         _members = members;
         _roleHolders = roleHolders;
         _context = context;
@@ -110,14 +113,17 @@ public sealed class ListAccountAuditQueryHandler
             hasMore));
     }
 
-    /// <summary>ViewBilling is held in a workspace: by its active Owner, or by an active member whose custom role adds it.</summary>
+    /// <summary>ViewBilling: an active account Owner, or an active member of a workspace whose custom role adds it there.</summary>
     private async Task<bool> HoldsViewBillingAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var memberships = await _members.ListActiveMembershipsAsync(accountId, _request.UserId, cancellationToken);
-        if (memberships.Any(m => m.IsOwner))
+        if (await _accounts.IsActiveOwnerAsync(accountId, _request.UserId, cancellationToken))
             return true;
 
         var held = await _roleHolders.ListWorkspacesHeldAsync(accountId, _request.UserId, nameof(PermissionAction.ViewBilling), cancellationToken);
+        if (held.Count == 0)
+            return false;
+
+        var memberships = await _members.ListActiveMembershipsAsync(accountId, _request.UserId, cancellationToken);
         return memberships.Any(m => held.Contains(m.WorkspaceId));
     }
 }

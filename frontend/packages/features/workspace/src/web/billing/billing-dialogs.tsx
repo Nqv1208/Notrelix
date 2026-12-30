@@ -12,32 +12,17 @@ import {
   SelectValue,
 } from "@notrelix/ui-web";
 import { formatCopy } from "../shell/shell-models";
-import type { SectionState } from "../home/home-models";
 import { FOCUS } from "../spaces/space-page-parts";
 import {
   BILLING_BTN,
   BILLING_BTN_PRIMARY,
   BILLING_BTN_SM,
-  BILLING_BTN_SM_PRIMARY,
   BillingGlyph,
   DIALOG_OVERLAY,
   DIALOG_PANEL,
   FIELD_LABEL,
-  InfoNote,
-  LNKB,
-  NavAnchor,
 } from "./billing-parts";
-import {
-  clockTime,
-  monthYear,
-  moneyLabel,
-  shortDay,
-  type BillingFormatters,
-  type BillingLink,
-  type BillingPurchaseDto,
-  type BillingSeatQuoteDto,
-  type BillingSeatSummaryDto,
-} from "./billing-models";
+import { type BillingSeatSummaryDto } from "./billing-models";
 import type { BillingCopy } from "./billing.copy";
 
 function DialogHead({
@@ -79,318 +64,11 @@ const FOOT =
 const FOOT_NOTE =
   "text-caption tracking-normal leading-[1.45] text-meta-foreground";
 
-function CalcRow({
-  total,
-  children,
-  value,
-}: {
-  total?: boolean;
-  children: React.ReactNode;
-  value: string;
-}) {
-  return (
-    <div
-      role="row"
-      className={cn(
-        "flex items-baseline gap-3 border-t border-line px-3 py-[9px] text-compact leading-[1.45] first:border-t-0",
-        total && "bg-background text-body leading-[1.45] font-[650]",
-      )}
-    >
-      <span role="cell">{children}</span>
-      <span
-        role="cell"
-        className="ml-auto whitespace-nowrap [font-variant-numeric:tabular-nums]"
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
 export function CalcSub({ children }: { children: React.ReactNode }) {
   return (
     <small className="mt-0.5 block text-caption tracking-normal leading-[1.45] font-normal text-meta-foreground">
       {children}
     </small>
-  );
-}
-
-// ── Buy seats ───────────────────────────────────────────────────────────
-
-export interface BillingBuyDialogProps {
-  readonly copy: BillingCopy;
-  readonly formatters: BillingFormatters;
-  readonly open: boolean;
-  readonly quantity: number;
-  readonly quote: SectionState<BillingSeatQuoteDto>;
-  /** The purchase waiting for the bank; `null` while the person is still choosing. */
-  readonly pending: BillingPurchaseDto | null;
-  readonly submitting: boolean;
-  readonly checking: boolean;
-  readonly failed: boolean;
-  readonly onQuantity: (quantity: number) => void;
-  readonly onConfirm: () => void;
-  readonly onRecheck: () => void;
-  readonly onChangeCard: () => void;
-  readonly onClose: () => void;
-}
-
-export const SEAT_MIN = 1;
-export const SEAT_MAX = 500;
-
-/** Buy more seats (Final-Billing `mua-cho`, `dang-xu-ly`). */
-export function BillingBuyDialog(props: BillingBuyDialogProps) {
-  const { copy, formatters: f, quote, pending } = props;
-  const c = copy.buy;
-  const isPending = pending !== null;
-  const data = quote.status === "ready" ? quote.data : null;
-  const money = (amount: number) => moneyLabel(f, copy.money, amount);
-  const step = (delta: number) =>
-    props.onQuantity(
-      Math.min(SEAT_MAX, Math.max(SEAT_MIN, props.quantity + delta)),
-    );
-  return (
-    <Dialog
-      open={props.open}
-      onOpenChange={(next) => (next ? undefined : props.onClose())}
-    >
-      <DialogContent
-        showCloseButton={false}
-        overlayClassName={DIALOG_OVERLAY}
-        aria-labelledby="buy-t"
-        aria-busy={isPending}
-        className={DIALOG_PANEL}
-      >
-        <DialogHead
-          id="buy-t"
-          title={c.title}
-          closeLabel={c.close}
-          onClose={props.onClose}
-        />
-        <DialogDescription className="sr-only">{c.info}</DialogDescription>
-        <div className="flex flex-col gap-3.5 px-5 pt-3 pb-4">
-          <div className="flex flex-col gap-1.5">
-            <span id="qty-l" className={FIELD_LABEL}>
-              {c.qty}
-            </span>
-            <div
-              role="group"
-              aria-labelledby="qty-l"
-              className="flex items-center"
-            >
-              <button
-                type="button"
-                aria-label={c.less}
-                disabled={isPending || props.quantity <= SEAT_MIN}
-                onClick={() => step(-1)}
-                className={cn(STEP_BTN, "rounded-l-[8px]")}
-              >
-                −
-              </button>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label={c.qty}
-                value={String(props.quantity)}
-                disabled={isPending}
-                onChange={(event) => {
-                  const next = Number(event.target.value.replace(/\D/g, ""));
-                  if (Number.isFinite(next)) {
-                    props.onQuantity(Math.min(SEAT_MAX, Math.max(0, next)));
-                  }
-                }}
-                className="m-0 box-border h-9 w-16 border-y border-line-strong bg-popover text-center text-item-heading leading-[1.45] font-[650] text-foreground outline-none focus:ring-2 focus:ring-focus-ring disabled:bg-state-hover-strong disabled:text-muted-foreground dark:bg-card"
-              />
-              <button
-                type="button"
-                aria-label={c.more}
-                disabled={isPending || props.quantity >= SEAT_MAX}
-                onClick={() => step(1)}
-                className={cn(STEP_BTN, "rounded-r-[8px]")}
-              >
-                +
-              </button>
-              {data ? (
-                <span className="ml-3 text-crumb leading-[1.5] text-meta-foreground">
-                  {formatCopy(c.after, {
-                    total: f.number(data.seatsAfter),
-                    used: f.number(data.seatsUsed),
-                  })}
-                </span>
-              ) : null}
-            </div>
-          </div>
-          {quote.status === "error" ? (
-            <p role="alert" className="m-0 text-compact text-danger-text">
-              {c.quoteFailed}
-            </p>
-          ) : null}
-          {data ? (
-            <>
-              <div
-                role="table"
-                aria-label={c.calcLabel}
-                className="overflow-hidden rounded-[10px] border border-line"
-              >
-                <CalcRow value={money(data.amount)}>
-                  {formatCopy(c.formula, {
-                    count: f.number(data.quantity),
-                    price: money(data.unitPrice),
-                    days: data.days,
-                    year: data.yearDays,
-                  })}
-                  <CalcSub>
-                    {formatCopy(c.formulaNote, {
-                      from: shortDay(f, data.from),
-                      to: `${shortDay(f, data.to)}/${data.to.slice(0, 4)}`,
-                      days: data.days,
-                    })}
-                  </CalcSub>
-                </CalcRow>
-                <CalcRow value={money(data.vat)}>
-                  {formatCopy(c.vat, { percent: data.vatPercent })}
-                </CalcRow>
-                <CalcRow total value={money(data.total)}>
-                  {c.total}
-                </CalcRow>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <span className={FIELD_LABEL}>{c.payWith}</span>
-                <div className="flex items-center gap-2.5 rounded-[10px] border border-line px-3 py-2.5">
-                  <span className="grid h-[26px] w-9 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-background text-mark-sm leading-none font-bold text-muted-foreground">
-                    {data.card.brand}
-                  </span>
-                  <span>
-                    <b className="block text-nav leading-[1.45] font-semibold text-foreground">
-                      {formatCopy(copy.payment.card, {
-                        brand: data.card.brand,
-                        last4: data.card.last4,
-                      })}
-                    </b>
-                    <small className="block text-caption tracking-normal leading-[1.45] text-meta-foreground">
-                      {formatCopy(c.cardMeta, {
-                        expires: monthYear(data.card.expires),
-                      })}
-                    </small>
-                  </span>
-                  {isPending ? null : (
-                    <button
-                      type="button"
-                      onClick={props.onChangeCard}
-                      className={cn(LNKB, "ml-auto")}
-                    >
-                      {c.changeCard}
-                    </button>
-                  )}
-                </div>
-              </div>
-              {isPending ? null : (
-                <InfoNote>
-                  <b className="font-semibold text-foreground">{c.info}</b>{" "}
-                  {formatCopy(c.infoDetail, { email: data.email })}
-                </InfoNote>
-              )}
-            </>
-          ) : null}
-          {pending ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex items-start gap-2.5 rounded-[10px] bg-state-selected p-3 text-compact leading-[1.45]"
-            >
-              <Spinner className="mt-0.5" />
-              <div>
-                <b className="block font-semibold text-foreground">
-                  {c.pendingTitle}
-                </b>
-                <small className="mt-[3px] block text-caption tracking-normal leading-[1.45] text-muted-foreground">
-                  {formatCopy(c.pendingSent, {
-                    sent: clockTime(f, pending.submittedAt),
-                    checked: clockTime(f, pending.lastCheckedAt),
-                  })}
-                  {" · "}
-                  <button
-                    type="button"
-                    onClick={props.onRecheck}
-                    aria-disabled={props.checking || undefined}
-                    className={cn(
-                      LNKB,
-                      "text-caption tracking-normal leading-[1.45]",
-                    )}
-                  >
-                    {c.recheck}
-                  </button>
-                </small>
-                <small className="mt-[3px] block text-caption tracking-normal leading-[1.45] text-muted-foreground">
-                  {c.pendingNote}
-                </small>
-              </div>
-            </div>
-          ) : null}
-          {props.failed ? (
-            <p role="alert" className="m-0 text-compact text-danger-text">
-              {c.failed}
-            </p>
-          ) : null}
-        </div>
-        <div className={FOOT}>
-          {data ? (
-            <small className={FOOT_NOTE}>
-              {formatCopy(c.footTotal, { total: money(data.total) })}
-            </small>
-          ) : null}
-          <span className="grow" />
-          {isPending ? (
-            <>
-              <button
-                type="button"
-                onClick={props.onClose}
-                className={BILLING_BTN}
-              >
-                {c.close2}
-              </button>
-              <button type="button" disabled className={BILLING_BTN_PRIMARY}>
-                <Spinner className="mt-0" />
-                {c.processing}
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={props.onClose}
-                className={BILLING_BTN}
-              >
-                {c.cancel}
-              </button>
-              <button
-                type="button"
-                disabled={!data || props.submitting}
-                onClick={props.onConfirm}
-                className={BILLING_BTN_PRIMARY}
-              >
-                {c.confirm}
-              </button>
-            </>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const STEP_BTN =
-  "m-0 grid size-9 cursor-pointer place-items-center border border-line-strong bg-popover p-0 text-calendar-title leading-none text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:bg-state-hover-strong disabled:text-meta-foreground dark:bg-card";
-
-function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "size-[18px] shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-primary motion-reduce:animate-none",
-        className,
-      )}
-    />
   );
 }
 
@@ -405,7 +83,6 @@ export interface BillingSeatInviteDialogProps {
   readonly role: "member" | "guest";
   readonly sending: boolean;
   readonly error: string | null;
-  readonly buyLink: BillingLink | null;
   readonly onEmails: (emails: readonly string[]) => void;
   readonly onRole: (role: "member" | "guest") => void;
   readonly onSend: () => void;
@@ -551,14 +228,6 @@ export function BillingSeatInviteDialog(props: BillingSeatInviteDialogProps) {
                   })}
                 </small>
                 <div className="mt-2.5 flex gap-2">
-                  {props.buyLink && seats.canBuy ? (
-                    <NavAnchor
-                      link={props.buyLink}
-                      className={BILLING_BTN_SM_PRIMARY}
-                    >
-                      {c.buy}
-                    </NavAnchor>
-                  ) : null}
                   <button
                     type="button"
                     onClick={() =>

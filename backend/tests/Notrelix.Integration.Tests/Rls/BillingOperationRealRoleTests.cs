@@ -1,11 +1,18 @@
+using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Notrelix.API;
+using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Domain.Billing.Customers;
@@ -45,6 +52,8 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-op-a@example.com", "OpA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-op-b@example.com", "OpB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         _admin = await AppRoleMembers.AddAsync(_fixture, _a, "Adm", WorkspaceRole.Admin, WorkspaceMemberStatus.Active, "hash");
     }
 
@@ -84,6 +93,62 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
             lock (Keys) Keys.Add(request.IdempotencyKey);
             return Task.FromResult(BillingProviderResult<ProviderHostedSession>.Success(new("https://billing.stripe.com/p/session/test_op")));
         }
+    }
+
+    private sealed class Lines : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Written { get; } = [];
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Written.Enqueue(formatter(state, exception) + exception);
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>UC-BIL-V01: one search for the operation id finds the request, the worker's attempt and the provider's event.</summary>
+    [Fact]
+    public async Task OneOperationId_IsFoundInEveryStep_AndNoPayloadReachesTheLogs()
+    {
+        var provider = new FakeProvider();
+        var lines = new Lines();
+        using var root = Host(provider, new MutableClock(DateTimeOffset.UtcNow));
+        using var factory = root.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Billing:Stripe:WebhookSecret", "whsec_test_fake");
+            builder.ConfigureLogging(l => l.AddProvider(lines).SetMinimumLevel(LogLevel.Information));
+        });
+        var id = Guid.NewGuid();
+        await SendAsync(factory, _a.User, HttpMethod.Post, Billing(_a, "checkout"), new { operationId = id, planCode = "pro" });
+        await RunPassAsync(factory);
+
+        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var body = """{"id":"evt_trace","object":"event","type":"customer.subscription.created","created":CREATED,"data":{"object":{"id":"sub_trace","object":"subscription","status":"active","customer":"cus_op_1","customer_details":{"email":"payer@example.com"},"metadata":{"notrelix_operation_id":"OPERATION"}}}}"""
+            .Replace("CREATED", timestamp.ToString(CultureInfo.InvariantCulture)).Replace("OPERATION", id.ToString("D"));
+        var signature = Convert.ToHexStringLower(HMACSHA256.HashData("whsec_test_fake"u8, Encoding.UTF8.GetBytes($"{timestamp}.{body}")));
+        using (var client = factory.CreateClient())
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/billing/webhooks/stripe") { Content = new StringContent(body) };
+            request.Headers.Add("Stripe-Signature", $"t={timestamp},v1={signature}");
+            (await client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        await using (var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope())
+        {
+            var pass = await scope.ServiceProvider.GetRequiredService<BillingEventRunner>().RunOnceAsync(20, CancellationToken.None);
+            pass.Total.Should().Be(1, "the stored event is taken: {0}", string.Join('\n', lines.Written.Where(l => l.Contains("event", StringComparison.OrdinalIgnoreCase))));
+            pass.Failed.Should().Be(0, "{0}", string.Join('\n', lines.Written.Where(l => l.Contains("event", StringComparison.OrdinalIgnoreCase))));
+        }
+
+        var found = lines.Written.Where(l => l.Contains(id.ToString("D"))).ToList();
+        found.Should().Contain(l => l.Contains("request") && l.Contains("Accepted") && l.Contains("correlation"));
+        found.Should().Contain(l => l.Contains("attempt started"));
+        found.Should().Contain(l => l.Contains("attempt ended Succeeded"));
+        found.Should().Contain(l => l.Contains("evt_trace") && l.Contains("received"));
+        found.Should().Contain(l => l.Contains("evt_trace") && l.Contains("settled"));
+        lines.Written.Should().NotContain(l => l.Contains("payer@example.com") || l.Contains("whsec_test_fake"));
     }
 
     private WebApplicationFactory<Program> Host(FakeProvider provider, MutableClock clock)

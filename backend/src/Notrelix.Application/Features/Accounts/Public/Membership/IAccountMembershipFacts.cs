@@ -24,4 +24,7 @@ public interface IAccountMembershipFacts
         Guid accountId,
         Guid userId,
         CancellationToken cancellationToken);
+
+    /// <summary>The users who are active Owners of the account.</summary>
+    Task<IReadOnlyList<Guid>> ListActiveOwnerIdsAsync(Guid accountId, CancellationToken cancellationToken);
 }

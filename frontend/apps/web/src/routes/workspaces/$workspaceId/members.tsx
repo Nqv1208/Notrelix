@@ -43,6 +43,7 @@ import { useFormatters } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { SeatInviteDialog } from "./billing/seat-invite";
 import { useInviteSeats } from "./billing/use-invite-seats";
+import { useBillingManagers } from "./billing/use-billing";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import {
   toastFailure,
@@ -250,7 +251,15 @@ export function MembersPage() {
     changeBuiltInRole,
   });
 
-  const inviteSeats = useInviteSeats(workspaceId, viewer.role === "owner");
+  // Seats are a billing figure: asked only for a person the billing managers name.
+  const billingManagers = useBillingManagers(
+    workspaceId,
+    viewer.canListMembers,
+  );
+  const inviteSeats = useInviteSeats(
+    workspaceId,
+    billingManagers.some((manager) => manager.userId === viewer.userId),
+  );
 
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {

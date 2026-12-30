@@ -87,7 +87,7 @@ public class IntegrationConnectionLifecycleTests : IDisposable
         var secret = created.Data!.SigningSecret;
 
         var settings = new Mock<IIntegrationProviderSettings>();
-        var list = await new ListIntegrationsQueryHandler(_context, settings.Object)
+        var list = await new ListIntegrationsQueryHandler(_context, settings.Object, IntegrationBillingFacts.Allowing().Object, Mock.Of<ICurrentRequestContext>())
             .Handle(new ListIntegrationsQuery(WorkspaceId), default);
 
         var listJson = JsonSerializer.Serialize(list.Data);
@@ -247,7 +247,7 @@ public class IntegrationConnectionLifecycleTests : IDisposable
         await _context.SaveChangesAsync();
 
         connection.Status.Should().Be(IntegrationConnectionStatus.Revoked);
-        var list = await new ListIntegrationsQueryHandler(_context, new Mock<IIntegrationProviderSettings>().Object)
+        var list = await new ListIntegrationsQueryHandler(_context, new Mock<IIntegrationProviderSettings>().Object, IntegrationBillingFacts.Allowing().Object, Mock.Of<ICurrentRequestContext>())
             .Handle(new ListIntegrationsQuery(WorkspaceId), default);
         list.Data!.Connections.Should().BeEmpty();
     }

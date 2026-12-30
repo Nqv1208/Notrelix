@@ -241,6 +241,8 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));
         services.AddScoped<IAccountDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IGovernanceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts,
+            Notrelix.Application.Features.Accounts.Members.AccountMembershipFactsProvider>();
 
         services.AddSingleton<IOptions<RlsOptions>>(Options.Create(new RlsOptions
         {

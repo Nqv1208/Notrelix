@@ -2,8 +2,7 @@
  * What the Billing pages of the 2026-10 Billing mockup need (gap
  * `CTR-GAP-BILLING`, see docs/superpowers/be-blockers-2026-10.md, "BE
  * requirement from FE: Billing"): the plan and usage of the company account
- * Minh An Group belongs to, its invoices, the downgrade preview and the seat
- * purchase with its payment confirmation. Money is whole VND, days are
+ * Minh An Group belongs to, its invoices, the downgrade preview and the seats. Money is whole VND, days are
  * `YYYY-MM-DD`; the handlers compose the store with it.
  */
 import { isoOfMs } from "./clock";
@@ -45,14 +44,6 @@ export interface StoredInvoice {
   readonly subtotal: number;
   readonly vat: number;
   readonly total: number;
-}
-
-export interface StoredPurchase {
-  readonly id: string;
-  readonly quantity: number;
-  readonly submittedAt: string;
-  checks: number;
-  status: "pending" | "succeeded";
 }
 
 const roundHalfUp = (value: number) => Math.floor(value + 0.5);
@@ -143,18 +134,6 @@ function seedInvoices(pastDue: boolean): StoredInvoice[] {
     );
   }
   return invoices;
-}
-
-export interface SeatQuote {
-  readonly quantity: number;
-  readonly unitPrice: number;
-  readonly from: string;
-  readonly to: string;
-  readonly days: number;
-  readonly yearDays: number;
-  readonly amount: number;
-  readonly vat: number;
-  readonly total: number;
 }
 
 /** The plan catalog of the producer (Free, Pro, Enterprise); a null limit is unlimited. */
@@ -273,9 +252,6 @@ export class MockBilling {
   /** The checkout and portal operations, by id. A read settles one: the first read is pending, the next has the hosted link. */
   readonly operations = new Map<string, StoredBillingOperation>();
   private invoices: StoredInvoice[] | null = null;
-  private purchases = new Map<string, StoredPurchase>();
-  private extraSeats = 0;
-  private sequence = 0;
   private downgradeTo: "pro" | null = null;
   private paidOverdue = false;
 
@@ -291,9 +267,6 @@ export class MockBilling {
     this.paymentMethodSequence = 1;
     this.operations.clear();
     this.invoices = null;
-    this.purchases.clear();
-    this.extraSeats = 0;
-    this.sequence = 0;
     this.downgradeTo = null;
     this.paidOverdue = false;
   }
@@ -319,7 +292,7 @@ export class MockBilling {
   }
 
   seatsTotal(): number {
-    return SEATS_BASE + this.extraSeats;
+    return SEATS_BASE;
   }
 
   pastDueInvoice(store: MockStore): StoredInvoice | null {
@@ -328,85 +301,6 @@ export class MockBilling {
       this.invoiceList(store).find((invoice) => invoice.status === "overdue") ??
       null
     );
-  }
-
-  pending(): StoredPurchase | null {
-    return (
-      [...this.purchases.values()].find(
-        (purchase) => purchase.status === "pending",
-      ) ?? null
-    );
-  }
-
-  purchase(id: string): StoredPurchase | undefined {
-    return this.purchases.get(id);
-  }
-
-  quote(store: MockStore, quantity: number): SeatQuote {
-    const from = this.today(store);
-    const days = inclusiveDays(from, BILLING_PERIOD_END);
-    const { line, vat, total } = priced({
-      kind: "seats-added",
-      quantity,
-      unitPrice: BILLING_UNIT_PRICE,
-      from,
-      to: BILLING_PERIOD_END,
-      days,
-      yearDays: YEAR_DAYS,
-      months: 12,
-    });
-    return {
-      quantity,
-      unitPrice: BILLING_UNIT_PRICE,
-      from,
-      to: BILLING_PERIOD_END,
-      days,
-      yearDays: YEAR_DAYS,
-      amount: line.amount,
-      vat,
-      total,
-    };
-  }
-
-  startPurchase(store: MockStore, quantity: number): StoredPurchase {
-    const existing = this.pending();
-    if (existing) return existing;
-    this.sequence += 1;
-    const purchase: StoredPurchase = {
-      id: `mock-seat-purchase-${this.sequence}`,
-      quantity,
-      submittedAt: store.getClock().offsetMinutes(1),
-      checks: 1,
-      status: "pending",
-    };
-    this.purchases.set(purchase.id, purchase);
-    return purchase;
-  }
-
-  /** The bank confirms on the third look: the seats are added and invoiced. */
-  checkPurchase(store: MockStore, purchase: StoredPurchase): StoredPurchase {
-    if (purchase.status === "succeeded") return purchase;
-    purchase.checks += 1;
-    if (purchase.checks >= 3) {
-      purchase.status = "succeeded";
-      this.extraSeats += purchase.quantity;
-      const today = this.today(store);
-      const list = [...this.invoiceList(store)];
-      list.unshift(
-        seatsInvoice(
-          `HĐ-2026-0${140 + this.sequence}`,
-          today,
-          purchase.quantity,
-          {
-            dueAt: null,
-            paidAt: today,
-            status: "paid",
-          },
-        ),
-      );
-      this.invoices = list;
-    }
-    return purchase;
   }
 
   /** The payment attempt of an invoice that has no result yet. */
