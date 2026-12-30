@@ -79,6 +79,7 @@ const KNOWN_ORDER = [
   "AUTOMATION_RULE",
   "CONNECTION_COUNT",
   "CUSTOM_ROLES",
+  "SSO",
 ];
 
 /** The capabilities any listed plan defines: the known ones in a fixed order, then any the catalog added. */

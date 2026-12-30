@@ -10,9 +10,12 @@ using Notrelix.Application.Common.Oidc;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Public.Sso;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Identity.Users;
+using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Authz;
+using Notrelix.Infrastructure.Data.Migrations;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 using Npgsql;
@@ -83,6 +86,24 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
         await AddAccountMemberAsync(_a.AccountId, _acmeOwner, AccountRole.Owner);
         await AddAccountMemberAsync(_a.AccountId, _accountAdmin, AccountRole.Admin);
         await AddAccountMemberAsync(_a.AccountId, _accountMember, AccountRole.Member);
+        await SubscribeAsync(_a.AccountId, SubscriptionTier.Enterprise, PlanCatalogSeed.EnterpriseId);
+        await SubscribeAsync(_b.AccountId, SubscriptionTier.Enterprise, PlanCatalogSeed.EnterpriseId);
+    }
+
+    private async Task SubscribeAsync(Guid accountId, SubscriptionTier tier, Guid planId)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.Subscriptions.Add(Subscription.Create(accountId, planId, tier, Now.AddDays(-1), Now.AddDays(30), null, Now));
+        await owner.SaveChangesAsync();
+    }
+
+    private async Task MoveToAsync(Guid accountId, SubscriptionTier? tier)
+    {
+        await OwnerExecAsync("DELETE FROM billing.subscriptions WHERE account_id = @a", ("a", accountId));
+        if (tier is { } t)
+            await SubscribeAsync(accountId, t, t == SubscriptionTier.Pro ? PlanCatalogSeed.ProId : PlanCatalogSeed.EnterpriseId);
     }
 
     public Task DisposeAsync()
@@ -386,6 +407,80 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
 
         var foreign = await AsAsync(_b.User, _b.AccountId, HttpMethod.Post, Base + $"/domains/{row.GetProperty("id").GetGuid()}/verify");
         foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // ── the plan gate ─────────────────────────────────────────────────────
+
+    private async Task ShouldBeRefusedByPlanAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await JsonAsync(response)).GetProperty("planReason").GetString().Should().Be("not_included");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(SubscriptionTier.Pro)]
+    public async Task FreeAndPro_CannotStartSso_AndAPersonWithoutTheRightLearnsNothingAboutThePlan(SubscriptionTier? tier)
+    {
+        await MoveToAsync(_a.AccountId, tier);
+
+        await ShouldBeRefusedByPlanAsync(await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody()));
+        (await JsonAsync(await OwnerCallAsync(HttpMethod.Get, ""))).GetProperty("planIncluded").GetBoolean().Should().BeFalse();
+        foreach (var who in new[] { _accountAdmin, _accountMember })
+        {
+            var denied = await AsAsync(who, _a.AccountId, HttpMethod.Put, Base + "/provider", ProviderBody());
+            denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await denied.Content.ReadAsStringAsync()).Should().NotContain("planReason");
+        }
+        (await OwnerScalarAsync("SELECT count(*) FROM account.account_identity_providers")).Should().Be("0");
+        _discovery.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheDataMigration_GivesSsoToEnterpriseOnly_AndChangesNoExistingLimit()
+    {
+        await OwnerExecAsync("DELETE FROM billing.plan_limits WHERE feature_code = 'SSO'");
+        var others = await OwnerScalarAsync("SELECT string_agg(l::text, ',' ORDER BY l.id) FROM billing.plan_limits l");
+
+        await OwnerExecAsync(AddSsoPlanLimits.Backfill);
+        await OwnerExecAsync(AddSsoPlanLimits.Backfill);
+
+        (await OwnerScalarAsync("SELECT string_agg(p.tier || ':' || l.feature_code || ':' || l.is_unlimited, ',' ORDER BY l.feature_code) FROM billing.plan_limits l JOIN billing.plans p ON p.id = l.plan_id WHERE l.feature_code = 'SSO'"))
+            .Should().Be("Enterprise:SSO:true");
+        (await OwnerScalarAsync("SELECT string_agg(l::text, ',' ORDER BY l.id) FROM billing.plan_limits l WHERE l.feature_code <> 'SSO'"))
+            .Should().Be(others);
+    }
+
+    [Fact]
+    public async Task AfterADowngrade_NothingLocksPeopleOut_AndOnlyStartingIsRefused()
+    {
+        await ConfigureAsync(require: true);
+        await MoveToAsync(_a.AccountId, SubscriptionTier.Pro);
+
+        // Signing in still routes to the provider, and the setup is still read.
+        using (var scope = Factory.Services.CreateScope())
+            (await scope.ServiceProvider.GetRequiredService<IAccountSsoFacts>().FindRouteAsync("person@acme.com", default))
+                .Should().NotBeNull();
+        var read = await JsonAsync(await OwnerCallAsync(HttpMethod.Get, ""));
+        read.GetProperty("planIncluded").GetBoolean().Should().BeFalse();
+        read.GetProperty("requireSso").GetBoolean().Should().BeTrue();
+
+        // Keeping it running works; widening does not.
+        (await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: OtherSecret, jit: false, expectedVersion: await ProviderVersionAsync())))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        await ShouldBeRefusedByPlanAsync(await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: null, jit: true, expectedVersion: await ProviderVersionAsync())));
+
+        // Revoking a person's access keeps working.
+        var memberId = await OwnerScalarAsync("SELECT id FROM account.account_members WHERE user_id = @u AND account_id = @a", ("u", _accountMember.Id), ("a", _a.AccountId));
+        var version = long.Parse(await OwnerScalarAsync("SELECT version FROM account.account_members WHERE id = @m", ("m", Guid.Parse(memberId))));
+        var suspended = await AsAsync(_a.User, _a.AccountId, HttpMethod.Put, $"/api/v1/accounts/members/{memberId}/status", new { action = "Suspend", expectedVersion = version });
+        suspended.StatusCode.Should().Be(HttpStatusCode.NoContent, await suspended.Content.ReadAsStringAsync());
+
+        // Off, then not on again; removal works.
+        (await OwnerCallAsync(HttpMethod.Put, "/require", new { required = false })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedByPlanAsync(await OwnerCallAsync(HttpMethod.Put, "/require", new { required = true }));
+        (await OwnerCallAsync(HttpMethod.Delete, "/provider")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedByPlanAsync(await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody()));
     }
 
     // ── require-sso guards ────────────────────────────────────────────────

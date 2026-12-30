@@ -25,9 +25,9 @@ public sealed class AccountSsoAdminTests
 
     private VerifySsoDomainCommandHandler Verify() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Dns, _k.Claims, _k.Changes);
 
-    private SaveSsoProviderCommandHandler Save() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Discovery, _k.Changes);
+    private SaveSsoProviderCommandHandler Save() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Discovery, _k.Changes, _k.Billing);
 
-    private SetSsoRequiredCommandHandler Require() => new(_k.Context, _k.Request, _k.Clock, _k.Changes);
+    private SetSsoRequiredCommandHandler Require() => new(_k.Context, _k.Request, _k.Clock, _k.Changes, _k.Billing);
 
     private async Task<SsoDomainDto> AddDomainAsync(string domain)
     {
@@ -447,7 +447,7 @@ public sealed class AccountSsoAdminTests
         _k.AddDomain(_k.OtherAccountId, "acme.org", verified: true);
         var manage = new Mock<Notrelix.Application.Features.Accounts.Security.IAccountSecurityManageAuthorizer>();
         manage.Setup(m => m.CanManageAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var sut = new GetAccountSsoQueryHandler(_k.Context, _k.Request, manage.Object, _k.Encryptor, _k.Claims);
+        var sut = new GetAccountSsoQueryHandler(_k.Context, _k.Request, manage.Object, _k.Encryptor, _k.Claims, _k.Billing);
 
         var dto = (await sut.Handle(new GetAccountSsoQuery(), default)).Data!;
 
@@ -476,5 +476,91 @@ public sealed class AccountSsoAdminTests
         v.Validate(new SaveSsoProviderCommand("n", "", "c", "s", true)).IsValid.Should().BeFalse();
         v.Validate(new SaveSsoProviderCommand("n", Issuer, "", "s", true)).IsValid.Should().BeFalse();
         v.Validate(new SaveSsoProviderCommand("n", Issuer, "c", null, true)).IsValid.Should().BeTrue();
+    }
+
+    // ── the plan gate ──────────────────────────────────────────────────────
+
+    private async Task SaveAsync(SaveSsoProviderCommand command)
+    {
+        await Save().Handle(command, default);
+        await _k.Context.SaveChangesAsync();
+    }
+
+    private async Task<SaveSsoProviderCommand> ConfiguredThenDowngradedAsync()
+    {
+        _k.Discovery.Serve(Issuer);
+        await SaveAsync(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, false));
+        _k.PlanIncludesSso = false;
+        var version = (await _k.Context.AccountIdentityProviders.SingleAsync()).Version;
+        return new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", null, false, version);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task WithoutThePlan_ANewProvider_IsRefused_BeforeAnythingIsFetched(bool? plan)
+    {
+        _k.PlanIncludesSso = plan;
+        _k.Discovery.Serve(Issuer);
+
+        var act = () => Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, false), default);
+
+        if (plan is null) await act.Should().ThrowAsync<BillingUnavailableException>();
+        else (await act.Should().ThrowAsync<ForbiddenException>()).Which.Code.Should().Be("plan.feature_not_enabled");
+        _k.Discovery.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AfterADowngrade_ANewSecretAndName_AreStillSaved_EvenWhenBillingCannotAnswer()
+    {
+        var current = await ConfiguredThenDowngradedAsync();
+        _k.PlanIncludesSso = null;
+
+        await SaveAsync(current with { Name = "Renamed", ClientSecret = PlainSecret + "2" });
+
+        (await _k.Context.AccountIdentityProviders.SingleAsync()).Name.Should().Be("Renamed");
+    }
+
+    [Theory]
+    [InlineData("https://other.example", "client-1", false)]
+    [InlineData(Issuer, "client-2", false)]
+    [InlineData(Issuer, "client-1", true)]
+    public async Task AfterADowngrade_WideningTheProvider_IsRefused(string issuer, string clientId, bool jit)
+    {
+        var current = await ConfiguredThenDowngradedAsync();
+
+        var act = () => Save().Handle(current with { IssuerUrl = issuer, ClientId = clientId, JitProvisioning = jit }, default);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task AfterADowngrade_ASaveThatDoesNotValidate_KeepsTheWorkingProvider()
+    {
+        var current = await ConfiguredThenDowngradedAsync();
+        _k.Discovery.Refuse(Issuer, OidcDiscoveryFailure.IssuerMismatch);
+
+        var act = () => Save().Handle(current, default);
+
+        await act.Should().ThrowAsync<UnprocessableException>();
+        (await _k.Context.AccountIdentityProviders.SingleAsync()).Status.Should().Be("Active");
+    }
+
+    [Fact]
+    public async Task RequireSso_WithoutThePlan_CannotBeTurnedOn_ButCanBeTurnedOff()
+    {
+        _k.Discovery.Serve(Issuer);
+        await SaveAsync(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, false));
+        _k.AddDomain(_k.AccountId, "acme.com", verified: true);
+        _k.PlanIncludesSso = false;
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => Require().Handle(new SetSsoRequiredCommand(true), default));
+
+        _k.PlanIncludesSso = true;
+        await Require().Handle(new SetSsoRequiredCommand(true), default);
+        await _k.Context.SaveChangesAsync();
+        _k.PlanIncludesSso = false;
+        (await Require().Handle(new SetSsoRequiredCommand(true), default)).Succeeded.Should().BeTrue("it is already on");
+        (await Require().Handle(new SetSsoRequiredCommand(false), default)).Succeeded.Should().BeTrue();
     }
 }

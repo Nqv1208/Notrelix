@@ -9,6 +9,8 @@
  * on the read side.
  */
 
+import { planRefusalOf } from "@notrelix/contracts";
+
 export type SsoProviderStatus = "Draft" | "Active" | "Disabled";
 export type SsoDomainStatus = "Pending" | "Verified" | "Rejected";
 
@@ -51,6 +53,8 @@ export interface SsoSettings {
   readonly requireSso: boolean;
   readonly provider: SsoProvider | null;
   readonly domains: readonly SsoDomain[];
+  /** The plan has single sign-on; `null` when Billing cannot answer. */
+  readonly planIncluded: boolean | null;
 }
 
 /** `PUT .../sso/provider` body; `clientSecret` is omitted to keep the stored one. */
@@ -160,12 +164,16 @@ export function parseSsoSettings(wire: unknown): SsoSettings {
         ? null
         : parseSsoProvider(settings.provider),
     domains: (settings.domains as unknown[]).map(parseSsoDomain),
+    planIncluded:
+      typeof settings.planIncluded === "boolean" ? settings.planIncluded : null,
   };
 }
 
 /** What went wrong with a refused SSO setup call, as the page tells it. */
 export type SsoFailure =
   | "forbidden"
+  | "plan"
+  | "plan-unknown"
   | "claimed"
   | "invalid-domain"
   | "public-provider"
@@ -199,6 +207,10 @@ const FAILURE_BY_CODE: Readonly<Record<string, SsoFailure>> = {
 
 export function ssoFailureOf(error: unknown): SsoFailure {
   const refusal = (error ?? {}) as RefusalLike;
+  // A plan refusal is a 403 too: it is read first, so it is never told as "you may not".
+  const plan = planRefusalOf(error);
+  if (plan === "unavailable") return "plan-unknown";
+  if (plan) return "plan";
   if (refusal.status === 403) return "forbidden";
   if (refusal.status === 412) return "stale";
   const code =
