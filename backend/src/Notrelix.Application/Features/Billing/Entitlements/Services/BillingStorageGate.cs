@@ -32,13 +32,17 @@ public sealed class BillingStorageGate : IBillingStorageGate
         ArgumentOutOfRangeException.ThrowIfNegative(bytes);
 
         var limit = await _limits.ResolveAsync(accountId, workspaceId, BillingCapabilityCode.StorageGb, cancellationToken);
+        if (serialise && limit.Max > 0)
+        {
+            await _usage.LockStorageAdmissionAsync(accountId, cancellationToken);
+            // Read again: the limit may have changed while this upload waited for the one before it.
+            limit = await _limits.ResolveAsync(accountId, workspaceId, BillingCapabilityCode.StorageGb, cancellationToken);
+        }
+
         if (!limit.IsIncluded || limit.Max is 0)
             return BillingDecision.Refused(BillingRefusal.NotIncluded);
         if (limit.Max is not { } gigabytes)
             return BillingDecision.Allowed;
-
-        if (serialise)
-            await _usage.LockStorageAdmissionAsync(accountId, cancellationToken);
 
         var used = await _usage.GetStorageBytesAsync(accountId, workspaceId, cancellationToken);
         var free = (gigabytes * BillingCapabilityFactsProvider.BytesPerGb) - used;
