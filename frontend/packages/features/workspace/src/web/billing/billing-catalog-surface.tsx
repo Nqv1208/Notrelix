@@ -166,185 +166,189 @@ export function BillingCatalogSurface(props: BillingCatalogSurfaceProps) {
     <div className="flex flex-col gap-4" data-f="billing-catalog">
       {backLink}
       <PageHead id="cmp-t" title={c.title} lede={c.lede} />
-      <table
-        aria-labelledby="cmp-t"
-        data-f="cmp"
-        className="w-full table-fixed border-separate border-spacing-0 rounded-[12px] border border-line bg-popover text-compact leading-[1.45] dark:bg-card"
-      >
-        <colgroup>
-          <col style={{ width: 196 }} />
-          {columns.map((plan) => (
-            <col key={plan.code} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className="px-3.5 pt-3.5 pb-3 text-left">
-              <span className="sr-only">{c.criterion}</span>
-            </th>
+      {/* On a phone the plans do not fit beside each other: the table keeps its columns and scrolls. */}
+      <div className="overflow-x-auto">
+        <table
+          aria-labelledby="cmp-t"
+          data-f="cmp"
+          className="min-w-[560px] w-full table-fixed border-separate border-spacing-0 rounded-[12px] border border-line bg-popover text-compact leading-[1.45] dark:bg-card"
+        >
+          <colgroup>
+            <col style={{ width: 196 }} />
             {columns.map((plan) => (
-              <th
-                key={plan.code}
-                scope="col"
-                className={cn(
-                  "px-3.5 pt-3.5 pb-3 text-left text-item-heading leading-[1.45] font-[650]",
-                  isCur(plan) && CUR,
-                )}
-              >
-                {plan.name}
-                {isCur(plan) ? (
-                  <Tag tone="acc" className="ml-1.5 align-[1px]">
-                    {c.current}
-                  </Tag>
-                ) : null}
-              </th>
+              <col key={plan.code} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th
-              scope="row"
-              className={cn(CELL, "font-medium text-muted-foreground")}
-            >
-              {c.price}
-            </th>
-            {columns.map((plan) => {
-              const newest = listed(plan);
-              const moved =
-                isCur(plan) &&
-                newest !== undefined &&
-                newest.price.amount !== plan.price.amount;
-              return (
-                <td key={plan.code} className={cn(CELL, isCur(plan) && CUR)}>
-                  {plan.contractPriced ? (
-                    <>
-                      <b className="font-[650]">{c.contract}</b>
-                      <small className={SMALL}>{c.contractNote}</small>
-                    </>
-                  ) : plan.price.amount === 0 ? (
-                    <b className="font-[650]">{c.free}</b>
-                  ) : (
-                    <>
-                      <b className="font-[650]">{money(plan.price.amount)}</b>
-                      <small className={SMALL}>{c.perMember}</small>
-                    </>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className="px-3.5 pt-3.5 pb-3 text-left">
+                <span className="sr-only">{c.criterion}</span>
+              </th>
+              {columns.map((plan) => (
+                <th
+                  key={plan.code}
+                  scope="col"
+                  className={cn(
+                    "px-3.5 pt-3.5 pb-3 text-left text-item-heading leading-[1.45] font-[650]",
+                    isCur(plan) && CUR,
                   )}
-                  {moved ? (
-                    <small className={SMALL}>
-                      {formatCopy(c.listPrice, {
-                        price: money(newest.price.amount),
-                      })}
-                    </small>
+                >
+                  {plan.name}
+                  {isCur(plan) ? (
+                    <Tag tone="acc" className="ml-1.5 align-[1px]">
+                      {c.current}
+                    </Tag>
                   ) : null}
-                </td>
-              );
-            })}
-          </tr>
-          {codes.map((code) => (
-            <tr key={code}>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
               <th
                 scope="row"
                 className={cn(CELL, "font-medium text-muted-foreground")}
               >
-                {copy.billing.capabilities[code] ?? code}
+                {c.price}
+              </th>
+              {columns.map((plan) => {
+                const newest = listed(plan);
+                const moved =
+                  isCur(plan) &&
+                  newest !== undefined &&
+                  newest.price.amount !== plan.price.amount;
+                return (
+                  <td key={plan.code} className={cn(CELL, isCur(plan) && CUR)}>
+                    {plan.contractPriced ? (
+                      <>
+                        <b className="font-[650]">{c.contract}</b>
+                        <small className={SMALL}>{c.contractNote}</small>
+                      </>
+                    ) : plan.price.amount === 0 ? (
+                      <b className="font-[650]">{c.free}</b>
+                    ) : (
+                      <>
+                        <b className="font-[650]">{money(plan.price.amount)}</b>
+                        <small className={SMALL}>{c.perMember}</small>
+                      </>
+                    )}
+                    {moved ? (
+                      <small className={SMALL}>
+                        {formatCopy(c.listPrice, {
+                          price: money(newest.price.amount),
+                        })}
+                      </small>
+                    ) : null}
+                  </td>
+                );
+              })}
+            </tr>
+            {codes.map((code) => (
+              <tr key={code}>
+                <th
+                  scope="row"
+                  className={cn(CELL, "font-medium text-muted-foreground")}
+                >
+                  {copy.billing.capabilities[code] ?? code}
+                </th>
+                {columns.map((plan) => (
+                  <td
+                    key={plan.code}
+                    className={cn(
+                      CELL,
+                      isCur(plan) && CUR,
+                      !plan.limits.some((l) => l.code === code) &&
+                        "text-meta-foreground",
+                    )}
+                  >
+                    {limitText(code, plan)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" className={cn(CELL, "pt-3 pb-3.5")}>
+                <span className="sr-only">{c.criterion}</span>
               </th>
               {columns.map((plan) => (
                 <td
                   key={plan.code}
-                  className={cn(
-                    CELL,
-                    isCur(plan) && CUR,
-                    !plan.limits.some((l) => l.code === code) &&
-                      "text-meta-foreground",
-                  )}
+                  className={cn(CELL, "pt-3 pb-3.5", isCur(plan) && CUR)}
                 >
-                  {limitText(code, plan)}
+                  {isCur(plan) ? (
+                    <Tag tone="acc">{c.current}</Tag>
+                  ) : props.onSubscribe &&
+                    !plan.contractPriced &&
+                    plan.price.amount > 0 &&
+                    data.current.price.amount === 0 ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={
+                          props.checkout === "pending" ||
+                          props.checkout === "redirecting"
+                        }
+                        onClick={() => props.onSubscribe?.(plan.code)}
+                        className={BILLING_BTN_SM_PRIMARY}
+                      >
+                        {props.checkout === "pending"
+                          ? c.subscribing
+                          : props.checkout === "redirecting"
+                            ? c.redirecting
+                            : c.subscribe}
+                      </button>
+                      {props.memberCount !== undefined ? (
+                        <small className={cn(SMALL, "mt-1.5")}>
+                          {formatCopy(c.membersNow, {
+                            count: f.number(Math.max(props.memberCount, 1)),
+                            amount: money(
+                              plan.price.amount *
+                                Math.max(props.memberCount, 1),
+                            ),
+                          })}
+                        </small>
+                      ) : null}
+                      <OperationNote
+                        state={props.checkout ?? "idle"}
+                        words={{
+                          failed: c.subscribeFailed,
+                          unknown: c.subscribeUnknown,
+                          alreadySubscribed: c.subscribed,
+                          noCustomer: c.subscribeFailed,
+                        }}
+                      />
+                    </>
+                  ) : plan.contractPriced && requestedDay ? (
+                    <small role="status" className={SMALL}>
+                      {formatCopy(c.contactRequested, { day: requestedDay })}
+                    </small>
+                  ) : plan.contractPriced && !props.readOnly ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={props.contact === "sending"}
+                        onClick={props.onContactSales}
+                        className={BILLING_BTN_SM_PRIMARY}
+                      >
+                        {props.contact === "sending"
+                          ? c.contactSending
+                          : c.contactSales}
+                      </button>
+                      {props.contact === "failed" ? (
+                        <small role="alert" className={cn(SMALL, "mt-1.5")}>
+                          {c.contactFailed}
+                        </small>
+                      ) : null}
+                    </>
+                  ) : null}
                 </td>
               ))}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" className={cn(CELL, "pt-3 pb-3.5")}>
-              <span className="sr-only">{c.criterion}</span>
-            </th>
-            {columns.map((plan) => (
-              <td
-                key={plan.code}
-                className={cn(CELL, "pt-3 pb-3.5", isCur(plan) && CUR)}
-              >
-                {isCur(plan) ? (
-                  <Tag tone="acc">{c.current}</Tag>
-                ) : props.onSubscribe &&
-                  !plan.contractPriced &&
-                  plan.price.amount > 0 &&
-                  data.current.price.amount === 0 ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={
-                        props.checkout === "pending" ||
-                        props.checkout === "redirecting"
-                      }
-                      onClick={() => props.onSubscribe?.(plan.code)}
-                      className={BILLING_BTN_SM_PRIMARY}
-                    >
-                      {props.checkout === "pending"
-                        ? c.subscribing
-                        : props.checkout === "redirecting"
-                          ? c.redirecting
-                          : c.subscribe}
-                    </button>
-                    {props.memberCount !== undefined ? (
-                      <small className={cn(SMALL, "mt-1.5")}>
-                        {formatCopy(c.membersNow, {
-                          count: f.number(Math.max(props.memberCount, 1)),
-                          amount: money(
-                            plan.price.amount * Math.max(props.memberCount, 1),
-                          ),
-                        })}
-                      </small>
-                    ) : null}
-                    <OperationNote
-                      state={props.checkout ?? "idle"}
-                      words={{
-                        failed: c.subscribeFailed,
-                        unknown: c.subscribeUnknown,
-                        alreadySubscribed: c.subscribed,
-                        noCustomer: c.subscribeFailed,
-                      }}
-                    />
-                  </>
-                ) : plan.contractPriced && requestedDay ? (
-                  <small role="status" className={SMALL}>
-                    {formatCopy(c.contactRequested, { day: requestedDay })}
-                  </small>
-                ) : plan.contractPriced && !props.readOnly ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={props.contact === "sending"}
-                      onClick={props.onContactSales}
-                      className={BILLING_BTN_SM_PRIMARY}
-                    >
-                      {props.contact === "sending"
-                        ? c.contactSending
-                        : c.contactSales}
-                    </button>
-                    {props.contact === "failed" ? (
-                      <small role="alert" className={cn(SMALL, "mt-1.5")}>
-                        {c.contactFailed}
-                      </small>
-                    ) : null}
-                  </>
-                ) : null}
-              </td>
-            ))}
-          </tr>
-        </tfoot>
-      </table>
+          </tfoot>
+        </table>
+      </div>
       <p className="m-0 text-caption tracking-normal leading-[1.5] text-meta-foreground">
         {c.note}
       </p>

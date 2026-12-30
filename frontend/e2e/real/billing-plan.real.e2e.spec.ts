@@ -82,7 +82,7 @@ test("a workspace admin who is not the account owner cannot read billing and has
   // Billing is read by the workspace Owner (owner decision 2026-10-31); the plan is the operator's to change.
   await expect(
     page.getByRole("heading", {
-      name: "Only the account owner can see billing",
+      name: "You cannot see billing",
     }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /Switch to/ })).toHaveCount(0);
