@@ -14,8 +14,6 @@ test.use({ viewport: { width: 1440, height: 900 } });
 // Stored provider messages are applied by a worker that runs every 30 seconds.
 test.setTimeout(420_000);
 const APPLIED = 75_000;
-// A first message can park while the new account is still being set up; the worker then waits 30 s, then 60 s, more.
-const FIRST_APPLIED = 180_000;
 const DAY = 86_400;
 
 interface Subscription {
@@ -60,7 +58,7 @@ async function paidAccount(page: Page, label: string, startedAt: number) {
             `/workspaces/${member.workspaceId}/billing/subscription`,
           )
         ).planCode,
-      { timeout: FIRST_APPLIED },
+      { timeout: APPLIED },
     )
     .toBe("pro");
   return { ...member, customer, subscription: id, period, read };

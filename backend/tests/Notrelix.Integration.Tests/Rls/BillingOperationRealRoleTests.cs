@@ -125,8 +125,8 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         await RunPassAsync(factory);
 
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var body = """{"id":"evt_trace","object":"event","type":"customer.subscription.created","created":CREATED,"data":{"object":{"id":"sub_trace","object":"subscription","status":"active","customer":"cus_op_1","customer_details":{"email":"payer@example.com"},"metadata":{"notrelix_operation_id":"OPERATION"}}}}"""
-            .Replace("CREATED", timestamp.ToString(CultureInfo.InvariantCulture)).Replace("OPERATION", id.ToString("D"));
+        var body = """{"id":"evt_trace","object":"event","type":"customer.subscription.created","created":CREATED,"data":{"object":{"id":"sub_trace","object":"subscription","status":"active","customer":"cus_op_1","cancel_at_period_end":false,"current_period_start":CREATED,"current_period_end":PERIOD_END,"customer_details":{"email":"payer@example.com"},"metadata":{"notrelix_operation_id":"OPERATION"}}}}"""
+            .Replace("PERIOD_END", (timestamp + 30 * 86_400).ToString(CultureInfo.InvariantCulture)).Replace("CREATED", timestamp.ToString(CultureInfo.InvariantCulture)).Replace("OPERATION", id.ToString("D"));
         var signature = Convert.ToHexStringLower(HMACSHA256.HashData("whsec_test_fake"u8, Encoding.UTF8.GetBytes($"{timestamp}.{body}")));
         using (var client = factory.CreateClient())
         {
