@@ -7,11 +7,10 @@ import {
   BILLING_FIXTURE_LINKS as links,
   INVITE_EMAILS,
   PLANS_FIXTURE,
-  QUOTE_FIXTURE,
   SEATS_FIXTURE,
   overviewFixture,
 } from "../../../verification/workspace-billing-fixtures";
-import { BillingBuyDialog, BillingSeatInviteDialog } from "../billing-dialogs";
+import { BillingSeatInviteDialog } from "../billing-dialogs";
 import { BillingCompareSurface } from "../billing-compare-surface";
 import { Rich } from "../billing-parts";
 import { BillingOverviewSurface } from "../billing-overview-surface";
@@ -21,7 +20,7 @@ const noop = () => undefined;
 
 function overview(
   data: BillingOverviewDto,
-  handlers: Partial<{ onBuy: () => void; onPayNow: () => void }> = {},
+  handlers: Partial<{ onPayNow: () => void }> = {},
 ) {
   return renderPureUi(
     <BillingOverviewSurface
@@ -32,7 +31,6 @@ function overview(
       reloading={false}
       paying={false}
       onReload={noop}
-      onBuy={handlers.onBuy ?? noop}
       onPayNow={handlers.onPayNow ?? noop}
       onUnavailable={noop}
       onContactSales={noop}
@@ -42,8 +40,7 @@ function overview(
 
 describe("BillingOverviewSurface", () => {
   it("FUI[workspace.billing:overview] draws the plan, the usage meters and the payment boxes of the mockup", () => {
-    const onBuy = vi.fn();
-    overview(overviewFixture(), { onBuy });
+    overview(overviewFixture());
     expect(screen.getByRole("heading", { name: "Business" })).toBeTruthy();
     expect(screen.getByText("Đang hoạt động")).toBeTruthy();
     expect(
@@ -52,11 +49,10 @@ describe("BillingOverviewSurface", () => {
         .map((meter) => meter.getAttribute("aria-valuenow")),
     ).toEqual(["104", "312", "4210", "2"]);
     expect(screen.getByText("Còn 6 chỗ")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Mua thêm chỗ" }));
-    expect(onBuy).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Mua thêm chỗ" })).toBeNull();
   });
 
-  it("FUI[workspace.billing:past-due] says what the overdue invoice changes and keeps buying seats off", () => {
+  it("FUI[workspace.billing:past-due] says what the overdue invoice changes and offers no seat purchase", () => {
     const onPayNow = vi.fn();
     overview(overviewFixture({ pastDue: true }), { onPayNow });
     expect(
@@ -65,8 +61,7 @@ describe("BillingOverviewSurface", () => {
     expect(
       screen.getByText("Dữ liệu và công việc không bị ảnh hưởng."),
     ).toBeTruthy();
-    const buy = screen.getByRole("button", { name: "Mua thêm chỗ" });
-    expect((buy as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Mua thêm chỗ" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thanh toán ngay" }));
     expect(onPayNow).toHaveBeenCalledOnce();
   });
@@ -103,53 +98,8 @@ describe("BillingCompareSurface", () => {
   });
 });
 
-describe("BillingBuyDialog", () => {
-  it("FUI[workspace.billing:buy] shows the price by day and locks the form while the bank confirms", () => {
-    const onConfirm = vi.fn();
-    const props = {
-      copy,
-      formatters,
-      open: true,
-      quantity: 10,
-      quote: { status: "ready" as const, data: QUOTE_FIXTURE },
-      submitting: false,
-      checking: false,
-      failed: false,
-      onQuantity: noop,
-      onConfirm,
-      onRecheck: noop,
-      onChangeCard: noop,
-      onClose: noop,
-    };
-    const { rerender } = renderPureUi(
-      <BillingBuyDialog {...props} pending={null} />,
-    );
-    expect(screen.getByText("4.572.927 đ")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận mua" }));
-    expect(onConfirm).toHaveBeenCalledOnce();
-    rerender(
-      <BillingBuyDialog
-        {...props}
-        pending={{
-          id: "p",
-          quantity: 10,
-          submittedAt: "2026-10-12T03:41:00.000Z",
-          lastCheckedAt: "2026-10-12T03:41:00.000Z",
-        }}
-      />,
-    );
-    expect(
-      screen.getByText(/Đang xác nhận thanh toán với ngân hàng/),
-    ).toBeTruthy();
-    expect(
-      (screen.getByRole("button", { name: "Đang xử lý" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-  });
-});
-
 describe("BillingSeatInviteDialog", () => {
-  it("FUI[workspace.billing:invite] stops the invitation at the seats left and offers to buy or to trim", () => {
+  it("FUI[workspace.billing:invite] stops the invitation at the seats left and offers only to trim", () => {
     const onEmails = vi.fn();
     renderPureUi(
       <BillingSeatInviteDialog
@@ -161,7 +111,6 @@ describe("BillingSeatInviteDialog", () => {
         role="member"
         sending={false}
         error={null}
-        buyLink={links.buy(10)}
         onEmails={onEmails}
         onRole={noop}
         onSend={noop}
@@ -169,7 +118,7 @@ describe("BillingSeatInviteDialog", () => {
       />,
     );
     expect(
-      screen.getByText(/Còn 6 chỗ\. Mua thêm chỗ hoặc bớt 1 người/),
+      screen.getByText(/Còn 6 chỗ\. Bớt người trong lời mời/),
     ).toBeTruthy();
     expect(
       (

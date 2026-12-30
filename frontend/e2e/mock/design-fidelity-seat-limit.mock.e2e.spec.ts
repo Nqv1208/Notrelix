@@ -128,8 +128,7 @@ const SURFACES = {
   foot: { at: [300, 480], sang: [247, 248, 250], dem: [14, 17, 22] },
   send: { at: [440, 480], sang: [230, 233, 238], dem: [35, 42, 52] },
   cancel: { at: [382, 480], sang: [255, 255, 255], dem: [26, 32, 40] },
-  buy: { at: [64, 410], sang: [22, 102, 204], dem: [90, 169, 255] },
-  less: { at: [180, 410], sang: [255, 255, 255], dem: [26, 32, 40] },
+  less: { at: [64, 410], sang: [255, 255, 255], dem: [26, 32, 40] },
   role: { at: [300, 292], sang: [255, 255, 255], dem: [26, 32, 40] },
   tokBorder: { at: [300, 92], sang: [210, 215, 222], dem: [46, 55, 67] },
 } as const;
@@ -249,19 +248,10 @@ for (const dark of [false, true]) {
         "alert detail",
       );
       expect(await style(small, "font-size")).toBe("12px");
-      const buy = alert.getByRole("link", { name: "Mua thêm chỗ" });
-      expectRect(
-        await rel(dialog, buy),
-        { x: 59, y: 405.1, width: 109.3, height: 28 },
-        "buy",
-      );
-      expect(await style(buy, "font-size")).toBe("12.5px");
-      expect(await style(buy, "font-weight")).toBe("600");
-      expect(await style(buy, "border-radius")).toBe("7px");
       const less = alert.getByRole("button", { name: "Bớt người" });
       expectRect(
         await rel(dialog, less),
-        { x: 176.3, y: 405.1, width: 81.2, height: 28 },
+        { x: 59, y: 405.1, width: 81.2, height: 28 },
         "trim",
       );
       expect(await style(less, "font-weight")).toBe("500");

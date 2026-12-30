@@ -8,9 +8,6 @@
  *   billing.downgradePreview  — GET    /workspaces/:workspaceId/billing/downgrade-preview
  *   billing.downgradeConfirm  — POST   /workspaces/:workspaceId/billing/downgrade
  *   billing.downgradeCancel   — DELETE /workspaces/:workspaceId/billing/downgrade
- *   billing.seatQuote         — GET    /workspaces/:workspaceId/billing/seat-quote
- *   billing.seatPurchase      — POST   /workspaces/:workspaceId/billing/seat-purchases
- *   billing.seatPurchaseCheck — POST   /workspaces/:workspaceId/billing/seat-purchases/:purchaseId/check
  *   billing.seatSummary       — GET    /workspaces/:workspaceId/seat-summary
  *
  * and what the producer serves (real contracts, not gaps):
@@ -133,7 +130,6 @@ const PROFILE = {
   email: "ketoan@minhan.vn",
 } as const;
 const CARD = { brand: "Visa", last4: "4821", expires: "2028-08" } as const;
-const QTY_MAX = 500;
 
 const PLAN_ROWS = [
   {
@@ -231,7 +227,6 @@ function overviewOf(store: MockStore) {
   const billing = store.billing;
   const manage = isManager(store);
   const pastDue = billing.pastDueInvoice(store);
-  const pending = billing.pending();
   const total = billing.seatsTotal();
   const invoices = billing.invoiceList(store);
   const pendingDowngrade = billing.pendingDowngrade();
@@ -315,15 +310,6 @@ function overviewOf(store: MockStore) {
             cardLast4: CARD.last4,
             graceUntil: "2026-10-19",
             restrictedFrom: "2026-10-20",
-          }
-        : null,
-    pendingPurchase:
-      manage && pending
-        ? {
-            id: pending.id,
-            quantity: pending.quantity,
-            submittedAt: pending.submittedAt,
-            lastCheckedAt: pending.submittedAt,
           }
         : null,
   };
@@ -1023,74 +1009,6 @@ export const billingOperations = [
     },
   }),
 
-  defineMockOperation<Ws, never, unknown>({
-    id: "billing.seatQuote",
-    contract: gap,
-    method: "GET",
-    route: "/workspaces/:workspaceId/billing/seat-quote",
-    async handle({ request, store }) {
-      if (!isManager(store)) return forbidden();
-      const quantity = Number(request.searchParams.get("quantity"));
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > QTY_MAX) {
-        return validationError({ quantity: ["out-of-range"] });
-      }
-      return ok({
-        ...store.billing.quote(store, quantity),
-        seatsAfter: store.billing.seatsTotal() + quantity,
-        seatsUsed: seatsUsed(),
-        vatPercent: BILLING_VAT_PERCENT,
-        card: CARD,
-        email: PROFILE.email,
-      });
-    },
-  }),
-
-  defineMockOperation<Ws, { quantity?: number }, unknown>({
-    id: "billing.seatPurchase",
-    contract: gap,
-    method: "POST",
-    route: "/workspaces/:workspaceId/billing/seat-purchases",
-    async handle({ body, store }) {
-      if (!isManager(store)) return forbidden();
-      const quantity = Number(body?.quantity);
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > QTY_MAX) {
-        return validationError({ quantity: ["out-of-range"] });
-      }
-      const purchase = store.billing.startPurchase(store, quantity);
-      return created({
-        id: purchase.id,
-        quantity: purchase.quantity,
-        status: purchase.status,
-        submittedAt: purchase.submittedAt,
-        lastCheckedAt: purchase.submittedAt,
-      });
-    },
-  }),
-
-  defineMockOperation<
-    { workspaceId: string; purchaseId: string },
-    never,
-    unknown
-  >({
-    id: "billing.seatPurchaseCheck",
-    contract: gap,
-    method: "POST",
-    route: "/workspaces/:workspaceId/billing/seat-purchases/:purchaseId/check",
-    async handle({ params, store }) {
-      if (!isManager(store)) return forbidden();
-      const purchase = store.billing.purchase(params.purchaseId);
-      if (!purchase) return notFound();
-      const next = store.billing.checkPurchase(store, purchase);
-      return ok({
-        id: next.id,
-        quantity: next.quantity,
-        status: next.status,
-        submittedAt: next.submittedAt,
-        lastCheckedAt: next.submittedAt,
-      });
-    },
-  }),
-
   defineMockOperation<Ws, unknown, unknown>({
     id: "billing.contactSales",
     contract: { kind: "openapi", operationId: "Billing.ContactSales.Request" },
@@ -1381,7 +1299,6 @@ export const billingOperations = [
         used: seatsUsed(),
         total: store.billing.seatsTotal(),
         sharedWith: [WORKSPACES[1].name],
-        canBuy: isManager(store),
       });
     },
   }),
