@@ -1,4 +1,4 @@
-using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Billing.Entitlements.Services; using Notrelix.Application.Features.Billing.Plans; using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Billing.Customers;
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.Operations;
@@ -103,6 +103,42 @@ public sealed class BillingTableIsolationRealRoleTests : IAsyncLifetime
 
         await using var command = new NpgsqlCommand(sql, connection, transaction);
         return await command.ExecuteScalarAsync();
+    }
+
+    /// <summary>
+    /// UC-BIL-E01: the fact seam itself. Inside account A's request, asking about account B never returns B's grant:
+    /// the database hides it, so the answer is the plain default plan.
+    /// </summary>
+    [Fact]
+    public async Task TheCapabilityFact_AskedAboutAnotherAccount_NeverCarriesItsGrant()
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            owner.Entitlements.Add(Entitlement.Create(
+                _b.AccountId, FeatureCode.Create(BillingCapabilityCode.AutomationRule), 777, EntitlementSource.Manual, DateTimeOffset.UtcNow));
+            await owner.SaveChangesAsync();
+        }
+
+        async Task<int?> LimitOfBAsync(AppRoleTenant asking)
+        {
+            await using var context = _fixture.CreateAppContext(system);
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync($"""
+                SELECT set_config('app.current_user_id', {asking.User.Id.ToString()}, true), set_config('app.current_account_id', {asking.AccountId.ToString()}, true),
+                       set_config('app.current_workspace_id', {asking.WorkspaceId.ToString()}, true), set_config('app.request_scope', 'app', true)
+                """);
+            var clock = FakeDateTimeProvider.WithFixedTime(DateTimeOffset.UtcNow);
+            var facts = new BillingCapabilityFactsProvider(context, new BillingUsageReader(context), new BillingLimitResolver(
+                context, clock, new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context))));
+            var fact = await facts.GetCapabilityAsync(
+                _b.AccountId, _b.WorkspaceId, BillingCapabilityCode.AutomationRule, 0, CancellationToken.None);
+            return fact?.Limit;
+        }
+
+        (await LimitOfBAsync(_b)).Should().Be(777);
+        (await LimitOfBAsync(_a)).Should().Be(5, "the Free default, not B's grant");
     }
 
     private static async Task<List<string>> ColumnAsync(string connectionString, string sql)

@@ -51,11 +51,11 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
 | C | BIL-003 Subscription transition policy | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | D | BIL-004 Entitlement model | 3 | 1 | 0 | 2 | 0 | 0 | 0 |
-| E | BIL-005 Entitlement evaluation | 4 | 2 | 0 | 0 | 2 | 0 | 0 |
+| E | BIL-005 Entitlement evaluation | 4 | 2 | 0 | 0 | 1 | 1 | 0 |
 | F | BIL-006 Product entitlement contract | 4 | 2 | 1 | 0 | 0 | 1 | 0 |
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
-| I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 1 | 3 | 0 | 0 | 0 |
+| I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 1 | 1 | 0 | 2 | 0 |
 | J | BIL-010 Billing administration | 5 | 1 | 0 | 0 | 2 | 2 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
-| | **All** | **99** | **17** | **16** | **8** | **25** | **32** | **1** |
+| | **All** | **99** | **17** | **16** | **6** | **24** | **35** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -139,7 +139,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Yes | No | No | billing-plan | HARDENING | Worked out on each read; no lineage or version |
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
-| UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | HARDENING | Seat and storage usage is computed per call (up to three reads) |
+| UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | DONE | |
 | UC-BIL-E02 | See what billing grants, with limit and use | E | Workspace Owner and Admin | Yes | Real | tong-quan | feature-availability, billing-plan | HARDENING | Four capabilities read one by one (bounded) |
 | UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Yes | Part | No | No | DONE | A failing read cannot be produced on the real stack; proven by fault injection |
 | UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | HARDENING | The screenshot review and the real run on this code |
@@ -153,8 +153,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-H02 | Close a usage period and start the next | H | System | Dom | No | No | No | DEFINED | Late-usage rule is open: decision in Part 4 |
 | UC-BIL-H03 | Rebuild a usage aggregate from the ledger | H | System repair path | No | No | No | No | DEFINED | Needs the repair principal (see UC-BIL-D02) |
 | UC-BIL-H04 | See usage split across the account's workspaces | H | Billing managers | Part | Mock | tong-quan | No | IMPLEMENTING | Owner question: may the split name workspaces the caller does not hold, or only count them (see the use case) |
-| UC-BIL-I01 | Take one capacity slot for a new quota-bearing resource | I | Producer context (Automation rule creation) | Yes | No | No | No | INTEGRATING | No real-database concurrency run in this catalog's evidence |
-| UC-BIL-I02 | Give a capacity slot back when the resource is deleted | I | Producer context (Automation rule deletion) | Yes | No | No | No | INTEGRATING | No real e2e |
+| UC-BIL-I01 | Take one capacity slot for a new quota-bearing resource | I | Producer context (Automation rule creation) | Yes | No | No | No | DONE | |
+| UC-BIL-I02 | Give a capacity slot back when the resource is deleted | I | Producer context (Automation rule deletion) | Yes | No | No | No | DONE | |
 | UC-BIL-I03 | Keep committed usage when a limit shrinks | I | System | Yes | Real | No | plan-limits | HARDENING | The notice before a cancellation waits for its screenshot review and real run (UC-BIL-I05) |
 | UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | No | No | No | No | DEFINED | No repair command |
 | UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | HARDENING | The screenshot review and the real run; only for the end of a paid plan, the one downgrade a tenant has |
@@ -471,7 +471,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §37 BIL-013, §41, §42 BIL-015; spec BILREQ024, BILREQ029, BILREQ032.
 - Acceptance: Given a workspace-scope entitlement and an account-scope one, when resolved, then the workspace one wins. Given limit 0, then not available.
 - Evidence: BE `Features/Billing/Entitlements/Services/BillingCapabilityFactsProvider.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapabilityFactsProviderTests.cs` · Real e2e `frontend/e2e/real/feature-availability.real.e2e.spec.ts` (through UC-BIL-E02)
-- State: HARDENING — Seat and storage usage is computed per call (up to three reads); no entitlement version; no cache; no cross-tenant test at the fact seam.
+- State: DONE — Decided 2026-12-24: a limit is read each time, so there is no entitlement version and no cache. Asked about another account inside a request, the fact never carries that account's grant (`BillingTableIsolationRealRoleTests`, application login). Seat and storage use is counted per call (up to three reads).
 
 ### UC-BIL-E02 See what billing grants, with limit and use
 - Capability: E. BIL-005 Entitlement evaluation
@@ -675,7 +675,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §92-§95 BIL-031, BIL-032; spec BILREQ035-039, BILREQ107.
 - Acceptance: Given one slot left, when two creates race, then one wins and one is refused. Given a retried id, then one consume.
 - Evidence: BE `Features/Billing/Capacity/BillingCapacityActions.cs`, caller `Features/Automation/Rules/Commands/CreateAutomationRule/CreateAutomationRule.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Automation/Rules/CreateAutomationRuleBillingGateTests.cs`, `backend/tests/Notrelix.Architecture.Tests/LayerRules/BillingCapacitySemanticsArchitectureTests.cs` · Real e2e none
-- State: INTEGRATING — No real-database concurrency run in this catalog's evidence; no real e2e; only Automation uses it.
+- State: DONE — A slot is taken when a rule is turned on. Proven on the application login: two requests for the last slot, one wins; a repeat of it takes no second slot (`AutomationPlanDowngradeAppRoleTests`). Automation is the only producer.
 
 ### UC-BIL-I02 Give a capacity slot back when the resource is deleted
 - Capability: I. BIL-009 Usage limit enforcement handoff
@@ -689,7 +689,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §94; spec BILREQ041.
 - Acceptance: Given a deleted rule, when released twice, then capacity returns once.
 - Evidence: BE `Features/Billing/Capacity/BillingCapacityActions.cs`, caller `Features/Automation/Rules/Commands/DeleteAutomationRule/DeleteAutomationRule.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs` · Real e2e none
-- State: INTEGRATING — No real e2e; restore-from-trash does not re-consume (open).
+- State: DONE — Proven on the application login: a delete sent twice gives the slot back once. A restored rule comes back off and takes a slot only when it is turned on (UC-AUT-A07).
 
 ### UC-BIL-I03 Keep committed usage when a limit shrinks
 - Capability: I. BIL-009 Usage limit enforcement handoff
