@@ -33,7 +33,6 @@ vi.mock("@/providers/workspace-provider", () => ({
 vi.mock("../routes/workspaces/$workspaceId/billing/use-billing", () => ({
   billingKeys: { seats: (id: string) => ["seats", id] },
   useBillingApi: () => ({ seatSummary: async () => null }),
-  useBillingLinks: () => ({ buy: () => "/buy" }),
 }));
 vi.mock("@notrelix/features-workspace/web", async (original) => ({
   ...(await original<object>()),

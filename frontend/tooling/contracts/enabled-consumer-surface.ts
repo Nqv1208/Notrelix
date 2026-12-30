@@ -5164,43 +5164,6 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
-    capability: "Price extra seats by day",
-    gapId: "CTR-GAP-BILLING",
-    method: "GET",
-    pathTemplate: "/workspaces/{workspaceId}/billing/seat-quote",
-    mutation: false,
-  },
-  {
-    context: "Billing",
-    classification: "COMPATIBILITY_GAP_MOCKED",
-    consumerSymbol: "createBillingApi",
-    consumerFile:
-      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
-    capability: "Buy extra seats",
-    gapId: "CTR-GAP-BILLING",
-    method: "POST",
-    pathTemplate: "/workspaces/{workspaceId}/billing/seat-purchases",
-    mutation: true,
-  },
-  {
-    context: "Billing",
-    classification: "COMPATIBILITY_GAP_MOCKED",
-    consumerSymbol: "createBillingApi",
-    consumerFile:
-      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
-    capability: "Check a seat purchase with the bank",
-    gapId: "CTR-GAP-BILLING",
-    method: "POST",
-    pathTemplate:
-      "/workspaces/{workspaceId}/billing/seat-purchases/{purchaseId}/check",
-    mutation: true,
-  },
-  {
-    context: "Billing",
-    classification: "COMPATIBILITY_GAP_MOCKED",
-    consumerSymbol: "createBillingApi",
-    consumerFile:
-      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Ask sales for a consultation",
     gapId: "CTR-GAP-BILLING",
     method: "POST",

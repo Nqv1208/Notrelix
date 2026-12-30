@@ -13,8 +13,6 @@ import type {
   BillingPaymentMethodDto,
   BillingPaymentMethodsDto,
   BillingPlansDto,
-  BillingPurchaseDto,
-  BillingSeatQuoteDto,
   BillingSeatSummaryDto,
 } from "@notrelix/features-workspace/web";
 
@@ -431,26 +429,6 @@ export function createBillingApi(api: BillingApiClient) {
     },
     cancelDowngrade(workspaceId: string) {
       return api.delete<void>(`${billing(workspaceId)}/downgrade`, QUIET);
-    },
-    seatQuote(workspaceId: string, quantity: number) {
-      return api.get<BillingSeatQuoteDto>(
-        `${billing(workspaceId)}/seat-quote?quantity=${quantity}`,
-        QUIET,
-      );
-    },
-    buySeats(workspaceId: string, quantity: number, idempotencyKey: string) {
-      return api.post<BillingPurchaseDto>(
-        `${billing(workspaceId)}/seat-purchases`,
-        { quantity },
-        { ...QUIET, idempotencyKey },
-      );
-    },
-    checkPurchase(workspaceId: string, purchaseId: string) {
-      return api.post<BillingPurchaseDto>(
-        `${billing(workspaceId)}/seat-purchases/${encodeURIComponent(purchaseId)}/check`,
-        {},
-        QUIET,
-      );
     },
     contactSales(workspaceId: string) {
       return api.post<{ requestedAt: string; alreadyRequested?: boolean }>(

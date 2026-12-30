@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useCallback, useEffect } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  BillingBuyDialog,
   BillingCompareSurface,
   BillingDowngradeSurface,
   BillingOverviewSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
   useWorkspaceTeamsCopy,
-  type BillingPurchaseDto,
   type SectionState,
 } from "@notrelix/features-workspace/web";
 import { useFormatters } from "@notrelix/i18n";
@@ -43,8 +41,7 @@ function stateOf<T>(query: {
 /**
  * Plans and billing (Final-Billing): the overview, the plan comparison, the
  * invoices and the downgrade preview share one path and are told apart by
- * `view`, inside the frame of "Thiết lập workspace". `buy` opens the buy-seats
- * dialog over the overview.
+ * `view`, inside the frame of "Thiết lập workspace".
  */
 export function BillingPage() {
   return backendCapabilities.billingPlans ? (
@@ -62,7 +59,6 @@ function BillingPlansPage() {
   const api = useBillingApi();
   const links = useBillingLinks();
   const frame = useSetupFrame("billing");
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search: BillingSearch = useSearch({ from: ROUTE });
 
@@ -130,71 +126,6 @@ function BillingPlansPage() {
     },
     onError: () => toast.error(copy.page.actionFailed),
   });
-  // ── Buy seats ──
-  const quantity = search.buy ?? null;
-  const buyOpen = quantity !== null && canManage;
-  const quote = useQuery({
-    queryKey: billingKeys.quote(workspaceId, quantity ?? 0),
-    queryFn: () => api.seatQuote(workspaceId, quantity ?? 1),
-    enabled: buyOpen && (quantity ?? 0) >= 1,
-    retry: false,
-  });
-  const [started, setStarted] = useState<BillingPurchaseDto | null>(null);
-  const [buyFailed, setBuyFailed] = useState(false);
-  const idempotencyKey = useRef<string | null>(null);
-  const pending: BillingPurchaseDto | null =
-    started ?? overview.data?.pendingPurchase ?? null;
-  const setSearch = useCallback(
-    (next: BillingSearch) =>
-      void navigate({
-        to: ROUTE,
-        params: { workspaceId },
-        search: next,
-        replace: true,
-      } as never),
-    [navigate, workspaceId],
-  );
-  const closeBuy = useCallback(() => {
-    setBuyFailed(false);
-    idempotencyKey.current = null;
-    setSearch({});
-  }, [setSearch]);
-  const buy = useMutation({
-    mutationFn: () => {
-      idempotencyKey.current ??= crypto.randomUUID();
-      return api.buySeats(workspaceId, quantity ?? 1, idempotencyKey.current);
-    },
-    onSuccess: async (purchase) => {
-      setBuyFailed(false);
-      setStarted(purchase);
-      await queryClient.invalidateQueries({
-        queryKey: billingKeys.overview(workspaceId),
-      });
-    },
-    onError: () => setBuyFailed(true),
-  });
-  const recheck = useMutation({
-    mutationFn: () => api.checkPurchase(workspaceId, pending?.id ?? ""),
-    onSuccess: async (purchase) => {
-      if (purchase.status === "succeeded") {
-        setStarted(null);
-        idempotencyKey.current = null;
-        await refreshAll();
-        toast.success(
-          copy.buy.done.replace("{{count}}", String(purchase.quantity)),
-        );
-        setSearch({});
-      } else {
-        setStarted(purchase);
-      }
-    },
-    onError: () => toast.error(copy.page.actionFailed),
-  });
-  const openBuy = useCallback(
-    () => setSearch({ buy: pending?.quantity ?? 10 }),
-    [pending?.quantity, setSearch],
-  );
-
   const overviewState = stateOf(overview);
   const accountName = overview.data?.account.name ?? "";
 
@@ -236,7 +167,6 @@ function BillingPlansPage() {
         reloading={overview.isFetching}
         paying={paymentState === "sending"}
         onReload={() => void overview.refetch()}
-        onBuy={openBuy}
         onPayNow={() => {
           const due = overview.data?.pastDue;
           if (due) payment.pay(due.invoiceId);
@@ -254,22 +184,6 @@ function BillingPlansPage() {
       hideNav={overview.data ? !overview.data.viewer.canManage : false}
     >
       {body}
-      <BillingBuyDialog
-        copy={copy}
-        formatters={formatters}
-        open={buyOpen}
-        quantity={quantity ?? 10}
-        quote={stateOf(quote)}
-        pending={pending}
-        submitting={buy.isPending}
-        checking={recheck.isPending}
-        failed={buyFailed}
-        onQuantity={(next) => setSearch({ buy: Math.max(1, next) })}
-        onConfirm={() => buy.mutate()}
-        onRecheck={() => recheck.mutate()}
-        onChangeCard={unavailable}
-        onClose={closeBuy}
-      />
     </WorkspaceSetupFrame>
   );
 }

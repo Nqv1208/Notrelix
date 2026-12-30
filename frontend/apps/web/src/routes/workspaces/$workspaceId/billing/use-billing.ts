@@ -41,8 +41,6 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "invoice", invoiceId),
   downgrade: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "downgrade"),
-  quote: (workspaceId: string, quantity: number) =>
-    workspaceQueryKey(workspaceId, "billing", "quote", quantity),
   seats: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "seat-summary"),
 } as const;
@@ -89,7 +87,6 @@ export function useBillingLinks(): BillingLinks {
       invoices: page({ view: "invoices" }),
       invoice: (invoiceId) => page({ view: "invoices", invoice: invoiceId }),
       downgrade: page({ view: "downgrade" }),
-      buy: (quantity) => page({ buy: String(quantity) }),
       integrations: {
         href: `${base}/integrations`,
         onNavigate: () =>
