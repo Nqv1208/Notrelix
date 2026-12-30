@@ -116,6 +116,7 @@ export function FieldsSection() {
   const addButton = canEdit ? (
     <PanelPopover
       open={open}
+      label={t.addField}
       onOpenChange={(next) => {
         setOpen(next);
         if (next) setRestoreFocus(true);

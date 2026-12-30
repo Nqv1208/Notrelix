@@ -3,6 +3,7 @@ import {
   boardRealtimeQueryKeys,
   workManagementRealtimeAdapter,
 } from "../realtime/work-management-realtime-adapter";
+import { workspaceQueryKey } from "@notrelix/query";
 import { wmQueryKeys } from "../queries/keys";
 import {
   holdRealtimeRefetch,
@@ -106,5 +107,68 @@ describe("refetch hold", () => {
     expect(isRealtimeRefetchHeld()).toBe(false);
     expect(listener).toHaveBeenCalledTimes(1);
     off();
+  });
+
+  describe("a run of an Automation rule changed (UC-AUT-L01, UC-AUT-L02)", () => {
+    const run = (type: string, over = {}) =>
+      frame({ ...over, eventType: type } as never);
+
+    it("takes the four run events of the Board stream and nothing else of the same prefix family", () => {
+      for (const type of ["started", "step-updated", "completed", "failed"])
+        expect(
+          workManagementRealtimeAdapter.supports(
+            run(`automation.execution.${type}`),
+          ),
+        ).toBe(true);
+      expect(
+        workManagementRealtimeAdapter.supports(run("automation.rule.changed")),
+      ).toBe(false);
+    });
+
+    it("marks only the Automation reads of the workspace stale, which are the keys the run log reads", async () => {
+      const invalidateQueries = vi.fn();
+      await workManagementRealtimeAdapter.validateAndHandle(
+        run("automation.execution.completed"),
+        { workspaceId: "ws-1", boardId: "board-1", invalidateQueries },
+      );
+      expect(invalidateQueries).toHaveBeenCalledTimes(1);
+      const [prefix] = (invalidateQueries.mock.calls[0]![0] as unknown[][])!;
+      expect(invalidateQueries.mock.calls[0]![0]).toHaveLength(1);
+      // The run log (runs of a rule) and the rule cards sit under this prefix; a board read does not.
+      for (const key of [
+        workspaceQueryKey("ws-1", "automation", "runs", "rule-1"),
+        workspaceQueryKey("ws-1", "automation", "rules", "board-1"),
+      ])
+        expect((prefix as unknown[]).every((part, i) => key[i] === part)).toBe(
+          true,
+        );
+      expect(
+        (prefix as unknown[]).every(
+          (part, i) => wmQueryKeys.fullBoard("ws-1", "board-1")[i] === part,
+        ),
+      ).toBe(false);
+    });
+
+    it("a late run frame of another workspace or another board never touches the open scope", async () => {
+      const invalidateQueries = vi.fn();
+      const context = {
+        workspaceId: "ws-1",
+        boardId: "board-1",
+        invalidateQueries,
+      };
+      await workManagementRealtimeAdapter.validateAndHandle(
+        run("automation.execution.failed", { workspaceId: "ws-2" }),
+        context,
+      );
+      await workManagementRealtimeAdapter.validateAndHandle(
+        run("automation.execution.failed", { resourceId: "board-2" }),
+        context,
+      );
+      await workManagementRealtimeAdapter.validateAndHandle(
+        run("automation.execution.failed"),
+        { workspaceId: "ws-1", invalidateQueries },
+      );
+      expect(invalidateQueries).not.toHaveBeenCalled();
+    });
   });
 });

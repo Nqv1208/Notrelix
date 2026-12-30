@@ -85,8 +85,10 @@ export interface ReportStartProps {
   readonly onAddWidget: () => void;
   /** A viewer who may not edit sees the starting layouts but cannot use them. */
   readonly canEdit: boolean;
-  /** Dashboards have no starting layouts: the person adds widgets. */
+  /** Whether the report offers starting layouts. */
   readonly showLayouts?: boolean;
+  /** A dashboard: its layouts are the widgets of its four kinds, worded by `copy.dash`. */
+  readonly dashboard?: boolean;
 }
 
 /** The start of an empty report (Final-Reports `trong`). */
@@ -98,16 +100,22 @@ export function ReportStart({
   onAddWidget,
   canEdit,
   showLayouts = true,
+  dashboard = false,
 }: ReportStartProps) {
   const c = copy.start;
+  const layoutCopy = dashboard ? copy.dash.layouts : c.layouts;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-7 pt-5 pb-7">
       <div className="flex max-w-[880px] flex-col gap-3">
         <h2 className="m-0 text-subheading tracking-normal leading-[1.45] font-[650]">
-          {showLayouts ? c.title : copy.dash.startTitle}
+          {showLayouts && !dashboard ? c.title : copy.dash.startTitle}
         </h2>
         <p className="m-0 text-compact leading-[1.45] text-meta-foreground">
-          {showLayouts ? c.intro : copy.dash.startIntro}
+          {!showLayouts
+            ? copy.dash.startIntro
+            : dashboard
+              ? copy.dash.startLayoutsIntro
+              : c.intro}
         </p>
         {(showLayouts ? LAYOUTS : []).map((layout) => (
           <div
@@ -117,10 +125,10 @@ export function ReportStart({
             <Wireframe layout={layout} />
             <span>
               <b className="block text-nav leading-[1.45] font-semibold">
-                {c.layouts[layout].title}
+                {layoutCopy[layout].title}
               </b>
               <small className="mt-0.5 block text-crumb leading-[1.5] text-meta-foreground">
-                {c.layouts[layout].body}
+                {layoutCopy[layout].body}
               </small>
             </span>
             <button
@@ -144,14 +152,14 @@ export function ReportStart({
           )}
         >
           <ReportGlyph name="plus" />
-          {showLayouts ? c.each : copy.dash.add.title}
+          {showLayouts && !dashboard ? c.each : copy.dash.add.title}
         </button>
         {failed ? (
           <p role="alert" className="m-0 text-crumb text-danger-text">
-            {c.failed}
+            {dashboard ? copy.dash.layoutFailed : c.failed}
           </p>
         ) : null}
-        {showLayouts ? (
+        {showLayouts && !dashboard ? (
           <p className="m-0 text-compact leading-[1.55] text-meta-foreground">
             {c.note}
           </p>

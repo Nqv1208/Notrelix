@@ -26,10 +26,10 @@ public sealed class ChatCallParticipantRevokedConsumerDefinition : ConsumerDefin
 }
 
 /// <remarks>
-/// Applies a changed right to publish to a person's live connection. Applying the same value twice is harmless, and a failure is not
+/// Applies a changed right to publish to a person's live connection. Applying the same value twice is harmless, the stream of the call is applied in order (ordered delivery), and a failure is not
 /// swallowed: the exception sends the message back through the endpoint's retry policy, so the update is at-least-once.
 /// </remarks>
-[OrderingNotApplicable("Each message carries the full publish right of one person and applying it is idempotent; two permission changes in the same instant are rare, and a reordered pair leaves the older value only until the next change.")]
+[OrderedDelivery("Each message carries the full publish right of one person and the last one applied wins, so a reordered pair of changes of one call would leave the older right in force; the call is the stream.")]
 public sealed class ChatCallParticipantPermissionChangedConsumer(IChatCallMediaGateway media) : IConsumer<ChatCallParticipantPermissionChangedIntegrationEvent>
 {
     public Task Consume(ConsumeContext<ChatCallParticipantPermissionChangedIntegrationEvent> context) =>

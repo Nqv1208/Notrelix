@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using FluentValidation;
 using MediatR;
@@ -2306,6 +2308,7 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
 
         services.AddScoped<ApplicationDbContext>(sp =>
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));

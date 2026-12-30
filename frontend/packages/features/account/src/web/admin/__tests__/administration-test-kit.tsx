@@ -15,6 +15,8 @@ export const t = copy.administration;
 export const info = (rest: Partial<AccountInfo> = {}): AccountInfo => ({
   id: "acc-1",
   name: "Minh An",
+  slug: "minh-an",
+  legalName: "",
   status: "Active",
   version: 3,
   myRole: "Owner",

@@ -7,6 +7,7 @@ import { createMockFetch } from "../transport/create-mock-fetch";
 /** The Account's single sign-on and the company sign-in, on the Contract's routes and shapes. */
 function world() {
   const store = new MockStore();
+  store.billing.planCode = "enterprise";
   const fetchImpl = createMockFetch(store);
   const call = async (method: string, path: string, body?: unknown) => {
     const response = await fetchImpl(`http://localhost:8000/api/v1${path}`, {
@@ -513,5 +514,25 @@ describe("password and social sign-in while single sign-on is required", () => {
       "/sign-in?error=identity.oauth.sso-required",
     );
     expect((await call("GET", "/auth/me")).status).toBe(401);
+  });
+});
+
+describe("the plan", () => {
+  it("refuses to start SSO below Enterprise and still lets the Owner turn it off and remove it", async () => {
+    const { call, store } = world();
+    store.auth.sso.publishTxt("acme.io");
+    await call("PUT", `${SSO}/require`, { required: true });
+    store.billing.planCode = "pro";
+
+    const read = await call("GET", SSO);
+    expect(read.body).toMatchObject({ planIncluded: false, requireSso: true });
+    expect(
+      (await call("PUT", `${SSO}/require`, { required: false })).status,
+    ).toBe(204);
+    const again = await call("PUT", `${SSO}/require`, { required: true });
+    expect(again.status).toBe(403);
+    expect(again.body).toMatchObject({ planReason: "not_included" });
+    expect((await call("DELETE", `${SSO}/provider`)).status).toBe(204);
+    expect((await call("PUT", `${SSO}/provider`, provider)).status).toBe(403);
   });
 });

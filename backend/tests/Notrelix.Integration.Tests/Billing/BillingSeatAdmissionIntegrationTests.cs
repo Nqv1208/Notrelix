@@ -98,11 +98,12 @@ public sealed class BillingSeatAdmissionIntegrationTests : IAsyncLifetime
             NullLogger<RlsSessionContext>.Instance).ApplyAsync(CancellationToken.None);
         var clock = new DateTimeProvider();
         var facts = new BillingCapabilityFactsProvider(
-            context, clock, new BillingUsageReader(context),
-            new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context)));
-        var gate = new BillingSeatGate(facts, new BillingUsageReader(context));
+            context, new BillingUsageReader(context),
+            new BillingLimitResolver(context, clock, new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context))));
+        var gate = new BillingSeatGate(
+            facts, new BillingUsageReader(context), new BillingOverdueReader(context, clock, Options.Create(new BillingPlanGraceOptions())));
 
-        var admitted = await gate.CanAdmitAsync(stack.AccountId, workspaceId, userId, asGuest: false, CancellationToken.None);
+        var admitted = (await gate.AdmitAsync(stack.AccountId, workspaceId, userId, asGuest: false, CancellationToken.None)).IsAllowed;
         if (admitted && insertAfterCheck)
         {
             await Task.Delay(400);

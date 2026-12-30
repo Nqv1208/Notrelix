@@ -17,6 +17,9 @@ export const en = {
   noExpiry: "No expiry",
   noExpiryHint: "Issued without an expiry. Revoke it and issue a new one.",
   expiredTag: "Expired",
+  overCap: "Over the limit",
+  overCapHint:
+    "Issued for longer than the workspace's current limit. It keeps working until it expires.",
   revokedTag: "Revoked",
   revokedReason: {
     "member-removed": "The person who made it was removed from the workspace",
@@ -129,6 +132,9 @@ export const vi: AccountTokensCopy = {
   noExpiryHint:
     "Token này được tạo không có hạn. Hãy thu hồi và tạo token mới.",
   expiredTag: "Đã hết hạn",
+  overCap: "Vượt giới hạn",
+  overCapHint:
+    "Được cấp lâu hơn giới hạn hiện tại của workspace. Token vẫn chạy đến khi hết hạn.",
   revokedTag: "Đã thu hồi",
   revokedReason: {
     "member-removed": "Người tạo đã bị xoá khỏi workspace",

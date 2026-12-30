@@ -152,6 +152,8 @@ export function RoleArchiveDialog({
                 </>
               ) : failure === "stale" ? (
                 a.stale
+              ) : failure === "billing-owner" ? (
+                a.billingOwner
               ) : (
                 a.forbidden
               )}

@@ -193,6 +193,16 @@ public sealed class AdminGrantWriteTests : IAsyncLifetime
     [Fact]
     public async Task CreatingAWorkspace_UnderTheAppRole_WritesTheCreatorsOwnerGrant()
     {
+        // The tenant already holds one workspace, which is the whole Free allowance: put the account on Pro.
+        var seed = new Notrelix.Testing.Application.Fakes.FakeCurrentTenantContext();
+        seed.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(seed))
+        {
+            var now = DateTimeOffset.UtcNow;
+            owner.Subscriptions.Add(Notrelix.Infrastructure.Billing.PlanCatalogSeed.CreateProSubscription(_a.AccountId, now.AddDays(-1), now.AddDays(30)));
+            await owner.SaveChangesAsync();
+        }
+
         using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
         using var client = ClientFor(factory, _a.User);
 

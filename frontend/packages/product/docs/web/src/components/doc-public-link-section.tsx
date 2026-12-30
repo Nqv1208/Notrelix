@@ -41,7 +41,10 @@ export function DocPublicLinkSection({
 }): ReactNode {
   const c = copy.share.publicLink;
   const [days, setDays] = useState<number>(7);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{
+    readonly id: string;
+    readonly action: "revoke" | "rotate";
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -137,21 +140,25 @@ export function DocPublicLinkSection({
               {fillDocCopy(c.active, { date: dayOf(link.expiresAt) })}
             </span>
             <span className="flex-1" />
-            {confirming === link.id ? (
+            {confirming?.id === link.id ? (
               <span className="flex flex-wrap items-center gap-2">
                 <span role="alert" className="text-crumb text-foreground">
-                  {c.revokeAsk}
+                  {confirming.action === "rotate" ? c.rotateAsk : c.revokeAsk}
                 </span>
                 <button
                   type="button"
                   disabled={view.busy}
                   onClick={() => {
-                    callbacks?.onPublicLinkRevoke?.(link.id);
+                    if (confirming.action === "rotate")
+                      callbacks?.onPublicLinkRotate?.(link.id);
+                    else callbacks?.onPublicLinkRevoke?.(link.id);
                     setConfirming(null);
                   }}
                   className={cn(BUTTON, PRIMARY)}
                 >
-                  {c.revokeConfirm}
+                  {confirming.action === "rotate"
+                    ? c.rotateConfirm
+                    : c.revokeConfirm}
                 </button>
                 <button
                   type="button"
@@ -162,14 +169,30 @@ export function DocPublicLinkSection({
                 </button>
               </span>
             ) : (
-              <button
-                type="button"
-                disabled={view.busy}
-                onClick={() => setConfirming(link.id)}
-                className={BUTTON}
-              >
-                {c.revoke}
-              </button>
+              <span className="flex flex-wrap items-center gap-2">
+                {callbacks?.onPublicLinkRotate ? (
+                  <button
+                    type="button"
+                    disabled={view.busy}
+                    onClick={() =>
+                      setConfirming({ id: link.id, action: "rotate" })
+                    }
+                    className={BUTTON}
+                  >
+                    {c.rotate}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={view.busy}
+                  onClick={() =>
+                    setConfirming({ id: link.id, action: "revoke" })
+                  }
+                  className={BUTTON}
+                >
+                  {c.revoke}
+                </button>
+              </span>
             )}
           </div>
         ))}
@@ -212,7 +235,11 @@ export function DocPublicLinkSection({
         ) : null}
         {view.failed ? (
           <p role="alert" className="m-0 text-crumb text-danger-text">
-            {view.failed === "create" ? c.createFailed : c.revokeFailed}
+            {view.failed === "create"
+              ? c.createFailed
+              : view.failed === "rotate"
+                ? c.rotateFailed
+                : c.revokeFailed}
           </p>
         ) : null}
       </div>

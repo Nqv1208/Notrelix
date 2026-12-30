@@ -1,4 +1,6 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Public.Membership;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Governance.Abstractions;
@@ -37,11 +39,12 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
     private readonly IWorkspaceMemberFacts _members;
     private readonly CustomRoleChangeRecorder _recorder;
     private readonly IAccessChangeSignal _access;
+    private readonly IAccountMembershipFacts _accounts;
 
     public AssignCustomRoleCommandHandler(
         IGovernanceDbContext context, ICurrentRequestContext request, IDateTimeProvider clock,
         IBillingCapabilityFacts billing, IBillingSeatGate seats, IWorkspaceMemberFacts members,
-        CustomRoleChangeRecorder recorder, IAccessChangeSignal access)
+        CustomRoleChangeRecorder recorder, IAccessChangeSignal access, IAccountMembershipFacts accounts)
     {
         _context = context;
         _request = request;
@@ -51,6 +54,7 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
         _members = members;
         _recorder = recorder;
         _access = access;
+        _accounts = accounts;
     }
 
     public async Task<Result> Handle(AssignCustomRoleCommand command, CancellationToken cancellationToken)
@@ -73,8 +77,9 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
             throw new NotFoundException("WorkspaceMember", command.UserId);
         }
 
-        // The Owner is never replaced by a role.
-        if (member.Role == "Owner")
+        // The Owner is never replaced by a role. A role that delegates billing may be given to one: only its billing actions
+        // apply to them, and only an account Owner gets past the billing check below.
+        if (member.Role == "Owner" && CustomRoleRules.BillingOf(role.AddedActions).Length == 0)
         {
             throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_OwnerCannotHoldRole, "A workspace Owner keeps the Owner role.");
         }
@@ -86,11 +91,33 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
             return Result.Success();
         }
 
-        // A Guest given a Member-or-higher base takes a member seat.
-        if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest
-            && !await _seats.CanAdmitAsync(accountId, command.WorkspaceId, command.UserId, asGuest: false, cancellationToken))
+        if (CustomRoleRules.BillingOf(role.AddedActions).Length > 0)
         {
-            throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_NoSeat, "No member seat is free for this role.");
+            await CustomRoleRules.EnsureBillingAuthorityAsync(_accounts, accountId, _request.UserId, cancellationToken);
+        }
+
+        if (current is not null)
+        {
+            await CustomRoleRules.EnsureMayTakeAsync(_context, _accounts, accountId, current.CustomRoleId, _request.UserId, cancellationToken);
+        }
+
+        // A Guest given a Member-or-higher base takes a member seat.
+        if (member.Role == "Guest" && role.BaseRole != CustomRoleBase.Guest)
+        {
+            var seat = await _seats.AdmitAsync(accountId, command.WorkspaceId, command.UserId, asGuest: false, cancellationToken);
+            if (!seat.IsAllowed)
+            {
+                var reason = seat.Refusal!.Value;
+                throw reason == BillingRefusal.PaymentOverdue
+                    ? new DomainBusinessRuleException(
+                        GovernanceRuleCodes.Governance_Role_SeatsOnHold,
+                        "New member seats are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing.",
+                        BillingRefusalReasons.Details(reason))
+                    : new DomainBusinessRuleException(
+                        GovernanceRuleCodes.Governance_Role_NoSeat,
+                        "No member seat is free for this role.",
+                        BillingRefusalReasons.Details(reason));
+            }
         }
 
         if (current is null)

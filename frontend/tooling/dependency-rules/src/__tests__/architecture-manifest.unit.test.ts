@@ -235,13 +235,6 @@ describe("closed-world architecture manifest", () => {
       "@notrelix/ui-web",
       "@notrelix/i18n",
     ]);
-    expectExact("@notrelix/features-billing", [
-      "@notrelix/contracts",
-      "@notrelix/kernel",
-      "@notrelix/platform",
-      "@notrelix/query",
-      "@notrelix/ui-web",
-    ]);
     expectExact("@notrelix/features-integrations", [
       "@notrelix/contracts",
       "@notrelix/kernel",

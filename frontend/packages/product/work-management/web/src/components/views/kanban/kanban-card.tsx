@@ -939,6 +939,7 @@ function KanbanCardView({
       />
       {actions && !isDragging ? (
         <KanbanCardQuickActions
+          timeZone={timeZone}
           card={card}
           copy={copy}
           actions={actions}

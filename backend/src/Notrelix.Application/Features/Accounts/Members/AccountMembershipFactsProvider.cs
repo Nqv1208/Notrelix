@@ -46,4 +46,23 @@ public sealed class AccountMembershipFactsProvider : IAccountMembershipFacts
             .AnyAsync(
                 m => m.AccountId == accountId && m.UserId == userId && m.Status == AccountMemberStatus.Active,
                 cancellationToken);
+
+    public Task<bool> IsActiveOwnerAsync(
+        Guid accountId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        _context.AccountMembers
+            .AsNoTracking()
+            .AnyAsync(
+                m => m.AccountId == accountId && m.UserId == userId && m.Status == AccountMemberStatus.Active
+                    && m.Role == AccountRole.Owner && m.DeletedAt == null,
+                cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListActiveOwnerIdsAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await _context.AccountMembers
+            .AsNoTracking()
+            .Where(m => m.AccountId == accountId && m.Status == AccountMemberStatus.Active
+                && m.Role == AccountRole.Owner && m.DeletedAt == null)
+            .Select(m => m.UserId)
+            .ToListAsync(cancellationToken);
 }

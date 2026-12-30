@@ -8,12 +8,10 @@ namespace Notrelix.Architecture.Tests.PlatformMessaging;
 /// message consumer carries one explicit ordering declaration, so a new consumer
 /// cannot silently skip the ordering decision.
 ///
-/// Production delivery runs on MassTransit plus the dedup filter. Platform's
-/// ConsumerHost / OrderingEnforcer / PoisonDetector are reusable mechanisms that
-/// are not in that graph and no integration event carries a contiguous per-stream
-/// sequence, so the only declaration available today is "ordering not applicable"
-/// with a reason. A consumer that needs ordered delivery has no valid declaration
-/// until the ordering owner and sequence producer are decided (Class G/I change).
+/// Production delivery runs on MassTransit plus the ordered-delivery and dedup filters.
+/// A consumer states either "ordering not applicable" with a reason, or "ordered delivery":
+/// then its registry entry sets OrderingRequired and every event it consumes is on an ordered
+/// stream (OrderedStream), because the filter cannot order what carries no stream position.
 /// </summary>
 public class ConsumerOrderingDeclarationTests
 {
@@ -36,15 +34,23 @@ public class ConsumerOrderingDeclarationTests
         var violations = new List<string>();
         foreach (var consumer in consumers)
         {
-            var declaration = consumer.GetCustomAttribute<OrderingNotApplicableAttribute>(inherit: false);
-            if (declaration is null)
+            var notApplicable = consumer.GetCustomAttribute<OrderingNotApplicableAttribute>(inherit: false);
+            var ordered = consumer.GetCustomAttribute<OrderedDeliveryAttribute>(inherit: false);
+            if (notApplicable is null && ordered is null)
             {
-                violations.Add($"{consumer.FullName}: missing an ordering declaration ([OrderingNotApplicable(reason)]).");
+                violations.Add($"{consumer.FullName}: missing an ordering declaration ([OrderingNotApplicable(reason)] or [OrderedDelivery(reason)]).");
             }
-            else if (string.IsNullOrWhiteSpace(declaration.Reason)
-                     || declaration.Reason.Trim().Length < MinimumReasonLength)
+            else if (notApplicable is not null && ordered is not null)
             {
-                violations.Add($"{consumer.FullName}: the ordering declaration needs a real justification (>= {MinimumReasonLength} characters).");
+                violations.Add($"{consumer.FullName}: carries both ordering declarations; a consumer is either order-insensitive or ordered.");
+            }
+            else
+            {
+                var reason = (notApplicable?.Reason ?? ordered!.Reason);
+                if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < MinimumReasonLength)
+                {
+                    violations.Add($"{consumer.FullName}: the ordering declaration needs a real justification (>= {MinimumReasonLength} characters).");
+                }
             }
         }
 
@@ -82,7 +88,15 @@ public class ConsumerOrderingDeclarationTests
     [Fact]
     public void Rule_AcceptsADeclaredConsumer()
     {
-        FindViolations(FindConsumers([typeof(DeclaredConsumer)])).Should().BeEmpty();
+        FindViolations(FindConsumers([typeof(DeclaredConsumer), typeof(OrderedConsumer)])).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Rule_FailsForAConsumerWithBothDeclarations()
+    {
+        var violations = FindViolations(FindConsumers([typeof(BothDeclaredConsumer)]));
+
+        violations.Should().ContainSingle().Which.Should().Contain("both");
     }
 
     [Fact]
@@ -91,7 +105,8 @@ public class ConsumerOrderingDeclarationTests
         var consumers = FindConsumers(InfrastructureAssembly.GetTypes()).ToHashSet();
 
         var strays = InfrastructureAssembly.GetTypes()
-            .Where(t => t.GetCustomAttribute<OrderingNotApplicableAttribute>(inherit: false) is not null)
+            .Where(t => t.GetCustomAttribute<OrderingNotApplicableAttribute>(inherit: false) is not null
+                        || t.GetCustomAttribute<OrderedDeliveryAttribute>(inherit: false) is not null)
             .Where(t => !consumers.Contains(t))
             .Select(t => t.FullName)
             .ToList();
@@ -100,17 +115,60 @@ public class ConsumerOrderingDeclarationTests
     }
 
     [Fact]
-    public void ConsumerRegistry_DoesNotClaimOrderingThatNoRuntimeEnforces()
+    public void ConsumerRegistry_ClaimsOrderingExactlyForTheOrderedConsumers()
     {
         var definitions = ConsumerRegistrySetup.GetConsumerDefinitions();
 
         definitions.Count.Should().BeGreaterThan(40);
 
-        // ConsumerDefinition.OrderingRequired is inert metadata: nothing in the
-        // MassTransit production graph reads it. Setting it would claim a guarantee
-        // that is not enforced; it needs the ordering-owner decision first.
+        // OrderingRequired is what OrderedDeliveryConsumeFilter reads: it must be set for a consumer that declared ordered
+        // delivery (else the declaration is not enforced) and for no other (else an order-insensitive consumer is slowed down).
+        var orderedConsumers = FindConsumers(InfrastructureAssembly.GetTypes())
+            .Where(t => t.GetCustomAttribute<OrderedDeliveryAttribute>(inherit: false) is not null)
+            .Select(t => t.Name)
+            .ToList();
+        orderedConsumers.Should().NotBeEmpty("the first ordered consumer is declared");
+
         definitions.Where(d => d.OrderingRequired).Select(d => d.ConsumerName)
-            .Should().BeEmpty("no production runtime honors OrderingRequired, so it must not be declared");
+            .Should().BeEquivalentTo(orderedConsumers,
+                "the registry requires ordering for exactly the consumers that declared ordered delivery");
+    }
+
+    [Fact]
+    public void OrderedConsumers_RegistryEndpointIsTheEndpointMassTransitCreates()
+    {
+        // The filter finds an ordered consumer by the receive endpoint name in the input address, so the registry entry must
+        // carry exactly the name the consumer's definition gives its endpoint.
+        var formatter = new MassTransit.KebabCaseEndpointNameFormatter("notrelix", false);
+        var mismatches = new List<string>();
+        foreach (var consumer in FindConsumers(InfrastructureAssembly.GetTypes())
+                     .Where(t => t.GetCustomAttribute<OrderedDeliveryAttribute>(inherit: false) is not null))
+        {
+            var definitionType = InfrastructureAssembly.GetTypes().SingleOrDefault(t =>
+                t is { IsAbstract: false } && typeof(MassTransit.IConsumerDefinition).IsAssignableFrom(t)
+                && t.BaseType is { IsGenericType: true } b && b.GetGenericArguments()[0] == consumer);
+            var expected = definitionType is null
+                ? "(an ordered consumer needs a ConsumerDefinition naming its endpoint)"
+                : ((MassTransit.IConsumerDefinition)Activator.CreateInstance(definitionType)!).GetEndpointName(formatter);
+            var registered = ConsumerRegistrySetup.GetConsumerDefinitions().Single(d => d.ConsumerName == consumer.Name).EndpointName;
+            if (registered != expected)
+                mismatches.Add($"{consumer.Name}: registry '{registered}' but endpoint '{expected}'");
+        }
+
+        mismatches.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void OrderedConsumers_ConsumeOnlyEventsOnAnOrderedStream()
+    {
+        var offenders = FindConsumers(InfrastructureAssembly.GetTypes())
+            .Where(t => t.GetCustomAttribute<OrderedDeliveryAttribute>(inherit: false) is not null)
+            .SelectMany(t => t.GetInterfaces().Where(IsConsumerInterface).Select(i => (Consumer: t, Message: i.GetGenericArguments()[0])))
+            .Where(x => x.Message.GetCustomAttribute<OrderedStreamAttribute>(inherit: false) is null)
+            .Select(x => $"{x.Consumer.Name} consumes {x.Message.Name}")
+            .ToList();
+
+        offenders.Should().BeEmpty("an event with no stream position cannot be ordered, so the consumer would fail on every message");
     }
 
     private sealed class UndeclaredConsumer : MassTransit.IConsumer<UndeclaredMessage>
@@ -120,6 +178,19 @@ public class ConsumerOrderingDeclarationTests
 
     [OrderingNotApplicable("x")]
     private sealed class TrivialReasonConsumer : MassTransit.IConsumer<UndeclaredMessage>
+    {
+        public Task Consume(MassTransit.ConsumeContext<UndeclaredMessage> context) => Task.CompletedTask;
+    }
+
+    [OrderedDelivery("Synthetic consumer whose last applied message wins, for the rule test.")]
+    private sealed class OrderedConsumer : MassTransit.IConsumer<UndeclaredMessage>
+    {
+        public Task Consume(MassTransit.ConsumeContext<UndeclaredMessage> context) => Task.CompletedTask;
+    }
+
+    [OrderingNotApplicable("Synthetic consumer with an independent, order-insensitive effect for the rule test.")]
+    [OrderedDelivery("Synthetic consumer that wrongly claims both declarations at once.")]
+    private sealed class BothDeclaredConsumer : MassTransit.IConsumer<UndeclaredMessage>
     {
         public Task Consume(MassTransit.ConsumeContext<UndeclaredMessage> context) => Task.CompletedTask;
     }

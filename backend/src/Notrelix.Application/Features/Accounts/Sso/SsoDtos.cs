@@ -3,13 +3,17 @@ using Notrelix.Domain.Accounts.IdentityProviders;
 
 namespace Notrelix.Application.Features.Accounts.Sso;
 
-/// <summary>The Account's single sign-on setup as the Owner sees it. Never carries the client secret.</summary>
+/// <summary>
+/// The Account's single sign-on setup as the Owner sees it. Never carries the client secret.
+/// <paramref name="PlanIncluded"/> is null when Billing cannot answer.
+/// </summary>
 public sealed record AccountSsoDto(
     bool CanManage,
     string RedirectUri,
     bool RequireSso,
     SsoProviderDto? Provider,
-    IReadOnlyList<SsoDomainDto> Domains);
+    IReadOnlyList<SsoDomainDto> Domains,
+    bool? PlanIncluded);
 
 public sealed record SsoProviderDto(
     string Name,

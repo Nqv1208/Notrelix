@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using global::Notrelix.Application.Common.Models;
 using global::Notrelix.Application.Common.Storage;
+using global::Notrelix.Application.Features.Billing.Public.Storage;
 using global::Notrelix.Application.Features.Collaboration.Attachments.DTOs;
 using global::Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Microsoft.Extensions.Options;
@@ -43,6 +44,7 @@ public class UploadPageAttachmentCommandHandler : IRequestHandler<UploadPageAtta
     private readonly IStorageService _storage;
     private readonly IRequestRollbackCompensations _compensations;
     private readonly IAttachmentTargetLock _targetLock;
+    private readonly IBillingStorageGate _storageGate;
     private readonly AttachmentUploadOptions _options;
     private readonly ICollaborationRateLimiter? _rateLimits;
 
@@ -53,6 +55,7 @@ public class UploadPageAttachmentCommandHandler : IRequestHandler<UploadPageAtta
         IStorageService storage,
         IRequestRollbackCompensations compensations,
         IAttachmentTargetLock targetLock,
+        IBillingStorageGate storageGate,
         IOptions<AttachmentUploadOptions> options,
         ICollaborationRateLimiter? rateLimits = null)
     {
@@ -63,6 +66,7 @@ public class UploadPageAttachmentCommandHandler : IRequestHandler<UploadPageAtta
         _storage = storage;
         _compensations = compensations;
         _targetLock = targetLock;
+        _storageGate = storageGate;
         _options = options.Value;
     }
 
@@ -72,7 +76,7 @@ public class UploadPageAttachmentCommandHandler : IRequestHandler<UploadPageAtta
         if (_rateLimits is not null)
             await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.Upload, _requestContext.RequireWorkspaceId(), _requestContext.UserId, ct);
         return await AttachmentTargetOperations.UploadFileAsync(
-            _context, _requestContext, _dateTimeProvider, _storage, _compensations, _targetLock, _options,
+            _context, _requestContext, _dateTimeProvider, _storage, _compensations, _targetLock, _storageGate, _options,
             AttachmentTargets.Page, request.PageId, request.FileName, request.Content, ct);
     }
 }

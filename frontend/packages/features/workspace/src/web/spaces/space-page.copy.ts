@@ -1,5 +1,5 @@
 /**
- * Copy of the department (Space) page (Final-Space): the head, the tabs, the
+ * Copy of the Space page (Final-Space): the head, the tabs, the
  * overview, the access card, the settings and the first-steps state. Plain
  * data with no imports; `workspace-spaces.copy.ts` spreads it into the
  * `workspace-spaces` catalog. `{{name}}` placeholders are filled with
@@ -7,7 +7,7 @@
  */
 export const spacePageEn = {
   page: {
-    /** The page names a department "Phòng X"; English keeps the name. */
+    /** Vietnamese adds the noun ("Không gian X"); English shows the name alone. */
     departmentName: "{{name}}",
     newLede: "Just created. Only you and workspace admins see this space.",
     newLedeOpen: "Just created. Every workspace member sees this space.",

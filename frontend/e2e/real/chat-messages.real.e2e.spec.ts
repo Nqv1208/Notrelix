@@ -331,7 +331,7 @@ test("a channel is created and its messages are sent, edited, deleted, paged and
   const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await signIn(guestPage, realUsers.workspaceGuest);
-  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+  const api = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
   const read = async (id: string) => {
     const r = await guestPage.request.get(
       `${api}/workspaces/${workspace.id}/chat/spaces/${id}/messages`,

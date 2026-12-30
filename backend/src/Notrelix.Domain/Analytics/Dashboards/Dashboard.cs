@@ -43,6 +43,19 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
         return dashboard;
     }
 
+    /// <summary>
+    /// A private copy of <paramref name="source"/>'s configuration (title and every widget with its config and position)
+    /// owned by <paramref name="createdBy"/>. No figure, snapshot or sharing state is copied.
+    /// </summary>
+    public static Dashboard Duplicate(Dashboard source, string name, Guid createdBy, DateTimeOffset createdAt)
+    {
+        var copy = Create(source.AccountId, source.WorkspaceId, name, createdBy, createdAt);
+        foreach (var w in source.Widgets)
+            copy._widgets.Add(DashboardWidget.Create(copy.AccountId, copy.WorkspaceId, copy.Id, w.Title, w.Type, JsonValue.Create(w.Config.Value),
+                WidgetPosition.Create(w.Position.X, w.Position.Y, w.Position.W, w.Position.H)));  // fresh value objects: an owned instance is never shared between rows
+        return copy;
+    }
+
     public void Rename(string name, Guid updatedBy, DateTimeOffset updatedAt)
     {
         EnsureActive();

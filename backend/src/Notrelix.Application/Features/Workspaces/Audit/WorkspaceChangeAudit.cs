@@ -33,6 +33,7 @@ public static class WorkspaceChangeAudit
     public const string WorkspaceArchived = "WorkspaceArchived";
     public const string WorkspaceUnarchived = "WorkspaceUnarchived";
     public const string WorkspaceSlugChanged = "WorkspaceSlugChanged";
+    public const string WorkspaceApiTokenPolicyChanged = "WorkspaceApiTokenPolicyChanged";
 
     public static Task RecordAsync(
         IAuditService audit,

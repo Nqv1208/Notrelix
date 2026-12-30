@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,8 +87,9 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     private static BillingCapabilityFactsProvider NewFacts(IBillingDbContext ctx, IDateTimeProvider clock) =>
-        new(ctx, clock, new Notrelix.Infrastructure.Billing.BillingUsageReader((ApplicationDbContext)ctx),
-            new Notrelix.Application.Features.Billing.Plans.BillingPlanResolver(ctx, clock, new Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader(ctx)));
+        new(ctx, new Notrelix.Infrastructure.Billing.BillingUsageReader((ApplicationDbContext)ctx),
+            new BillingLimitResolver(ctx, clock,
+                new Notrelix.Application.Features.Billing.Plans.BillingPlanResolver(ctx, clock, new Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader(ctx))));
 
     [Fact(DisplayName = "TAC-XPK-BILLING-LAST-SLOT - two concurrent enables, one remaining slot")]
     public async Task TwoConcurrentEnableCommands_OneRemainingSlot_ExactlyOneWins_AndOneSlotConsumed()
@@ -766,6 +769,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
 
         services.AddScoped<ApplicationDbContext>(sp =>

@@ -306,6 +306,9 @@ public sealed class WorkspaceChangeActorAppRoleTests : IAsyncLifetime
         system.SetSystem();
         await using var ctx = _fixture.CreateOwnerContext(system);
         ctx.AccountMembers.Add(AccountMember.Create(_a.AccountId, _a.User.Id, AccountRole.Owner, _a.User.Id, DateTimeOffset.UtcNow));
+        // The tenant already holds one workspace, the whole Free allowance: put the account on Pro so it may create another.
+        var now = DateTimeOffset.UtcNow;
+        ctx.Subscriptions.Add(Notrelix.Infrastructure.Billing.PlanCatalogSeed.CreateProSubscription(_a.AccountId, now.AddDays(-1), now.AddDays(30)));
         await ctx.SaveChangesAsync();
     }
 

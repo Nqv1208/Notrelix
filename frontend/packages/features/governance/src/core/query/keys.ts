@@ -9,6 +9,4 @@ export const governanceQueryKeys = {
   roles: (workspaceId: string) => ["governance", "roles", workspaceId] as const,
   permissions: (workspaceId: string) =>
     ["governance", "permissions", workspaceId] as const,
-  auditLogs: (workspaceId: string) =>
-    ["governance", "audit-logs", workspaceId] as const,
 } as const;

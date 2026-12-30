@@ -138,7 +138,7 @@ export const en = {
       byDeadline: "Items by deadline",
     },
     flow: {
-      unit: "Items finished and items created each week (Monday to Sunday)",
+      unit: "Items finished and items created each week (weeks start Monday 00:00 UTC)",
       legendCompleted: "Finished",
       legendCreated: "Created",
       aria: "Finished against created by week: {{weeks}}",
@@ -146,12 +146,19 @@ export const en = {
     },
     hidden:
       "Some boards of this widget are hidden from you. The numbers cover only the boards you can read.",
+    metricVersion: "Figure definition version {{version}}.",
+    metricOlder:
+      "Counted by an earlier definition (version {{version}}). Version {{latest}} exists and its numbers are not comparable with these.",
     unavailable:
       "None of the boards this widget covers are open to you, so it shows no figures.",
+    unavailableFailed:
+      "The figures could not be read just now, so none are shown. Reload to try again; this is not a zero.",
     definitions: {
-      flow: "Items that moved to Done and items created in each week (Monday to Sunday), on the boards you may read.",
+      flow: "Items that moved to Done and items created in each week (Monday 00:00 UTC to Sunday), on the boards you may read.",
       unavailable:
         "The widget names boards you may not read. Nothing is counted for you.",
+      unavailableFailed:
+        "The source of this widget could not be read when the dashboard was opened. No number is shown, because a zero would claim the source is empty.",
       status:
         "Every unarchived item counts once, under its current status. Archived items are left out.",
       velocity:
@@ -295,6 +302,11 @@ export const en = {
     loading: "Loading items",
     error: "The list did not load.",
     retry: "Try again",
+    subWidget: "From the open items per person widget · numbers as of {{asOf}}",
+    board: "Board {{name}}",
+    more: "Showing the first {{shown}} of {{total}}, earliest due first.",
+    hidden:
+      "Some boards of this widget are hidden from you, so the list leaves them out.",
   },
   export: {
     title: "Export report",
@@ -303,7 +315,7 @@ export const en = {
     pdf: "PDF",
     pdfBody: "Laid out as on screen, landscape",
     csv: "CSV",
-    csvBody: "One table per widget, counted as on screen",
+    csvBody: "One table, a line per figure, counted as on screen",
     scope: "Scope",
     scopeBoard: "Filters in use: board {{board}}",
     scopeUntil: " · until {{day}}",
@@ -323,8 +335,11 @@ export const en = {
     working: "Creating…",
     done: "The file is ready",
     doneBody: "Download it now; the link also waits in your Inbox.",
+    doneHere:
+      "Download it now. Only you can use this file, and it is deleted after 24 hours.",
     download: "Download {{filename}}",
     failed: "The file was not created. Try again.",
+    expired: "The file expired and was deleted. Create it again.",
   },
   add: {
     title: "Add widget",
@@ -472,6 +487,23 @@ export const en = {
     startTitle: "This dashboard has no widgets yet",
     startIntro:
       "Add a widget to show items by status, finished against created, open items per person, or overdue items. Each viewer sees numbers from the boards they may read.",
+    startLayoutsIntro:
+      "Start from a layout of widgets over every board you can read, then change, drop or add widgets as you like.",
+    layouts: {
+      project: {
+        title: "Project tracking",
+        body: "Items by status · Finished against created · Overdue items.",
+      },
+      team: {
+        title: "Team workload",
+        body: "Open items per person · Overdue items · Items by status.",
+      },
+      deadline: {
+        title: "Deadlines",
+        body: "Overdue items · Finished against created.",
+      },
+    },
+    layoutFailed: "The layout was not applied. Try again.",
     archive: "Archive",
     archiveTitle: "Archive this dashboard?",
     archiveBody:
@@ -479,6 +511,10 @@ export const en = {
     archiveConfirm: "Archive dashboard",
     archiveFailed: "The dashboard was not archived. Try again.",
     archived: "Dashboard archived.",
+    duplicate: "Duplicate",
+    duplicateName: "{name} (copy)",
+    duplicated: "Dashboard duplicated. The copy is private to you.",
+    duplicateFailed: "The dashboard was not duplicated. Try again.",
     restore: "Restore",
     restoring: "Restoring",
     restoreFailed: "The dashboard was not restored. Try again.",
@@ -518,6 +554,10 @@ export const en = {
       failed: "The widget was not added. Check what it covers and try again.",
       optionsLoading: "Loading boards and spaces",
       optionsError: "Boards and spaces did not load.",
+      catalogEmpty:
+        "No figures are available to you yet: they count boards you can read, and you can read none.",
+      freshnessLive: "Counted when you open it",
+      freshnessProjected: "Updated from a stored copy, may lag",
       retry: "Try again",
     },
     share: {
@@ -666,7 +706,7 @@ export const vi: ReportsCopy = {
       byDeadline: "Bảng việc theo hạn chót",
     },
     flow: {
-      unit: "Số việc hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật)",
+      unit: "Số việc hoàn thành và số việc tạo mới mỗi tuần (tuần bắt đầu Thứ Hai 00:00 UTC)",
       legendCompleted: "Hoàn thành",
       legendCreated: "Tạo mới",
       aria: "Hoàn thành so với tạo mới theo tuần: {{weeks}}",
@@ -674,12 +714,19 @@ export const vi: ReportsCopy = {
     },
     hidden:
       "Một số board của widget này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được.",
+    metricVersion: "Định nghĩa số liệu phiên bản {{version}}.",
+    metricOlder:
+      "Đang tính theo định nghĩa cũ (phiên bản {{version}}). Đã có phiên bản {{latest}} và số liệu không so sánh được với các số này.",
     unavailable:
       "Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.",
+    unavailableFailed:
+      "Chưa đọc được số liệu lúc này nên không hiện số nào. Hãy tải lại để thử lần nữa; đây không phải số không.",
     definitions: {
-      flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật), trên các board bạn đọc được.",
+      flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (từ Thứ Hai 00:00 UTC đến Chủ nhật), trên các board bạn đọc được.",
       unavailable:
         "Widget nêu các board bạn không đọc được. Không có gì được đếm cho bạn.",
+      unavailableFailed:
+        "Chưa đọc được nguồn của widget này khi mở bảng điều khiển. Không hiện số nào, vì số không sẽ nói rằng nguồn đang trống.",
       status:
         "Mỗi việc chưa lưu trữ đếm một lần, theo trạng thái hiện tại. Việc đã lưu trữ không tính.",
       velocity:
@@ -828,6 +875,11 @@ export const vi: ReportsCopy = {
     loading: "Đang tải danh sách việc",
     error: "Chưa tải được danh sách việc.",
     retry: "Thử lại",
+    subWidget: "Từ widget Việc đang mở theo người · số liệu đến {{asOf}}",
+    board: "Board {{name}}",
+    more: "Hiển thị {{shown}} trên {{total}} việc đầu tiên, hạn gần nhất trước.",
+    hidden:
+      "Một số board của widget này bị ẩn với bạn, nên danh sách không gồm chúng.",
   },
   export: {
     title: "Xuất báo cáo",
@@ -836,7 +888,7 @@ export const vi: ReportsCopy = {
     pdf: "PDF",
     pdfBody: "Bố cục như trên màn hình, khổ ngang",
     csv: "CSV",
-    csvBody: "Bảng số liệu của từng widget, cùng cách đếm như trên màn hình",
+    csvBody: "Một bảng, mỗi số liệu một dòng, cùng cách đếm như trên màn hình",
     scope: "Phạm vi",
     scopeBoard: "Bộ lọc đang dùng: board {{board}}",
     scopeUntil: " · đến {{day}}",
@@ -856,8 +908,11 @@ export const vi: ReportsCopy = {
     working: "Đang tạo…",
     done: "Tệp đã sẵn sàng",
     doneBody: "Tải xuống ngay; liên kết cũng nằm trong Hộp thư của bạn.",
+    doneHere:
+      "Tải xuống ngay. Chỉ bạn dùng được tệp này và tệp bị xoá sau 24 giờ.",
     download: "Tải xuống {{filename}}",
     failed: "Chưa tạo được tệp. Hãy thử lại.",
+    expired: "Tệp đã hết hạn và bị xoá. Hãy tạo lại.",
   },
   add: {
     title: "Thêm widget",
@@ -1005,6 +1060,23 @@ export const vi: ReportsCopy = {
     startTitle: "Bảng điều khiển này chưa có widget nào",
     startIntro:
       "Thêm widget để xem việc theo trạng thái, hoàn thành so với tạo mới, việc đang mở theo người, hoặc việc quá hạn. Mỗi người xem thấy số liệu từ các board họ đọc được.",
+    startLayoutsIntro:
+      "Bắt đầu từ một bố cục widget trên mọi board bạn đọc được, rồi đổi, bỏ hoặc thêm widget tuỳ ý.",
+    layouts: {
+      project: {
+        title: "Theo dõi dự án",
+        body: "Việc theo trạng thái · Hoàn thành so với tạo mới · Việc quá hạn.",
+      },
+      team: {
+        title: "Khối lượng nhóm",
+        body: "Việc đang mở theo người · Việc quá hạn · Việc theo trạng thái.",
+      },
+      deadline: {
+        title: "Hạn chót",
+        body: "Việc quá hạn · Hoàn thành so với tạo mới.",
+      },
+    },
+    layoutFailed: "Chưa áp dụng được bố cục. Hãy thử lại.",
     archive: "Lưu trữ",
     archiveTitle: "Lưu trữ bảng điều khiển này?",
     archiveBody:
@@ -1012,6 +1084,10 @@ export const vi: ReportsCopy = {
     archiveConfirm: "Lưu trữ bảng",
     archiveFailed: "Chưa lưu trữ được bảng. Hãy thử lại.",
     archived: "Đã lưu trữ bảng.",
+    duplicate: "Nhân bản",
+    duplicateName: "{name} (bản sao)",
+    duplicated: "Đã nhân bản bảng. Bản sao chỉ mình bạn xem được.",
+    duplicateFailed: "Chưa nhân bản được bảng. Hãy thử lại.",
     restore: "Khôi phục",
     restoring: "Đang khôi phục",
     restoreFailed: "Chưa khôi phục được bảng. Hãy thử lại.",
@@ -1049,6 +1125,10 @@ export const vi: ReportsCopy = {
       failed: "Chưa thêm được widget. Kiểm tra phạm vi rồi thử lại.",
       optionsLoading: "Đang tải board và không gian",
       optionsError: "Chưa tải được board và không gian.",
+      catalogEmpty:
+        "Chưa có số liệu nào cho bạn: số liệu đếm các board bạn được đọc, mà bạn chưa đọc được board nào.",
+      freshnessLive: "Đếm lúc bạn mở",
+      freshnessProjected: "Cập nhật từ bản lưu, có thể trễ",
       retry: "Thử lại",
     },
     share: {

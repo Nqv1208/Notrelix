@@ -25,7 +25,7 @@ describe("AccountFrame", () => {
         screen.getByText("Nguyễn Thu Hà · thuha.nguyen@example.com"),
       ).toBeTruthy();
       const nav = screen.getByRole("navigation", { name: copy.label });
-      expect(nav.querySelectorAll("a")).toHaveLength(8);
+      expect(nav.querySelectorAll("a")).toHaveLength(9);
       const current = nav.querySelector("[aria-current=page]");
       expect(current?.textContent).toBe(copy.appearance);
       expect(screen.getByText("page")).toBeTruthy();
@@ -99,7 +99,7 @@ describe("AccountFrame", () => {
       </AccountFrame>,
     );
     const rows = document.querySelectorAll('[data-f="phone-row"]');
-    expect(rows).toHaveLength(6 + 1);
+    expect(rows).toHaveLength(6 + 2);
     expect(document.querySelector('[data-f="phone-profile"]')).not.toBeNull();
     expect(document.querySelector('[data-f="phone-back"]')).toBeNull();
     list.unmount();

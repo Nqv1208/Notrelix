@@ -50,10 +50,10 @@ public class ChatExportJobTests
     public void ARunThatSucceedsIsReadyWithCountsAndAnExpiry_ThenDownloadableUntilItExpires()
     {
         var job = Job();
-        job.Start(Now).Should().BeTrue();
+        job.Start("k", Now).Should().BeTrue();
         job.Status.Should().Be(ChatExportStatus.Running);
 
-        job.Complete("acc/ws/chat-exports/x", 1234, 10, 2, 1, 3, Now.AddMinutes(1), Life);
+        job.Complete(1234, 10, 2, 1, 3, Now.AddMinutes(1), Life);
 
         job.Status.Should().Be(ChatExportStatus.Ready);
         job.MessageCount.Should().Be(10);
@@ -69,12 +69,12 @@ public class ChatExportJobTests
     public void OnlyAQueuedJobIsTaken_AndOnlyARunningOneCompletesOrIsQueuedAgain()
     {
         var job = Job();
-        job.Start(Now);
+        job.Start("k", Now);
 
-        job.Start(Now).Should().BeFalse();
+        job.Start("k", Now).Should().BeFalse();
         var queued = Job();
         queued.Requeue(Now).Should().BeFalse();
-        var act = () => queued.Complete("k", 1, 0, 0, 0, 0, Now, Life);
+        var act = () => queued.Complete(1, 0, 0, 0, 0, Now, Life);
         act.Should().Throw<BusinessRuleException>().Which.RuleCode.Should().Be(ChatRuleCodes.ExportInvalid);
 
         job.Requeue(Now.AddMinutes(20)).Should().BeTrue();
@@ -83,10 +83,26 @@ public class ChatExportJobTests
     }
 
     [Fact]
+    public void AJobQueuedAgainNamesTheFileOfTheStoppedBuild_UntilTheNextStartReservesItsOwn()
+    {
+        var job = Job();
+        job.Start("first", Now);
+        job.StorageKey.Should().Be("first");
+        job.IsDownloadableAt(Now).Should().BeFalse("a file is not ready while it is built");
+
+        job.Requeue(Now.AddMinutes(20));
+        job.StorageKey.Should().Be("first", "the next worker deletes what the stopped build left there");
+
+        job.Start("second", Now.AddMinutes(21)).Should().BeTrue();
+        job.Complete(1, 0, 0, 0, 0, Now.AddMinutes(22), Life);
+        job.StorageKey.Should().Be("second");
+    }
+
+    [Fact]
     public void AFailedJobKeepsItsCodeAndStoresNoFile()
     {
         var job = Job();
-        job.Start(Now);
+        job.Start("k", Now);
 
         job.Fail(ChatRuleCodes.ExportTooLarge, Now);
 
@@ -100,8 +116,8 @@ public class ChatExportJobTests
     public void AFinishedExportDoesNotFail()
     {
         var job = Job();
-        job.Start(Now);
-        job.Complete("k", 1, 0, 0, 0, 0, Now, Life);
+        job.Start("k", Now);
+        job.Complete(1, 0, 0, 0, 0, Now, Life);
 
         var act = () => job.Fail("error", Now);
 
@@ -113,8 +129,8 @@ public class ChatExportJobTests
     {
         var job = Job();
         job.Expire(Now).Should().BeFalse();
-        job.Start(Now);
-        job.Complete("k", 1, 0, 0, 0, 0, Now, Life);
+        job.Start("k", Now);
+        job.Complete(1, 0, 0, 0, 0, Now, Life);
 
         job.Expire(Now.AddDays(2)).Should().BeTrue();
 
@@ -127,9 +143,9 @@ public class ChatExportJobTests
     public void NegativeCountsAreRefused()
     {
         var job = Job();
-        job.Start(Now);
+        job.Start("k", Now);
 
-        var act = () => job.Complete("k", 1, -1, 0, 0, 0, Now, Life);
+        var act = () => job.Complete(1, -1, 0, 0, 0, Now, Life);
 
         act.Should().Throw<BusinessRuleException>();
     }

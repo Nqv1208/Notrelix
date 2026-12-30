@@ -18,6 +18,9 @@ public enum N8nWebhookOutcome
 
     /// <summary>Outcome unknown — the call may or may not have been processed by the provider.</summary>
     UnknownOutcome,
+
+    /// <summary>Nothing was sent: the connection the step needs is paused, expired or gone. The error names the reason.</summary>
+    Skipped,
 }
 
 /// <summary>

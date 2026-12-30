@@ -17,15 +17,30 @@ public static class AutomationActionConfigs
         public const string NotifyMember = "NotifyMember";
         public const string SendEmail = "SendEmail";
         public const string Webhook = "Webhook";
+        public const string SlackMessage = "SlackMessage";
     }
 
     /// <summary>The actions a rule can run today; any other type has no executor and is not accepted.</summary>
     public static bool HasExecutor(string? type) =>
         type is Types.MoveItem or Types.ChangeStatus or Types.AssignPerson or Types.UpdateField
-            or Types.NotifyMember or Types.SendEmail or Types.Webhook;
+            or Types.NotifyMember or Types.SendEmail or Types.Webhook or Types.SlackMessage;
 
-    /// <summary>Actions that act on the item the trigger fact was about (everything but a Webhook).</summary>
-    public static bool ActsOnItem(string? type) => HasExecutor(type) && type != Types.Webhook;
+    /// <summary>Actions that act on the item the trigger fact was about (everything but an integration action).</summary>
+    public static bool ActsOnItem(string? type) => HasExecutor(type) && type is not (Types.Webhook or Types.SlackMessage);
+
+    /// <summary>
+    /// A Slack message: the workspace connection to post with, the channel (an ID or a name, a leading # allowed) and the
+    /// text. The text is the message as written; the sender escapes it before it leaves.
+    /// </summary>
+    public static bool TryParseSlackMessage(string? configuration, out Guid connectionId, out string channel, out string text)
+    {
+        channel = string.Empty;
+        text = string.Empty;
+        if (!TryGuid(configuration, "connectionId", out connectionId)) return false;
+        channel = Text(configuration, "channel") ?? string.Empty;
+        text = Text(configuration, "text") ?? string.Empty;
+        return channel.Length > 0 && text.Length > 0;
+    }
 
     public static bool TryParseChangeStatus(string? configuration, out Guid optionId) =>
         TryGuid(configuration, "optionId", out optionId);

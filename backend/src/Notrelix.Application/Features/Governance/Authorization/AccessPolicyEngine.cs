@@ -251,6 +251,18 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
             return AccessDecision.Deny(AccessDecisionKind.NotFound, "Resource not found.");
         }
 
+        // Billing belongs to the Account, not to a workspace (owner decision 2026-12-29): an active Account Owner holds it in
+        // every workspace they are a member of, and anyone else only through a custom role an Account Owner delegated. The
+        // workspace role (Owner included) and Allow rules give nothing, so an Account Admin who creates a workspace gets no
+        // billing there. A Deny rule still stops a delegate.
+        if (!isAccount && permission.Action is PermissionAction.ViewBilling or PermissionAction.ManageBilling)
+        {
+            return facts.AccountMemberRole == "Owner"
+                || (!DeniedByRule(facts) && facts.DelegatedBilling.Contains(permission.Action.ToString()))
+                    ? AccessDecision.Allow()
+                    : AccessDecision.Deny(AccessDecisionKind.Forbidden, "You do not have permission to perform this action.");
+        }
+
         if (string.Equals(role, "Owner", StringComparison.Ordinal))
         {
             return AccessDecision.Allow();
@@ -263,17 +275,12 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
             return AccessDecision.Deny(AccessDecisionKind.Forbidden, "You do not have permission to perform this action.");
         }
 
-        var firstPriority = facts.PermissionRules.Count == 0
-            ? []
-            : facts.PermissionRules
-                .Where(rule => rule.Priority == facts.PermissionRules.Min(candidate => candidate.Priority))
-                .ToArray();
-        if (firstPriority.Any(rule => string.Equals(rule.Effect, "Deny", StringComparison.OrdinalIgnoreCase)))
+        if (DeniedByRule(facts))
         {
             return AccessDecision.Deny(AccessDecisionKind.Forbidden, "You do not have permission to perform this action.");
         }
 
-        if (firstPriority.Any(rule => string.Equals(rule.Effect, "Allow", StringComparison.OrdinalIgnoreCase)))
+        if (FirstPriority(facts).Any(rule => string.Equals(rule.Effect, "Allow", StringComparison.OrdinalIgnoreCase)))
         {
             return GrantAwareAllow(request, facts, role, actorId);
         }
@@ -470,6 +477,20 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
             _ => AccessDecision.Deny(AccessDecisionKind.Forbidden, "You do not have permission to perform this action."),
         };
     }
+
+    private static AccessPermissionRule[] FirstPriority(AccessFacts facts)
+    {
+        if (facts.PermissionRules.Count == 0)
+        {
+            return [];
+        }
+
+        var priority = facts.PermissionRules.Min(rule => rule.Priority);
+        return facts.PermissionRules.Where(rule => rule.Priority == priority).ToArray();
+    }
+
+    private static bool DeniedByRule(AccessFacts facts) =>
+        FirstPriority(facts).Any(rule => string.Equals(rule.Effect, "Deny", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// The principal's effective level on a Board and its source, over the same

@@ -67,10 +67,27 @@ export async function invitationsOf(page: Page, workspaceId: string) {
   ).items;
 }
 
+/** Turns the workspace's guest invitations on, as its settings page does. */
+export async function allowGuestInvites(ownerPage: Page, workspaceId: string) {
+  const path = `/workspaces/${workspaceId}/settings`;
+  const settings = await apiRead<Record<string, unknown>>(ownerPage, path);
+  if (settings.allowGuestInvites === true) return;
+  const { version } = (
+    await apiRead<{ id: string; version: number }[]>(ownerPage, "/workspaces")
+  ).find((row) => row.id === workspaceId)!;
+  const opened = await apiWrite(ownerPage, "PUT", path, {
+    ...settings,
+    allowGuestInvites: true,
+    expectedVersion: version,
+  });
+  expect(opened.status, "allow guest invitations").toBeLessThan(300);
+}
+
 /**
  * The owner invites `user`, who answers from their own session: the
  * invitation is the only way into a workspace, so this is the scene every
- * member spec starts from. Returns the invitee's open page.
+ * member spec starts from. Returns the invitee's open page. A workspace starts
+ * without guest invitations, so inviting a Guest turns them on first.
  */
 export async function joinAs(
   browser: Browser,
@@ -79,6 +96,7 @@ export async function joinAs(
   user: RealUser,
   role: "Member" | "Guest",
 ) {
+  if (role === "Guest") await allowGuestInvites(ownerPage, workspaceId);
   const invited = await apiWrite(
     ownerPage,
     "POST",
@@ -128,7 +146,7 @@ export function uniqueEmail(label: string) {
   return `${first}-${label}-${Date.now()}${last}@example.com`;
 }
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 /**
  * A client with no session and no page behind it, for the calls a person with

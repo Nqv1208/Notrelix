@@ -2,7 +2,13 @@
   "schemaVersion": 2,
   "owner": "@notrelix/features-account",
   "inventory": {
-    "excludedSources": []
+    "excludedSources": [
+      {
+        "path": "src/web/security/account-sso-section.tsx",
+        "category": "container",
+        "reason": "Container reading the single sign-on setup (useQuery), sending each write and folding its answer into the cache; it draws only AccountSsoPanel."
+      }
+    ]
   },
   "surfaces": [
     {

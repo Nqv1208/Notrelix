@@ -362,6 +362,11 @@
         "path": "src/components/views/table/table-split-divider.tsx",
         "category": "container",
         "reason": "Presentational part mounted only by the main table view container; no registered surface draws it yet, so its states are covered by that container's tests, not by a story."
+      },
+      {
+        "path": "src/components/forms/captcha-widget.tsx",
+        "category": "application-adapter",
+        "reason": "Adapter that loads the Cloudflare Turnstile script and mounts the vendor widget into an empty box; it draws nothing itself, and a story may not reach the network. The public form page tests cover the token, expiry and error callbacks."
       }
     ]
   },
@@ -3247,7 +3252,9 @@
       "pureEntry": "src/components/board-settings/workspace-rules-section.tsx",
       "coveredSources": [
         "src/components/board-settings/workspace-rule-editor.tsx",
-        "src/components/board-settings/workspace-rule-runs.tsx"
+        "src/components/board-settings/workspace-rule-runs.tsx",
+        "src/components/board-settings/workspace-rule-schedule.tsx",
+        "src/components/board-settings/workspace-rule-tools.tsx"
       ],
       "stories": [
         {
@@ -3293,6 +3300,46 @@
       "interactionCases": [
         {
           "id": "workspace-rules",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-weekly",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-invalid",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-refused",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-edit",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-test-run",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-manual-trigger",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-person",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-template",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-template-blank",
           "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
         },
         {
@@ -3818,7 +3865,8 @@
       "pureEntry": "src/components/forms/form-builder-surface.tsx",
       "coveredSources": [
         "src/components/card-popup/sections/field-pill.tsx",
-        "src/components/card-popup/sections/relation-field.tsx"
+        "src/components/card-popup/sections/relation-field.tsx",
+        "src/components/forms/form-public-access-section.tsx"
       ],
       "stories": [
         {
@@ -3956,6 +4004,10 @@
         },
         {
           "id": "preview",
+          "testFile": "src/components/forms/__tests__/form-builder-surface.interaction.component.test.tsx"
+        },
+        {
+          "id": "public-link",
           "testFile": "src/components/forms/__tests__/form-builder-surface.interaction.component.test.tsx"
         }
       ]

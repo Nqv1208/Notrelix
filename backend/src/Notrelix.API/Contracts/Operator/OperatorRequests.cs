@@ -4,6 +4,9 @@ public sealed record OperatorSignInRequest(string? Email, string? Password);
 
 public sealed record OperatorReasonRequest(string? Reason, long ExpectedVersion);
 
+/// <summary>A dead letter has no version: the conditional update decides who wins, so the request carries the reason only.</summary>
+public sealed record OperatorDeadLetterReasonRequest(string? Reason);
+
 public sealed record OperatorChangePlanRequest(Guid PlanId, string? Reason, long? ExpectedVersion);
 
 public sealed record OperatorAccountPlansRequest(IReadOnlyList<Guid> AccountIds);

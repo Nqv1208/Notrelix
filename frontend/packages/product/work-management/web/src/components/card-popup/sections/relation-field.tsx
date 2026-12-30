@@ -114,7 +114,7 @@ export function RelationPickerPanel({
 
   return (
     <div
-      role="dialog"
+      role="group"
       aria-label={fillPopupCopy(t.title, { board: target.board?.title ?? "" })}
     >
       <b className="mb-2 block text-[14px] font-[650]">

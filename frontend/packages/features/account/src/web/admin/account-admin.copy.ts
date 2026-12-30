@@ -126,6 +126,7 @@ export const en = {
     // {{state}}, {{role}} are shown in bold.
     changes: {
       AccountRenamed: "Renamed the account",
+      AccountLegalNameChanged: "Changed the legal name",
       MfaRequirementChanged: "{{state}} required two-step verification",
       SsoRequirementChanged: "{{state}} required single sign-on",
       SsoProviderSaved: "Saved the sign-in provider",
@@ -385,6 +386,8 @@ export const en = {
       plan: "Custom roles are part of the Enterprise plan.",
       archived: "This role was archived and can't be changed.",
       forbidden: "You no longer have the right to change roles.",
+      billingOwner:
+        "Only an account Owner can change who sees or manages billing.",
       invalid:
         "The server refused one of the changes. Check the actions and try again.",
       retry: "Try again",
@@ -483,6 +486,8 @@ export const en = {
     stale:
       "The people holding this role just changed. Nothing was archived; check the list and choose again.",
     forbidden: "You no longer have the right to archive roles.",
+    billingOwner:
+      "Only an account Owner can change who sees or manages billing.",
     retry: "Try again",
     done_one: "Archived “{{role}}”. {{count}} person moved to {{target}}.",
     done_other: "Archived “{{role}}”. {{count}} people moved to {{target}}.",
@@ -623,6 +628,7 @@ export const vi: AccountAdminCopy = {
     off: "Tắt",
     changes: {
       AccountRenamed: "Đổi tên tài khoản",
+      AccountLegalNameChanged: "Đổi tên pháp lý",
       MfaRequirementChanged: "{{state}} bắt buộc xác thực hai lớp",
       SsoRequirementChanged: "{{state}} bắt buộc đăng nhập một lần",
       SsoProviderSaved: "Lưu nhà cung cấp đăng nhập",
@@ -886,6 +892,8 @@ export const vi: AccountAdminCopy = {
       plan: "Vai trò tuỳ chỉnh thuộc gói Enterprise.",
       archived: "Vai trò này đã được lưu trữ và không sửa được nữa.",
       forbidden: "Bạn không còn quyền sửa vai trò.",
+      billingOwner:
+        "Chỉ Chủ tài khoản mới đổi được ai xem hoặc quản lý thanh toán.",
       invalid:
         "Máy chủ từ chối một thay đổi. Xem lại các hành động rồi thử lại.",
       retry: "Thử lại",
@@ -983,6 +991,8 @@ export const vi: AccountAdminCopy = {
     stale:
       "Danh sách người dùng vừa đổi. Chưa có gì được lưu trữ; xem lại danh sách rồi chọn lại.",
     forbidden: "Bạn không còn quyền lưu trữ vai trò.",
+    billingOwner:
+      "Chỉ Chủ tài khoản mới đổi được ai xem hoặc quản lý thanh toán.",
     retry: "Thử lại",
     done_one:
       "Đã lưu trữ “{{role}}”. {{count}} người đã chuyển sang {{target}}.",

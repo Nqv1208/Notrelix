@@ -1,4 +1,5 @@
 import { endpoints } from "@notrelix/contracts";
+import { getActiveAccountId } from "@notrelix/kernel";
 import type {
   OperationRequestBody,
   OperationResponse,
@@ -96,6 +97,10 @@ type SlugCheckOutput = OperationResponse<
 >;
 type CreateWorkspaceBody =
   OperationRequestBody<"Workspaces.Workspaces.CreateWorkspace">;
+type AccountWorkspacesOutput = OperationResponse<
+  "Workspaces.Workspaces.GetAccountWorkspaces",
+  200
+>;
 type WorkspaceOutput = OperationResponse<
   "Workspaces.Workspaces.GetWorkspace",
   200
@@ -203,9 +208,11 @@ export function createOnboardingApi(api: OnboardingApiClient) {
       throw failure;
     }
   };
-  // The member's Account, read once from the bootstrap (a failure is not kept).
+  // The Account the person acts in: the active one, else the member's own, read once from the bootstrap (a failure is not kept).
   let account: Promise<string> | null = null;
   const accountId = (): Promise<string> => {
+    const active = getActiveAccountId();
+    if (active) return Promise.resolve(active);
     account ??= api.get<BootstrapOutput>(endpoints.auth.bootstrap, QUIET).then(
       (bootstrap) => {
         if (!bootstrap?.accountId) throw new Error("The member has no Account");
@@ -298,6 +305,20 @@ export function createOnboardingApi(api: OnboardingApiClient) {
         ),
       );
       return { id, slug: input.slug };
+    },
+    /**
+     * The workspace to go on in when another one cannot be made: the person's
+     * personal one, else the first they can open. Null when they have none.
+     */
+    async currentWorkspace(): Promise<{ id: string; name: string } | null> {
+      const listed = await api.get<AccountWorkspacesOutput>(
+        endpoints.accounts.workspaces(await accountId()),
+        QUIET,
+      );
+      const open = (listed ?? []).filter((workspace) => !workspace.isArchived);
+      const found =
+        open.find((workspace) => workspace.isPersonal) ?? open[0] ?? null;
+      return found?.id ? { id: found.id, name: found.name ?? "" } : null;
     },
     /**
      * One private Department per entry, in order. The producer has no

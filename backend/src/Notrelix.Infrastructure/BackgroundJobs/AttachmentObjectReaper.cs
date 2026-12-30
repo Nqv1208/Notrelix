@@ -13,6 +13,12 @@ internal sealed record AttachmentReaperResult(int PurgeClaimed, int Purged, int 
 /// the unknown-commit-outcome case the request-time compensation deliberately leaves behind.
 /// Both steps are idempotent and retry safe; a failure on one object is logged and does not stop
 /// the batch, and the object is retried by the next pass.
+///
+/// <para>Tenant scope: none. It runs as the worker login, deletes only keys inside the tenant layout of the row it
+/// belongs to, and never reads tenant content. Batch bound: <c>AttachmentRetentionOptions.BatchSize</c> per store call.
+/// Occurrence identity: none is needed, because each pass is idempotent and the store claims rows with SKIP LOCKED and
+/// elects one orphan sweeper by an advisory lock, so two instances never process the same object at once. Run record:
+/// one "pass finished" log entry with the counts, written even when they are all zero.</para>
 /// </summary>
 internal sealed class AttachmentObjectReaper
 {
@@ -42,17 +48,9 @@ internal sealed class AttachmentObjectReaper
         var expired = await ExpirePendingUploadsAsync(now, cancellationToken);
         var (claimed, purged) = await PurgeDeletedAsync(now, cancellationToken);
         var (orphans, skipped) = await SweepOrphansAsync(now, cancellationToken);
-        if (expired > 0)
-        {
-            _logger.LogInformation("Attachment object reaper removed {Expired} expired pending uploads", expired);
-        }
-
-        if (purged > 0 || orphans > 0)
-        {
-            _logger.LogInformation(
-                "Attachment object reaper removed {Purged} purged-file objects and {Orphans} orphan objects",
-                purged, orphans);
-        }
+        _logger.LogInformation(
+            "Attachment object reaper pass finished: {Expired} expired pending uploads removed, {Claimed} purge candidates claimed, {Purged} purged-file objects removed, {Orphans} orphan objects removed, orphan sweep skipped {Skipped}",
+            expired, claimed, purged, orphans, skipped);
 
         return new AttachmentReaperResult(claimed, purged, orphans, skipped);
     }

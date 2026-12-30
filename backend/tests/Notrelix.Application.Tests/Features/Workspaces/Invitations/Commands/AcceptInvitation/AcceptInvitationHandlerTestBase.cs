@@ -2,6 +2,7 @@ using Notrelix.Application.Common.Data.Rls;
 using Notrelix.Application.Common.Tokens;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Seats;
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Identity.Public.Facts;
 using Notrelix.Application.Features.Identity.Public.InvitedRegistration;
 using Notrelix.Application.Features.Identity.Public.Queries;
@@ -53,8 +54,8 @@ public abstract class AcceptInvitationHandlerTestBase : WorkspaceHandlerTestBase
             .ReturnsAsync(CreateUserFact());
 
         SeatGateMock
-            .Setup(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+            .Setup(g => g.AdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BillingDecision.Allowed);
 
         AccountMembershipFactsMock
             .Setup(f => f.GetAdmissionAsync(TestAccountId, It.IsAny<CancellationToken>()))

@@ -88,6 +88,8 @@ using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Billing.Operations;
+using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Usage;
 
@@ -218,6 +220,7 @@ public partial class ApplicationDbContext
     public DbSet<AutomationRule> AutomationRules => Set<AutomationRule>();
     public DbSet<AutomationExecution> AutomationExecutions => Set<AutomationExecution>();
     public DbSet<ScheduledJob> ScheduledJobs => Set<ScheduledJob>();
+    public DbSet<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch> WorkspaceAutomationSwitches => Set<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch>();
     public DbSet<AutomationTemplate> AutomationTemplates => Set<AutomationTemplate>();
     public DbSet<AiAgent> AiAgents => Set<AiAgent>();
     public DbSet<AiAgentRun> AiAgentRuns => Set<AiAgentRun>();
@@ -273,6 +276,8 @@ public partial class ApplicationDbContext
     public DbSet<InvoiceLineItem> InvoiceLineItems => Set<InvoiceLineItem>();
     public DbSet<BillingEvent> BillingEvents => Set<BillingEvent>();
     public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
+    public DbSet<SalesRequest> SalesRequests => Set<SalesRequest>();
+    public DbSet<BillingOperation> BillingOperations => Set<BillingOperation>();
     public DbSet<Entitlement> Entitlements => Set<Entitlement>();
     public DbSet<UsageMetric> UsageMetrics => Set<UsageMetric>();
     public DbSet<UsageMetricHistory> UsageMetricHistories => Set<UsageMetricHistory>();
@@ -297,7 +302,10 @@ public partial class ApplicationDbContext
     public DbSet<DashboardWidget> DashboardWidgets => Set<DashboardWidget>();
     public DbSet<DashboardSource> DashboardSources => Set<DashboardSource>();
     public DbSet<ReportingSnapshot> ReportingSnapshots => Set<ReportingSnapshot>();
+    public DbSet<Notrelix.Domain.Analytics.Schedules.ReportSchedule> ReportSchedules => Set<Notrelix.Domain.Analytics.Schedules.ReportSchedule>();
     public DbSet<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection> WorkspaceWorkItemPlacements => Set<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection>();
+
+    public DbSet<Analytics.ProjectionCheck> ProjectionChecks => Set<Analytics.ProjectionCheck>();
 
     // Enterprise event store
     public DbSet<DomainEventLog> DomainEventLogs => Set<DomainEventLog>();
@@ -306,6 +314,9 @@ public partial class ApplicationDbContext
     public DbSet<MessagingOutboxMessage> MessagingOutboxMessages => Set<MessagingOutboxMessage>();
     public DbSet<OutboxDeliveryAttempt> OutboxDeliveryAttempts => Set<OutboxDeliveryAttempt>();
     public DbSet<MessagingProcessedEvent> MessagingProcessedEvents => Set<MessagingProcessedEvent>();
+    public DbSet<MessagingStreamSequence> MessagingStreamSequences => Set<MessagingStreamSequence>();
+    public DbSet<MessagingStreamCursor> MessagingStreamCursors => Set<MessagingStreamCursor>();
+    public DbSet<MessagingParkedEvent> MessagingParkedEvents => Set<MessagingParkedEvent>();
 
     // Enterprise notifications
     public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();

@@ -4,6 +4,7 @@ import type {
   WorkspaceAutomationCheckItem,
   WorkspaceAutomationCheckResult,
   WorkspaceAutomationRuleDto,
+  WorkspaceAutomationTestResult,
   WorkspaceAutomationWriteResult,
 } from "@notrelix/work-management-core";
 import { fillCopy } from "./board-settings-format";
@@ -167,6 +168,130 @@ export function RuleCheck({
             {t.retry}
           </button>
         ) : null}
+        <button
+          type="button"
+          onClick={onClose}
+          className={BUTTON_CLASS.outline}
+        >
+          {t.close}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Test =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | { readonly status: "done"; readonly result: WorkspaceAutomationTestResult };
+
+/**
+ * UC-AUT-G06: a dry run for a sample card. The person picks a card of the board and reads which steps would run; nothing
+ * runs, nothing is written and the rule keeps its version, so the rule may be off.
+ */
+export function RuleTestRun({
+  rule,
+  panel,
+  copy,
+  onClose,
+}: {
+  rule: WorkspaceAutomationRuleDto;
+  panel: WorkspaceRulesPanelProps;
+  copy: WorkspaceRulesCopy;
+  onClose: () => void;
+}) {
+  const t = copy.testRun;
+  const [itemId, setItemId] = useState("");
+  const [test, setTest] = useState<Test>({ status: "idle" });
+  const { onTestRun } = panel;
+  const run = () => {
+    setTest({ status: "loading" });
+    void onTestRun(rule.id, itemId || null).then((result) =>
+      setTest({ status: "done", result }),
+    );
+  };
+  const result = test.status === "done" ? test.result : null;
+  const stepTypes: Readonly<Record<string, string>> = copy.form.actionTypes;
+  const problems: Readonly<Record<string, string>> = copy.check.items;
+  return (
+    <div
+      className={PANEL_CLASS}
+      role="group"
+      aria-label={fillCopy(t.name, { name: rule.name })}
+    >
+      <p className="m-0 text-crumb text-meta-foreground">{t.intro}</p>
+      <ChoiceSelect
+        id={`test-${rule.id}-item`}
+        label={t.item}
+        value={itemId}
+        choices={panel.items}
+        choose={t.choose}
+        onChange={(value) => {
+          setItemId(value);
+          setTest({ status: "idle" });
+        }}
+      />
+      {test.status === "loading" ? (
+        <div
+          role="status"
+          aria-label={t.loading}
+          className="flex flex-col gap-1.5"
+        >
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      ) : null}
+      {result && !result.ok ? (
+        <p role="alert" className="m-0 text-item-small text-danger-text">
+          {t.errors[result.reason]}
+        </p>
+      ) : null}
+      {result?.ok ? (
+        <div role="status" className="flex flex-col gap-1.5">
+          <p className="m-0 text-item-small font-semibold">
+            {t.outcomes[result.outcome]}
+          </p>
+          {result.problems.length > 0 ? (
+            <ul
+              className="m-0 list-disc pl-5 text-item-small"
+              data-testid="test-problems"
+            >
+              {result.problems.map((item) => (
+                <li key={`${item.code}:${item.id ?? ""}:${item.field ?? ""}`}>
+                  {item.code === "broken-reference"
+                    ? copy.broken.title
+                    : (problems[item.code] ?? item.code)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <ol
+            className="m-0 list-decimal pl-5 text-item-small"
+            data-testid="test-steps"
+          >
+            {result.steps.map((step) => (
+              <li key={step.index}>
+                {fillCopy(t.step, {
+                  type: stepTypes[step.type] ?? step.type,
+                  outcome: t.stepOutcomes[step.outcome],
+                })}
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 text-crumb text-meta-foreground">
+            {t.nothingChanged}
+          </p>
+        </div>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={run}
+          disabled={test.status === "loading" || itemId === ""}
+          className={BUTTON_CLASS.outline}
+        >
+          {t.run}
+        </button>
         <button
           type="button"
           onClick={onClose}

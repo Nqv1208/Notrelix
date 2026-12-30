@@ -139,10 +139,10 @@ public static class TabularReader
         {
             using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
             GuardPackage(zip, budget);
-            var sheetPath = FirstSheetPath(zip, budget);
+            var (sheetPath, epoch) = FirstSheet(zip, budget);
             var shared = ReadSharedStrings(zip, budget);
             var dateStyles = ReadDateStyles(zip, budget);
-            return ReadSheet(zip, budget, sheetPath, shared, dateStyles);
+            return ReadSheet(zip, budget, sheetPath, shared, dateStyles, epoch);
         }
         catch (InvalidDataException) { throw new TabularFileException(UnsupportedType); }
         // The runtime cuts a stream off at its declared size, so an entry that inflates past it shows up as XML cut short there.
@@ -229,13 +229,19 @@ public static class TabularReader
 
     private static readonly XmlReaderSettings Secure = new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersFromEntities = 0 };
 
-    private static string FirstSheetPath(ZipArchive zip, Budget budget)
+    /// <summary>Where the first sheet is, and how many days later than usual this workbook begins to count: Excel for Mac could start at 1904.</summary>
+    private static (string Path, int Epoch) FirstSheet(ZipArchive zip, Budget budget)
     {
         string? rid = null;
+        var epoch = 0;
         using (var wb = XmlReader.Create(budget.Open(zip.GetEntry("xl/workbook.xml")!), Secure))
         {
             while (wb.Read())
-                if (wb.NodeType == XmlNodeType.Element && wb.LocalName == "sheet") { rid = wb.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"); break; }
+            {
+                if (wb.NodeType != XmlNodeType.Element) continue;
+                if (wb.LocalName == "workbookPr" && wb.GetAttribute("date1904") is "1" or "true") epoch = 1_462;
+                if (wb.LocalName == "sheet") { rid = wb.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"); break; }
+            }
         }
 
         var relsEntry = zip.GetEntry("xl/_rels/workbook.xml.rels");
@@ -246,7 +252,7 @@ public static class TabularReader
             if (rels.NodeType == XmlNodeType.Element && rels.LocalName == "Relationship" && rels.GetAttribute("Id") == rid)
             {
                 var target = (rels.GetAttribute("Target") ?? "").TrimStart('/');
-                return target.StartsWith("xl/") ? target : "xl/" + target;
+                return (target.StartsWith("xl/") ? target : "xl/" + target, epoch);
             }
         }
 
@@ -261,20 +267,30 @@ public static class TabularReader
         using var xml = XmlReader.Create(budget.Open(entry), Secure);
         var sb = new StringBuilder();
         var inSi = false;
-        while (xml.Read())
+        xml.Read();
+        while (!xml.EOF)
         {
-            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si") { inSi = true; sb.Clear(); }
+            // Reading the text already moves to the node after it, which may be the end of this string or the next one.
+            if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") { sb.Append(xml.ReadElementContentAsString()); continue; }
+            // The reading aid above Japanese text is not part of the text.
+            if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "rPh") { xml.Skip(); continue; }
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si")
+            {
+                inSi = !xml.IsEmptyElement;
+                sb.Clear();
+                if (!inSi) list.Add("");
+            }
             else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == "si") { inSi = false; list.Add(sb.ToString()); }
-            else if (inSi && xml.NodeType == XmlNodeType.Element && xml.LocalName == "t") sb.Append(xml.ReadElementContentAsString());
+            xml.Read();
         }
 
         return list;
     }
 
-    /// <summary>The cell style indexes whose number format shows a date.</summary>
-    private static HashSet<int> ReadDateStyles(ZipArchive zip, Budget budget)
+    /// <summary>The cell style indexes whose number format shows a date, and whether it shows the time too.</summary>
+    private static Dictionary<int, bool> ReadDateStyles(ZipArchive zip, Budget budget)
     {
-        var result = new HashSet<int>();
+        var result = new Dictionary<int, bool>();
         var entry = zip.GetEntry("xl/styles.xml");
         if (entry is null) return result;
         var custom = new Dictionary<int, string>();
@@ -294,9 +310,9 @@ public static class TabularReader
         for (var i = 0; i < xfs.Count; i++)
         {
             var id = xfs[i];
-            var date = id is (>= 14 and <= 22) or (>= 45 and <= 47)
-                || (custom.TryGetValue(id, out var code) && IsDateFormat(code));
-            if (date) result.Add(i);
+            var code = custom.GetValueOrDefault(id, "");
+            if (id is (>= 14 and <= 22) or (>= 45 and <= 47) || IsDateFormat(code))
+                result.Add(i, id is (>= 18 and <= 22) or (>= 45 and <= 47) || ShowsTime(code));
         }
 
         return result;
@@ -304,11 +320,16 @@ public static class TabularReader
 
     private static bool IsDateFormat(string code)
     {
-        var stripped = System.Text.RegularExpressions.Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", "");
+        var stripped = WithoutLiterals(code);
         return stripped.IndexOfAny(['y', 'Y', 'd', 'D', 'h', 'H', 's', 'S']) >= 0 || stripped.Contains('m', StringComparison.OrdinalIgnoreCase) && !stripped.Contains('0');
     }
 
-    private static TabularData ReadSheet(ZipArchive zip, Budget budget, string path, List<string> shared, HashSet<int> dateStyles)
+    private static bool ShowsTime(string code) => WithoutLiterals(code).IndexOfAny(['h', 'H', 's', 'S']) >= 0;
+
+    private static string WithoutLiterals(string code) =>
+        System.Text.RegularExpressions.Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", "");
+
+    private static TabularData ReadSheet(ZipArchive zip, Budget budget, string path, List<string> shared, Dictionary<int, bool> dateStyles, int epoch)
     {
         var entry = zip.GetEntry(path) ?? throw new TabularFileException(Malformed);
         using var xml = XmlReader.Create(budget.Open(entry), Secure);
@@ -333,7 +354,7 @@ public static class TabularReader
                 var value = ReadCell(xml, type);
                 if (col >= MaxColumns + 1) throw new TabularFileException(TooManyColumns);
                 while (cells.Count <= col) cells.Add(null);
-                cells[col] = Interpret(value, type, style, shared, dateStyles);
+                cells[col] = Interpret(value, type, style, shared, dateStyles, epoch);
             }
             else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == "row" && cells is not null)
             {
@@ -357,17 +378,19 @@ public static class TabularReader
         var depth = xml.Depth;
         string? v = null;
         var inline = new StringBuilder();
-        while (xml.Read() && xml.Depth > depth)
+        xml.Read();
+        while (!xml.EOF && xml.Depth > depth)
         {
-            if (xml.NodeType != XmlNodeType.Element) continue;
-            if (xml.LocalName == "v") v = xml.ReadElementContentAsString();
-            else if (xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            // Reading the text already moves to the node after it: another read there would skip the next cell.
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "v") v = xml.ReadElementContentAsString();
+            else if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t" && type == "inlineStr") inline.Append(xml.ReadElementContentAsString());
+            else xml.Read();
         }
 
         return type == "inlineStr" ? inline.ToString() : v;
     }
 
-    private static string? Interpret(string? raw, string? type, int style, List<string> shared, HashSet<int> dateStyles)
+    private static string? Interpret(string? raw, string? type, int style, List<string> shared, Dictionary<int, bool> dateStyles, int epoch)
     {
         if (raw is null) return null;
         switch (type)
@@ -378,13 +401,24 @@ public static class TabularReader
             case "str": case "inlineStr": return Cap(raw);
         }
 
-        if (dateStyles.Contains(style) && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) && serial is > 0 and < 2_958_466)
+        if (dateStyles.TryGetValue(style, out var showsTime) && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) && serial + epoch is > 0 and < 2_958_466)
         {
-            var date = DateTime.FromOADate(serial);
-            return date.TimeOfDay == TimeSpan.Zero ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+            var date = DateTime.FromOADate(serial + epoch);
+            return date.TimeOfDay == TimeSpan.Zero && !showsTime ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
         }
 
-        return Cap(raw);
+        return Cap(PlainNumber(raw));
+    }
+
+    /// <summary>A number as the person saw it in the sheet: Excel stores 1.1 as 1.1000000000000001 and a tiny rest of a sum as 5.55E-17.</summary>
+    private static string PlainNumber(string raw)
+    {
+        if (!decimal.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return raw;
+        // Seventeen digits are only the binary form of the number, of which a sheet shows fifteen. Any other text keeps all its digits.
+        var stored = double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture);
+        if (!decimal.IsInteger(number) && decimal.Parse(stored.ToString("G17", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) == number)
+            number = (decimal)stored;
+        return number.ToString("0.############################", CultureInfo.InvariantCulture);
     }
 
     private static string? Cap(string value) => value.Length > MaxCellLength ? throw new TabularFileException(Malformed) : value.Length == 0 ? null : value;
@@ -403,12 +437,13 @@ public static class TabularReader
 
     private static TabularData Build(string format, string?[] header, IReadOnlyList<TabularRow> rows, int total)
     {
-        var width = header.Length;
+        // A filled column to the right of the last heading is offered like an unnamed one between two headings, not dropped.
+        var width = Math.Max(header.Length, rows.Count == 0 ? 0 : rows.Max(r => Array.FindLastIndex(r.Cells, c => !string.IsNullOrWhiteSpace(c)) + 1));
         var names = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < width; i++)
         {
-            var name = (header[i] ?? "").Trim();
+            var name = (header.ElementAtOrDefault(i) ?? "").Trim();
             if (name.Length == 0) name = $"#{i + 1}";
             var unique = name;
             for (var n = 2; !seen.Add(unique); n++) unique = $"{name} ({n})";

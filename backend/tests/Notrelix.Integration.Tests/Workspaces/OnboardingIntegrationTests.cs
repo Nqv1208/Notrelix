@@ -117,9 +117,13 @@ public sealed class OnboardingIntegrationTests : IAsyncLifetime
         await _host.WithSystemContextAsync(async c =>
             typeof(Workspace).GetProperty(nameof(Workspace.Slug))!.SetValue(await c.Workspaces.SingleAsync(w => w.Id == stack.WorkspaceId), "ab"));
         using var provider = _host.CreateProvider(stack.AccountId, stack.OwnerId, services =>
+        {
             services.AddScoped<Notrelix.Application.Features.Workspaces.Members.Services.IWorkspaceGrantProjectionService>(sp =>
                 new Notrelix.Infrastructure.Data.Authz.WorkspaceGrantProjectionServiceAdapter(
-                    new Notrelix.Infrastructure.Data.Authz.AccessGrantProjectionService(sp.GetRequiredService<Notrelix.Infrastructure.Data.ApplicationDbContext>()))));
+                    new Notrelix.Infrastructure.Data.Authz.AccessGrantProjectionService(sp.GetRequiredService<Notrelix.Infrastructure.Data.ApplicationDbContext>())));
+            // This test is about the address rule, not the plan: Billing grants every capability here.
+            services.AddSingleton<Notrelix.Application.Features.Billing.Public.Facts.IBillingCapabilityFacts, Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts>();
+        });
 
         var reserved = () => OrgTreeTestHost.QueryAsync(provider, new CreateWorkspaceCommand("Acme", null, false, Slug: "admin"));
         var taken = () => OrgTreeTestHost.QueryAsync(provider, new CreateWorkspaceCommand("Acme", null, false, Slug: "ab"));

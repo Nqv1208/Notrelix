@@ -2,9 +2,14 @@ import { useId, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, TriangleAlert, X } from "lucide-react";
 import {
   MAX_AUTOMATION_ACTIONS,
+  defaultSchedule,
+  isScheduleReady,
   type AutomationActionInput,
+  type AutomationScheduleInput,
   type AutomationActionType,
   type AutomationConditionInput,
+  type AutomationConditionMatch,
+  type AutomationConditionTest,
   type AutomationFieldValueType,
   type WorkspaceAutomationDefinition,
   type WorkspaceAutomationRuleDto,
@@ -31,13 +36,23 @@ import type {
   WorkspaceRuleField,
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
+import { WorkspaceRuleSchedule } from "./workspace-rule-schedule";
+import { WORKSPACE_RULE_TEMPLATES } from "./workspace-rule-templates";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
 const TRIGGERS: readonly WorkspaceAutomationTrigger[] = [
   "ItemMovedToGroup",
   "ItemCreated",
   "ItemAssigned",
+  "ScheduleTrigger",
+  "Manual",
 ];
+
+/** The zone a new schedule starts in: the one this browser is in (the runtime names Hanoi by its old name). */
+function startZone(): string {
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return !zone || zone === "Asia/Saigon" ? "Asia/Ho_Chi_Minh" : zone;
+}
 
 const ACTION_TYPES: readonly AutomationActionType[] = [
   "MoveItem",
@@ -48,7 +63,14 @@ const ACTION_TYPES: readonly AutomationActionType[] = [
   "SendEmail",
 ];
 
-const CONDITION_TYPES = ["group", "status", "field"] as const;
+const CONDITION_TYPES = [
+  "group",
+  "status",
+  "field",
+  "actor",
+  "team",
+  "elapsed",
+] as const;
 
 /** An action as the editor holds it while it is being filled in: ids may still be empty. */
 function blankAction(type: AutomationActionType): AutomationActionInput {
@@ -70,7 +92,7 @@ function blankAction(type: AutomationActionType): AutomationActionInput {
 
 function blankCondition(
   type: (typeof CONDITION_TYPES)[number],
-): AutomationConditionInput {
+): AutomationConditionTest {
   switch (type) {
     case "group":
       return { type, groupId: "" };
@@ -78,6 +100,12 @@ function blankCondition(
       return { type, optionId: "" };
     case "field":
       return { type, fieldId: "", value: "", valueType: "text" };
+    case "actor":
+      return { type, userId: "" };
+    case "team":
+      return { type, teamId: "" };
+    case "elapsed":
+      return { type, since: "due", days: "1" };
   }
 }
 
@@ -118,7 +146,25 @@ function conditionReady(condition: AutomationConditionInput): boolean {
         condition.fieldId !== "" &&
         valueReady(condition.value, condition.valueType)
       );
+    case "actor":
+      return condition.userId !== "";
+    case "team":
+      return condition.teamId !== "";
+    case "elapsed":
+      return /^\d{1,4}$/.test(condition.days) && Number(condition.days) <= 3650;
+    case "set":
+      return (
+        condition.conditions.length > 0 &&
+        condition.conditions.every(conditionReady)
+      );
   }
+}
+
+/** Whether a condition asks who caused the trigger: a person or team test, also inside a group. */
+function asksWhoDidIt(condition: AutomationConditionInput): boolean {
+  return condition.type === "set"
+    ? condition.conditions.some(asksWhoDidIt)
+    : condition.type === "actor" || condition.type === "team";
 }
 
 let draftKey = 0;
@@ -380,10 +426,10 @@ function ConditionParams({
   onChange,
 }: {
   id: string;
-  condition: AutomationConditionInput;
+  condition: AutomationConditionTest;
   panel: WorkspaceRulesPanelProps;
   copy: WorkspaceRulesCopy;
-  onChange: (next: AutomationConditionInput) => void;
+  onChange: (next: AutomationConditionTest) => void;
 }) {
   const t = copy.form;
   switch (condition.type) {
@@ -440,7 +486,202 @@ function ConditionParams({
           />
         </>
       );
+    case "actor":
+      return (
+        <ChoiceSelect
+          id={`${id}-actor`}
+          label={t.person}
+          value={condition.userId}
+          choices={panel.people}
+          choose={t.choose}
+          onChange={(userId) => onChange({ ...condition, userId })}
+        />
+      );
+    case "team":
+      return (
+        <ChoiceSelect
+          id={`${id}-team`}
+          label={t.team}
+          value={condition.teamId}
+          choices={panel.teams ?? []}
+          choose={t.choose}
+          onChange={(teamId) => onChange({ ...condition, teamId })}
+        />
+      );
+    case "elapsed":
+      return (
+        <>
+          <ValueInput
+            id={`${id}-days`}
+            label={t.days}
+            value={condition.days}
+            valueType="number"
+            copy={copy}
+            onChange={(days) => onChange({ ...condition, days })}
+          />
+          <ChoiceSelect
+            id={`${id}-since`}
+            label={t.since}
+            value={condition.since}
+            choices={[
+              { id: "created", name: t.sinceCreated },
+              { id: "due", name: t.sinceDue },
+            ]}
+            choose={t.choose}
+            onChange={(since) =>
+              onChange({
+                ...condition,
+                since: since === "created" ? "created" : "due",
+              })
+            }
+          />
+        </>
+      );
   }
+}
+
+/** A list of conditions with its own "all / any"; at the top level it can also hold groups. */
+function ConditionList({
+  id,
+  entries,
+  match,
+  types,
+  nested = false,
+  scheduled,
+  panel,
+  copy,
+  onChange,
+  onMatch,
+}: {
+  id: string;
+  entries: readonly AutomationConditionInput[];
+  match: AutomationConditionMatch;
+  types: readonly (typeof CONDITION_TYPES)[number][];
+  nested?: boolean;
+  /** A scheduled rule has no person who caused it, so it takes no person or team test. */
+  scheduled: boolean;
+  panel: WorkspaceRulesPanelProps;
+  copy: WorkspaceRulesCopy;
+  onChange: (next: AutomationConditionInput[]) => void;
+  onMatch: (next: AutomationConditionMatch) => void;
+}) {
+  const t = copy.form;
+  // A key per entry that follows it through removals, so a field never shows its neighbour's text.
+  const [keys, setKeys] = useState(() => entries.map(() => (draftKey += 1)));
+  const add = (entry: AutomationConditionInput) => {
+    setKeys((list) => [...list, (draftKey += 1)]);
+    onChange([...entries, entry]);
+  };
+  const replace = (index: number, next: AutomationConditionInput) =>
+    onChange(entries.map((entry, at) => (at === index ? next : entry)));
+
+  return (
+    <>
+      {entries.length > 1 ? (
+        <ChoiceSelect
+          id={`${id}-match`}
+          label={t.match}
+          value={match}
+          choices={[
+            { id: "all", name: t.matchAll },
+            { id: "any", name: t.matchAny },
+          ]}
+          choose={t.choose}
+          onChange={(value) => onMatch(value === "any" ? "any" : "all")}
+        />
+      ) : null}
+      {entries.map((entry, index) => (
+        <div
+          key={keys[index]}
+          className="flex flex-wrap items-end gap-2.5 rounded-lg border border-line px-3 py-2.5"
+        >
+          {entry.type === "set" ? (
+            <div
+              role="group"
+              aria-label={fillCopy(t.groupTitle, { index: index + 1 })}
+              className="flex min-w-0 flex-1 flex-col gap-2.5"
+            >
+              <span className="text-item-small font-semibold">
+                {fillCopy(t.groupTitle, { index: index + 1 })}
+              </span>
+              <ConditionList
+                id={`${id}-${keys[index]}`}
+                entries={entry.conditions}
+                match={entry.match}
+                types={types}
+                nested
+                scheduled={scheduled}
+                panel={panel}
+                copy={copy}
+                onChange={(conditions) =>
+                  replace(index, {
+                    ...entry,
+                    conditions: conditions as AutomationConditionTest[],
+                  })
+                }
+                onMatch={(next) => replace(index, { ...entry, match: next })}
+              />
+            </div>
+          ) : (
+            <>
+              <span className="pb-2 text-item-small font-semibold">
+                {t.conditionTypes[entry.type]}
+              </span>
+              <ConditionParams
+                id={`${id}-c${keys[index]}`}
+                condition={entry}
+                panel={panel}
+                copy={copy}
+                onChange={(next) => replace(index, next)}
+              />
+            </>
+          )}
+          {scheduled && entry.type !== "set" && asksWhoDidIt(entry) ? (
+            <p
+              role="alert"
+              className="m-0 basis-full text-crumb text-danger-text"
+            >
+              {t.noPersonOnSchedule}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            aria-label={fillCopy(t.removeCondition, { index: index + 1 })}
+            onClick={() => {
+              setKeys((list) => list.filter((_, at) => at !== index));
+              onChange(entries.filter((_, at) => at !== index));
+            }}
+            className={BUTTON_CLASS.ghost}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        {types.map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => add(blankCondition(type))}
+            className={BUTTON_CLASS.outline}
+          >
+            <Plus aria-hidden="true" />
+            {t.conditionTypes[type]}
+          </button>
+        ))}
+        {nested ? null : (
+          <button
+            type="button"
+            onClick={() => add({ type: "set", match: "any", conditions: [] })}
+            className={BUTTON_CLASS.outline}
+          >
+            <Plus aria-hidden="true" />
+            {t.addGroup}
+          </button>
+        )}
+      </div>
+    </>
+  );
 }
 
 /** The editor of a rule: new, or an edit of `rule` (which saves a new version). */
@@ -470,9 +711,14 @@ export function WorkspaceRuleEditor({
   const [triggerGroupId, setTriggerGroupId] = useState(
     rule?.triggerGroupId ?? "",
   );
+  const [schedule, setSchedule] = useState<AutomationScheduleInput>(
+    () => rule?.schedule ?? defaultSchedule(startZone()),
+  );
   const [conditions, setConditions] = useState<
-    readonly Keyed<AutomationConditionInput>[]
-  >((rule?.conditions ?? []).map(keyed));
+    readonly AutomationConditionInput[]
+  >(rule?.conditions ?? []);
+  const [conditionsMatch, setConditionsMatch] =
+    useState<AutomationConditionMatch>(rule?.conditionsMatch ?? "all");
   const [actions, setActions] = useState<
     readonly Keyed<AutomationActionInput>[]
   >((rule?.actions ?? [blankAction("MoveItem")]).map(keyed));
@@ -484,13 +730,43 @@ export function WorkspaceRuleEditor({
   const [invalidArea, setInvalidArea] =
     useState<WorkspaceRuleInvalidArea | null>(null);
 
+  // UC-AUT-A08: a template fills a new rule's form; choosing again (or a blank rule) starts it over.
+  const [templateId, setTemplateId] = useState("blank");
+  function startFrom(next: string) {
+    const template = WORKSPACE_RULE_TEMPLATES.find((item) => item.id === next);
+    const words: { name: string; message?: string } | undefined =
+      template && t.templates[template.id];
+    setTemplateId(next);
+    setName(words?.name ?? "");
+    setTrigger(template?.trigger ?? "ItemMovedToGroup");
+    setTriggerGroupId("");
+    setSchedule(defaultSchedule(startZone()));
+    setConditions(template?.conditions ?? []);
+    setConditionsMatch("all");
+    setActions(
+      (template?.actions ?? [blankAction("MoveItem")]).map((action) =>
+        keyed(
+          action.type === "NotifyMember"
+            ? { ...action, message: words?.message ?? "" }
+            : action.type === "SendEmail"
+              ? { ...action, subject: words?.name ?? "" }
+              : action,
+        ),
+      ),
+    );
+    setInvalidArea(null);
+  }
+
   const needsTriggerGroup = trigger === "ItemMovedToGroup";
+  const scheduled = trigger === "ScheduleTrigger";
   const ready =
     name.trim() !== "" &&
     (!needsTriggerGroup || triggerGroupId !== "") &&
+    (!scheduled || isScheduleReady(schedule)) &&
     actions.length > 0 &&
     actions.every((entry) => actionReady(entry.value)) &&
-    conditions.every((entry) => conditionReady(entry.value));
+    conditions.every(conditionReady) &&
+    !(scheduled && conditions.some(asksWhoDidIt));
 
   const patchAction = (key: number, next: AutomationActionInput) =>
     setActions((list) =>
@@ -514,7 +790,9 @@ export function WorkspaceRuleEditor({
       name: name.trim(),
       trigger,
       ...(needsTriggerGroup ? { triggerGroupId } : {}),
-      conditions: conditions.map((entry) => entry.value),
+      ...(scheduled ? { schedule } : {}),
+      conditions,
+      ...(conditionsMatch === "any" ? { conditionsMatch } : {}),
       actions: actions.map((entry) => entry.value),
     };
     const write = rule
@@ -540,6 +818,22 @@ export function WorkspaceRuleEditor({
       aria-label={rule ? t.editTitle : t.title}
       className="mb-3.5 flex flex-col gap-3.5 rounded-[10px] border border-line bg-popover p-3.5"
     >
+      {rule ? null : (
+        <ChoiceSelect
+          id={`${id}-template`}
+          label={t.startFrom}
+          value={templateId}
+          choices={[
+            { id: "blank", name: t.startBlank },
+            ...WORKSPACE_RULE_TEMPLATES.map((template) => ({
+              id: template.id,
+              name: t.templates[template.id].name,
+            })),
+          ]}
+          choose={t.choose}
+          onChange={startFrom}
+        />
+      )}
       <FormGroup
         label={t.name}
         htmlFor={`${id}-name`}
@@ -567,11 +861,14 @@ export function WorkspaceRuleEditor({
           label={t.trigger}
           htmlFor={`${id}-trigger`}
           error={
-            invalidArea === "trigger"
-              ? t.errors.trigger
-              : invalidArea === "trigger-unavailable"
-                ? t.errors.triggerUnavailable
-                : undefined
+            // A refused schedule is told inside the schedule group, not on the trigger choice.
+            scheduled
+              ? undefined
+              : invalidArea === "trigger"
+                ? t.errors.trigger
+                : invalidArea === "trigger-unavailable"
+                  ? t.errors.triggerUnavailable
+                  : undefined
           }
         >
           <Select
@@ -603,6 +900,19 @@ export function WorkspaceRuleEditor({
           />
         ) : null}
       </div>
+      {scheduled ? (
+        <WorkspaceRuleSchedule
+          schedule={schedule}
+          copy={copy}
+          now={panel.now ?? new Date()}
+          error={
+            invalidArea === "trigger" || invalidArea === "trigger-unavailable"
+              ? t.errors.schedule
+              : undefined
+          }
+          onChange={setSchedule}
+        />
+      ) : null}
 
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
         <legend className="mb-1.5 p-0 text-item-small font-semibold">
@@ -618,58 +928,21 @@ export function WorkspaceRuleEditor({
             {t.conditionsNone}
           </p>
         ) : null}
-        {conditions.map((entry, index) => (
-          <div
-            key={entry.key}
-            className="flex flex-wrap items-end gap-2.5 rounded-lg border border-line px-3 py-2.5"
-          >
-            <span className="pb-2 text-item-small font-semibold">
-              {t.conditionTypes[entry.value.type]}
-            </span>
-            <ConditionParams
-              id={`${id}-c${entry.key}`}
-              condition={entry.value}
-              panel={panel}
-              copy={copy}
-              onChange={(next) =>
-                setConditions((list) =>
-                  list.map((candidate) =>
-                    candidate.key === entry.key
-                      ? { key: entry.key, value: next }
-                      : candidate,
-                  ),
-                )
-              }
-            />
-            <button
-              type="button"
-              aria-label={fillCopy(t.removeCondition, { index: index + 1 })}
-              onClick={() =>
-                setConditions((list) =>
-                  list.filter((candidate) => candidate.key !== entry.key),
-                )
-              }
-              className={BUTTON_CLASS.ghost}
-            >
-              <X aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-        <div className="flex flex-wrap gap-2">
-          {CONDITION_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() =>
-                setConditions((list) => [...list, keyed(blankCondition(type))])
-              }
-              className={BUTTON_CLASS.outline}
-            >
-              <Plus aria-hidden="true" />
-              {t.conditionTypes[type]}
-            </button>
-          ))}
-        </div>
+        <ConditionList
+          key={templateId}
+          id={`${id}-conditions`}
+          entries={conditions}
+          match={conditionsMatch}
+          scheduled={scheduled}
+          // A scheduled rule has no person who caused it.
+          types={CONDITION_TYPES.filter(
+            (type) => !scheduled || (type !== "actor" && type !== "team"),
+          )}
+          panel={panel}
+          copy={copy}
+          onChange={setConditions}
+          onMatch={setConditionsMatch}
+        />
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">

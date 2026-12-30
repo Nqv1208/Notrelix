@@ -49,9 +49,11 @@ function harness(answers: Record<string, unknown> = {}) {
     accounts: {
       current: "/current",
       rename: "/rename",
+      legalName: "/legal-name",
       members: "/members",
       memberRole: (id: string) => `/members/${id}/role`,
       memberStatus: (id: string) => `/members/${id}/status`,
+      memberTransfer: (id: string) => `/members/${id}/transfer-ownership`,
       invitations: "/invitations",
       invitationRevoke: (id: string) => `/invitations/${id}/revoke`,
       invitationAccept: "/invitations/accept",
@@ -73,6 +75,8 @@ describe("account service: administration", () => {
       "GET /current": {
         id: "a",
         name: "Acme",
+        slug: "acme",
+        legalName: "Acme Inc.",
         status: "Closed",
         version: 4,
         myRole: "Admin",
@@ -81,6 +85,8 @@ describe("account service: administration", () => {
     expect(await service.getAccountInfo()).toEqual({
       id: "a",
       name: "Acme",
+      slug: "acme",
+      legalName: "Acme Inc.",
       status: "Closed",
       version: 4,
       myRole: "Admin",
@@ -92,11 +98,41 @@ describe("account service: administration", () => {
       body: { name: "New", expectedVersion: 4 },
       headers: { "X-Account-Id": "acc-1" },
     });
+    await service.setLegalName("Acme Inc.", 5);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "/legal-name",
+      body: { legalName: "Acme Inc.", expectedVersion: 5 },
+      headers: { "X-Account-Id": "acc-1" },
+    });
   });
 
   it("maps members and quotes the version on role and status writes", async () => {
     const { service, calls } = harness({
-      "GET /members": [
+      "GET /members": {
+        items: [
+          {
+            id: "m",
+            userId: "u",
+            name: "An",
+            email: "an@x.io",
+            role: "Admin",
+            status: "Suspended",
+            version: 2,
+            isMe: true,
+          },
+        ],
+        nextCursor: "50",
+        total: 120,
+      },
+      "GET /members?search=an&role=Admin&status=Suspended&cursor=50": {
+        items: [],
+        nextCursor: null,
+        total: 0,
+      },
+    });
+    expect(await service.listMembers()).toEqual({
+      items: [
         {
           id: "m",
           userId: "u",
@@ -108,19 +144,18 @@ describe("account service: administration", () => {
           isMe: true,
         },
       ],
+      nextCursor: "50",
+      total: 120,
     });
-    expect(await service.listMembers()).toEqual([
-      {
-        id: "m",
-        userId: "u",
-        name: "An",
-        email: "an@x.io",
-        role: "Admin",
-        status: "Suspended",
-        version: 2,
-        isMe: true,
-      },
-    ]);
+    await service.listMembers({
+      search: " an ",
+      role: "Admin",
+      status: "Suspended",
+      cursor: "50",
+    });
+    expect(calls.at(-1)).toMatchObject({
+      url: "/members?search=an&role=Admin&status=Suspended&cursor=50",
+    });
     await service.changeMemberRole("m", "Member", 2);
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
@@ -131,6 +166,16 @@ describe("account service: administration", () => {
     expect(calls.at(-1)).toMatchObject({
       url: "/members/m/status",
       body: { action: "Remove", expectedVersion: 3 },
+    });
+    await service.transferOwnership("m", {
+      keepOwnerRole: false,
+      expectedVersion: 3,
+      stepUpToken: "proof",
+    });
+    expect(calls.at(-1)).toMatchObject({
+      method: "POST",
+      url: "/members/m/transfer-ownership",
+      body: { keepOwnerRole: false, expectedVersion: 3, stepUpToken: "proof" },
     });
   });
 

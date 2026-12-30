@@ -70,6 +70,9 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3-management
+    # RabbitMQ keeps its queues in a folder named after the host name. Without a fixed name a new container starts with an empty
+    # folder, and every message that still waited in the old one is lost.
+    hostname: ${RABBITMQ_HOSTNAME:-rabbitmq}
     restart: unless-stopped
     ports:
       - "0.0.0.0:5672:5672"
@@ -81,7 +84,9 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      # As the broker's own user: a check that runs as root before the server is up creates the cookie file that the server then may
+      # not read, and the broker exits.
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "ping"]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -128,6 +133,10 @@ services:
       Operator__Seed__Email: ${OPERATOR_SEED_EMAIL:-}
       Operator__Seed__Password: ${OPERATOR_SEED_PASSWORD:-}
       Frontend__AppBaseUrl: ${FRONTEND_APP_BASE_URL:-http://localhost:${FRONTEND_PORT:-3000}}
+      # Stripe sandbox. While a value is empty, checkout and the billing webhook fail closed.
+      Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Billing__Stripe__Prices__pro: ${STRIPE_PRICE_PRO:-}
       Email__ApiKey: ${RESEND_API_KEY:-}
       Email__FromEmail: ${EMAIL_FROM:-onboarding@resend.dev}
       Email__FromName: ${EMAIL_FROM_NAME:-Notrelix}
@@ -275,7 +284,7 @@ services:
         max-file: "3"
 
   nginx:
-    image: nginx:1.30.8-alpine-slim
+    image: nginx:1.30.9-alpine-slim
     container_name: notrelix-nginx-dev
     restart: unless-stopped
     volumes:

@@ -140,7 +140,9 @@ Notation, as in the former catalog scope: a capability letter alone is every use
 | `DCT-K03` | Live co-editing with cursors: ADR waits for a real consumer |
 | `COL-E04` | Typing and cursor indicators: depends on live co-editing |
 | `COL-H07` | Provider comment sync: integration execution principal ADR waits for a real consumer |
-| `GOV-A04` | Field-level permission: deferred by lead decision L11 behind Work Management field work |
+| `GOV-A04` | Out of scope (owner decision 2026-12-13); kept in this row only so the count above still adds up |
+
+Owner decision 2026-12-13 also took `GOV-D14` and `ACC-D05` (both inside release 0.3 ranges) out of scope. These three are not counted in the catalog; this allocation is not recounted.
 
 ## 3.2 Pairs kept in one release
 

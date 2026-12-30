@@ -12,6 +12,11 @@
         "path": "src/web/components/workspace-ui-surfaces.tsx",
         "category": "nonvisual-composition",
         "reason": "Retained re-export barrel so stories/tests/fixtures keep one import path; individual workspace surfaces are registered separately."
+      },
+      {
+        "path": "src/web/address/workspace-address-gate.tsx",
+        "category": "container",
+        "reason": "Container resolving a workspace address (useQuery) and redirecting to the workspace; it draws only the registered workspace.scope-state surface."
       }
     ]
   },
@@ -1975,7 +1980,12 @@
       "owner": "@notrelix/features-workspace",
       "surfaceKind": "data",
       "pureEntry": "src/web/members/workspace-members-surface.tsx",
-      "coveredSources": ["src/web/members/edit-job-title-dialog.tsx"],
+      "coveredSources": [
+        "src/web/members/edit-job-title-dialog.tsx",
+        "src/web/members/member-custom-role.tsx",
+        "src/web/members/member-custom-role-bulk.tsx",
+        "src/web/members/member-role-profile.tsx"
+      ],
       "stories": [
         {
           "id": "workspace-members--default",
@@ -2181,6 +2191,18 @@
         {
           "id": "job-title",
           "testFile": "src/web/members/__tests__/workspace-members.interaction.component.test.tsx"
+        },
+        {
+          "id": "custom-role",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
+        },
+        {
+          "id": "custom-role-bulk",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
+        },
+        {
+          "id": "role-profile",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
         }
       ]
     },
@@ -2495,7 +2517,8 @@
         "src/web/spaces/space-members-view.tsx",
         "src/web/spaces/space-members-dialogs.tsx",
         "src/web/spaces/space-members-models.ts",
-        "src/web/spaces/space-trash-surface.tsx"
+        "src/web/spaces/space-trash-surface.tsx",
+        "src/web/spaces/space-overview-phone.tsx"
       ],
       "stories": [
         {
@@ -4443,6 +4466,10 @@
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
         {
+          "id": "drill-widget",
+          "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
+        },
+        {
           "id": "drill-state",
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
@@ -4651,34 +4678,6 @@
           ]
         },
         {
-          "id": "workspace-billing--buy-seats",
-          "state": "Default",
-          "visualTargets": [
-            {
-              "viewport": "desktop",
-              "theme": "light"
-            },
-            {
-              "viewport": "desktop",
-              "theme": "dark"
-            }
-          ]
-        },
-        {
-          "id": "workspace-billing--buy-pending",
-          "state": "Default",
-          "visualTargets": [
-            {
-              "viewport": "desktop",
-              "theme": "light"
-            },
-            {
-              "viewport": "desktop",
-              "theme": "dark"
-            }
-          ]
-        },
-        {
           "id": "workspace-billing--past-due",
           "state": "EdgeData",
           "visualTargets": [
@@ -4776,10 +4775,6 @@
         },
         {
           "id": "compare",
-          "testFile": "src/web/billing/__tests__/billing.interaction.component.test.tsx"
-        },
-        {
-          "id": "buy",
           "testFile": "src/web/billing/__tests__/billing.interaction.component.test.tsx"
         },
         {
@@ -5072,7 +5067,10 @@
       "owner": "@notrelix/features-workspace",
       "surfaceKind": "data",
       "pureEntry": "src/web/billing/billing-capabilities-surface.tsx",
-      "coveredSources": [],
+      "coveredSources": [
+        "src/web/billing/billing-past-due-banner.tsx",
+        "src/web/billing/billing-subscription-surface.tsx"
+      ],
       "stories": [
         {
           "id": "workspace-feature-availability--capabilities-default",
@@ -5097,6 +5095,36 @@
         {
           "id": "workspace-feature-availability--capabilities-forbidden",
           "state": "PermissionLimited",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-overdue",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-overdue-read-only",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-can-cancel",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-waiting",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-failed",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-feature-availability--standing-cancel-scheduled",
+          "state": "Default",
           "visualTargets": []
         }
       ],
@@ -5216,6 +5244,234 @@
         {
           "id": "scope",
           "testFile": "src/web/unavailable/__tests__/feature-availability.interaction.component.test.tsx"
+        }
+      ]
+    },
+    {
+      "surfaceId": "workspace.audit",
+      "owner": "@notrelix/features-workspace",
+      "surfaceKind": "data",
+      "pureEntry": "src/web/audit/workspace-audit-surface.tsx",
+      "coveredSources": [],
+      "stories": [
+        {
+          "id": "workspace-audit--default",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--loading",
+          "state": "Loading",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--empty",
+          "state": "Empty",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--no-match",
+          "state": "Empty",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--error-state",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--forbidden",
+          "state": "PermissionLimited",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--admin-read-only",
+          "state": "ReadOnly",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--export-too-large",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--more-failed",
+          "state": "Error",
+          "visualTargets": []
+        }
+      ],
+      "stateCoverage": {
+        "required": [
+          "Default",
+          "Loading",
+          "Empty",
+          "Error",
+          "ReadOnly",
+          "PermissionLimited"
+        ],
+        "delegated": [],
+        "notApplicable": [
+          {
+            "state": "Success",
+            "reason": "A finished export is a file download; the page does not change.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "EdgeData",
+            "reason": "Rows are one line each and the table scrolls sideways; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "HighDensity",
+            "reason": "The log pages 50 rows at a time with Show more.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Unavailable",
+            "reason": "The log needs no plan feature; it is open to Owner and Admin.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          }
+        ]
+      },
+      "responsive": true,
+      "themeAware": true,
+      "checks": ["interaction", "a11y", "purity"],
+      "interactionCases": [
+        {
+          "id": "render",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "filters",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "paging",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "export",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "forbidden",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "empty",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "error",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "read-only",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        }
+      ]
+    },
+    {
+      "surfaceId": "workspace.token-policy",
+      "owner": "@notrelix/features-workspace",
+      "surfaceKind": "form",
+      "pureEntry": "src/web/token-policy/workspace-token-policy-surface.tsx",
+      "coveredSources": [],
+      "stories": [
+        {
+          "id": "workspace-token-policy--default",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--loading",
+          "state": "Loading",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--error-state",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--admin-read-only",
+          "state": "ReadOnly",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--conflict",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--saving",
+          "state": "Default",
+          "visualTargets": []
+        }
+      ],
+      "stateCoverage": {
+        "required": ["Default", "Loading", "Error", "ReadOnly"],
+        "delegated": [],
+        "notApplicable": [
+          {
+            "state": "Empty",
+            "reason": "The page always shows the cap; nothing to list.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Success",
+            "reason": "A saved cap shows a short confirmation line beside the control.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "EdgeData",
+            "reason": "One control; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "HighDensity",
+            "reason": "One control; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "PermissionLimited",
+            "reason": "An Admin sees the page read-only, which is the ReadOnly state.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Unavailable",
+            "reason": "The cap needs no plan feature.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          }
+        ]
+      },
+      "responsive": true,
+      "themeAware": true,
+      "checks": ["interaction", "a11y", "purity"],
+      "interactionCases": [
+        {
+          "id": "render",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "read-only",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "conflict",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "saving",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "loading",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "error",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
         }
       ]
     }

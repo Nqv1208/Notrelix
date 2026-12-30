@@ -26,7 +26,7 @@ evidence:
   - docs/architecture/events-realtime-and-delivery-boundary.md
   - backend/src/Notrelix.Domain/Billing/
   - backend/tests/
-  - frontend/packages/features/billing/
+  - frontend/apps/web/src/routes/workspaces/$workspaceId/billing/
 review_on:
   - plan-catalog-change
   - subscription-lifecycle-change
@@ -195,6 +195,8 @@ Feature availability is resolved through canonical Entitlement/limit semantics.
 ---
 
 The catalog lives in the database, never in code. A Plan is a family (`family_key`, for example `free`) with numbered revisions (`revision`, unique per family) and a `tier`; a revision is immutable once published (a change is a new revision, the same content is idempotent) and carries its Plan Limits, each a number or unlimited. A Subscription keeps the revision it references, so deprecated and archived revisions still resolve for the Accounts on them; only active revisions are sold. A new Account starts on the newest active revision of family `free`, and the last active `free` revision cannot be deprecated or archived. The baseline families (`free`, `pro`, `enterprise`, price 0 VND) are inserted at start only when the family is absent. The platform operator edits the catalog and moves an Account to a revision (owner decision 2026-10-31); a tenant never changes its own plan.
+
+A plan the operator gives has a term of its own. It is Active from that moment and does not end with the period, the trial, the overdue state or the scheduled cancellation it replaces. Nothing bills it, so nothing renews it either: the term is ten years, and the operator ends it earlier. Giving the same plan again starts the full term for an Account whose plan would end within a year; while the full term runs it changes nothing.
 
 Manual entitlement override: the platform operator grants an Account a feature limit (a number or unlimited) with a reason and an optional expiry, and revokes it; while active it is the limit that applies for that feature instead of the plan's, and it ends at revoke or expiry. Terminating a Subscription ends it now. Every operator action is audited (actor, reason, before, after, time). Workspace-scope overrides are not built.
 
@@ -406,11 +408,22 @@ This is different from immediate cancellation.
 
 Product access/Entitlement should remain consistent with the effective commercial period policy.
 
+Current policy (who may ask: the holders of `ManageBilling`):
+
+- the payment provider owns a Subscription it bills; a request to cancel or to resume is an operation sent to the provider, and the Subscription changes only when the provider reports the change;
+- before the request, the person reads what will not fit when the plan ends (BIL-012): the use of today against the limits the Account will have on that day, and the capabilities it will no longer have. An explicit grant that is still running on that day counts. The read changes nothing, and a failed read never says that nothing is over;
+- until the period ends the plan, its limits and all work stay as they are, and the request can be taken back (resume);
+- at the period end the provider reports the end, the Subscription is Canceled and the Account is on the default Free plan; no data is deleted, and resources above the Free limits stay readable;
+- one request is open at a time; the opposite request waits for its result;
+- Free, a trial and a plan the platform operator set up are not canceled by a tenant.
+
 ---
 
 # 27. BIL-010 — Cancellation request and effective cancellation are distinct facts
 
 A user can request future cancellation while Subscription remains active until the defined boundary.
+
+There are three facts: the cancellation is scheduled, it is withdrawn, and the Subscription is canceled. A fact is published when it becomes true at the provider, not when someone asks for it.
 
 ---
 
@@ -435,6 +448,17 @@ Do not model trial only as one Account status if Billing owns the commercial lif
 Past-due state should have explicit grace/degradation policy.
 
 Do not destroy customer work immediately because payment collection failed once.
+
+Current policy:
+
+```text
+a payment fails                → Past due from that moment; the first failure starts one period
+within the grace (14 whole days) → nothing is restricted
+after the grace                → no new members and no new guests; everything else works
+the last overdue Invoice is paid → Active, the restriction lifts at once
+```
+
+An Account that owes two Invoices recovers when it owes none. An overdue payment never lowers the plan, never hides data, and never stops reads or edits; the plan ends only with the term nobody paid for (see Grace policy).
 
 ---
 
@@ -799,6 +823,12 @@ or canonical equivalents.
 
 Provider-specific status must be translated deliberately.
 
+An invoice is `paid` only when the provider reports the settlement. A payment attempt that the provider accepted is pending until then, and a
+failed attempt leaves the invoice `open` and payable: the failure is a fact of its own (when it failed), not a status. `paid` and `void` are
+final; a late provider event never moves an invoice back.
+
+Tax on an invoice is what the provider reports. Billing stores and shows it and never computes a rate.
+
 ---
 
 # 63. Payment Method
@@ -812,6 +842,16 @@ PaymentProvider
 ```
 
 Payment Method stores safe provider reference and display metadata.
+
+Rules:
+
+- A method belongs to the Account. It is entered only on the provider's page.
+- An Account with methods has at most one default, and it is the one the provider charges. A change the provider refuses is not kept.
+- The first method becomes the default. When the default is removed here, the newest remaining method takes over.
+- The only method of an active paid plan cannot be removed. A removed method stays as history and is never reused.
+- A method added, changed or removed on the provider's own pages is mirrored; the provider's current state wins.
+- Reading the methods and changing them are separate permissions. Only the Account's billing managers (section 79) change them.
+- The billing managers are warned once per period when the default method expires (from the first day of the month before) and once per failed payment. The next paid invoice clears the declined state.
 
 ---
 
@@ -977,6 +1017,24 @@ Workspace can be entitlement target or usage source.
 
 Workspaces still owns Workspace lifecycle/membership.
 
+**A seat is one person in one Account.** A person takes a member seat when they are an active member of any Workspace of the Account that is not deleted, and a guest seat when they are an active Guest of one; how many Workspaces they are in does not matter. A Guest who holds an active custom role based on Member or Admin works as a member, so they take a member seat and no guest seat.
+
+Whatever makes a person take a seat asks Billing first, inside the transaction that writes the membership:
+
+| Way of joining | Seat asked |
+|---|---|
+| Accept an invitation by its link, from the list, or while registering | the invited role's kind |
+| Direct add, and activating a suspended member | the role's kind |
+| A role change between Guest and any other role | the new kind |
+| Give a Guest a custom role based on Member or Admin | member |
+| Create a Workspace (the creator becomes its first member) | member |
+
+A person who already holds that kind of seat in the Account is admitted at any limit. Two requests of one Account are decided one after the other, so two people cannot take the same last seat, whichever way each of them uses.
+
+These take no seat, or are never refused for one: signing in through SSO or a verified domain (it makes an Account member, who is in no Workspace yet); the first Workspace of a new Account; restoring a deleted Workspace, whose members are the Account's own and count again from that moment; archiving or taking away a custom role, which returns a person to their built-in role.
+
+**Yes-or-no capabilities.** Custom roles and single sign-on (`SSO`) are part of the Enterprise plan only (owner decisions 2026-10-31 and 2026-12-29). User provisioning (SCIM) belongs to Enterprise too; it does not exist yet, so it has no plan capability, and whoever builds it adds the capability together with the feature. The Account audit log is in every plan. A plan without one of them refuses only what starts or widens its use ([accounts.md](accounts.md) section 89).
+
 ---
 
 # 78. Governance relation
@@ -996,6 +1054,15 @@ Entitlement itself does not authorize administration.
 # 79. BIL-028 — Billing administration is separately authorized
 
 A User benefiting from a paid feature does not automatically have permission to view invoices or change the Subscription.
+
+Who holds the billing permissions (product owner decision 2026-12-29; it replaces the rule of 2026-10-31):
+
+- an active **Account Owner** holds `ViewBilling` and `ManageBilling` in every Workspace of the Account they are a member of;
+- a person an Account Owner **delegates** through a custom role holds what the role adds, in the Workspace it is assigned in, until it is taken away or a Deny rule stops it. A Workspace Owner can be given such a role and keeps the Owner role;
+- nobody else holds them. No Workspace role gives them, the Workspace Owner included, and an Allow rule does not. The plan belongs to the whole Account, and an Account Admin can create a Workspace and become its Owner;
+- an Account Owner who is not a member of a Workspace does not reach billing through it (the Workspace does not exist for them); they use a Workspace they are a member of;
+- billing notices reach every active Account Owner, member of a Workspace or not, and the delegates of the Workspace the notice goes through;
+- a person without the permission, Guests excepted, can read the names of those who hold it (`Billing.Managers.List`) and nothing else of the plan.
 
 ---
 
@@ -1038,6 +1105,12 @@ Billing does not own Page/Block state.
 # 84. Collaboration relation
 
 Member/guest/notification/storage limits may involve Billing facts, while Collaboration/Workspaces remain source owners.
+
+Storage is counted for the whole Account, in bytes: every file stored on an item, a page or a chat message, in every Workspace. A plan's gigabyte is 1024³ bytes. A link holds no bytes. Profile pictures, board-import files and exports are not counted.
+
+A file that would take the Account past the limit is refused before it is attached, and the object that was written for it is erased. Files that arrive at the same time cannot share the last bytes. An upload sent straight to the object store is checked when it is announced and again, on its real size, when it is committed; until then it is not counted.
+
+A deleted file counts until its object is erased, which happens after the retention time (`Collaboration:Attachments:Retention:DeletedFileRetention`, 30 days by default). An overdue payment does not stop uploads; the limit of the plan that applies does.
 
 ---
 
@@ -1088,6 +1161,8 @@ If a projection lags, fail/degrade according to feature risk.
 
 If entitlement is required and current authoritative determination is unavailable, do not default to unlimited/paid access unless explicit grace policy says so.
 
+When Billing cannot read the plan, a limit or the usage, the request that needed the answer is refused as `billing.unavailable` (503, retry shortly) and changes nothing. A usage count the caller may not read is an error too, never a zero.
+
 ---
 
 # 90. Grace policy
@@ -1100,6 +1175,8 @@ Grace can preserve availability during:
 - entitlement projection lag.
 
 It must be explicit and bounded.
+
+The past-due grace is `Billing:Plans:Grace:PastDueGraceDays` (default 14). It counts whole UTC days after the day of the first failed payment, so the restriction starts at the start of a day the page can name. A past-due Account keeps its paid plan until the later of its period end and its grace end; later provider events cannot extend a period nobody paid for.
 
 ---
 
@@ -1117,6 +1194,8 @@ cannot connect another integration
 ```
 
 Existing data handling needs separate safe policy.
+
+An Account over a limit (after a downgrade, an ended grant or a restored Workspace) keeps everything it has. Nobody is removed and nothing is hidden: reading, editing, lowering a role, suspending, removing and deleting work as before. Only what would use more of that limit is refused, until usage is below it again.
 
 ---
 
@@ -1214,6 +1293,17 @@ Not authorized
 ```
 
 These states require different next actions.
+
+A request the plan refuses carries `planReason` in its problem response, next to the code of the rule that refused it:
+
+| `planReason` | Meaning | What the person is told |
+|---|---|---|
+| `not_included` | The plan does not have this capability | Which change of plan gives it, and that an account owner makes that change |
+| `limit_reached` | The plan has it and all of it is in use | That an account owner can upgrade the plan, or what frees a place |
+| `on_hold` | A payment is overdue past its grace, so the Account takes nobody new | A person who manages members reads why; an invited person reads only that the Workspace takes nobody new for now |
+| `unavailable` | Billing could not decide | That nothing changed and to try again shortly |
+
+A missing permission carries no `planReason` and names who can grant access; it never offers an upgrade. The words name an account owner; a billing page also names the delegates.
 
 ---
 

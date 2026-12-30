@@ -32,6 +32,35 @@ public static class BackgroundJobsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<OutboxDispatchOptions>, OutboxDispatchOptionsValidator>();
         AddWorker<OutboxDispatcher>();
+
+        // Ordered delivery: parked events whose predecessor never came are dead-lettered after the gap timeout (options: AddMessaging).
+        AddWorker<OrderedStreamGapSweeper>();
+
+        // Billing: stored provider events are applied to subscription state, one event at a time, off the webhook request.
+        services.AddOptions<BillingEventProcessingOptions>()
+            .Bind(configuration.GetSection(BillingEventProcessingOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
+        AddWorker<BillingEventProcessingService>();
+
+        // Billing: the provider call of each checkout or portal operation is made here, off the request.
+        services.AddOptions<BillingOperationProcessingOptions>()
+            .Bind(configuration.GetSection(BillingOperationProcessingOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOperationProcessingOptions>, BillingOperationProcessingOptionsValidator>();
+        AddWorker<BillingOperationProcessingService>();
+        // Billing: default Free subscriptions, trial end, Free renewal and expiry of platform-managed subscriptions.
+        services.AddOptions<BillingLifecycleOptions>()
+            .Bind(configuration.GetSection(BillingLifecycleOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingLifecycleOptions>, BillingLifecycleOptionsValidator>();
+        AddWorker<BillingLifecycleService>();
+        // Billing: the Owners are told once per period when the default card is about to expire, has expired or was declined.
+        services.AddOptions<PaymentMethodNoticeOptions>()
+            .Bind(configuration.GetSection(PaymentMethodNoticeOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PaymentMethodNoticeOptions>, PaymentMethodNoticeOptionsValidator>();
+        AddWorker<PaymentMethodNoticeService>();
         AddWorker<EmailDispatcher>();
 
         // Attachment object lifecycle: purge after retention + orphan reconciliation.
@@ -55,6 +84,22 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<SecurityActivityRetentionOptions>, SecurityActivityRetentionOptionsValidator>();
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
+
+        // Reporting snapshots: delete snapshots past the retention (default 400 days); the operator disables or tunes it.
+        services.AddOptions<ReportingSnapshotRetentionOptions>()
+            .Bind(configuration.GetSection(ReportingSnapshotRetentionOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ReportingSnapshotRetentionOptions>, ReportingSnapshotRetentionOptionsValidator>();
+        services.AddScoped<ReportingSnapshotRetentionSweeper>();
+        AddWorker<ReportingSnapshotRetentionService>();
+
+        // Analytics: compare the placement projection with the boards once a day; repair is off unless the operator turns it on.
+        services.AddOptions<PlacementReconciliationOptions>()
+            .Bind(configuration.GetSection(PlacementReconciliationOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PlacementReconciliationOptions>, PlacementReconciliationOptionsValidator>();
+        services.AddScoped<PlacementReconciler>();
+        AddWorker<PlacementReconciliationService>();
 
         // Automation run history: finished runs of a live rule after 400 days, of a deleted rule after 90 days.
         services.AddOptions<AutomationHistoryRetentionOptions>()
@@ -144,6 +189,10 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ScheduledRuleSweeper>();
         AddWorker<ScheduledRuleService>();
 
+        // Automation: settle the provider runs that stopped before their outcome was kept.
+        services.AddScoped<AutomationDispatchReconciler>();
+        AddWorker<AutomationDispatchReconciliationService>();
+
         // Integrations: renew the OAuth access tokens that expire within the window, before the provider stops accepting them.
         services.AddOptions<IntegrationTokenRefreshOptions>()
             .Bind(configuration.GetSection(IntegrationTokenRefreshOptions.SectionName))
@@ -179,6 +228,10 @@ public static class BackgroundJobsRegistration
         // Work Management: run queued board file imports and exports, and remove expired export files.
         services.AddScoped<BoardTransferRunner>();
         AddWorker<BoardTransferService>();
+
+        // Analytics: build the queued dashboard file exports and remove expired export files.
+        services.AddScoped<DashboardExportRunner>();
+        AddWorker<DashboardExportService>();
 
         // Chat: apply each Workspace's retention rule (Chat.Retention.Apply) and build the exports of a person's chat data.
         services.AddOptions<ChatRetentionOptions>()

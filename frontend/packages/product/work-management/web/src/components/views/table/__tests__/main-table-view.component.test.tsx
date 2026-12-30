@@ -846,9 +846,8 @@ describe("MainTableView on the ERP board", () => {
     ];
     expect(itemIds).toEqual([erpItemId("ERP-151")]);
     expect(change.type).toBe("set-due-date");
-    expect(new Date(change.dueDate).getTime()).toBe(
-      new Date("2026-11-03T17:00:00").getTime(),
-    );
+    // 17:00 in the workspace's zone (Hanoi), whatever zone the browser is in.
+    expect(change.dueDate).toBe("2026-11-03T10:00:00.000Z");
     // The selection is spent once the server took the change.
     await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
   });

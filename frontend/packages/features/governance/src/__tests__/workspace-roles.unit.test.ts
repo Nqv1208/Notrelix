@@ -97,11 +97,33 @@ describe("workspace custom roles", () => {
       assignFailureOf({ status: 422, ruleCode: "Governance_Role_NoSeat" }),
     ).toBe("no-seat");
     expect(
+      assignFailureOf({ status: 422, ruleCode: "Governance_Role_SeatsOnHold" }),
+    ).toBe("seats-on-hold");
+    // The same reasons when the refused role is a built-in one.
+    expect(
+      assignFailureOf({
+        status: 400,
+        details: { ruleCode: "Workspaces_Member_SeatUnavailable" },
+      }),
+    ).toBe("no-seat");
+    expect(
+      assignFailureOf({
+        status: 400,
+        details: { ruleCode: "Workspaces_Member_SeatsOnHold" },
+      }),
+    ).toBe("seats-on-hold");
+    expect(
       assignFailureOf({
         status: 422,
         details: { ruleCode: "Governance_Role_Archived" },
       }),
     ).toBe("archived");
+    expect(
+      assignFailureOf({
+        status: 422,
+        ruleCode: "Governance_Role_BillingOwnerOnly",
+      }),
+    ).toBe("billing-owner-only");
     expect(assignFailureOf({ status: 403 })).toBe("forbidden");
     expect(assignFailureOf({ status: 404 })).toBe("gone");
     expect(assignFailureOf(new Error("x"))).toBe("failed");

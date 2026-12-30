@@ -20,7 +20,7 @@ import {
 
 test.setTimeout(360_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 interface Pending {
   readonly id: string;
@@ -210,7 +210,9 @@ test("when the plan has no free seat, accepting in the flyout is refused with th
       .getByRole("button", { name: /^Accept the invitation to / })
       .click();
     await expect(
-      last.page.getByRole("alert").filter({ hasText: /member limit/i }),
+      last.page
+        .getByRole("alert")
+        .filter({ hasText: /no free place in its plan/ }),
     ).toBeVisible();
     // Nobody was admitted: the invitation still waits and the person has no membership.
     expect(

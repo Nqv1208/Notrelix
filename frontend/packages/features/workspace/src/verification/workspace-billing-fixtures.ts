@@ -2,15 +2,17 @@ import { createFormatters } from "@notrelix/i18n";
 import type {
   BillingDowngradeDto,
   BillingInvoiceDetailDto,
+  BillingInvoiceRowDto,
   BillingInvoiceSummaryDto,
   BillingInvoicesDto,
   BillingLinks,
   BillingOverviewDto,
   BillingPlansDto,
-  BillingSeatQuoteDto,
   BillingSeatSummaryDto,
 } from "../web/billing/billing-models";
 import { billingCopy } from "../web/billing/billing.copy";
+import type { BillingOverdueDto } from "../web/billing/billing-past-due-banner";
+import type { BillingSubscriptionDto } from "../web/billing/billing-subscription-surface";
 
 /**
  * Mockup world of the Plans and billing pages (Final-Billing), for stories
@@ -28,7 +30,6 @@ export const BILLING_FIXTURE_LINKS: BillingLinks = {
   invoices: link,
   invoice: () => link,
   downgrade: link,
-  buy: () => link,
   integrations: null,
 };
 
@@ -182,14 +183,6 @@ export function overviewFixture(
             restrictedFrom: "2026-10-20",
           }
         : null,
-    pendingPurchase: options.pending
-      ? {
-          id: "purchase-1",
-          quantity: 10,
-          submittedAt: "2026-10-12T03:41:00.000Z",
-          lastCheckedAt: "2026-10-12T03:41:00.000Z",
-        }
-      : null,
   };
 }
 
@@ -254,38 +247,95 @@ export const PLANS_FIXTURE: BillingPlansDto = {
   ],
 };
 
+const PAID_INVOICE: BillingInvoiceRowDto = {
+  id: "inv-2026-0112",
+  number: "HĐ-2026-0112",
+  status: "Paid",
+  overdue: false,
+  issuedAt: "2026-09-05T02:00:00Z",
+  dueAt: null,
+  paidAt: "2026-09-05T02:00:05Z",
+  lastPaymentFailedAt: null,
+  paymentPending: false,
+  canPay: false,
+  total: 2_664_719,
+  currency: "VND",
+  description: "Thêm 4 chỗ gói Business",
+  periodStart: "2026-09-05T00:00:00Z",
+  periodEnd: "2026-12-31T00:00:00Z",
+  lineCount: 1,
+};
+
+/** An open invoice the reader may pay, before any attempt. */
+export const OPEN_INVOICE_ROW_FIXTURE: BillingInvoiceRowDto = {
+  ...PAID_INVOICE,
+  id: "inv-2026-0131",
+  number: "HĐ-2026-0131",
+  status: "Open",
+  issuedAt: "2026-09-28T02:00:00Z",
+  dueAt: "2026-10-05T02:00:00Z",
+  paidAt: null,
+  canPay: true,
+};
+
 export const INVOICES_FIXTURE: BillingInvoicesDto = {
-  email: "ketoan@minhan.vn",
-  invoices: PAID,
+  invoices: [
+    PAID_INVOICE,
+    {
+      ...PAID_INVOICE,
+      id: "inv-2026-0001",
+      number: "HĐ-2026-0001",
+      issuedAt: "2026-01-01T02:00:00Z",
+      paidAt: "2026-01-01T02:00:05Z",
+      description: "Gói Business 100 chỗ × 12 tháng",
+      periodStart: "2026-01-01T00:00:00Z",
+      lineCount: 3,
+    },
+  ],
+  hasMore: false,
 };
 
 export const INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
-  ...PAID[0]!,
-  paidAt: "2026-09-05",
-  method: { brand: "Visa", last4: "4821" },
-  buyer: {
-    company: "Công ty CP Tập đoàn Minh An",
-    taxId: "0101234567",
-    address: "12 Láng Hạ, Ba Đình, Hà Nội",
-    email: "ketoan@minhan.vn",
-  },
-  line: {
-    kind: "seats-added",
-    quantity: 4,
-    unitPrice: 159_000,
-    from: "2026-09-05",
-    to: "2026-12-31",
-    days: 118,
-    yearDays: 365,
-    months: 12,
-    amount: 2_467_332,
-  },
-  subtotal: 2_467_332,
-  vat: 197_387,
-  vatPercent: 8,
+  id: PAID_INVOICE.id,
+  number: PAID_INVOICE.number,
+  status: "Paid",
+  overdue: false,
+  issuedAt: PAID_INVOICE.issuedAt,
+  dueAt: null,
+  paidAt: PAID_INVOICE.paidAt,
+  lastPaymentFailedAt: null,
+  paymentPending: false,
+  canPay: false,
+  currency: "VND",
   total: 2_664_719,
-  emailedTo: "ketoan@minhan.vn",
-  emailedAt: "2026-09-05",
+  amountDue: 2_664_719,
+  subtotal: 2_467_332,
+  discount: null,
+  tax: 197_387,
+  buyerName: "Công ty CP Tập đoàn Minh An",
+  buyerTaxId: "0101234567",
+  lines: [
+    {
+      description: "Thêm 4 chỗ gói Business",
+      quantity: 4,
+      unitAmount: 616_833,
+      amount: 2_467_332,
+      periodStart: "2026-09-05T00:00:00Z",
+      periodEnd: "2026-12-31T00:00:00Z",
+    },
+  ],
+  linesTruncated: false,
+};
+
+export const OPEN_INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
+  ...INVOICE_DETAIL_FIXTURE,
+  id: OPEN_INVOICE_ROW_FIXTURE.id,
+  number: OPEN_INVOICE_ROW_FIXTURE.number,
+  status: "Open",
+  issuedAt: OPEN_INVOICE_ROW_FIXTURE.issuedAt,
+  dueAt: OPEN_INVOICE_ROW_FIXTURE.dueAt,
+  paidAt: null,
+  canPay: true,
 };
 
 export const DOWNGRADE_FIXTURE: BillingDowngradeDto = {
@@ -310,28 +360,10 @@ export const DOWNGRADE_FIXTURE: BillingDowngradeDto = {
   kept: { seatsOwned: 110 },
 };
 
-export const QUOTE_FIXTURE: BillingSeatQuoteDto = {
-  quantity: 10,
-  unitPrice: 159_000,
-  from: "2026-10-12",
-  to: "2026-12-31",
-  days: 81,
-  yearDays: 365,
-  amount: 4_234_192,
-  vat: 338_735,
-  vatPercent: 8,
-  total: 4_572_927,
-  seatsAfter: 120,
-  seatsUsed: 104,
-  card: { brand: "Visa", last4: "4821", expires: "2028-08" },
-  email: "ketoan@minhan.vn",
-};
-
 export const SEATS_FIXTURE: BillingSeatSummaryDto = {
   used: 104,
   total: 110,
   sharedWith: ["Minh An Đà Nẵng"],
-  canBuy: true,
 };
 
 export const INVITE_EMAILS = [
@@ -343,3 +375,43 @@ export const INVITE_EMAILS = [
   "mai.hoang@minhan.vn",
   "nam.dinh@minhan.vn",
 ] as const;
+
+/** The overdue invoice of the board `qua-han`, as the producer reports it: due 05/10, grace through 19/10. */
+export const BILLING_FIXTURE_OVERDUE: BillingOverdueDto = {
+  restrictedFrom: "2026-10-20T00:00:00Z",
+  newMembersRefused: false,
+  invoice: {
+    id: "inv-HĐ-2026-0131",
+    number: "HĐ-2026-0131",
+    issuedAt: "2026-09-28T02:00:00Z",
+    dueAt: "2026-10-05T02:00:00Z",
+    total: 1_938_541,
+    currency: "VND",
+    paymentPending: false,
+    canPay: true,
+  },
+  card: { brand: "visa", last4: "4821", declined: true },
+};
+
+/** A paid plan the provider bills, as its Owner reads it. */
+export const BILLING_FIXTURE_SUBSCRIPTION: BillingSubscriptionDto = {
+  planCode: "pro",
+  planName: "Pro",
+  status: "Active",
+  periodStart: "2026-10-01T00:00:00Z",
+  periodEnd: "2026-11-01T00:00:00Z",
+  trialEndsAt: null,
+  cancelAtPeriodEnd: false,
+  paymentFailing: false,
+  nextChange: { kind: "Renews", at: "2026-11-01T00:00:00Z" },
+  trialOffers: [],
+  version: 4,
+  cancellation: {
+    canManage: true,
+    canCancel: true,
+    canResume: false,
+    pendingChange: null,
+  },
+  overdue: null,
+  managers: [],
+};

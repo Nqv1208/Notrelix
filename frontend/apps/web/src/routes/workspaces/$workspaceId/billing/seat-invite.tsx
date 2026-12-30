@@ -11,15 +11,14 @@ import {
 } from "@notrelix/features-workspace/core";
 import { toastFailure } from "@/shell/workspace/failure-toast";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
-import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
+import { billingKeys, useBillingApi } from "./use-billing";
 
 type InviteRole = Extract<WorkspaceRole, "member" | "guest">;
 
 /**
  * The invitation dialog that stops at the seats the account owns (Final-Billing
  * `het-cho`): opened on the Members page by `invite=seats`. Each address goes
- * through the Workspaces invitation producer; the seat count and the way to buy
- * more come from Billing.
+ * through the Workspaces invitation producer; the seat count comes from Billing.
  */
 export function SeatInviteDialog({
   open,
@@ -36,7 +35,6 @@ export function SeatInviteDialog({
   const { workspaceId, workspace } = useWorkspaceContext();
   const copy = useBillingCopy();
   const api = useBillingApi();
-  const links = useBillingLinks();
   const [emails, setEmails] = useState<readonly string[]>([]);
   const [role, setRole] = useState<InviteRole>("member");
   const [sending, setSending] = useState(false);
@@ -88,7 +86,6 @@ export function SeatInviteDialog({
       role={role}
       sending={sending}
       error={error}
-      buyLink={links.buy(10)}
       onEmails={setEmails}
       onRole={setRole}
       onSend={() => void send()}

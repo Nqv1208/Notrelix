@@ -207,7 +207,14 @@ export function parseAccessExplanation(raw: unknown): AccessExplanation {
 }
 
 export type AssignFailure =
-  "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
+  | "gone"
+  | "frozen"
+  | "archived"
+  | "no-seat"
+  | "seats-on-hold"
+  | "billing-owner-only"
+  | "forbidden"
+  | "failed";
 
 interface Refusal {
   status?: number;
@@ -226,7 +233,19 @@ export function assignFailureOf(error: unknown): AssignFailure {
   ];
   if (codes.includes("plan.feature_not_enabled")) return "frozen";
   if (codes.includes("Governance_Role_Archived")) return "archived";
-  if (codes.includes("Governance_Role_NoSeat")) return "no-seat";
+  // A built-in role is refused by Workspaces, a custom one by Governance: the plan's reason is the same.
+  if (
+    codes.includes("Governance_Role_NoSeat") ||
+    codes.includes("Workspaces_Member_SeatUnavailable")
+  )
+    return "no-seat";
+  if (
+    codes.includes("Governance_Role_SeatsOnHold") ||
+    codes.includes("Workspaces_Member_SeatsOnHold")
+  )
+    return "seats-on-hold";
+  if (codes.includes("Governance_Role_BillingOwnerOnly"))
+    return "billing-owner-only";
   if (refusal.status === 403) return "forbidden";
   // The member left the workspace between the list and the write.
   if (refusal.status === 404) return "gone";

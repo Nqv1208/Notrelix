@@ -3,6 +3,7 @@ using Notrelix.API.Extensions;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
+using Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress;
 using Notrelix.Application.Features.Integrations.Connections.Commands.CompleteIntegrationAuthorization;
 using Notrelix.Application.Features.Integrations.Connections.Commands.ConnectWebhook;
 using Notrelix.Application.Features.Integrations.Connections.Commands.DisconnectIntegration;
@@ -90,6 +91,11 @@ public static class IntegrationConnectionEndpoints
             .WithSummary("Regenerate an outgoing webhook's signing secret; the new secret is returned once and the old one stops signing")
             .Produces<RegeneratedWebhookSecretDto>();
 
+        group.MapWorkspacePut("/{connectionId:guid}/webhook-address", ChangeConnectionAddressAsync)
+            .WithName("Integrations.Webhooks.ChangeAddress")
+            .WithSummary("Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged")
+            .Produces<IntegrationConnectionDto>();
+
         group.MapWorkspaceDelete("/{connectionId:guid}", DisconnectAsync)
             .WithName("Integrations.Connections.Disconnect")
             .WithSummary("Disconnect a connection")
@@ -151,6 +157,10 @@ public static class IntegrationConnectionEndpoints
         Guid workspaceId, Guid connectionId, RegenerateWebhookSecretRequest body, ISender sender)
         => (await sender.Send(new RegenerateWebhookSecretCommand(workspaceId, connectionId, body.ExpectedVersion))).ToApiResult();
 
+    private static async Task<IResult> ChangeConnectionAddressAsync(
+        Guid workspaceId, Guid connectionId, ChangeConnectionAddressRequest body, ISender sender)
+        => (await sender.Send(new ChangeConnectionAddressCommand(workspaceId, connectionId, body.Url, body.ExpectedVersion))).ToApiResult();
+
     private static async Task<IResult> DisconnectAsync(Guid workspaceId, Guid connectionId, ISender sender)
         => (await sender.Send(new DisconnectIntegrationCommand(workspaceId, connectionId))).ToNoContentResult();
 
@@ -173,7 +183,17 @@ public static class IntegrationConnectionEndpoints
             return Results.Redirect($"{page}?error=refused");
         }
 
-        var result = await sender.Send(new CompleteIntegrationAuthorizationCommand(named.WorkspaceId, provider, code, state!));
+        Result<IntegrationConnectionDto> result;
+        try
+        {
+            result = await sender.Send(new CompleteIntegrationAuthorizationCommand(named.WorkspaceId, provider, code, state!));
+        }
+        catch (Exception refused) when (refused is UnprocessableException or ForbiddenException or BillingUnavailableException)
+        {
+            // The plan refused the new connection after the member came back from the provider; the page gets its generic failure line, not a problem body.
+            return Results.Redirect($"{page}?error=failed");
+        }
+
         if (result.Succeeded) return Results.Redirect($"{page}?connected={Uri.EscapeDataString(named.ProviderKey)}");
 
         // A different provider account than before: nothing was stored, the page asks the member to confirm and starts again.

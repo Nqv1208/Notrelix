@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Events.Automation;
@@ -82,7 +83,7 @@ public sealed class AutomationExecutionHistoryReadTests
         await context.SaveChangesAsync();
         var message = new N8nDispatchRequestedV1(
             Guid.CreateVersion7(), run.Id, rule.Id, AccountId, WorkspaceId, T0, Guid.CreateVersion7());
-        var useCase = new N8nDispatchUseCase(context, Mock.Of<IN8nWebhookActions>(), new Clock(T0.AddMinutes(1)));
+        var useCase = new N8nDispatchUseCase(context, Mock.Of<IN8nWebhookActions>(), Mock.Of<ISlackMessageActions>(), new Clock(T0.AddMinutes(1)));
 
         await useCase.SettleAttemptAsync(message, new N8nWebhookDispatchResult(N8nWebhookOutcome.Succeeded, null), default);
         await context.SaveChangesAsync();

@@ -127,7 +127,7 @@ describe("comparing two versions (UC-DCT-J07, artboard Doc-Version-Compare)", ()
     expect(table.querySelector("ins")?.textContent).toBe("điện tử");
   });
 
-  it("sums the changes in the bar and closes from there", () => {
+  it("FUI[docs.page.screen:version-compare] sums the changes in the bar and closes from there", () => {
     const props = surface();
     const bar = screen.getAllByRole("status")[0]!;
     expect(bar.textContent).toContain("1 thêm");

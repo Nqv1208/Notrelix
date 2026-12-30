@@ -23,7 +23,7 @@ export function createUsePublicLinks(
   };
 }
 
-/** Makes a public link (the token is returned once) and turns one off. */
+/** Makes a public link (the token is returned once), turns one off and replaces the token of one. */
 export function createUsePublicLinkMutations(
   api: DocsApiClient,
   endpoints: PageApiEndpoints,
@@ -42,6 +42,10 @@ export function createUsePublicLinkMutations(
       }),
       revoke: useMutation({
         mutationFn: (linkId: string) => links.revoke(pageId, linkId),
+        onSettled: settled,
+      }),
+      rotate: useMutation({
+        mutationFn: (linkId: string) => links.rotate(pageId, linkId),
         onSettled: settled,
       }),
     };

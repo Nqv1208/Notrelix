@@ -92,6 +92,25 @@ public class WorkItemActionsTests : WorkManagementHandlerTestBase
         result.Position.Should().NotBeNullOrWhiteSpace();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetItemFacts_GivesTheDueOfAnOpenItemOnly(bool completed)
+    {
+        var board = CreateBoard();
+        var item = CreateBoardItem(boardId: board.Id, groupId: Guid.CreateVersion7());
+        var due = TestNow.AddDays(-3);
+        item.SetTimeline(null, due, TestUserId, TestNow);
+        if (completed) item.Complete(TestNow, TestUserId, TestNow);
+        SetupBoards(board);
+        SetupBoardItems(item);
+
+        var facts = await _sut.GetItemFactsAsync(TestWorkspaceId, item.Id, board.Id, CancellationToken.None);
+
+        facts.DueAt.Should().Be(completed ? null : due);
+        facts.CreatedAt.Should().Be(item.CreatedAt);
+    }
+
     [Fact]
     public async Task MoveItem_UnknownItem_ThrowsNotFound()
     {

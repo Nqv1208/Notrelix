@@ -50,6 +50,7 @@ public static class WorkspaceRuleCodes
     public const string Workspaces_Member_CannotActOnSelf = "Workspaces_Member_CannotActOnSelf";
     public const string Workspaces_Member_NotInAccount = "Workspaces_Member_NotInAccount";
     public const string Workspaces_Member_SeatUnavailable = "Workspaces_Member_SeatUnavailable";
+    public const string Workspaces_Member_SeatsOnHold = "Workspaces_Member_SeatsOnHold";
     public const string Workspaces_Member_CannotSuspendRemoved = "Workspaces_Member_CannotSuspendRemoved";
     public const string Workspaces_Member_CannotEditRemovedProfile = "Workspaces_Member_CannotEditRemovedProfile";
     public const string Workspaces_Member_InvalidJobTitle = "Workspaces_Member_InvalidJobTitle";
@@ -111,6 +112,7 @@ public static class WorkspaceRuleCodes
     public const string Workspaces_Settings_LanguageInvalid = "Workspaces_Settings_LanguageInvalid";
     public const string Workspaces_Settings_TimeZoneInvalid = "Workspaces_Settings_TimeZoneInvalid";
     public const string Workspaces_Settings_WeekStartInvalid = "Workspaces_Settings_WeekStartInvalid";
+    public const string Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange = "Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange";
 
     // ── Navigation (recents and pins, WX-DEC-011) ─────────────────────────
     public const string Workspaces_Navigation_UnsupportedResourceKind = "Workspaces_Navigation_UnsupportedResourceKind";

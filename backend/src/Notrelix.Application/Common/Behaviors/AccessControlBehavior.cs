@@ -14,6 +14,7 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
     private readonly IAccessFactsProvider _factsProvider;
     private readonly IAccessPolicyEvaluator _policy;
     private readonly PipelineMetrics _metrics;
+    private readonly IDeniedAttemptRecorder _deniedAttempts;
     private readonly ILogger<AccessControlBehavior<TRequest, TResponse>> _logger;
 
     public AccessControlBehavior(
@@ -22,6 +23,7 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
         IAccessFactsProvider factsProvider,
         IAccessPolicyEvaluator policy,
         PipelineMetrics metrics,
+        IDeniedAttemptRecorder deniedAttempts,
         ILogger<AccessControlBehavior<TRequest, TResponse>> logger)
     {
         _descriptors = descriptors;
@@ -29,6 +31,7 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
         _factsProvider = factsProvider;
         _policy = policy;
         _metrics = metrics;
+        _deniedAttempts = deniedAttempts;
         _logger = logger;
     }
 
@@ -45,6 +48,7 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
             ? await ResolveFactsAsync(descriptor, context, request, cancellationToken)
             : NoFacts;
         AccessDecision decision;
+        PermissionAction? deniedAction = null;
         using (PipelineActivitySource.Instance.StartActivity("policy.evaluate"))
         {
             decision = _policy.Evaluate(descriptor, context, facts, request);
@@ -72,6 +76,7 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
                 if (probeDecision.Kind != AccessDecisionKind.Allowed)
                 {
                     decision = probeDecision;
+                    deniedAction = action;
                     break;
                 }
             }
@@ -93,6 +98,18 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
             case AccessDecisionKind.SecurityMisconfiguration:
                 throw new SecurityMisconfigurationException(decision.Message ?? "Invalid access contract.");
             default:
+                // The refusal is recorded before it is thrown: the audit write runs in its own transaction and never
+                // changes the refusal the caller receives.
+                if (deniedAction is null && request is IRequirePermission refused)
+                {
+                    deniedAction = refused.Action;
+                }
+
+                if (deniedAction is { } governed && DeniedAttemptPolicy.IsGoverned(governed))
+                {
+                    await RecordDeniedAttemptAsync(context, request, governed, decision, cancellationToken);
+                }
+
                 throw new ForbiddenException(
                     decision.Message ?? "You do not have permission to perform this action.",
                     decision.Code);
@@ -125,6 +142,35 @@ public sealed class AccessControlBehavior<TRequest, TResponse> : IPipelineBehavi
             permission?.Resource?.Kind.ToString() ?? "-",
             permission?.Action.ToString() ?? "-",
             decision.Kind.ToString());
+    }
+
+    private async Task RecordDeniedAttemptAsync(
+        ExecutionContextSnapshot context,
+        object request,
+        PermissionAction action,
+        AccessDecision decision,
+        CancellationToken cancellationToken)
+    {
+        // Only a person who is an active member of the workspace is recorded: a request that carries no workspace or
+        // no user has no row to attribute it to. The pipeline never reaches here for a non-member (NotFound first).
+        if (context.AccountId is not { } accountId || context.WorkspaceId is not { } workspaceId
+            || context.UserId is not { } userId || userId == Guid.Empty)
+        {
+            return;
+        }
+
+        var resource = request is IRequirePermission permission ? permission.Resource : null;
+        try
+        {
+            await _deniedAttempts.RecordAsync(
+                new DeniedAttempt(accountId, workspaceId, userId, action.ToString(), resource, decision.Code),
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The refusal the caller receives never depends on the audit write.
+            _logger.LogError(exception, "Denied attempt audit failed for {PermissionAction}", action);
+        }
     }
 
     private async Task<AccessFacts> ResolveFactsAsync(

@@ -78,6 +78,19 @@ public class ChatRealtimeTransportTests
     }
 
     [Fact]
+    public void An_automation_run_frame_is_a_notify_only_board_frame_that_names_itself()
+    {
+        var run = new RealtimeResourceChangedV1(
+            Guid.NewGuid(), null, WorkspaceId, null, Guid.NewGuid(), null, Now,
+            "board", "Board", SpaceId, $"board:Board:{SpaceId:N}", 1, "automation.execution.completed", "automation.execution.v1",
+            JsonSerializer.SerializeToElement(new { }));
+
+        RealtimeFrameMapping.ScopeOf(run).Should().Be(new RealtimeScope(RealtimeScopeKind.Board, SpaceId));
+        RealtimeFrameMapping.PayloadOf(run).Should().BeNull();
+        RealtimeFrameMapping.EventTypeOf(run).Should().Be("automation.execution.completed");
+    }
+
+    [Fact]
     public void Each_scope_resolves_to_its_own_channel_names()
     {
         RealtimeChannelResolver.ForScope(new RealtimeScope(RealtimeScopeKind.User, UserId))

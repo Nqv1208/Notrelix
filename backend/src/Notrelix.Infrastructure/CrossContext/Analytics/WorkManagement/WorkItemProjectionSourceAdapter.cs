@@ -33,4 +33,20 @@ public sealed class WorkItemProjectionSourceAdapter : IWorkItemProjectionSourceA
     {
         return _source.GetItemPlacementAsync(workspaceId, itemId, cancellationToken);
     }
+
+    public Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetSubItemPlacementsAsync(
+        Guid workspaceId,
+        Guid parentItemId,
+        CancellationToken cancellationToken)
+    {
+        return _source.GetSubItemPlacementsAsync(workspaceId, parentItemId, cancellationToken);
+    }
+
+    public Task<IReadOnlyCollection<Guid>> GetItemsRemovedSinceAsync(
+        Guid workspaceId,
+        DateTimeOffset since,
+        CancellationToken cancellationToken)
+    {
+        return _source.GetItemsRemovedSinceAsync(workspaceId, since, cancellationToken);
+    }
 }

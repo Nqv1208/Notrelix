@@ -8,12 +8,13 @@ import {
   INVITE_EMAILS,
   INVOICES_FIXTURE,
   INVOICE_DETAIL_FIXTURE,
+  OPEN_INVOICE_DETAIL_FIXTURE,
+  OPEN_INVOICE_ROW_FIXTURE,
   PLANS_FIXTURE,
-  QUOTE_FIXTURE,
   SEATS_FIXTURE,
   overviewFixture,
 } from "../../verification/workspace-billing-fixtures";
-import { BillingBuyDialog, BillingSeatInviteDialog } from "./billing-dialogs";
+import { BillingSeatInviteDialog } from "./billing-dialogs";
 import { BillingCompareSurface } from "./billing-compare-surface";
 import { BillingDowngradeSurface } from "./billing-downgrade-surface";
 import { BillingInvoicesSurface } from "./billing-invoices-surface";
@@ -50,7 +51,6 @@ const overview = (
       reloading={false}
       paying={false}
       onReload={noop}
-      onBuy={noop}
       onPayNow={noop}
       onUnavailable={noop}
       onContactSales={noop}
@@ -102,49 +102,71 @@ export const Compare: Story = {
   tags: ["fui-surface--workspace.billing", "fui-state--Default"],
 };
 
+const invoices = (
+  props: Partial<React.ComponentProps<typeof BillingInvoicesSurface>> = {},
+) => (
+  <Page>
+    <BillingInvoicesSurface
+      copy={copy}
+      formatters={formatters}
+      links={links}
+      accountName="Tập đoàn Minh An"
+      state={{ status: "ready", data: INVOICES_FIXTURE }}
+      selectedId={INVOICES_FIXTURE.invoices[0]!.id}
+      detail={{ status: "ready", data: INVOICE_DETAIL_FIXTURE }}
+      more="idle"
+      onMore={noop}
+      payment={{ state: "idle", actionUrl: null, onPay: noop }}
+      document={{ state: "idle", onDownload: noop }}
+      onRetry={noop}
+      onRetryDetail={noop}
+      {...props}
+    />
+  </Page>
+);
+
 export const Invoices: Story = {
-  render: () => (
-    <Page>
-      <BillingInvoicesSurface
-        copy={copy}
-        formatters={formatters}
-        links={links}
-        accountName="Tập đoàn Minh An"
-        state={{ status: "ready", data: INVOICES_FIXTURE }}
-        selectedId={INVOICES_FIXTURE.invoices[0]!.id}
-        detail={{ status: "ready", data: INVOICE_DETAIL_FIXTURE }}
-        downloading={false}
-        pdfFailed={false}
-        onDownload={noop}
-        onRetry={noop}
-      />
-    </Page>
-  ),
+  render: () => invoices(),
   tags: ["fui-surface--workspace.billing", "fui-state--Default"],
 };
 
 export const InvoicesEmpty: Story = {
-  render: () => (
-    <Page>
-      <BillingInvoicesSurface
-        copy={copy}
-        formatters={formatters}
-        links={links}
-        accountName="Tập đoàn Minh An"
-        state={{
-          status: "ready",
-          data: { email: "ketoan@minhan.vn", invoices: [] },
-        }}
-        selectedId={null}
-        detail={null}
-        downloading={false}
-        pdfFailed={false}
-        onDownload={noop}
-        onRetry={noop}
-      />
-    </Page>
-  ),
+  render: () =>
+    invoices({
+      state: { status: "ready", data: { invoices: [], hasMore: false } },
+      selectedId: null,
+      detail: null,
+    }),
   tags: ["fui-surface--workspace.billing", "fui-state--Empty"],
+};
+
+export const InvoicePaymentDeclined: Story = {
+  render: () =>
+    invoices({
+      state: {
+        status: "ready",
+        data: {
+          invoices: [
+            {
+              ...OPEN_INVOICE_ROW_FIXTURE,
+              lastPaymentFailedAt: "2026-10-05T02:00:00Z",
+            },
+            ...INVOICES_FIXTURE.invoices,
+          ],
+          hasMore: true,
+        },
+      },
+      selectedId: OPEN_INVOICE_ROW_FIXTURE.id,
+      detail: {
+        status: "ready",
+        data: {
+          ...OPEN_INVOICE_DETAIL_FIXTURE,
+          lastPaymentFailedAt: "2026-10-05T02:00:00Z",
+        },
+      },
+      payment: { state: "declined", actionUrl: null, onPay: noop },
+    }),
+  tags: ["fui-surface--workspace.billing", "fui-state--EdgeData"],
 };
 
 export const Downgrade: Story = {
@@ -165,44 +187,6 @@ export const Downgrade: Story = {
   tags: ["fui-surface--workspace.billing", "fui-state--Default"],
 };
 
-const buy = (pending: boolean) => (
-  <BillingBuyDialog
-    copy={copy}
-    formatters={formatters}
-    open
-    quantity={10}
-    quote={{ status: "ready", data: QUOTE_FIXTURE }}
-    pending={
-      pending
-        ? {
-            id: "purchase-1",
-            quantity: 10,
-            submittedAt: "2026-10-12T03:41:00.000Z",
-            lastCheckedAt: "2026-10-12T03:41:00.000Z",
-          }
-        : null
-    }
-    submitting={false}
-    checking={false}
-    failed={false}
-    onQuantity={noop}
-    onConfirm={noop}
-    onRecheck={noop}
-    onChangeCard={noop}
-    onClose={noop}
-  />
-);
-
-export const BuySeats: Story = {
-  render: () => buy(false),
-  tags: ["fui-surface--workspace.billing", "fui-state--Default"],
-};
-
-export const BuyPending: Story = {
-  render: () => buy(true),
-  tags: ["fui-surface--workspace.billing", "fui-state--Default"],
-};
-
 export const InviteBeyondSeats: Story = {
   render: () => (
     <BillingSeatInviteDialog
@@ -214,7 +198,6 @@ export const InviteBeyondSeats: Story = {
       role="member"
       sending={false}
       error={null}
-      buyLink={links.buy(10)}
       onEmails={noop}
       onRole={noop}
       onSend={noop}

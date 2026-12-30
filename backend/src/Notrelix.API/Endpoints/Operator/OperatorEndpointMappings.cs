@@ -2,9 +2,13 @@ using Notrelix.API.Contracts.Operator;
 using Notrelix.API.RateLimiting;
 using Notrelix.API.Security;
 using Notrelix.Application.Features.Accounts.Operator;
+using Notrelix.Application.Features.Analytics.Operator;
+using Notrelix.Application.Features.Automation.Operator;
 using Notrelix.Application.Features.Billing.Operator;
+using Notrelix.Application.Features.Identity.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
+using Notrelix.Application.Features.Operators.Public.DeadLetters;
 using Notrelix.Application.Features.Operators.Public.Principal;
 using Notrelix.Infrastructure.Operators;
 
@@ -93,6 +97,11 @@ public static class OperatorEndpointMappings
             .WithName("Operator.Billing.Plans.List").WithSummary("Every revision of every plan family")
             .Produces<IReadOnlyList<OperatorPlanDto>>();
 
+        group.MapOperatorGet("/billing/sales-requests", async (OperatorSalesRequestService requests, CancellationToken ct) =>
+                Results.Ok(await requests.ListAsync(ct)))
+            .WithName("Operator.Billing.SalesRequests.List").WithSummary("The contact-sales requests tenants stored, newest first")
+            .Produces<IReadOnlyList<OperatorSalesRequestDto>>();
+
         group.MapOperatorPost("/billing/plans", async (OperatorPlanRevisionRequest request, OperatorPlanCatalogService plans, CancellationToken ct) =>
                 Results.Ok(await plans.CreateRevisionAsync(new OperatorPlanRevisionInput(
                     request.FamilyKey, request.Revision, request.Name, request.Tier, request.PriceAmount, request.Currency, request.Period,
@@ -110,6 +119,57 @@ public static class OperatorEndpointMappings
                 Results.Ok(await plans.ArchiveAsync(planId, request.Reason, request.ExpectedVersion, ct)))
             .WithName("Operator.Billing.Plans.Archive").WithSummary("Archive a plan revision")
             .Produces<OperatorPlanDto>();
+
+        // ── Dead-lettered outbox messages ───────────────────
+        group.MapOperatorGet("/outbox/dead-letters", async (int? take, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.ListAsync(take ?? 50, ct)))
+            .WithName("Operator.Outbox.DeadLetters.List").WithSummary("Dead-lettered outbox messages, oldest first (metadata only, never a payload)")
+            .Produces<IReadOnlyList<OperatorDeadLetterDto>>();
+
+        group.MapOperatorPost("/outbox/dead-letters/{id:guid}/requeue", async (Guid id, OperatorDeadLetterReasonRequest request, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.RequeueAsync(id, request.Reason, ct)))
+            .WithName("Operator.Outbox.DeadLetters.Requeue").WithSummary("Give a dead letter a fresh retry budget; it keeps its event id")
+            .Produces<OperatorDeadLetterDto>();
+
+        group.MapOperatorPost("/outbox/dead-letters/{id:guid}/discard", async (Guid id, OperatorDeadLetterReasonRequest request, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.DiscardAsync(id, request.Reason, ct)))
+            .WithName("Operator.Outbox.DeadLetters.Discard").WithSummary("Settle a dead letter without delivering it; the row stays as evidence")
+            .Produces<OperatorDeadLetterDto>();
+
+        // ── Analytics projections ───────────────────────────
+        group.MapOperatorGet("/analytics/projections", async (IOperatorProjectionHealth projections, CancellationToken ct) =>
+                Results.Ok(await projections.ListAsync(ct)))
+            .WithName("Operator.Analytics.Projections.List")
+            .WithSummary("Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)")
+            .Produces<IReadOnlyList<ProjectionHealthDto>>();
+
+        group.MapOperatorGet("/analytics/usage", async (HttpContext http, IOperatorUsageTotals usage, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await usage.ReadAsync(ct));
+            })
+            .WithName("Operator.Analytics.Usage")
+            .WithSummary("Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited")
+            .Produces<IReadOnlyList<UsageTotalDto>>();
+
+        // ── Automation ──────────────────────────────────────
+        group.MapOperatorGet("/automation/health", async (IOperatorAutomationHealth automation, CancellationToken ct) =>
+                Results.Ok(await automation.GetAsync(ct)))
+            .WithName("Operator.Automation.Health")
+            .WithSummary("The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only)")
+            .Produces<AutomationHealthDto>();
+
+        // ── Identity security ───────────────────────────────
+        group.MapOperatorGet("/identity/security-events", async (
+                Guid? userId, string? kind, DateTimeOffset? before, Guid? beforeId, int? take,
+                HttpContext http, IOperatorIdentitySecurityEvents events, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await events.ListAsync(userId, kind, before, beforeId, take ?? 50, ct));
+            })
+            .WithName("Operator.Identity.SecurityEvents")
+            .WithSummary("Identity security changes, newest first, by person and kind; never a secret; every read is audited")
+            .Produces<IReadOnlyList<OperatorIdentitySecurityEventDto>>();
 
         // ── Audit ───────────────────────────────────────────
         group.MapOperatorGet("/audit", async (Guid? accountId, int? take, OperatorAuditReader audit, CancellationToken ct) =>

@@ -25,7 +25,7 @@ import {
  * them. Pure data in, pure data out: no editor instance is needed.
  */
 
-const TASK_TOKEN = /\[\[task:([^\]\s]+)\]\]/g;
+const TASK_TOKEN = /\[\[task:([^[\]\s]+)\]\]/g;
 
 /** Node name and the properties the node edits itself, per block type. */
 const NODE_OF: Readonly<Record<BlockType, string>> = {

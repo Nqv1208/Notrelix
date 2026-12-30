@@ -211,6 +211,18 @@ export const en = {
       "You can't create a workspace in this account. Ask an account owner.",
     errorEmailNotConfirmed:
       "Confirm your email first. We sent you a link when you signed up; open it, then try again.",
+    planLimitTitle: "Your plan has no room for another workspace.",
+    planLimitDescription:
+      "Each plan caps the workspaces an account holds. Upgrade the plan, or delete a workspace you no longer use to free its place.",
+    planLimitAction: "See plans",
+    seatLimitTitle: "Your plan has no free member seat.",
+    seatLimitDescription:
+      "You would be the first member of the new workspace, and that takes a seat. An account owner can upgrade the plan or free a seat by removing a member.",
+    seatsOnHoldTitle: "This account takes no new members for now.",
+    seatsOnHoldDescription:
+      "Creating a workspace would give you a new member seat, and a payment of this account is overdue. An account owner can settle it in Plans and billing.",
+    errorBillingUnavailable:
+      "We couldn't check what your plan allows, so nothing was created. Try again shortly.",
   },
   landing: {
     loadingTitle: "Loading your workspaces",
@@ -429,6 +441,18 @@ export const vi: WorkspaceShellCopy = {
       "Bạn không thể tạo không gian làm việc trong tài khoản này. Hãy nhờ chủ tài khoản.",
     errorEmailNotConfirmed:
       "Hãy xác nhận email trước. Chúng tôi đã gửi liên kết khi bạn đăng ký; mở nó rồi thử lại.",
+    planLimitTitle: "Gói của bạn không còn chỗ cho thêm không gian làm việc.",
+    planLimitDescription:
+      "Mỗi gói giới hạn số không gian làm việc của một tài khoản. Hãy nâng cấp gói, hoặc xóa một không gian không còn dùng để lấy lại chỗ.",
+    planLimitAction: "Xem các gói",
+    seatLimitTitle: "Gói của bạn không còn chỗ thành viên trống.",
+    seatLimitDescription:
+      "Bạn sẽ là thành viên đầu tiên của không gian mới, nên cần một chỗ. Chủ tài khoản có thể nâng cấp gói hoặc lấy lại chỗ bằng cách xóa một thành viên.",
+    seatsOnHoldTitle: "Tài khoản này tạm thời chưa nhận thêm thành viên.",
+    seatsOnHoldDescription:
+      "Tạo không gian làm việc sẽ cho bạn một chỗ thành viên mới, mà tài khoản đang có khoản thanh toán quá hạn. Chủ tài khoản có thể thanh toán ở Gói và thanh toán.",
+    errorBillingUnavailable:
+      "Không kiểm tra được gói của bạn cho phép những gì, nên chưa tạo gì. Hãy thử lại sau ít phút.",
   },
   landing: {
     loadingTitle: "Đang tải các không gian làm việc",

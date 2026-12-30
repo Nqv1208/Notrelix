@@ -850,7 +850,6 @@ The current manifest includes feature packages such as:
 @notrelix/features-auth
 @notrelix/features-workspace
 @notrelix/features-account
-@notrelix/features-billing
 @notrelix/features-integrations
 @notrelix/features-notifications
 @notrelix/features-activity
@@ -1059,7 +1058,7 @@ RabbitMQ 4.3              part of the default dev stack
 .NET SDK 9 backend
 Node 22 marketing host
 Node 22 web host
-Nginx 1.30.8 gateway
+Nginx 1.30.9 gateway
 pgAdmin 9                 optional tools profile
 ```
 

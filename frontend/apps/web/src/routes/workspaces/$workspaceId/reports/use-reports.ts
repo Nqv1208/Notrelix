@@ -18,7 +18,7 @@ import type { ReportsApiClient } from "./reports-api";
 /** What the pages call: the dashboards of the backend (the mock backend serves the same routes). */
 export type ReportsPageApi = DashboardsApi;
 
-/** What the screens offer: dashboards have no filters, export, reload, drill-down or starting layouts. */
+/** What the screens offer: dashboards have no filter bar and no export yet; they reload, drill down and start from layouts. */
 export function useReportCapabilities(): ReportCapabilities {
   return DASHBOARD_CAPABILITIES;
 }
@@ -41,6 +41,7 @@ export function useReportsApi(): ReportsPageApi {
       workspaceName,
       privateLabel: copy.dash.scopePrivate,
       untitled: copy.list.unnamed,
+      kindTitle: (kind) => copy.dash.kinds[kind],
       shareTarget: formatCopy(copy.dash.share.target, {
         workspace: workspaceName,
       }),

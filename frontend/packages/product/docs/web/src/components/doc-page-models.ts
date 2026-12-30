@@ -329,7 +329,7 @@ export interface DocPublicLinkView {
   /** The address of the link made a moment ago: shown once, never read back from the server. */
   readonly createdUrl: string | null;
   readonly busy: boolean;
-  readonly failed: "create" | "revoke" | null;
+  readonly failed: "create" | "revoke" | "rotate" | null;
 }
 
 export interface DocShareView {
@@ -783,6 +783,8 @@ export interface DocPageCallbacks {
   /** Makes a read-only public link that ends after this many days. */
   readonly onPublicLinkCreate?: (days: number) => void;
   readonly onPublicLinkRevoke?: (linkId: string) => void;
+  /** Replaces the token of an open link: the old address stops working at once and the new one is shown once. */
+  readonly onPublicLinkRotate?: (linkId: string) => void;
   /** Forgets the address shown after a link was made. */
   readonly onPublicLinkDismiss?: () => void;
   readonly onPublicLinkRetry?: () => void;

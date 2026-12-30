@@ -17,6 +17,7 @@ const TABS: readonly AccountTab[] = [
   "providers",
   "tokens",
   "workspaces",
+  "accounts",
 ];
 
 export function frameLinksFixture(

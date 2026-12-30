@@ -219,8 +219,51 @@ public sealed class AccountMembersAdminTests : AccountAdminHandlerTestBase
 
         Store.Grants.Should().ContainSingle(g => g.UserId == target.UserId && g.State == "Removed");
         var list = await new ListAccountMembersQueryHandler(Context, Store, Request.Object).Handle(new ListAccountMembersQuery(), default);
-        list.Data!.Select(m => m.UserId).Should().NotContain(target.UserId);
+        list.Data!.Items.Select(m => m.UserId).Should().NotContain(target.UserId);
     }
+
+    private async Task<AccountMemberPageDto> List(ListAccountMembersQuery query) =>
+        (await new ListAccountMembersQueryHandler(Context, Store, Request.Object).Handle(query, default)).Data!;
+
+    [Fact]
+    public async Task ThePeopleList_IsPagedAtFifty_WithACursorAndTheTotal()
+    {
+        SignInAs(AccountRole.Owner);
+        for (var i = 0; i < 119; i++) AddMember(AccountRole.Member, email: $"p{i}@x.com");
+
+        var first = await List(new ListAccountMembersQuery());
+        var second = await List(new ListAccountMembersQuery(Cursor: first.NextCursor));
+        var third = await List(new ListAccountMembersQuery(Cursor: second.NextCursor));
+
+        first.Items.Should().HaveCount(50);
+        first.Total.Should().Be(120);
+        second.Items.Should().HaveCount(50);
+        third.Items.Should().HaveCount(20);
+        third.NextCursor.Should().BeNull();
+        first.Items.Concat(second.Items).Concat(third.Items).Select(m => m.Id).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task ThePeopleList_FiltersByRoleStatusAndSearchText()
+    {
+        SignInAs(AccountRole.Owner);
+        var admin = AddMember(AccountRole.Admin, email: "ada@acme.com");
+        var suspended = AddMember(AccountRole.Member, email: "sam@acme.com");
+        AddMember(AccountRole.Member, email: "mia@other.org");
+        await Status().Handle(new SetAccountMemberStatusCommand(suspended.Id, AccountMemberAction.Suspend, suspended.Version), default);
+        await Context.SaveChangesAsync();
+
+        (await List(new ListAccountMembersQuery(Role: "Admin"))).Items.Should().ContainSingle(m => m.Id == admin.Id);
+        (await List(new ListAccountMembersQuery(Status: "Suspended"))).Items.Should().ContainSingle(m => m.Id == suspended.Id);
+        (await List(new ListAccountMembersQuery(Search: "ACME.com"))).Items.Select(m => m.Email).Should().BeEquivalentTo(["ada@acme.com", "sam@acme.com"]);
+        (await List(new ListAccountMembersQuery(Search: "nobody"))).Items.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public void ThePageSize_IsBetweenOneAndOneHundred(int limit) =>
+        new ListAccountMembersQueryValidator().Validate(new ListAccountMembersQuery(Limit: limit)).IsValid.Should().BeFalse();
 
     [Fact]
     public async Task TheLastOwner_CanBeNeitherSuspendedNorRemoved()

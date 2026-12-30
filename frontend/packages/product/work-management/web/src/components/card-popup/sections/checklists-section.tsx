@@ -1,12 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ArrowUpRight, Trash2 } from "lucide-react";
-import { Button, cn } from "@notrelix/ui-web";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  cn,
+} from "@notrelix/ui-web";
 import {
   isPendingChecklistId,
   listProgress,
   personInitials,
   type Checklist,
 } from "@notrelix/work-management-core";
+import {
+  SortableList,
+  SortableRow,
+} from "../../board-settings/board-settings-sortable";
 import type { ItemChecklistsModel } from "../../checklists/item-checklists.model";
 import { useChecklistCopy } from "../../checklists/use-checklist-copy";
 import { fillSheetCopy } from "../../card-detail/item-sheet.copy";
@@ -285,13 +303,58 @@ function ItemComposer({
   );
 }
 
+/** Move up / Move down, for the keyboard and for touch; dragging does the same for items. */
+function MoveMenu({
+  label,
+  index,
+  count,
+  onMove,
+}: {
+  label: string;
+  index: number;
+  count: number;
+  onMove: (toIndex: number) => void;
+}) {
+  const t = useCardPopup().copy.related.checklists;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconBtn small aria-label={label} title={label}>
+          <MoreHorizontal aria-hidden="true" className="size-4" />
+        </IconBtn>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          disabled={index === 0}
+          onSelect={() => onMove(index - 1)}
+        >
+          <ArrowUp aria-hidden="true" />
+          {t.moveUp}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={index === count - 1}
+          onSelect={() => onMove(index + 1)}
+        >
+          <ArrowDown aria-hidden="true" />
+          {t.moveDown}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function ChecklistBlock({
   list,
   model,
   writable,
   startAdding,
+  index,
+  count,
 }: {
   list: Checklist;
+  /** The place of this list among the card's lists. */
+  index: number;
+  count: number;
   model: ItemChecklistsModel;
   writable: boolean;
   /** The list this person has just created: its item box opens and takes focus. */
@@ -323,6 +386,16 @@ function ChecklistBlock({
     ? list.items.filter((item) => !item.isDone)
     : list.items;
   const canWrite = writable && !listPending;
+  // Positions are counted among the rows on screen; the write wants the place in the whole list.
+  const moveShown = (itemId: string, shownIndex: number) => {
+    const target = shown[shownIndex];
+    if (!target) return;
+    model.moveItem(
+      list.id,
+      itemId,
+      list.items.findIndex((item) => item.id === target.id),
+    );
+  };
 
   return (
     <PopSection
@@ -338,6 +411,14 @@ function ChecklistBlock({
           >
             {hideDone ? t.showDone : t.hideDone}
           </SmallBtn>
+        ) : null}
+        {canWrite && count > 1 ? (
+          <MoveMenu
+            label={fillPopupCopy(t.moveList, { name: list.title })}
+            index={index}
+            count={count}
+            onMove={(toIndex) => model.moveList(list.id, toIndex)}
+          />
         ) : null}
         {canWrite ? (
           <SmallBtn
@@ -373,120 +454,167 @@ function ChecklistBlock({
         </div>
       ) : null}
       <div role="list">
-        {shown.map((item) => {
-          const pending = isPendingChecklistId(item.id) || listPending;
-          const writableItem = writable && !pending;
-          const assignee = item.assigneeId
-            ? (people.find((person) => person.userId === item.assigneeId) ?? {
-                userId: item.assigneeId,
-                name: "",
-                initials: "?",
-              })
-            : null;
-          return (
-            <div
-              key={item.id}
-              role="listitem"
-              aria-busy={pending || undefined}
-              className={cn(
-                "group/cli relative box-border flex min-h-9 items-center gap-2.5 rounded-[8px] px-1.5 max-md:min-h-11 hover:bg-state-hover-strong focus-within:bg-state-hover-strong",
-                pending && "opacity-70",
-              )}
-            >
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={item.isDone}
-                aria-label={fillSheetCopy(
-                  item.isDone ? sheet.untick : sheet.tick,
-                  { name: item.title },
-                )}
-                disabled={!writableItem}
-                onClick={() => model.toggleItem(list.id, item.id)}
-                className={cn(
-                  "box-border grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] border-line-strong bg-popover p-0 text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default",
-                  item.isDone && "border-primary bg-primary",
-                )}
-              >
-                {item.isDone ? (
-                  <Check
-                    aria-hidden="true"
-                    className="size-[13px]"
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </button>
-              {editing === item.id ? (
-                <InlineText
-                  label={t.editItem}
-                  initial={item.title}
-                  onSubmit={(text) => model.renameItem(list.id, item.id, text)}
-                  onClose={() => setEditing(null)}
-                />
-              ) : (
-                <span
+        <SortableList
+          ids={shown.map((item) => item.id)}
+          onReorder={(ids, movedId) => moveShown(movedId, ids.indexOf(movedId))}
+          announce={(id, position, total) =>
+            fillPopupCopy(t.moved, {
+              name: list.items.find((item) => item.id === id)?.title ?? "",
+              position: String(position),
+              total: String(total),
+            })
+          }
+        >
+          {(order) =>
+            order.map((id) => {
+              const item = shown.find((entry) => entry.id === id);
+              if (!item) return null;
+              const at = shown.indexOf(item);
+              const pending = isPendingChecklistId(item.id) || listPending;
+              const writableItem = writable && !pending;
+              const assignee = item.assigneeId
+                ? (people.find(
+                    (person) => person.userId === item.assigneeId,
+                  ) ?? {
+                    userId: item.assigneeId,
+                    name: "",
+                    initials: "?",
+                  })
+                : null;
+              return (
+                <SortableRow
+                  key={item.id}
+                  id={item.id}
+                  handleLabel={fillPopupCopy(t.dragItem, { name: item.title })}
+                  role="listitem"
+                  aria-busy={pending || undefined}
                   className={cn(
-                    "min-w-0 flex-1 text-[14px] leading-[1.45]",
-                    item.isDone && "text-meta-foreground line-through",
+                    "group/cli relative box-border flex min-h-9 items-center gap-2.5 rounded-[8px] px-1.5 max-md:min-h-11 hover:bg-state-hover-strong focus-within:bg-state-hover-strong",
+                    pending && "opacity-70",
                   )}
-                  onDoubleClick={
-                    writableItem ? () => setEditing(item.id) : undefined
-                  }
                 >
-                  {item.title}
-                </span>
-              )}
-              {item.dueAt && editing !== item.id ? (
-                <span className="shrink-0 text-[12.5px] text-meta-foreground tabular-nums">
-                  {itemDueText(t.duePrefix, item.dueAt, timeZone)}
-                </span>
-              ) : null}
-              {assignee && editing !== item.id ? (
-                <PersonMark member={assignee} size={20} />
-              ) : null}
-              {writableItem && editing !== item.id ? (
-                <span className="invisible flex gap-0.5 group-focus-within/cli:visible group-hover/cli:visible pointer-coarse:visible">
-                  {model.setItemAssignee ? (
-                    <ItemAssignButton
-                      item={item}
-                      onAssign={(id) =>
-                        model.setItemAssignee?.(list.id, item.id, id)
-                      }
-                    />
-                  ) : null}
-                  {model.setItemDue ? (
-                    <ItemDueButton
-                      item={item}
-                      onDue={(due) => model.setItemDue?.(list.id, item.id, due)}
-                    />
-                  ) : null}
-                  {model.canConvert ? (
-                    <IconBtn
-                      small
-                      aria-label={`${t.convert}: ${item.title}`}
-                      title={t.convert}
-                      onClick={() =>
-                        void model
-                          .convertItem(list.id, item.id)
-                          .catch(() => undefined)
-                      }
-                    >
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
-                    </IconBtn>
-                  ) : null}
-                  <IconBtn
-                    small
-                    aria-label={`${t.deleteItem}: ${item.title}`}
-                    title={t.deleteItem}
-                    onClick={() => model.deleteItem(list.id, item.id)}
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" />
-                  </IconBtn>
-                </span>
-              ) : null}
-            </div>
-          );
-        })}
+                  {(handle) => (
+                    <>
+                      {writableItem && editing !== item.id ? (
+                        <span className="-mx-1 flex opacity-0 group-focus-within/cli:opacity-100 group-hover/cli:opacity-100 pointer-coarse:opacity-100">
+                          {handle}
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={item.isDone}
+                        aria-label={fillSheetCopy(
+                          item.isDone ? sheet.untick : sheet.tick,
+                          { name: item.title },
+                        )}
+                        disabled={!writableItem}
+                        onClick={() => model.toggleItem(list.id, item.id)}
+                        className={cn(
+                          "box-border grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] border-line-strong bg-popover p-0 text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default",
+                          item.isDone && "border-primary bg-primary",
+                        )}
+                      >
+                        {item.isDone ? (
+                          <Check
+                            aria-hidden="true"
+                            className="size-[13px]"
+                            strokeWidth={3}
+                          />
+                        ) : null}
+                      </button>
+                      {editing === item.id ? (
+                        <InlineText
+                          label={t.editItem}
+                          initial={item.title}
+                          onSubmit={(text) =>
+                            model.renameItem(list.id, item.id, text)
+                          }
+                          onClose={() => setEditing(null)}
+                        />
+                      ) : (
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 text-[14px] leading-[1.45]",
+                            item.isDone && "text-meta-foreground line-through",
+                          )}
+                          onDoubleClick={
+                            writableItem ? () => setEditing(item.id) : undefined
+                          }
+                        >
+                          {item.title}
+                        </span>
+                      )}
+                      {item.dueAt && editing !== item.id ? (
+                        <span className="shrink-0 text-[12.5px] text-meta-foreground tabular-nums">
+                          {itemDueText(t.duePrefix, item.dueAt, timeZone)}
+                        </span>
+                      ) : null}
+                      {assignee && editing !== item.id ? (
+                        <PersonMark member={assignee} size={20} />
+                      ) : null}
+                      {writableItem && editing !== item.id ? (
+                        <span className="invisible flex gap-0.5 group-focus-within/cli:visible group-hover/cli:visible has-data-[state=open]:visible pointer-coarse:visible">
+                          {model.setItemAssignee ? (
+                            <ItemAssignButton
+                              item={item}
+                              onAssign={(id) =>
+                                model.setItemAssignee?.(list.id, item.id, id)
+                              }
+                            />
+                          ) : null}
+                          {model.setItemDue ? (
+                            <ItemDueButton
+                              item={item}
+                              onDue={(due) =>
+                                model.setItemDue?.(list.id, item.id, due)
+                              }
+                            />
+                          ) : null}
+                          {model.canConvert ? (
+                            <IconBtn
+                              small
+                              aria-label={`${t.convert}: ${item.title}`}
+                              title={t.convert}
+                              onClick={() =>
+                                void model
+                                  .convertItem(list.id, item.id)
+                                  .catch(() => undefined)
+                              }
+                            >
+                              <ArrowUpRight
+                                aria-hidden="true"
+                                className="size-4"
+                              />
+                            </IconBtn>
+                          ) : null}
+                          <IconBtn
+                            small
+                            aria-label={`${t.deleteItem}: ${item.title}`}
+                            title={t.deleteItem}
+                            onClick={() => model.deleteItem(list.id, item.id)}
+                          >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                          </IconBtn>
+                          {shown.length > 1 ? (
+                            <MoveMenu
+                              label={fillPopupCopy(t.moveItem, {
+                                name: item.title,
+                              })}
+                              index={at}
+                              count={shown.length}
+                              onMove={(toIndex) => moveShown(item.id, toIndex)}
+                            />
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </SortableRow>
+              );
+            })
+          }
+        </SortableList>
       </div>
       {canWrite ? (
         <div className="mt-2 flex">
@@ -542,10 +670,12 @@ export function ChecklistsSection() {
   return (
     <>
       <Notices model={model} />
-      {model.checklists.map((list) => (
+      {model.checklists.map((list, index) => (
         <ChecklistBlock
           key={list.id}
           list={list}
+          index={index}
+          count={model.checklists.length}
           model={model}
           writable={writable}
           startAdding={list.id === fresh}

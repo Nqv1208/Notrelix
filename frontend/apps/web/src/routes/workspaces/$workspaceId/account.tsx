@@ -23,6 +23,7 @@ const TABS: readonly AccountTab[] = [
   "providers",
   "tokens",
   "workspaces",
+  "accounts",
 ];
 
 /** The tab of the account page the path shows, or `null` on the account itself (the phone list). */

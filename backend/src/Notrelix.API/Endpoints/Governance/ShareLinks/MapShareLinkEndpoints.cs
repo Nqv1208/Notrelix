@@ -15,6 +15,7 @@ public static class MapShareLinkEndpoints
         group.MapCreateShareLink();
         group.MapListShareLinks();
         group.MapDisableShareLink();
+        group.MapRotateShareLink();
 
         return app;
     }

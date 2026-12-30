@@ -13,6 +13,7 @@ const t = copy.sso;
 
 const base: SsoSettings = {
   canManage: true,
+  planIncluded: true,
   redirectUri: "https://api.example/api/v1/auth/sso/callback",
   requireSso: false,
   provider: null,

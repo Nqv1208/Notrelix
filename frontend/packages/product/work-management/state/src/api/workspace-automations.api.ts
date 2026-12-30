@@ -1,21 +1,35 @@
 import type { NotrelixClient, OperationResponse } from "@notrelix/contracts";
 import type {
   AutomationActionInput,
+  AutomationScheduleInput,
   AutomationFieldValueType,
   AutomationConditionInput,
+  AutomationConditionMatch,
+  AutomationConditionTest,
   CreateWorkspaceAutomationInput,
+  CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
+  WorkspaceAutomationSwitchDto,
+  WorkspaceSlackConnectionDto,
   WorkspaceWideRuleDto,
   WorkspaceAutomationCheckItem,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
   WorkspaceAutomationRunStatus,
+  ManualAutomationRule,
+  ManualAutomationRun,
+  WorkspaceAutomationTestStep,
 } from "@notrelix/work-management-core";
 
 type RuleRow = NonNullable<OperationResponse<"Automation.Rules.List">>[number];
 type ActionRow = NonNullable<RuleRow["actions"]>[number];
+type ConnectionsBody = NonNullable<
+  OperationResponse<"Integrations.Connections.List">
+>;
+type SwitchBody = NonNullable<OperationResponse<"Automation.Switch.Get">>;
 type CheckBody = NonNullable<OperationResponse<"Automation.Rules.Check">>;
+type TestBody = NonNullable<OperationResponse<"Automation.Rules.Test">>;
 type RunRow = NonNullable<
   OperationResponse<"Automation.Executions.List">
 >[number];
@@ -58,6 +72,33 @@ function triggerGroup(configuration: string | null | undefined): string | null {
     groupId?: unknown;
   } | null;
   return text(trigger?.groupId);
+}
+
+/** The schedule of a ScheduleTrigger rule: the saved trigger's own JSON text, as the editor sent it. */
+function triggerSchedule(
+  triggerType: string | null | undefined,
+  configuration: string | null | undefined,
+): AutomationScheduleInput | null {
+  if (triggerType !== "ScheduleTrigger") return null;
+  const root = parse(configuration) as {
+    Trigger?: { Configuration?: string | null };
+  } | null;
+  const saved = parse(root?.Trigger?.Configuration) as Record<
+    string,
+    unknown
+  > | null;
+  const time = text(saved?.time);
+  const timeZone = text(saved?.timeZone);
+  if (!time || !timeZone) return null;
+  return {
+    repeat: saved?.repeat === "weekly" ? "weekly" : "daily",
+    time,
+    timeZone,
+    days: Array.isArray(saved?.days)
+      ? saved.days.filter((day): day is number => typeof day === "number")
+      : [],
+    missed: saved?.missed === "skip" ? "skip" : "catch-up",
+  };
 }
 
 function toAction(row: ActionRow): AutomationActionInput | null {
@@ -120,25 +161,59 @@ function storedValue(value: unknown): {
   return { value: textValue, valueType: "text" };
 }
 
-function toConditions(
-  json: string | null | undefined,
-): AutomationConditionInput[] {
-  const root = parse(json) as { all?: Record<string, unknown>[] } | null;
-  const out: AutomationConditionInput[] = [];
-  for (const row of root?.all ?? []) {
-    if (row.type === "group" && text(row.groupId))
-      out.push({ type: "group", groupId: text(row.groupId)! });
-    else if (row.type === "status" && text(row.optionId))
-      out.push({ type: "status", optionId: text(row.optionId)! });
-    else if (row.type === "field" && text(row.fieldId))
-      out.push({
-        type: "field",
-        fieldId: text(row.fieldId)!,
-        value: row.value == null ? "" : String(row.value),
-        valueType: typeof row.value === "number" ? "number" : "text",
+type ConditionRowWire = Record<string, unknown>;
+
+function toTest(row: ConditionRowWire): AutomationConditionTest | null {
+  if (row.type === "group" && text(row.groupId))
+    return { type: "group", groupId: text(row.groupId)! };
+  if (row.type === "status" && text(row.optionId))
+    return { type: "status", optionId: text(row.optionId)! };
+  if (row.type === "field" && text(row.fieldId))
+    return {
+      type: "field",
+      fieldId: text(row.fieldId)!,
+      value: row.value == null ? "" : String(row.value),
+      valueType: typeof row.value === "number" ? "number" : "text",
+    };
+  if (row.type === "actor" && text(row.userId))
+    return { type: "actor", userId: text(row.userId)! };
+  if (row.type === "team" && text(row.teamId))
+    return { type: "team", teamId: text(row.teamId)! };
+  if (row.type === "elapsed")
+    return {
+      type: "elapsed",
+      since: row.since === "due" ? "due" : "created",
+      days: String(row.days ?? 0),
+    };
+  return null;
+}
+
+/** The stored tree: `{all: [...]}` or `{any: [...]}`, where an entry is a test or one nested group. */
+function toConditions(json: string | null | undefined): {
+  conditions: AutomationConditionInput[];
+  conditionsMatch?: AutomationConditionMatch;
+} {
+  const root = (parse(json) ?? {}) as ConditionRowWire;
+  const conditions: AutomationConditionInput[] = [];
+  const match = Array.isArray(root.any) ? "any" : "all";
+  for (const row of (root[match] ?? []) as ConditionRowWire[]) {
+    const inner = Array.isArray(row.any) ? "any" : "all";
+    if (Array.isArray(row[inner]))
+      conditions.push({
+        type: "set",
+        match: inner,
+        conditions: (row[inner] as ConditionRowWire[])
+          .map(toTest)
+          .filter((test): test is AutomationConditionTest => test !== null),
       });
+    else {
+      const test = toTest(row);
+      if (test) conditions.push(test);
+    }
   }
-  return out;
+  return match === "any"
+    ? { conditions, conditionsMatch: match }
+    : { conditions };
 }
 
 function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
@@ -149,9 +224,10 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     actions: (row.actions ?? [])
       .map(toAction)
       .filter((action): action is AutomationActionInput => action !== null),
-    conditions: toConditions(row.conditions),
+    ...toConditions(row.conditions),
     boardId: row.boardId ?? null,
     triggerGroupId: triggerGroup(row.configuration),
+    schedule: triggerSchedule(row.triggerType, row.configuration),
     enabled: row.isEnabled === true,
     disabledReason: row.disabledReason ?? null,
     version: row.version ?? 1,
@@ -169,12 +245,18 @@ function toWideRule(row: RuleRow): WorkspaceWideRuleDto {
     string,
     unknown
   >;
+  const slack = actions.find((action) => action.type === "SlackMessage");
+  const slackConfig = (parse(slack?.configuration) ?? {}) as Record<
+    string,
+    unknown
+  >;
   return {
     id: row.id ?? "",
     name: row.name ?? "",
     trigger: row.triggerType ?? "",
     actionTypes: actions.map((action) => action.type ?? ""),
     webhookPath: text(config.webhookPath),
+    slackChannel: text(slackConfig.channel),
     boardId: row.boardId ?? null,
     enabled: row.isEnabled === true,
     disabledReason: row.disabledReason ?? null,
@@ -247,38 +329,83 @@ function actionBody(action: AutomationActionInput) {
 
 const json = (value: unknown) => JSON.stringify(value);
 
+function testBody(condition: AutomationConditionTest): object {
+  switch (condition.type) {
+    case "group":
+      return { type: "group", groupId: condition.groupId };
+    case "status":
+      return { type: "status", optionId: condition.optionId };
+    case "field":
+      return {
+        type: "field",
+        fieldId: condition.fieldId,
+        value: fieldValue(condition.value, condition.valueType),
+      };
+    case "actor":
+      return { type: "actor", userId: condition.userId };
+    case "team":
+      return { type: "team", teamId: condition.teamId };
+    case "elapsed":
+      return {
+        type: "elapsed",
+        since: condition.since,
+        days: Number(condition.days),
+      };
+  }
+}
+
 function conditionsBody(
   conditions: readonly AutomationConditionInput[],
+  match: AutomationConditionMatch = "all",
 ): string | undefined {
   if (conditions.length === 0) return undefined;
   return json({
-    all: conditions.map((condition) =>
-      condition.type === "group"
-        ? { type: "group", groupId: condition.groupId }
-        : condition.type === "status"
-          ? { type: "status", optionId: condition.optionId }
-          : {
-              type: "field",
-              fieldId: condition.fieldId,
-              value: fieldValue(condition.value, condition.valueType),
-            },
+    [match]: conditions.map((condition) =>
+      condition.type === "set"
+        ? { [condition.match]: condition.conditions.map(testBody) }
+        : testBody(condition),
     ),
   });
+}
+
+/** The trigger's own configuration: a schedule (a weekly one names its days), a group filter, or none. */
+function triggerBody(definition: WorkspaceAutomationDefinition): unknown {
+  const { schedule } = definition;
+  if (definition.trigger === "ScheduleTrigger" && schedule)
+    return {
+      repeat: schedule.repeat,
+      time: schedule.time,
+      timeZone: schedule.timeZone,
+      ...(schedule.repeat === "weekly" ? { days: schedule.days } : {}),
+      missed: schedule.missed,
+    };
+  return definition.triggerGroupId
+    ? { groupId: definition.triggerGroupId }
+    : {};
 }
 
 function definitionBody(definition: WorkspaceAutomationDefinition) {
   return {
     name: definition.name,
     triggerEvent: definition.trigger,
-    triggerConfiguration: json(
-      definition.triggerGroupId ? { groupId: definition.triggerGroupId } : {},
+    triggerConfiguration: json(triggerBody(definition)),
+    conditions: conditionsBody(
+      definition.conditions,
+      definition.conditionsMatch,
     ),
-    conditions: conditionsBody(definition.conditions),
     actions: definition.actions.map(actionBody),
   };
 }
 
 /** The rules of a workspace and their runs, over the Automation routes. */
+function toSwitch(body: SwitchBody): WorkspaceAutomationSwitchDto {
+  return {
+    paused: body.paused === true,
+    version: body.version ?? 0,
+    pausedAt: body.pausedAt ?? null,
+  };
+}
+
 export function createWorkspaceAutomationsApi(client: NotrelixClient) {
   const { api } = client;
   const quiet = { skipGlobalErrorToast: true } as const;
@@ -286,6 +413,20 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
     `/workspaces/${encodeURIComponent(workspaceId)}/automations`;
   const claim = (boardId: string) => `boardId=${encodeURIComponent(boardId)}`;
   return {
+    /** The workspace's active teams, for the "person is in a team" condition. */
+    async listTeams(
+      workspaceId: string,
+    ): Promise<{ id: string; name: string }[]> {
+      const page = await api.get<{
+        items?: { id?: string; name?: string; status?: string }[];
+      }>(
+        `/workspaces/${encodeURIComponent(workspaceId)}/teams?limit=200`,
+        quiet,
+      );
+      return (page?.items ?? [])
+        .filter((team) => team.id && team.status !== "Archived")
+        .map((team) => ({ id: team.id!, name: team.name ?? "" }));
+    },
     /** The rules of one board (the caller manages that board). */
     async list(
       workspaceId: string,
@@ -324,6 +465,73 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         },
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
+    },
+    /**
+     * A rule of the whole workspace that posts one Slack message: the connection's identity (never a token), the
+     * channel and the text. It is made off; the server refuses a connection that is not Slack, not Active or not granted.
+     */
+    createSlackRule(
+      workspaceId: string,
+      input: CreateWorkspaceSlackRuleInput,
+    ): Promise<string> {
+      return api.post<string>(
+        base(workspaceId),
+        {
+          name: input.name,
+          triggerEvent: input.trigger,
+          actions: [
+            {
+              type: "SlackMessage",
+              configuration: json({
+                connectionId: input.connectionId,
+                channel: input.channel,
+                text: input.text,
+              }),
+            },
+          ],
+        },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /** Whether all automation of the workspace is paused, with the version to quote when changing it. */
+    async getSwitch(
+      workspaceId: string,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.get<SwitchBody>(`${base(workspaceId)}/switch`, quiet),
+      );
+    },
+    /** Pauses or resumes all automation; the version is the one the caller read, and a stale one is a 412. */
+    async setSwitch(
+      workspaceId: string,
+      paused: boolean,
+      expectedVersion: number,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.post<SwitchBody>(
+          `${base(workspaceId)}/switch/${paused ? "pause" : "resume"}`,
+          { expectedVersion },
+          quiet,
+        ),
+      );
+    },
+    /** The Slack connections of the workspace that can post now (Owner and Admin read them). */
+    async slackConnections(
+      workspaceId: string,
+    ): Promise<WorkspaceSlackConnectionDto[]> {
+      const body = await api.get<ConnectionsBody>(
+        `/workspaces/${encodeURIComponent(workspaceId)}/integrations`,
+        quiet,
+      );
+      return (body.connections ?? [])
+        .filter(
+          (connection) =>
+            connection.provider === "slack" && connection.status === "active",
+        )
+        .map((connection) => ({
+          id: connection.id ?? "",
+          name: connection.providerAccountName ?? "Slack",
+        }));
     },
     /** The rules of one board deleted within the restore window (90 days), newest first. */
     async listDeleted(
@@ -434,6 +642,55 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         field: item.field ?? null,
       }));
     },
+    /**
+     * UC-AUT-G06: what the rule would do for a sample item, with nothing run and nothing written. A rule of no board
+     * (`boardId` null) goes the workspace way and takes no item.
+     */
+    async testRun(
+      workspaceId: string,
+      boardId: string | null,
+      ruleId: string,
+      itemId: string | null,
+    ): Promise<{
+      outcome:
+        | "would-run"
+        | "conditions-not-met"
+        | "conditions-unevaluable"
+        | "blocked";
+      problems: WorkspaceAutomationCheckItem[];
+      steps: WorkspaceAutomationTestStep[];
+    }> {
+      const query = [
+        itemId ? `itemId=${encodeURIComponent(itemId)}` : "",
+        boardId ? claim(boardId) : "",
+      ]
+        .filter(Boolean)
+        .join("&");
+      const body = await api.get<TestBody>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/test${query ? `?${query}` : ""}`,
+        quiet,
+      );
+      return {
+        outcome:
+          body.outcome === "would-run" ||
+          body.outcome === "conditions-not-met" ||
+          body.outcome === "conditions-unevaluable"
+            ? body.outcome
+            : "blocked",
+        problems: (body.problems ?? []).map((item) => ({
+          code: item.code ?? "",
+          severity: item.severity === "warning" ? "warning" : "blocking",
+          kind: item.kind ?? null,
+          id: item.id ?? null,
+          field: item.field ?? null,
+        })),
+        steps: (body.steps ?? []).map((step) => ({
+          index: step.index ?? 0,
+          type: step.type ?? "",
+          outcome: step.outcome === "would-run" ? "would-run" : "not-run",
+        })),
+      };
+    },
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
     cancelRun(
       workspaceId: string,
@@ -463,6 +720,41 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         undefined,
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
+    },
+    /** The active manual rules a person can run on one item (anyone who can edit the item may read them). */
+    async listManual(
+      workspaceId: string,
+      boardId: string,
+      itemId: string,
+    ): Promise<ManualAutomationRule[]> {
+      const rows = await api.get<
+        NonNullable<OperationResponse<"Automation.Rules.ListManual">>
+      >(
+        `${base(workspaceId)}/manual/${encodeURIComponent(itemId)}?${claim(boardId)}`,
+        quiet,
+      );
+      return rows.map((row) => ({ id: row.id ?? "", name: row.name ?? "" }));
+    },
+    /** Runs a manual rule on an item as the person who presses it; one press is one run (the key makes a retry one run). */
+    async runManual(
+      workspaceId: string,
+      ruleId: string,
+      itemId: string,
+    ): Promise<ManualAutomationRun> {
+      const row = await api.post<{
+        executionId?: string;
+        status?: string;
+        reason?: string | null;
+      }>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/run/${encodeURIComponent(itemId)}`,
+        undefined,
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+      return {
+        executionId: row.executionId ?? "",
+        status: runStatus(row.status as RunRow["status"]),
+        reason: row.reason ?? null,
+      };
     },
     async runs(
       boardId: string | null,

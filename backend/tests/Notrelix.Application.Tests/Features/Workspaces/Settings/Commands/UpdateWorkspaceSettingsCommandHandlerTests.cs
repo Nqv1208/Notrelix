@@ -1,6 +1,7 @@
 using DomainRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 using Notrelix.Application.Common.Auditing;
 using Notrelix.Domain.Common.Auditing;
+using Notrelix.Domain.Governance.Permissions;
 using Notrelix.Domain.Workspaces;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateWorkspaceSettings;
 
@@ -16,6 +17,14 @@ public class UpdateWorkspaceSettingsCommandHandlerTests : WorkspaceHandlerTestBa
     private void VerifyAudit(AuditSeverity severity, Times times) => _audit.Verify(a => a.RecordAsync(
         It.IsAny<Guid>(), It.IsAny<Guid>(), "UpdateWorkspaceSettings", It.IsAny<ResourceRef>(), It.IsAny<AuditMetadata>(),
         severity, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<AuditChange?>()), times);
+
+    [Fact]
+    public void Action_IsTheWorkspaceSettingsPermission_SoOwnerAndAdminMayChangeTheSwitches()
+    {
+        var command = new UpdateWorkspaceSettingsCommand(Guid.NewGuid(), false, true, "Member", 7, 1);
+
+        command.Action.Should().Be(PermissionAction.ManageWorkspaceSettings);
+    }
 
     [Fact]
     public async Task Handle_WithInvitationExpiryInRange_StoresTheExpiry()
@@ -47,6 +56,19 @@ public class UpdateWorkspaceSettingsCommandHandlerTests : WorkspaceHandlerTestBa
         workspace.Settings.InvitationExpiryDays.Should().Be(stored);
         workspace.Version.Should().Be(version);
         VerifyAudit(AuditSeverity.Info, Times.Never());
+    }
+
+    [Fact]
+    public async Task Handle_KeepsTheApiTokenCap_BecauseOnlyTheOwnerCommandChangesIt()
+    {
+        var workspace = CreateWorkspace();
+        workspace.UpdateSettings(workspace.Settings.WithApiTokenMaxLifetimeDays(60), TestUserId, TestNow);
+        SetupWorkspaces(workspace);
+
+        await CreateSut().Handle(new UpdateWorkspaceSettingsCommand(workspace.Id, false, true, "Member", 14, 2), CancellationToken.None);
+
+        workspace.Settings.InvitationExpiryDays.Should().Be(14);
+        workspace.Settings.ApiTokenMaxLifetimeDays.Should().Be(60);
     }
 
     [Fact]

@@ -74,6 +74,7 @@ export type ReportPending =
   | "layout"
   | "export"
   | "archive"
+  | "duplicate"
   | "restore"
   | "add";
 
@@ -129,6 +130,8 @@ export interface ReportDashboardSurfaceProps {
     spec: ReportWidgetSpec,
   ) => Promise<ReportWidgetDto | null>;
   readonly onArchive?: () => Promise<boolean>;
+  /** Dashboards: copies the dashboard into a private one the viewer owns. */
+  readonly onDuplicate?: () => Promise<boolean>;
   readonly onRestore?: () => Promise<boolean>;
 }
 
@@ -547,6 +550,16 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         <ReportGlyph name="share" />
         {c.share}
       </DropdownMenuItem>
+      {props.onDuplicate && !archived ? (
+        <DropdownMenuItem
+          onSelect={() => {
+            if (!pending.has("duplicate") && props.onDuplicate)
+              void run("duplicate", props.onDuplicate);
+          }}
+        >
+          {copy.dash.duplicate}
+        </DropdownMenuItem>
+      ) : null}
       {canEdit ? (
         <>
           <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
@@ -941,6 +954,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
           copy={copy}
           canEdit={canEdit}
           showLayouts={caps.layouts}
+          dashboard={caps.dashboards}
           applying={applying}
           failed={failed.has("layout")}
           onApplyLayout={(layout) => {
@@ -1119,6 +1133,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         assigneeName={assigneeName}
         dataAsOf={report.dataAsOf}
         timeZone={timeZone}
+        formats={caps.exportFormats}
         job={props.exportJob}
         starting={pending.has("export")}
         failed={failed.has("export")}

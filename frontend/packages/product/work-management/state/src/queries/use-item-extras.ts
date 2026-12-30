@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceQueryKey } from "@notrelix/query";
 import type { ItemLinkDto } from "../api/item-extras.api";
 import { useWorkManagementServices } from "../services";
+import { sendInItemLine } from "../mutations/card-command";
 import { neededVersion } from "../mutations/seen-version";
 import type {
   ItemChildItemDto,
@@ -101,6 +102,40 @@ export function useItemFollowing(itemId: string, workspaceId: string) {
     followers: query.data?.followers ?? [],
     setFollowing: set.mutate,
   };
+}
+
+const calendarLinksKey = (workspaceId: string, itemId: string) =>
+  workspaceQueryKey(
+    workspaceId,
+    "work-management",
+    "item-calendar-links",
+    itemId,
+  );
+
+/** Writes the item to a calendar binding; the links are read again when it settles. */
+export function usePushItemToCalendar(itemId: string, workspaceId: string) {
+  const { itemExtras } = useWorkManagementServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (integrationId: string) =>
+      itemExtras.pushToCalendar(workspaceId, itemId, integrationId),
+    onSettled: () =>
+      void queryClient.invalidateQueries({
+        queryKey: calendarLinksKey(workspaceId, itemId),
+      }),
+  });
+}
+
+/** How the workspace's calendar bindings stand to the item: empty unless the person manages integrations. */
+export function useItemCalendarLinks(itemId: string, workspaceId: string) {
+  const { itemExtras } = useWorkManagementServices();
+  const query = useQuery({
+    queryKey: calendarLinksKey(workspaceId, itemId),
+    queryFn: () => itemExtras.getCalendarLinks(workspaceId, itemId),
+    enabled: Boolean(itemId),
+    staleTime: 30_000,
+  });
+  return query.data ?? [];
 }
 
 const approvalsKey = (workspaceId: string, itemId: string) =>
@@ -322,12 +357,25 @@ export function useItemLifecycle(
       )?.version,
       itemId,
     );
+  const inLine = <T>(send: (version: number) => Promise<T>) =>
+    sendInItemLine(
+      queryClient,
+      {
+        workspaceId,
+        boardId,
+        cardId: itemId,
+        seenVersion: lifecycleVersion(),
+      },
+      send,
+    );
   const restore = useMutation({
-    mutationFn: () => itemExtras.restoreItem(itemId, lifecycleVersion()),
+    mutationFn: () =>
+      inLine((version) => itemExtras.restoreItem(itemId, version)),
     onSettled: refresh,
   });
   const reopen = useMutation({
-    mutationFn: () => itemExtras.reopenItem(itemId, lifecycleVersion()),
+    mutationFn: () =>
+      inLine((version) => itemExtras.reopenItem(itemId, version)),
     onSettled: refresh,
   });
   return {

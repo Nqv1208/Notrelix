@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -239,6 +241,8 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));
         services.AddScoped<IAccountDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IGovernanceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts,
+            Notrelix.Application.Features.Accounts.Members.AccountMembershipFactsProvider>();
 
         services.AddSingleton<IOptions<RlsOptions>>(Options.Create(new RlsOptions
         {
@@ -271,12 +275,16 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
 
         services.AddTransient<
             IRequestHandler<RenameAccountCommand, Notrelix.Application.Common.Models.Result>,
             RenameAccountCommandHandler>();
         services.AddScoped<AccountAdminChangeLog>();
         services.AddScoped<IActorLookupService, ActorLookupService>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Abstractions.IWorkspaceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IWorkspaceMemberFacts, Notrelix.Application.Features.Workspaces.Members.Services.WorkspaceMemberFacts>();
+        services.AddScoped<Notrelix.Application.Features.Governance.Public.Roles.ICustomRoleHolderFacts, Notrelix.Application.Features.Governance.Roles.CustomRoleHolderFacts>();
         services.AddTransient<
             IRequestHandler<ListAccountAuditQuery, Notrelix.Application.Common.Models.Result<AccountAuditPageDto>>,
             ListAccountAuditQueryHandler>();

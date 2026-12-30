@@ -370,6 +370,7 @@ export function AccountRoleEditorSurface({
     plan: e.failed.plan,
     archived: e.failed.archived,
     forbidden: e.failed.forbidden,
+    "billing-owner": e.failed.billingOwner,
     invalid: e.failed.invalid,
     failed: e.failed.failed,
   };

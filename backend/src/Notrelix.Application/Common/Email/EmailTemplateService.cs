@@ -54,6 +54,23 @@ public static class EmailTemplateService
         + SmallPrint("If this was you, no action is needed.")
         + Button("Open Notrelix", link);
 
+    /// <summary>The warning about the card on file; it names who can fix it and links to the billing page.</summary>
+    public static string PaymentMethodNotice(string userName, string headline, string detail, string cardLabel, string link) =>
+        Preheader(detail)
+        + Heading(headline)
+        + Paragraph($"Hi {userName},")
+        + Paragraph(detail)
+        + Facts([("Card", cardLabel)])
+        + Paragraph("People who manage billing can update it from Plans and billing.")
+        + Button("Open billing", link);
+
+    public static string BillingReminder(string userName, string headline, string detail, string link) =>
+        Preheader(detail)
+        + Heading(headline)
+        + Paragraph($"Hi {userName},")
+        + Paragraph(detail)
+        + Button("Open billing", link);
+
     /// <summary>The welcome mail; the "Open Notrelix" button is there only when the app address is known.</summary>
     public static string Welcome(string displayName, string? appUrl) =>
         Preheader("Welcome to Notrelix. Your account is ready.")

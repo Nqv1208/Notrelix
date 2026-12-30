@@ -108,6 +108,7 @@ export const copy = {
     nudge: "{{actor}} hỏi bạn tiến độ của {{title}}",
     formResponse: "Có phản hồi mới cho {{form}} trong {{title}}",
     formResponsePlain: "Có phản hồi biểu mẫu mới trong {{title}}",
+    connectionExpired: "{{title}} cần được uỷ quyền lại",
     system: "{{excerpt}}",
     systemPlain: "Bạn có một thông báo mới",
     chatConversation: "một cuộc trò chuyện",

@@ -2,6 +2,34 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { buildPagesZip, safeName, type ZipPage } from "../transfer/export-zip";
 
+/** Processor time this process has used, in microseconds; waiting for a busy machine does not count. */
+function used(): number {
+  const { user, system } = process.cpuUsage();
+  return user + system;
+}
+
+/** The long title is this many times the short one. */
+const TIMES = 32;
+/** Work in one pass costs about 32 times as much on the long title, quadratic work about 1,000 times. */
+const LIMIT = 180;
+
+/**
+ * How many times the short title's processor time `safeName` needs for the long one. A string cannot be counted, so
+ * this is measured, with much room on both sides of the limit. The two sizes take turns and the cheapest run of each
+ * is compared, so one disturbed run does not decide.
+ */
+function costOfLongTitle(titleOf: (length: number) => string): number {
+  const titles = [titleOf(1000), titleOf(1000 * TIMES)] as const;
+  const cheapest = [Infinity, Infinity] as [number, number];
+  for (let round = 0; round < 15; round += 1)
+    for (const which of [0, 1] as const) {
+      const before = used();
+      safeName(titles[which]);
+      cheapest[which] = Math.min(cheapest[which], used() - before);
+    }
+  return cheapest[1] / Math.max(cheapest[0], 1);
+}
+
 const page = (id: string, title: string, parentId: string | null): ZipPage => ({
   id,
   title,
@@ -109,15 +137,18 @@ describe("buildPagesZip", () => {
     expect(safeName("x".repeat(200))).toHaveLength(80);
   });
 
-  it("trims edge dots, keeps inner dots and stays fast on a long run of dots", () => {
+  it("trims edge dots, keeps inner dots and reads a long run of dots once", () => {
     expect(safeName("..a.b..")).toBe("a.b");
     // One pass, as before: a dot that a space shielded from the edge stays.
     expect(safeName(". ..a. .")).toBe("..a.");
     expect(safeName("...")).toBe("Untitled");
-    const started = performance.now();
-    expect(safeName(`${".".repeat(100_000)}a`)).toBe("a");
-    expect(safeName(`a${".".repeat(100_000)}a`)).toHaveLength(80);
-    expect(performance.now() - started).toBeLessThan(50);
+    // A pattern such as /\.+$/ starts again at every inner dot.
+    const inner = (dots: number) => `a${".".repeat(dots)}a`;
+    const leading = (dots: number) => `${".".repeat(dots)}a`;
+    for (const dots of [inner, leading])
+      expect(costOfLongTitle(dots)).toBeLessThan(LIMIT);
+    expect(safeName(inner(100_000))).toHaveLength(80);
+    expect(safeName(leading(100_000))).toBe("a");
   });
 
   it("reports progress and stops when cancelled", async () => {

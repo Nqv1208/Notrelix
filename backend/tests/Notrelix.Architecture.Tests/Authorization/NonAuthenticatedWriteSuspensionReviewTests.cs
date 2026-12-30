@@ -23,6 +23,8 @@ public sealed class NonAuthenticatedWriteSuspensionReviewTests
             "Refused: InvitationAcceptanceService admits a member only while the Account admits members (AccountMembershipFactsProviderTests).",
         ["DeclineInvitationByTokenCommand"] =
             "Allowed: it changes only the invitee's own invitation row and adds nothing to the Account.",
+        ["HandleBillingWebhookCommand"] =
+            "Allowed: a verified provider delivery is stored as a billing receipt only; it changes no Account content, no membership and no subscription state (state application is a later lane).",
         ["HandleCalendarWebhookCommand"] =
             "Allowed: it writes the Integrations receipt and the calendar link bookkeeping (sync hash, ETag), never a work item or a page.",
         ["HandleCallMediaWebhookCommand"] =

@@ -25,6 +25,7 @@ public static class AutomationTriggerValidator
             case "ItemDeleted":
             case "FormSubmitted":
             case "ItemAssigned":
+            case "Manual":
                 ValidateHasJsonConfig(trigger.Configuration);
                 break;
             default:

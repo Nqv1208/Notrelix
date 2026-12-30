@@ -1,6 +1,10 @@
+using Notrelix.Application.Features.Billing.Public;
+using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
+using Notrelix.Application.Features.Workspaces.Members;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 using Notrelix.Domain.Workspaces.Rules;
 
@@ -27,6 +31,7 @@ public record CreateWorkspaceCommand(
 public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceCommand, Result<Guid>>
 {
     public const string SlugTakenErrorCode = "workspaces.workspace.slug-taken";
+    public const string PlanLimitErrorCode = "workspaces.workspace.plan-limit";
 
     private readonly IWorkspaceDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
@@ -34,8 +39,15 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
     private readonly IWorkspaceGrantProjectionService _grantProjection;
 
     private readonly IAuditService _audit;
-    public CreateWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IAuditService audit)
+    private readonly IBillingCapabilityFacts _billing;
+    private readonly IBillingSeatGate _seatGate;
+
+    public CreateWorkspaceCommandHandler(
+        IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider,
+        IWorkspaceGrantProjectionService grantProjection, IAuditService audit, IBillingCapabilityFacts billing, IBillingSeatGate seatGate)
     {
+        _seatGate = seatGate;
+        _billing = billing;
         _audit = audit;
         _context = context;
         _requestContext = requestContext;
@@ -46,6 +58,15 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
     public async Task<Result<Guid>> Handle(CreateWorkspaceCommand request, CancellationToken ct)
     {
         var accountId = _requestContext.RequireAccountId();
+
+        // The creator becomes the first member. Someone who works in no workspace of the account yet takes a member seat like
+        // anybody who joins. The seat is asked first: it serialises the account, so two workspaces created at once cannot
+        // both take the last place either.
+        var seat = await _seatGate.AdmitAsync(accountId, workspaceId: null, _requestContext.UserId, asGuest: false, ct);
+        if (!seat.IsAllowed)
+            throw MemberSeatRefusal.Of(seat, asGuest: false);
+        await EnsureWithinPlanLimitAsync(accountId, ct);
+
         var finalSlug = string.IsNullOrWhiteSpace(request.Slug)
             ? await DeriveSlugAsync(accountId, request.Name, ct)
             : await EnsureChosenSlugFreeAsync(accountId, request.Slug, ct);
@@ -75,6 +96,34 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
             null, new { status = creationResult.Workspace.Status.ToString(), slug = finalSlug }, ct);
 
         return Result<Guid>.Success(creationResult.Workspace.Id);
+    }
+
+    // The account's plan caps how many workspaces it may hold. Billing that cannot answer refuses the
+    // request (503) instead of letting it through; a cancelled request stays a cancellation.
+    private async Task EnsureWithinPlanLimitAsync(Guid accountId, CancellationToken ct)
+    {
+        BillingCapabilityFact? fact;
+        try
+        {
+            fact = await _billing.GetCapabilityAsync(accountId, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new BillingUnavailableException(ex);
+        }
+
+        if (fact is null)
+            throw new BillingUnavailableException();
+        if (fact.WhyRefused() is { } refusal)
+        {
+            var allowed = fact.Limit ?? 0;
+            throw new UnprocessableException(
+                $"Your plan allows {allowed} {(allowed == 1 ? "workspace" : "workspaces")}. Upgrade the plan to create another.",
+                PlanLimitErrorCode)
+            {
+                Extensions = BillingRefusalReasons.Details(refusal),
+            };
+        }
     }
 
     // The slug is derived from the name when the caller chose none. The derived address must satisfy the

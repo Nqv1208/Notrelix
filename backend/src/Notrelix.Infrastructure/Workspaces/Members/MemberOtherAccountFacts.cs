@@ -15,4 +15,9 @@ public sealed class MemberOtherAccountFacts : IMemberOtherAccountFacts
         _context.Database
             .SqlQuery<bool>($"SELECT ops.member_active_elsewhere({accountId}, {workspaceId}, {userId}) AS \"Value\"")
             .SingleAsync(cancellationToken);
+
+    public Task<bool> IsResetProtectedAsync(Guid workspaceId, Guid userId, CancellationToken cancellationToken) =>
+        _context.Database
+            .SqlQuery<bool>($"SELECT ops.member_reset_protected({workspaceId}, {userId}) AS \"Value\"")
+            .SingleAsync(cancellationToken);
 }

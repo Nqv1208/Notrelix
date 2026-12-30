@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using MediatR;
@@ -259,6 +260,8 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
 
         services.AddSingleton<ICurrentTenantContext>(tenant);
         services.AddSingleton(clockMock.Object);
+        // The hosted workers read the environment; Testing keeps the billing lifecycle worker off in this host.
+        services.AddSingleton(Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Testing"));
         services.AddScoped<ApplicationDbContext>(sp =>
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));
         // The consume pipeline and the dispatcher choose the worker principal per scope; this host supplies
@@ -346,6 +349,9 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
         services.AddTransient<
             IRequestHandler<CreateWorkspaceCommand, Notrelix.Application.Common.Models.Result<Guid>>,
             CreateWorkspaceCommandHandler>();
+        // The test is about telemetry, not the plan: Billing grants every capability here.
+        services.AddSingleton<Notrelix.Application.Features.Billing.Public.Facts.IBillingCapabilityFacts, Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts>();
+        services.AddSingleton(Notrelix.Integration.Tests.Workspaces.SeatGates.AlwaysAdmit);
 
         return services.BuildServiceProvider();
     }
@@ -413,6 +419,7 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
 
         services.AddScoped<ApplicationDbContext>(sp =>

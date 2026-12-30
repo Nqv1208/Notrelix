@@ -18,6 +18,58 @@ function setup(persona: MockPersona = "owner") {
   return createWorkspaceAutomationsApi(client);
 }
 
+describe("a board schedule in the mock world", () => {
+  const schedule = {
+    repeat: "weekly",
+    time: "09:00",
+    timeZone: "Asia/Ho_Chi_Minh",
+    days: [1, 3],
+    missed: "skip",
+  } as const;
+  const rule = (overrides: Record<string, unknown> = {}) => ({
+    name: "Morning sweep",
+    trigger: "ScheduleTrigger" as const,
+    boardId,
+    schedule,
+    conditions: [],
+    actions: [{ type: "ChangeStatus" as const, optionId: "option-1" }],
+    ...overrides,
+  });
+
+  it("saves a board schedule, reads it back and takes an edit as a new version", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule());
+    const [saved] = await api.list(workspaceId, boardId);
+    expect(saved).toMatchObject({ id, trigger: "ScheduleTrigger", schedule });
+    await api.update(
+      workspaceId,
+      boardId,
+      id,
+      rule({ schedule: { ...schedule, repeat: "daily", days: [] } }),
+      1,
+    );
+    const [edited] = await api.list(workspaceId, boardId);
+    expect(edited).toMatchObject({
+      version: 2,
+      schedule: { repeat: "daily", time: "09:00", days: [] },
+    });
+  });
+
+  it("refuses a schedule the producer would refuse", async () => {
+    const api = setup();
+    for (const bad of [
+      { ...schedule, time: "9am" },
+      { ...schedule, timeZone: "Nowhere/Land" },
+      { ...schedule, days: [] },
+      { ...schedule, days: [8] },
+    ])
+      await expect(
+        api.create(workspaceId, rule({ schedule: bad })),
+      ).rejects.toBeDefined();
+    expect(await api.list(workspaceId, boardId)).toEqual([]);
+  });
+});
+
 describe("workspace automation rules in the mock world", () => {
   it("creates a rule with conditions and ordered actions, turns it on and off, edits it into a new version and deletes it", async () => {
     const api = setup();
@@ -349,5 +401,86 @@ describe("workspace automation rules in the mock world", () => {
     expect(
       (await api.listAll(workspaceId)).find((r) => r.id === id)?.enabled,
     ).toBe(true);
+  });
+});
+
+describe("test-running a rule in the mock world", () => {
+  const rule = {
+    name: "Hand over",
+    trigger: "ItemCreated" as const,
+    boardId,
+    conditions: [],
+    actions: [
+      { type: "ChangeStatus" as const, optionId: "option-1" },
+      { type: "AssignPerson" as const, userId: "user-1" },
+    ],
+  };
+
+  it("lists the steps for a sample card and creates no run, even for a rule that is off", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule);
+    const result = await api.testRun(workspaceId, boardId, id, "item-1");
+    expect(result.outcome).toBe("would-run");
+    expect(result.steps.map((step) => [step.type, step.outcome])).toEqual([
+      ["ChangeStatus", "would-run"],
+      ["AssignPerson", "would-run"],
+    ]);
+    expect(await api.runs(boardId, id)).toEqual([]);
+  });
+
+  it("needs the sample card for a board rule, and closes to a member who cannot manage the board's rules", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule);
+    await expect(
+      api.testRun(workspaceId, boardId, id, null),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Test_ItemRequired" });
+    await expect(
+      setup("viewer").testRun(workspaceId, boardId, id, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+  });
+});
+
+describe("running a manual rule by hand in the mock world", () => {
+  const manual = {
+    name: "Hand over",
+    trigger: "Manual" as const,
+    boardId,
+    conditions: [],
+    actions: [{ type: "ChangeStatus" as const, optionId: "option-1" }],
+  };
+
+  it("lists only an active manual rule of the board and one press makes one queued run", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, manual);
+    expect(await api.listManual(workspaceId, boardId, "item-1")).toEqual([]);
+
+    await api.setEnabled(workspaceId, boardId, id, true, 1);
+    expect(await api.listManual(workspaceId, boardId, "item-1")).toEqual([
+      { id, name: "Hand over" },
+    ]);
+
+    const run = await api.runManual(workspaceId, id, "item-1");
+    expect(run).toMatchObject({ status: "queued", reason: null });
+    expect(await api.runs(boardId, id)).toHaveLength(1);
+  });
+
+  it("refuses a manual rule without a board, a rule that is off, and a person who cannot edit the item", async () => {
+    const api = setup();
+    await expect(
+      api.create(workspaceId, { ...manual, boardId: undefined as never }),
+    ).rejects.toBeDefined();
+
+    const id = await api.create(workspaceId, manual);
+    await expect(
+      api.runManual(workspaceId, id, "item-1"),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Manual_RuleNotActive" });
+
+    const viewer = setup("viewer");
+    await expect(
+      viewer.listManual(workspaceId, boardId, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+    await expect(
+      viewer.runManual(workspaceId, id, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
   });
 });

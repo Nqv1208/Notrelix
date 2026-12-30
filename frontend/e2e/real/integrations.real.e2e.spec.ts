@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
-import { createServer, type IncomingHttpHeaders } from "node:http";
-import type { AddressInfo } from "node:net";
+import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import { isIPv4, type AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import {
   apiRead,
@@ -17,6 +18,48 @@ interface Received {
   readonly body: string;
 }
 
+/**
+ * Where `host.docker.internal` leads to: the gateway of Docker's default network. Docker is asked, because Node leaves
+ * the `docker0` interface out of its list while no container uses that network.
+ */
+function dockerGateway(): string {
+  const gateways = execFileSync(
+    "docker",
+    [
+      "network",
+      "inspect",
+      "bridge",
+      "--format",
+      "{{range .IPAM.Config}}{{println .Gateway}}{{end}}",
+    ],
+    { encoding: "utf8" },
+  );
+  const gateway = gateways.split("\n").find((line) => isIPv4(line.trim()));
+  if (!gateway) throw new Error("Docker's default network has no gateway.");
+  return gateway.trim();
+}
+
+/**
+ * Listens only on that address, so nothing else on the network reaches the receiver. Docker Desktop keeps the address
+ * inside its own machine and forwards to the loopback instead.
+ */
+async function listenForDocker(server: Server): Promise<void> {
+  const listen = (host: string) =>
+    new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, host, () => {
+        server.off("error", reject);
+        resolve();
+      });
+    });
+  try {
+    await listen(dockerGateway());
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EADDRNOTAVAIL") throw error;
+    await listen("127.0.0.1");
+  }
+}
+
 /** A receiver on this machine: the backend (in Docker) reaches it as host.docker.internal. */
 async function startReceiver() {
   const received: Received[] = [];
@@ -31,7 +74,7 @@ async function startReceiver() {
       response.writeHead(204).end();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
+  await listenForDocker(server);
   const { port } = server.address() as AddressInfo;
   return {
     received,
@@ -207,5 +250,103 @@ test("an admin connects an outgoing webhook, sends a test that arrives signed, p
     ).toHaveCount(0);
   } finally {
     await receiver.close();
+  }
+});
+
+test("the open page follows what another admin does, catches up after the connection dropped, and tells a member nothing (UC-INT-K04)", async ({
+  browser,
+  page,
+}) => {
+  await signIn(page, realUsers.workspaceAdmin);
+  const workspace = await findWorkspace(page, "Workspace 3");
+  const contexts = [await browser.newContext(), await browser.newContext()];
+  const [owner, guest] = await Promise.all(
+    contexts.map((context) => context.newPage()),
+  );
+  const integrations = `/workspaces/${workspace.id}/integrations`;
+  let connectionId: string | null = null;
+  try {
+    // The live socket of the owner's page, so the test can drop it.
+    const drops: (() => Promise<void>)[] = [];
+    let blocked = false;
+    await owner!.routeWebSocket(/\/realtime/, (ws) => {
+      if (blocked) return void ws.close({ code: 1012, reason: "e2e drop" });
+      const server = ws.connectToServer();
+      drops.push(async () => {
+        await ws.close({ code: 1012, reason: "e2e drop" });
+        await server.close();
+      });
+    });
+    const guestFrames: string[] = [];
+    guest!.on("websocket", (socket) =>
+      socket.on("framereceived", (frame) =>
+        guestFrames.push(String(frame.payload)),
+      ),
+    );
+    await signIn(owner!, realUsers.workspaceOwner);
+    await signIn(guest!, realUsers.workspaceGuest);
+    await guest!.goto(`/workspaces/${workspace.id}`);
+    await owner!.goto(integrations);
+    await expect(
+      owner!.getByRole("heading", { level: 2, name: "Integrations" }),
+    ).toBeVisible();
+    await owner!.evaluate(() => {
+      (window as { sameDocument?: boolean }).sameDocument = true;
+    });
+
+    // The admin connects a webhook: its row appears on the owner's page.
+    const created = await apiWrite<{ connection: { id: string } }>(
+      page,
+      "POST",
+      `/workspaces/${workspace.id}/integrations/webhooks`,
+      { url: `http://host.docker.internal:9/live-${Date.now()}` },
+    );
+    expect(created.status).toBeLessThan(300);
+    connectionId = created.data!.connection.id;
+    const row = owner!
+      .getByRole("table", { name: /Integrations in use/ })
+      .getByRole("row", { name: /Outgoing webhook/ });
+    await expect(row).toBeVisible({ timeout: 20_000 });
+
+    // The admin pauses it: the same row says so.
+    const paused = await apiWrite(
+      page,
+      "POST",
+      `/workspaces/${workspace.id}/integrations/${connectionId}/pause`,
+      {},
+    );
+    expect(paused.status).toBeLessThan(300);
+    await expect(row.getByText("Paused")).toBeVisible({ timeout: 20_000 });
+
+    // The change happens while the owner's socket is down: the page reads it again when the socket is back.
+    blocked = true;
+    await Promise.all(drops.map((drop) => drop()));
+    const resumed = await apiWrite(
+      page,
+      "POST",
+      `/workspaces/${workspace.id}/integrations/${connectionId}/resume`,
+      {},
+    );
+    expect(resumed.status).toBeLessThan(300);
+    await expect(row.getByText("Paused")).toBeVisible();
+    blocked = false;
+    await expect(row.getByText("Paused")).toHaveCount(0, { timeout: 60_000 });
+
+    expect(
+      await owner!.evaluate(
+        () => (window as { sameDocument?: boolean }).sameDocument,
+      ),
+    ).toBe(true);
+    // A Guest has a socket of their own and never hears about the integrations.
+    expect(guestFrames.length).toBeGreaterThan(0);
+    expect(guestFrames.join("\n")).not.toContain("integration.changed");
+  } finally {
+    if (connectionId)
+      await apiWrite(
+        page,
+        "DELETE",
+        `/workspaces/${workspace.id}/integrations/${connectionId}`,
+      );
+    await Promise.all(contexts.map((context) => context.close()));
   }
 });

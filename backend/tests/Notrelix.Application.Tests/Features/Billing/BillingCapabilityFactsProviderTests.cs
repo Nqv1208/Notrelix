@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Plans;
@@ -33,13 +34,15 @@ public class BillingCapabilityFactsProviderTests
         _contextMock.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(new List<Subscription>()).Object);
         _contextMock.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(TestBaselinePlans.All()).Object);
         _usageReader
-            .Setup(r => r.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetAccountUsageAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(0, 0, 0));
         _sut = new BillingCapabilityFactsProvider(
             _contextMock.Object,
-            _clockMock.Object,
             _usageReader.Object,
-            new BillingPlanResolver(_contextMock.Object, _clockMock.Object, new BillingPlanCatalogReader(_contextMock.Object)));
+            new BillingLimitResolver(
+                _contextMock.Object,
+                _clockMock.Object,
+                new BillingPlanResolver(_contextMock.Object, _clockMock.Object, new BillingPlanCatalogReader(_contextMock.Object))));
     }
 
     private void SetupEntitlements(params Entitlement[] entitlements)
@@ -77,20 +80,7 @@ public class BillingCapabilityFactsProviderTests
             AccountId, workspaceId, BillingCapabilityCode.AutomationRule,
             delta, Guid.CreateVersion7(), null, null, TestNow);
 
-    /// <summary>
-    /// Entitlement.Create does not maintain audit timestamps, so precedence
-    /// tests set CreatedAt explicitly to prove ordering that is independent
-    /// of identity.
-    /// </summary>
-    private static Entitlement WithCreatedAt(Entitlement entitlement, DateTimeOffset createdAt)
-    {
-        typeof(AuditableEntity)
-            .GetProperty(nameof(AuditableEntity.CreatedAt))!
-            .GetSetMethod(true)!
-            .Invoke(entitlement, [createdAt]);
-        return entitlement;
-    }
-
+    /// <summary>Identities follow the clock, so a test that separates the date from the identity sets the identity.</summary>
     private static Entitlement WithId(Entitlement entitlement, Guid id)
     {
         typeof(Entity)
@@ -276,12 +266,12 @@ public class BillingCapabilityFactsProviderTests
         // TAC-BI-001 precedence: a workspace-targeted grant wins solely by
         // scope, not by age. The account-scoped grant is newer yet loses.
         SetupEntitlements(
-            WithCreatedAt(ActiveEntitlement(limit: 5), TestNow),
-            WithCreatedAt(ActiveEntitlement(
+            ActiveEntitlement(limit: 5),
+            ActiveEntitlement(
                 limit: 10,
                 createdAt: TestNow.AddDays(-2),
                 targetScope: EntitlementTargetScope.Workspace,
-                targetWorkspaceId: WorkspaceId), TestNow.AddDays(-2)));
+                targetWorkspaceId: WorkspaceId));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(
@@ -295,10 +285,11 @@ public class BillingCapabilityFactsProviderTests
     [Fact]
     public async Task GetCapability_NewestGrant_Wins_WithinSameScope()
     {
-        // TAC-BI-001 precedence: within one scope the newest grant applies.
+        // TAC-BI-001 precedence: within one scope the newest grant applies, also
+        // when the older one has the larger identity.
         SetupEntitlements(
-            WithCreatedAt(ActiveEntitlement(limit: 5), TestNow.AddDays(-3)),
-            WithCreatedAt(ActiveEntitlement(limit: 10), TestNow.AddDays(-1)));
+            WithId(ActiveEntitlement(limit: 5, createdAt: TestNow.AddDays(-3)), Guid.Parse("00000000-0000-0000-0000-000000000003")),
+            WithId(ActiveEntitlement(limit: 10, createdAt: TestNow.AddDays(-1)), Guid.Parse("00000000-0000-0000-0000-000000000001")));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(
@@ -314,8 +305,8 @@ public class BillingCapabilityFactsProviderTests
         // larger identity wins so the choice stays deterministic and never an
         // arbitrary first row.
         SetupEntitlements(
-            WithId(WithCreatedAt(ActiveEntitlement(limit: 5, createdAt: TestNow), TestNow), Guid.Parse("00000000-0000-0000-0000-000000000001")),
-            WithId(WithCreatedAt(ActiveEntitlement(limit: 10, createdAt: TestNow), TestNow), Guid.Parse("00000000-0000-0000-0000-000000000003")));
+            WithId(ActiveEntitlement(limit: 5, createdAt: TestNow), Guid.Parse("00000000-0000-0000-0000-000000000001")),
+            WithId(ActiveEntitlement(limit: 10, createdAt: TestNow), Guid.Parse("00000000-0000-0000-0000-000000000003")));
         SetupUsage();
 
         var fact = await _sut.GetCapabilityAsync(
@@ -454,5 +445,40 @@ public class BillingCapabilityFactsProviderTests
         fact!.IsAvailable.Should().BeFalse();
         fact.Used.Should().Be(10);
         fact.Remaining.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task WorkspaceCount_on_the_free_plan_allows_one_workspace(int existing, bool available)
+    {
+        SetupEntitlements();
+        SetupUsage();
+        _usageReader.Setup(r => r.CountWorkspacesAsync(AccountId, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+
+        var fact = await _sut.GetCapabilityAsync(AccountId, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, CancellationToken.None);
+
+        Assert.NotNull(fact);
+        Assert.Equal(available, fact!.IsAvailable);
+        Assert.Equal(1, fact.Limit);
+        Assert.Equal(existing, fact.Used);
+    }
+
+    [Theory]
+    [InlineData(2, true, null)]
+    [InlineData(3, false, BillingRefusal.LimitReached)]
+    public async Task ConnectionCount_on_the_free_plan_allows_three_live_connections_in_a_workspace(int live, bool available, BillingRefusal? reason)
+    {
+        SetupEntitlements();
+        SetupUsage();
+        _usageReader.Setup(r => r.CountConnectionsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync(live);
+
+        var fact = await _sut.GetCapabilityAsync(AccountId, WorkspaceId, BillingCapabilityCode.ConnectionCount, 1, CancellationToken.None);
+
+        Assert.NotNull(fact);
+        Assert.Equal(available, fact!.IsAvailable);
+        Assert.Equal(3, fact.Limit);
+        Assert.Equal(live, fact.Used);
+        Assert.Equal(reason, fact.WhyRefused());
     }
 }

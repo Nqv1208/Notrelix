@@ -9,7 +9,7 @@ import {
 test.use({ viewport: { width: 1440, height: 900 } });
 test.setTimeout(180_000);
 
-const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:58000/api/v1";
+const apiUrl = process.env.VITE_API_URL ?? "http://127.0.0.1:28000/api/v1";
 
 test("an owner writes a document, renames it, reloads it and shares it with a member; a guest sees it only once shared", async ({
   browser,

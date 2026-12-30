@@ -53,3 +53,32 @@ describe("The linked pages of an item (UC-WM-R05)", () => {
     });
   });
 });
+
+describe("The pages offered to link to an item (UC-WM-R05)", () => {
+  it("reads every cursor page of the workspace's pages and sorts them by title", async () => {
+    const answers = [
+      {
+        items: [
+          { id: "p-2", title: " Migration plan ", parentTitle: "ERP" },
+          { id: "p-3", title: null },
+        ],
+        nextCursor: "after p-3",
+      },
+      { items: [{ id: "p-1", title: "Audit notes" }], nextCursor: null },
+    ];
+    const get = vi.fn(async (_url: string) => answers.shift());
+    const pages = await createItemExtrasApi({
+      api: { get },
+    } as unknown as NotrelixClient).listWorkspacePages("ws-1");
+
+    expect(get.mock.calls.map(([url]) => url)).toEqual([
+      "/workspaces/ws-1/pages?limit=200",
+      "/workspaces/ws-1/pages?limit=200&cursor=after+p-3",
+    ]);
+    expect(pages).toEqual([
+      { id: "p-3", title: "" },
+      { id: "p-1", title: "Audit notes" },
+      { id: "p-2", title: "Migration plan", parentTitle: "ERP" },
+    ]);
+  });
+});

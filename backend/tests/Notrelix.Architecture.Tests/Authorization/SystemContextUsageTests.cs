@@ -46,6 +46,8 @@ public class SystemContextUsageTests
         "RestoreSavedFilter.cs",
         "RevokeResourcePermissionCommand.cs",
         "ListCustomRolesQuery.cs",
+        "WorkspaceMemberFacts.cs",
+        "CustomRoleHolderFacts.cs",
         "UpdateCustomRoleCommand.cs",
         "ArchiveCustomRoleCommand.cs",
         "GetCustomRoleUsageQuery.cs",
@@ -72,6 +74,7 @@ public class SystemContextUsageTests
         "PublicFormScope.cs",
         "InviteeInvitations.cs",
         "PublicShareLinkFacts.cs",
+        "WorkItemProjectionSourceService.cs",
     ];
 
     [Fact]

@@ -38,6 +38,7 @@ vi.mock("@notrelix/features-workspace", () => ({
   },
 }));
 
+import { integrationsKeys } from "../../routes/workspaces/$workspaceId/integrations/use-integrations";
 import { RealtimeLifecycle } from "../realtime-lifecycle";
 
 const WS = "ws-a";
@@ -406,5 +407,63 @@ describe("RealtimeLifecycle: Chat streams (UC-CHT-C01, C02, C06, C09)", () => {
     expect(
       subscribeFrames(socket).filter((id) => id === `channel:${CH}`).length,
     ).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("RealtimeLifecycle: the Integrations page (UC-INT-K04)", () => {
+  const changed = (
+    eventId: string,
+    streamVersion: number,
+    workspaceId: string,
+  ) =>
+    frame({
+      type: "event",
+      subscriptionId: "user:1",
+      schemaVersion: 1,
+      eventId,
+      eventType: "integration.changed",
+      changeKind: "integration.changed",
+      streamKey: "user:notifications:1",
+      streamVersion,
+      resourceKind: "notifications",
+      resourceId: "1",
+      workspaceId,
+      correlationId: eventId,
+      occurredAt: "2026-12-25T04:00:00.000Z",
+      payload: {},
+    });
+  const stale = (workspaceId: string) =>
+    queryClient.getQueryState([...integrationsKeys.all(workspaceId), "list"])
+      ?.isInvalidated;
+
+  /** The acknowledged stream with a fresh page: the acknowledgement itself makes the page read once. */
+  async function openPage() {
+    const socket = await openSocket(0);
+    await act(async () => socket.onmessage?.(userSubscribed("1")));
+    await flush();
+    queryClient.setQueryData([...integrationsKeys.all(WS), "list"], []);
+    return socket;
+  }
+
+  it("reads the open page again on a frame, and leaves it alone for a late frame of the previous workspace", async () => {
+    const socket = await openPage();
+    await act(async () => socket.onmessage?.(changed("i-1", 1, "ws-b")));
+    await flush();
+    expect(stale(WS)).toBe(false);
+
+    await act(async () => socket.onmessage?.(changed("i-2", 2, WS)));
+    await flush();
+    expect(stale(WS)).toBe(true);
+  });
+
+  it("reads the page again after a gap on the per-user stream, whatever the lost frames said", async () => {
+    const socket = await openPage();
+    await act(async () => socket.onmessage?.(changed("i-1", 1, "ws-b")));
+    await flush();
+    expect(stale(WS)).toBe(false);
+
+    await act(async () => socket.onmessage?.(changed("i-5", 5, "ws-b")));
+    await flush();
+    expect(stale(WS)).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { workspaceQueryKey } from "@notrelix/query";
 import type {
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationCheckResult,
+  WorkspaceAutomationTestResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationWriteResult,
   WorkspaceRuleInvalidArea,
@@ -46,6 +47,14 @@ function brokenReferencesOf(
 /** The stable code of the plan limit Billing refuses an enable with. */
 const PLAN_LIMIT_CODE = "Billing_Usage_FeatureLimitExceeded";
 
+/** The four ways a Slack action's connection is refused at save, each told beside the connection. */
+const SLACK_REFUSALS: Readonly<Record<string, WorkspaceRuleInvalidArea>> = {
+  Automation_Action_SlackConnectionNotFound: "slack-not-found",
+  Automation_Action_SlackConnectionNotActive: "slack-not-active",
+  Automation_Action_SlackConnectionExpired: "slack-expired",
+  Automation_Action_SlackConnectionNotGranted: "slack-not-granted",
+};
+
 /** Which part of the rule form a rejected write belongs to, from the server's property names or its rule code. */
 function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
   const code = String((error as { ruleCode?: unknown } | null)?.ruleCode ?? "");
@@ -53,8 +62,14 @@ function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
     return "secret";
   if (code === "Automation_Trigger_NotRunnable") return "trigger-unavailable";
   if (code === "Automation_Action_NotRunnable") return "action-unavailable";
+  const slack = SLACK_REFUSALS[code];
+  if (slack) return slack;
+  if (code === "Automation_ActionValidator_InvalidSlackMessageJson")
+    return "slack-message";
   if (code === "Automation_Rule_NameCannotBeEmpty") return "name";
   if (code === "Automation_Rule_MustHaveTrigger") return "trigger";
+  if (code === "Automation_TriggerValidator_InvalidScheduleTriggerJson")
+    return "trigger";
   if (
     code.startsWith("Automation_Action_") ||
     code === "Automation_Rule_MustHaveAction"
@@ -179,6 +194,13 @@ export function useWorkspaceAutomations(
     queryFn: () => workspaceAutomations.list(workspaceId, boardId),
     enabled: Boolean(workspaceId && boardId && allowed),
     staleTime: 0,
+    retry: false,
+  });
+  const teams = useQuery({
+    queryKey: workspaceQueryKey(workspaceId, "automation", "teams"),
+    queryFn: () => workspaceAutomations.listTeams(workspaceId),
+    enabled: Boolean(workspaceId && allowed),
+    staleTime: 60_000,
     retry: false,
   });
   const runs = useQuery({
@@ -425,6 +447,37 @@ export function useWorkspaceAutomations(
     [workspaceAutomations, workspaceId, boardId],
   );
 
+  /** UC-AUT-G06: a dry run of the rule for a sample item; it changes nothing. */
+  const testRun = useCallback(
+    async (
+      ruleId: string,
+      itemId: string | null,
+    ): Promise<WorkspaceAutomationTestResult> => {
+      try {
+        return {
+          ok: true,
+          ...(await workspaceAutomations.testRun(
+            workspaceId,
+            boardId,
+            ruleId,
+            itemId,
+          )),
+        };
+      } catch (error) {
+        if (
+          (error as { ruleCode?: unknown } | null)?.ruleCode ===
+          "Automation_Test_ItemRequired"
+        )
+          return { ok: false, reason: "item-required" };
+        const kind = errorKind(error);
+        if (kind === "forbidden") return { ok: false, reason: "forbidden" };
+        if (kind === "not_found") return { ok: false, reason: "not-found" };
+        return { ok: false, reason: "failed" };
+      }
+    },
+    [workspaceAutomations, workspaceId, boardId],
+  );
+
   const cancelRun = useCallback(
     async (
       ruleId: string,
@@ -469,6 +522,7 @@ export function useWorkspaceAutomations(
 
   const forbidden = errorKind(rules.error) === "forbidden";
   return {
+    teams: teams.data ?? [],
     rules: rules.data ?? [],
     isLoading: rules.isLoading,
     isError: rules.isError && !forbidden,
@@ -480,6 +534,7 @@ export function useWorkspaceAutomations(
     setEnabled,
     setRunner,
     check,
+    testRun,
     cancelRun,
     rerunStep,
     restore,

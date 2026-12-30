@@ -1,11 +1,19 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.API;
+using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Domain.Operators;
+using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing;
+using Notrelix.Infrastructure.Data;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Rls;
 using Notrelix.Testing.Application.Fakes;
@@ -28,6 +36,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
     private const string Denied = "42501";
 
     private readonly AppRoleTestContainer _fixture;
+    private readonly string _files = Path.Combine(Path.GetTempPath(), $"notrelix-operator-{Guid.NewGuid():N}");
     private WebApplicationFactory<Program> _host = null!;
     private AppRoleTenant _tenant = null!;
     private Guid _operatorId;
@@ -37,7 +46,8 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _fixture.ResetAsync();
-        _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        _host = AppRoleHost.CreateFactory(
+            _fixture, _fixture.AppConnectionString, new Dictionary<string, string?> { ["Storage:BasePath"] = _files });
 
         string hash;
         using (var scope = _host.Services.CreateScope())
@@ -53,11 +63,13 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         }
 
         _tenant = await AppRoleTenants.SeedAsync(_fixture, "operator-tenant@example.com", "Optenant", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _tenant);
     }
 
     public Task DisposeAsync()
     {
         _host.Dispose();
+        if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
         return Task.CompletedTask;
     }
 
@@ -264,8 +276,8 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         readable.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo(
         [
             "account.accounts", "billing.entitlements", "billing.plan_limits", "billing.plan_prices", "billing.plans",
-            "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit",
-        ], "the operator reads account identity and commercial billing state, nothing else");
+            "billing.sales_requests", "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit",
+        ], "the operator reads account identity and commercial billing state (the contact-sales requests are such state: ids and a time, no tenant content), nothing else");
     }
 
     [Fact]
@@ -497,6 +509,71 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         audit.EnumerateArray().Select(e => e.GetProperty("action").GetString()).Should().BeEquivalentTo(["subscription.change-plan", "subscription.terminate"]);
     }
 
+    private sealed class FixedClock(DateTimeOffset now) : IDateTimeProvider
+    {
+        public DateTimeOffset UtcNow { get; } = now;
+    }
+
+    /// <summary>One pass of the subscription lifecycle worker on its own login, at the given time.</summary>
+    private async Task<BillingLifecycleRunSummary> LifecyclePassAsync(DateTimeOffset at)
+    {
+        using var host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
+        {
+            [BillingLifecycleOptions.SectionName + ":Enabled"] = "false",
+        }).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDateTimeProvider>();
+            services.AddSingleton<IDateTimeProvider>(new FixedClock(at));
+        }));
+        await using var scope = host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<BillingLifecycleRunner>().RunOnceAsync(100, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData("enterprise", false)]
+    [InlineData("pro", true)]
+    public async Task A_plan_the_operator_gives_outlives_the_free_month_or_the_trial_it_found(string family, bool onTrial)
+    {
+        // The worker gives every account a Free month; the Owner of one of them has started a trial.
+        (await LifecyclePassAsync(DateTimeOffset.UtcNow)).Created.Should().BeGreaterThanOrEqualTo(1);
+        if (onTrial)
+        {
+            using var tenant = As(TenantToken());
+            using var start = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/workspaces/{_tenant.WorkspaceId}/billing/trial")
+            {
+                Content = JsonContent.Create(new { planCode = family }),
+            };
+            start.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            var trial = await tenant.SendAsync(start);
+            trial.IsSuccessStatusCode.Should().BeTrue(await trial.Content.ReadAsStringAsync());
+        }
+
+        using var op = As(await SignInAsync());
+        var url = $"/operator/v1/accounts/{_tenant.AccountId}/billing";
+        var found = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        found.GetProperty("status").GetString().Should().Be(onTrial ? "Trialing" : "Active");
+        found.GetProperty("endsEarly").GetBoolean().Should().Be(onTrial, "a Free month is renewed, a trial is not");
+        var foundEnd = found.GetProperty("currentPeriodEnd").GetDateTimeOffset();
+        var plan = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
+            .Single(p => p.GetProperty("familyKey").GetString() == family && p.GetProperty("revision").GetInt32() == 1);
+
+        var change = await op.PutAsJsonAsync(url + "/plan", new { planId = plan.GetProperty("id").GetGuid(), reason = "contract" });
+        change.StatusCode.Should().Be(HttpStatusCode.OK, await change.Content.ReadAsStringAsync());
+
+        // The month or the trial that the operator found is over, and the worker runs.
+        var pass = await LifecyclePassAsync(foundEnd.AddDays(1));
+
+        (pass.Expired, pass.TrialsEnded, pass.Failed).Should().Be((0, 0, 0));
+        var kept = (await GetJsonAsync(op, url)).GetProperty("subscription");
+        kept.GetProperty("status").GetString().Should().Be("Active");
+        kept.GetProperty("endsEarly").GetBoolean().Should().BeFalse();
+        kept.GetProperty("planId").GetGuid().Should().Be(plan.GetProperty("id").GetGuid());
+        kept.GetProperty("currentPeriodEnd").GetDateTimeOffset().Should().BeAfter(foundEnd.AddYears(9));
+        (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("isUnlimited").GetBoolean().Should().Be(family == "enterprise");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            $"SELECT count(*) FROM billing.subscriptions WHERE account_id = '{_tenant.AccountId}'")).Should().Be("1");
+    }
+
     [Fact]
     public async Task A_manual_override_wins_over_the_plan_and_revoking_it_returns_the_plan_limit()
     {
@@ -527,6 +604,44 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32().Should().Be(10, "past its expiry the plan limit applies");
     }
 
+    /// <summary>
+    /// Overrides granted before the date was stored hold none (<c>-infinity</c>). They lose against every dated one, whatever
+    /// their id, and between two of them the id decides.
+    /// </summary>
+    [Fact]
+    public async Task The_override_granted_last_applies_and_one_without_a_date_loses_to_it()
+    {
+        using var op = As(await SignInAsync());
+        async Task<(int Limit, bool Dated)[]> GrantAsync(int limit)
+        {
+            var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
+                new { featureCode = "MEMBER_SEAT", isUnlimited = false, limit, reason = "pilot" });
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
+                .Select(o => (o.GetProperty("limit").GetInt32(), o.GetProperty("createdAt").ValueKind != JsonValueKind.Null)).ToArray();
+        }
+
+        async Task<int> AppliedAsync() => (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32();
+
+        await GrantAsync(41);
+        await GrantAsync(42);
+        await using (var owner = _fixture.CreateOwnerContext(new FakeCurrentTenantContext()))
+            await owner.Database.ExecuteSqlRawAsync(
+                """
+                UPDATE billing.entitlements
+                   SET created_at = '-infinity', id = ('ffffffff-ffff-7fff-bfff-0000000000' || limit_value)::uuid
+                """);
+        (await AppliedAsync()).Should().Be(42, "neither has a date, so the larger id applies");
+
+        (await GrantAsync(43)).Should().Equal([(43, true), (42, false), (41, false)], "an unknown date is no date, not year 1");
+        (await AppliedAsync()).Should().Be(43, "a dated override wins over one without a date");
+
+        (await GrantAsync(44)).Should().Equal((44, true), (43, true), (42, false), (41, false));
+        (await AppliedAsync()).Should().Be(44, "the override granted last applies");
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            "SELECT count(*) FROM billing.entitlements WHERE created_at BETWEEN now() - interval '5 minutes' AND now()")).Should().Be("2");
+    }
+
     [Fact]
     public async Task An_unlimited_override_and_an_invalid_override_are_handled_as_specified()
     {
@@ -540,6 +655,66 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         unlimited.StatusCode.Should().Be(HttpStatusCode.OK);
         var cap = await TenantCapabilityAsync("MEMBER_SEAT");
         cap.GetProperty("isUnlimited").GetBoolean().Should().BeTrue();
+    }
+
+    /// <summary>
+    /// UC-BIL-U02: no layer keeps an old limit. An upload queued behind another one when the limit drops is refused, and so is
+    /// the one sent meanwhile; a limit given back applies to the next upload.
+    /// </summary>
+    [Fact]
+    public async Task A_changed_limit_applies_to_the_next_request_and_to_an_upload_still_waiting()
+    {
+        using var op = As(await SignInAsync());
+        async Task<Guid> OverrideStorageAsync(int gigabytes)
+        {
+            var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
+                new { featureCode = "STORAGE_GB", isUnlimited = false, limit = gigabytes, reason = "test" });
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
+                .First().GetProperty("id").GetGuid();
+        }
+
+        using var tenant = As(TenantToken());
+        async Task<(HttpStatusCode Status, string Body)> UploadAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/pages/{_tenant.PageId}/attachments/files")
+            {
+                Content = new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "file", "photo.png" } },
+            };
+            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            using var response = await tenant.SendAsync(request);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        // Hold the account's storage lock, as an upload that is being stored does.
+        await using var holder = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await holder.OpenAsync();
+        await using var held = await holder.BeginTransactionAsync();
+        var key = BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes($"billing.storage-admission:{_tenant.AccountId:N}")));
+        await using (var take = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({key})", holder, held))
+            await take.ExecuteNonQueryAsync();
+
+        var waiting = UploadAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (await OwnerScalarAsync(_fixture.OwnerConnectionString, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted") == "0")
+        {
+            (waiting.IsCompleted || DateTime.UtcNow > deadline).Should().BeFalse("the upload must be waiting on the storage lock");
+            await Task.Delay(50);
+        }
+
+        var none = await OverrideStorageAsync(0);
+        (await TenantCapabilityAsync("STORAGE_GB")).GetProperty("limit").GetInt32().Should().Be(0);
+        var meanwhile = await UploadAsync();
+        meanwhile.Body.Should().Contain("not_included", "the next request follows the new limit while another is under way");
+        await held.RollbackAsync();
+
+        var late = await waiting;
+        late.Body.Should().Contain("not_included", "the upload that waited reads the limit again: {0}", late.Status);
+
+        var revoke = await op.PostAsJsonAsync($"/operator/v1/billing/overrides/{none}/revoke", new { reason = "back", expectedVersion = 1 });
+        revoke.StatusCode.Should().Be(HttpStatusCode.OK, await revoke.Content.ReadAsStringAsync());
+        var after = await UploadAsync();
+        after.Status.Should().Be(HttpStatusCode.Created, after.Body);
     }
 
     // ── plan catalog by revision ───────────────────────────────────────────

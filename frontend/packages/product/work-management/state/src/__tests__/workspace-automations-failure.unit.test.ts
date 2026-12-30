@@ -30,6 +30,11 @@ describe("What a refused rule write is worded as", () => {
     ["Automation_Trigger_NotRunnable", "trigger-unavailable"],
     ["Automation_Action_NotRunnable", "action-unavailable"],
     ["Automation_Configuration_SecretFieldNotAllowed", "secret"],
+    ["Automation_Action_SlackConnectionNotFound", "slack-not-found"],
+    ["Automation_Action_SlackConnectionNotActive", "slack-not-active"],
+    ["Automation_Action_SlackConnectionExpired", "slack-expired"],
+    ["Automation_Action_SlackConnectionNotGranted", "slack-not-granted"],
+    ["Automation_ActionValidator_InvalidSlackMessageJson", "slack-message"],
   ])("ties %s to the %s of the form", (ruleCode, invalidArea) => {
     expect(automationWriteFailure(refused({ ruleCode }))).toEqual({
       ok: false,

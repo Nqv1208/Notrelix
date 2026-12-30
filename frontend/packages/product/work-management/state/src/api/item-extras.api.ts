@@ -45,6 +45,55 @@ export function toLinkedPages(
   };
 }
 
+/** How one calendar binding holds the item; the conflict is what the provider copy holds while it differs from Notrelix. */
+export interface ItemCalendarLinkDto {
+  readonly integrationId: string;
+  /** The provider's id of the calendar the binding reads and writes. */
+  readonly calendarId: string | null;
+  readonly direction: "Push" | "Pull" | "Both";
+  /** The binding holds the item; false when it is only offered (it takes pushes and has no event for the item). */
+  readonly linked: boolean;
+  /** The provider removed the event; the item and the link stay. */
+  readonly providerDeleted: boolean;
+  readonly conflict: {
+    readonly providerTitle: string | null;
+    readonly providerDueDate: string | null;
+    readonly detectedAt: string;
+  } | null;
+}
+
+type CalendarLinksResponse =
+  OperationResponse<"Integrations.Calendar.ListItemLinks">;
+
+/** The links as the item shows them. A wire row without a binding id is dropped. */
+export function toItemCalendarLinks(
+  dto: CalendarLinksResponse | null | undefined,
+): ItemCalendarLinkDto[] {
+  return (dto ?? []).flatMap((wire): ItemCalendarLinkDto[] =>
+    wire.integrationId
+      ? [
+          {
+            integrationId: wire.integrationId,
+            calendarId: wire.calendarId ?? null,
+            linked: wire.linked === true,
+            direction:
+              wire.syncDirection === "Push" || wire.syncDirection === "Pull"
+                ? wire.syncDirection
+                : "Both",
+            providerDeleted: wire.providerDeleted === true,
+            conflict: wire.conflict?.detectedAt
+              ? {
+                  providerTitle: wire.conflict.providerTitle ?? null,
+                  providerDueDate: wire.conflict.providerDueDate ?? null,
+                  detectedAt: wire.conflict.detectedAt,
+                }
+              : null,
+          },
+        ]
+      : [],
+  );
+}
+
 /** What a reminder reached: who, how many, and when the next one is possible. */
 export interface RemindResultDto {
   readonly recipients: number;
@@ -78,6 +127,8 @@ interface WorkspaceMembersPage {
 /** The most the producer returns per page, and a guard against a cursor that never ends (20,000 people). */
 const MEMBERS_PAGE_SIZE = 200;
 const MAX_MEMBER_PAGES = 100;
+/** The most Documents pages the server gives in one answer. */
+const PAGES_PAGE_SIZE = 200;
 
 /** A person who can see the board (`WorkManagement.Boards.GetPeople`): name and level, never an email. */
 interface BoardPersonWire {
@@ -875,6 +926,50 @@ export function createItemExtrasApi(
         ),
       );
     },
+    /**
+     * `Integrations.Calendar.ListItemLinks`: the calendar bindings that hold the item. Asked for Owner and Admin only
+     * (the server asks the permission of the Calendar page), so a refusal reads as "no link", never as an error.
+     */
+    async getCalendarLinks(
+      workspaceId: string,
+      itemId: string,
+    ): Promise<ItemCalendarLinkDto[]> {
+      try {
+        return toItemCalendarLinks(
+          await api.get<CalendarLinksResponse | null>(
+            endpoints.calendarItems.links(workspaceId, itemId),
+            quiet,
+          ),
+        );
+      } catch (error) {
+        if (isRefusedRead(error)) return [];
+        throw error;
+      }
+    },
+    /**
+     * `Integrations.Calendar.PushItem`: writes the item's title and due date to the calendar of one binding, which also settles
+     * a conflict. Answers the refusal's rule code so the item can say why, in its own words.
+     */
+    async pushToCalendar(
+      workspaceId: string,
+      itemId: string,
+      integrationId: string,
+    ): Promise<{ ok: true } | { ok: false; reason: string }> {
+      try {
+        await api.post<unknown>(
+          endpoints.calendarItems.push(workspaceId, itemId),
+          { integrationId },
+          { idempotencyKey: key(), ...quiet },
+        );
+        return { ok: true };
+      } catch (error) {
+        const code = (error as { ruleCode?: unknown } | null)?.ruleCode;
+        return {
+          ok: false,
+          reason: typeof code === "string" ? code : "failed",
+        };
+      }
+    },
     /** `WorkManagement.BoardItems.ListLinkedPages`: pages the caller may open, plus how many are hidden. */
     async getLinkedPages(itemId: string): Promise<LinkedPagesDto> {
       const dto = await api.get<LinkedPagesResponse | null>(
@@ -885,30 +980,39 @@ export function createItemExtrasApi(
     },
     /**
      * `Documents.Pages.ListWorkspacePages`: the pages of the workspace the
-     * caller may see, for the picker that links one to an item.
+     * caller may see, for the picker that links one to an item. The server
+     * answers a cursor page in id order: read to the end, sorted by title.
      */
     async listWorkspacePages(
       workspaceId: string,
     ): Promise<{ id: string; title: string; parentTitle?: string }[]> {
-      const rows = await api.get<
-        | { id?: string; title?: string | null; parentTitle?: string | null }[]
-        | null
-      >(endpoints.pages.list(workspaceId), quiet);
-      return (rows ?? [])
-        .filter(
-          (
-            row,
-          ): row is {
-            id: string;
-            title?: string | null;
-            parentTitle?: string | null;
-          } => Boolean(row.id),
+      type PageOfPages =
+        OperationResponse<"Documents.Pages.ListWorkspacePages">;
+      const rows: NonNullable<PageOfPages["items"]> = [];
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams({ limit: String(PAGES_PAGE_SIZE) });
+        if (cursor) query.set("cursor", cursor);
+        const page: PageOfPages | null = await api.get<PageOfPages | null>(
+          `${endpoints.pages.list(workspaceId)}?${query}`,
+          quiet,
+        );
+        rows.push(...(page?.items ?? []));
+        cursor = page?.nextCursor ?? null;
+      } while (cursor);
+      return rows
+        .flatMap((row) =>
+          row.id
+            ? [
+                {
+                  id: row.id,
+                  title: row.title?.trim() || "",
+                  ...(row.parentTitle ? { parentTitle: row.parentTitle } : {}),
+                },
+              ]
+            : [],
         )
-        .map((row) => ({
-          id: row.id,
-          title: row.title?.trim() || "",
-          ...(row.parentTitle ? { parentTitle: row.parentTitle } : {}),
-        }));
+        .sort((a, b) => a.title.localeCompare(b.title));
     },
     /** `WorkManagement.BoardItems.LinkPage`: linking a page twice changes nothing. */
     async linkPage(itemId: string, pageId: string): Promise<void> {

@@ -24,4 +24,8 @@ export {
   RecordingTelemetryAdapter,
   ProductionTelemetryAdapter,
 } from "./telemetry/adapters";
-export { redactTelemetryProperties } from "./telemetry/redaction";
+export {
+  redactTelemetryProperties,
+  redactTelemetryString,
+  redactTelemetryValue,
+} from "./telemetry/redaction";

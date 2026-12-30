@@ -23,6 +23,15 @@ public sealed class WorkspaceSettings : ValueObject
     /// </summary>
     public DateTimeOffset? PublicSharingChangedAt { get; }
 
+    /// <summary>
+    /// Longest lifetime, in days, a new API token of this Workspace may have. Null means no cap beyond the
+    /// platform maximum. It applies when a token is issued; tokens already issued keep their own expiry.
+    /// </summary>
+    public int? ApiTokenMaxLifetimeDays { get; }
+
+    /// <summary>The platform maximum for an API token, which a Workspace cap may only shorten.</summary>
+    public const int ApiTokenMaxLifetimeDaysCeiling = 365;
+
     /// <summary>Company-size band (<see cref="WorkspaceProfile.Sizes"/>); null until set.</summary>
     public string? Size { get; }
 
@@ -50,8 +59,10 @@ public sealed class WorkspaceSettings : ValueObject
         string? size,
         string? language,
         string? timeZone,
-        string? weekStart)
+        string? weekStart,
+        int? apiTokenMaxLifetimeDays)
     {
+        ApiTokenMaxLifetimeDays = apiTokenMaxLifetimeDays;
         Size = size;
         Language = language;
         TimeZone = timeZone;
@@ -75,7 +86,8 @@ public sealed class WorkspaceSettings : ValueObject
         string? size = null,
         string? language = null,
         string? timeZone = null,
-        string? weekStart = null)
+        string? weekStart = null,
+        int? apiTokenMaxLifetimeDays = null)
     {
         if (defaultMemberRole is not WorkspaceRole.Guest and not WorkspaceRole.Member)
             throw new BusinessRuleException(
@@ -103,12 +115,27 @@ public sealed class WorkspaceSettings : ValueObject
             WorkspaceProfile.NormalizeSize(size),
             WorkspaceProfile.NormalizeLanguage(language),
             WorkspaceProfile.NormalizeTimeZone(timeZone),
-            WorkspaceProfile.NormalizeWeekStart(weekStart));
+            WorkspaceProfile.NormalizeWeekStart(weekStart),
+            ValidateApiTokenMaxLifetimeDays(apiTokenMaxLifetimeDays));
+    }
+
+    /// <summary>The same settings with a new API token lifetime cap; null removes the cap.</summary>
+    public WorkspaceSettings WithApiTokenMaxLifetimeDays(int? days) =>
+        new(AllowPublicSharing, EnforceMfa, AllowGuestInvites, DefaultMemberRole, InvitationExpiryDays, GuestDefaultExpiryDays, PublicSharingChangedAt, Size, Language, TimeZone, WeekStart, ValidateApiTokenMaxLifetimeDays(days));
+
+    private static int? ValidateApiTokenMaxLifetimeDays(int? days)
+    {
+        if (days is { } value && value is < 1 or > ApiTokenMaxLifetimeDaysCeiling)
+            throw new BusinessRuleException(
+                WorkspaceRuleCodes.Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange,
+                $"API token maximum lifetime must be between 1 and {ApiTokenMaxLifetimeDaysCeiling} days, or none.");
+
+        return days;
     }
 
     /// <summary>The same settings with the recorded instant of the last sharing-policy change.</summary>
     internal WorkspaceSettings WithPublicSharingChangedAt(DateTimeOffset? changedAt) =>
-        new(AllowPublicSharing, EnforceMfa, AllowGuestInvites, DefaultMemberRole, InvitationExpiryDays, GuestDefaultExpiryDays, changedAt, Size, Language, TimeZone, WeekStart);
+        new(AllowPublicSharing, EnforceMfa, AllowGuestInvites, DefaultMemberRole, InvitationExpiryDays, GuestDefaultExpiryDays, changedAt, Size, Language, TimeZone, WeekStart, ApiTokenMaxLifetimeDays);
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {
@@ -122,5 +149,6 @@ public sealed class WorkspaceSettings : ValueObject
         yield return Language;
         yield return TimeZone;
         yield return WeekStart;
+        yield return ApiTokenMaxLifetimeDays;
     }
 }

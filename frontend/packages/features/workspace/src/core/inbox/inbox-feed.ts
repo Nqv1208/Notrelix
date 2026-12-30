@@ -26,6 +26,7 @@ export type InboxTypeDto =
   | "due_reminder"
   | "nudge"
   | "form_response"
+  | "connection_expired"
   | "chat_mention"
   | "chat_direct"
   | "chat_thread"
@@ -39,7 +40,7 @@ export interface InboxPersonDto {
 }
 
 export interface InboxTargetDto {
-  readonly kind: "item" | "doc" | "board" | "chat";
+  readonly kind: "item" | "doc" | "board" | "chat" | "connection";
   readonly id: string | null;
   readonly key: string | null;
   readonly title: string;
@@ -212,6 +213,7 @@ const INBOX_TYPES: Readonly<Record<string, InboxTypeDto>> = {
   "work.item.due-reminder": "due_reminder",
   "work.item.reminder": "nudge",
   "work.form.submission-created": "form_response",
+  "integrations.connection.expired": "connection_expired",
   "approval.requested": "approval_requested",
   "approval.approved": "approval_approved",
   "approval.rejected": "approval_rejected",
@@ -282,7 +284,9 @@ export function toInboxDto(
               ? "board"
               : entry.target?.kind === "chat"
                 ? "chat"
-                : "item",
+                : entry.target?.kind === "connection"
+                  ? "connection"
+                  : "item",
         id: entry.target?.id ?? null,
         key: entry.target?.key ?? null,
         title: entry.target?.title ?? "",

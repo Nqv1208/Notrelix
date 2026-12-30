@@ -221,7 +221,7 @@ public sealed class PipelineObservabilityTests
             executionContext.Object,
             provider,
             new AccessPolicyEngine(),
-            new PipelineMetrics(),
+            new PipelineMetrics(), new RecordingDeniedAttempts(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AccessControlBehavior<TRequest, string>>.Instance);
     }
 

@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.Application.Common.Diagnostics;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -200,9 +202,12 @@ public class WorkspaceCreationPipelineAuthorizationTests : IAsyncLifetime
         services.AddScoped<IGovernanceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<Notrelix.Application.Common.Auditing.IAuditService>(sp =>
             Notrelix.Integration.Tests.Auditing.TestAuditService.For(sp.GetRequiredService<ApplicationDbContext>()));
+        // The test is about pipeline authorization, not the plan: Billing grants every capability here.
+        services.AddSingleton<Notrelix.Application.Features.Billing.Public.Facts.IBillingCapabilityFacts, Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts>();
+        services.AddSingleton(SeatGates.AlwaysAdmit);
         services.AddScoped<IWorkspaceGrantProjectionService>(sp =>
-            new WorkspaceGrantProjectionServiceAdapter(
-                new AccessGrantProjectionService(sp.GetRequiredService<ApplicationDbContext>())));
+                    new WorkspaceGrantProjectionServiceAdapter(
+                        new AccessGrantProjectionService(sp.GetRequiredService<ApplicationDbContext>())));
 
         services.AddSingleton<IOptions<RlsOptions>>(Options.Create(new RlsOptions
         {
@@ -237,6 +242,7 @@ public class WorkspaceCreationPipelineAuthorizationTests : IAsyncLifetime
         // matching the canonical frozen behavior order.
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
 
         // The REAL production command handler.
         services.AddTransient<

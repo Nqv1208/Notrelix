@@ -127,7 +127,7 @@ public sealed class AdditionalPermissionBehaviorTests
             context.Object,
             provider.Object,
             new AccessPolicyEngine(),
-            new PipelineMetrics(),
+            new PipelineMetrics(), new RecordingDeniedAttempts(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<AccessControlBehavior<InviteMemberCommand, string>>.Instance);
     }
 }

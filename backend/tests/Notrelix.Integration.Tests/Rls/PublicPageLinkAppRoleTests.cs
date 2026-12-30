@@ -343,6 +343,90 @@ public sealed class PublicPageLinkAppRoleTests : IAsyncLifetime
         (await SqlAsync("SELECT count(*) FROM governance.share_links")).Should().Be(0L);
     }
 
+    // ---------------------------------------------------------------- rotating a link
+
+    private static string Digest(string token) =>
+        Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    [Fact]
+    public async Task ARotatedLink_KillsTheOldToken_AtOnce_AndTheNewOneOpensTheSamePage()
+    {
+        var (linkId, oldToken) = await MakeLinkAsync(_a.User, _a.PageId, days: 7);
+        (await ReadAsync(oldToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var expiresBefore = await SqlAsync("SELECT expires_at FROM governance.share_links WHERE id = @i", ("i", linkId));
+
+        using var rotate = await SendAsync(_a.User, HttpMethod.Post, $"{Links(_a.PageId)}/{linkId}/rotate");
+        rotate.StatusCode.Should().Be(HttpStatusCode.OK, await rotate.Content.ReadAsStringAsync());
+        var json = JsonNode.Parse(await rotate.Content.ReadAsStringAsync())!;
+        var newToken = json["rawToken"]!.GetValue<string>();
+        json["shareLink"]!["id"]!.GetValue<Guid>().Should().Be(linkId);
+        newToken.Should().NotBe(oldToken);
+
+        // The old address answers the same 404 as an unknown one; the new one is the same page for the same visitor scope.
+        var oldAnswer = await ReadAsync(oldToken);
+        oldAnswer.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var unknownAnswer = await ReadAsync(Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
+        // Same problem, apart from the per-request trace id.
+        var oldProblem = JsonNode.Parse(await oldAnswer.Content.ReadAsStringAsync())!;
+        var unknownProblem = JsonNode.Parse(await unknownAnswer.Content.ReadAsStringAsync())!;
+        foreach (var field in new[] { "status", "title", "detail", "errorCode" })
+            oldProblem[field]?.ToJsonString().Should().Be(unknownProblem[field]?.ToJsonString(), field);
+        using var fresh = await ReadAsync(newToken);
+        fresh.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await fresh.Content.ReadAsStringAsync()).Should().Contain("Public heading");
+
+        // One row: the digest was replaced, the link and its expiry did not move, and only the digest is stored.
+        (await SqlAsync("SELECT count(*) FROM governance.share_links")).Should().Be(1L);
+        (await SqlAsync("SELECT count(*) FROM governance.share_links WHERE token_hash = @d", ("d", Digest(oldToken)))).Should().Be(0L);
+        (await SqlAsync("SELECT count(*) FROM governance.share_links WHERE token_hash = @d", ("d", Digest(newToken)))).Should().Be(1L);
+        (await SqlAsync("SELECT expires_at FROM governance.share_links WHERE id = @i", ("i", linkId))).Should().Be(expiresBefore);
+
+        // Rotating again kills the token of the first rotation too.
+        using var again = await SendAsync(_a.User, HttpMethod.Post, $"{Links(_a.PageId)}/{linkId}/rotate");
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
+        var thirdToken = JsonNode.Parse(await again.Content.ReadAsStringAsync())!["rawToken"]!.GetValue<string>();
+        (await ReadAsync(newToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadAsync(thirdToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // The list still shows the one link, without any token; two audit rows say who rotated it and carry no token or digest.
+        var listed = await (await SendAsync(_a.User, HttpMethod.Get, Links(_a.PageId))).Content.ReadAsStringAsync();
+        JsonNode.Parse(listed)!.AsArray().Should().ContainSingle();
+        listed.Should().NotContain(thirdToken).And.NotContain(Digest(thirdToken));
+        (await SqlAsync("SELECT count(*) FROM audit.audit_logs WHERE action = 'RotateShareLink' AND workspace_id = @w AND actor_user_id = @u",
+            ("w", _a.WorkspaceId), ("u", _a.User.Id))).Should().Be(2L);
+        foreach (var secret in new[] { oldToken, newToken, thirdToken })
+        {
+            (await SqlAsync("SELECT count(*) FROM audit.audit_logs WHERE after_json::text LIKE '%' || @t || '%' OR after_json::text LIKE '%' || @d || '%' OR before_json::text LIKE '%' || @t || '%' OR metadata_json::text LIKE '%' || @t || '%' OR metadata_json::text LIKE '%' || @d || '%'",
+                ("t", secret), ("d", Digest(secret)))).Should().Be(0L);
+        }
+        _logs.Lines.Should().NotContain(l => l.Contains(oldToken) || l.Contains(newToken) || l.Contains(thirdToken) || l.Contains(Digest(newToken)));
+    }
+
+    [Fact]
+    public async Task OnlyAPersonWhoMayShareThePage_RotatesItsLink_AndNothingElseIsRotatable()
+    {
+        var (linkId, token) = await MakeLinkAsync(_a.User, _privatePageId);
+
+        // A Viewer of the private page, a visitor with no sign-in and another tenant's owner cannot rotate it; the link keeps working.
+        (await SendAsync(_viewer, HttpMethod.Post, $"{Links(_privatePageId)}/{linkId}/rotate")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await SendAsync(null, HttpMethod.Post, $"{Links(_privatePageId)}/{linkId}/rotate")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await SendAsync(_b.User, HttpMethod.Post, $"{Links(_privatePageId)}/{linkId}/rotate")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadAsync(token)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SqlAsync("SELECT count(*) FROM audit.audit_logs WHERE action = 'RotateShareLink'")).Should().Be(0L);
+
+        // A link named under another page, an unknown link, a revoked link and an expired link answer NotFound and change nothing.
+        (await SendAsync(_a.User, HttpMethod.Post, $"{Links(_a.PageId)}/{linkId}/rotate")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SendAsync(_a.User, HttpMethod.Post, $"{Links(_privatePageId)}/{Guid.NewGuid()}/rotate")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var (revokedId, revokedToken) = await MakeLinkAsync(_a.User, _a.PageId);
+        (await SendAsync(_a.User, HttpMethod.Delete, $"{Links(_a.PageId)}/{revokedId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await SendAsync(_a.User, HttpMethod.Post, $"{Links(_a.PageId)}/{revokedId}/rotate")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var (expiredId, _) = await MakeLinkAsync(_a.User, _a.PageId);
+        await SqlAsync("UPDATE governance.share_links SET expires_at = now() - interval '1 hour' WHERE id = @i", ("i", expiredId));
+        (await SendAsync(_a.User, HttpMethod.Post, $"{Links(_a.PageId)}/{expiredId}/rotate")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadAsync(revokedToken)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a rotation never revives a revoked link");
+        (await SqlAsync("SELECT count(*) FROM audit.audit_logs WHERE action = 'RotateShareLink'")).Should().Be(0L);
+    }
+
     // ---------------------------------------------------------------- secrets
 
     [Fact]

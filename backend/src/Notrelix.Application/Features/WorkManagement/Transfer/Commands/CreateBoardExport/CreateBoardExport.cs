@@ -28,8 +28,10 @@ public class CreateBoardExportCommandValidator : AbstractValidator<CreateBoardEx
 
 public class CreateBoardExportCommandHandler(
     IWorkManagementDbContext context, IBoardTransferJobs jobs, IWorkspaceAccessResolver access, ITransferProgress progress,
-    ICurrentRequestContext me, IDateTimeProvider clock) : IRequestHandler<CreateBoardExportCommand, ExportJobDto>
+    ICurrentRequestContext me, IDateTimeProvider clock, IAuditService audit) : IRequestHandler<CreateBoardExportCommand, ExportJobDto>
 {
+    public const string ExportAction = "BoardExported";
+
     public async Task<ExportJobDto> Handle(CreateBoardExportCommand request, CancellationToken ct)
     {
         var board = await context.Boards.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BoardId, ct)
@@ -54,6 +56,11 @@ public class CreateBoardExportCommandHandler(
             CreatedAt = now,
         };
         jobs.Add(job);
+        // UC-GOV-E10: a request for a file of a board's items is on the workspace's audit log, with what was asked for.
+        await audit.RecordAsync(
+            board.WorkspaceId, me.UserId, ExportAction, ResourceRef.Create(ImportJobs.BoardKind, board.Id), AuditMetadata.Create(),
+            AuditSeverity.Info, cancellationToken: ct,
+            change: new AuditChange(null, null, null, new { request.Format, request.Scope, request.Filter }));
         return ExportJobs.ToDto(job, progress, clock);
     }
 }

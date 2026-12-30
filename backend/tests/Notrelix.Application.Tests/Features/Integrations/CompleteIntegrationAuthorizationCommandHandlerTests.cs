@@ -65,7 +65,8 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         _settings.Object,
         _requestContext,
         FakeDateTimeProvider.WithFixedTime(Now),
-        _audit.Object);
+        _audit.Object,
+        IntegrationBillingFacts.Allowing().Object);
 
     private static CompleteIntegrationAuthorizationCommand Command(
         string code = "good-code", string state = ValidState, Guid? workspaceId = null, string provider = GoogleKey) =>
@@ -231,6 +232,22 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         existing.Status.Should().Be(IntegrationConnectionStatus.Active);
         existing.CurrentSecretVersion.Should().Be("2");
         existing.CurrentSecretRef!.Value.Should().Be("secret-ref-1");
+    }
+
+    [Fact]
+    public async Task AScopeThatWasNotApprovedAgain_LeavesTheConnection()
+    {
+        var connection = await SeedAsync("provider-account-1", null, expired: true);
+        connection.AddScope("calendar.readonly", UserId, Now);
+        connection.AddScope("calendar.events", UserId, Now);
+        await _context.SaveChangesAsync();
+
+        (await RunAsync(Command())).Succeeded.Should().BeTrue();
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        (await _context.IntegrationScopes.Where(s => s.ConnectionId == connection.Id).Select(s => s.Scope).ToListAsync())
+            .Should().Equal("calendar.readonly");
     }
 
     [Fact]

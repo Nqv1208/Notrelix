@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 
@@ -50,6 +51,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
     private readonly IAuditService _audit;
+    private readonly IBillingCapabilityFacts _billing;
 
     public CompleteIntegrationAuthorizationCommandHandler(
         IIntegrationDbContext context,
@@ -59,8 +61,10 @@ public class CompleteIntegrationAuthorizationCommandHandler
         IIntegrationProviderSettings settings,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
-        IAuditService audit)
+        IAuditService audit,
+        IBillingCapabilityFacts billing)
     {
+        _billing = billing;
         _audit = audit;
         _context = context;
         _secretStore = secretStore;
@@ -102,7 +106,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
         var accessTokenExpiresAt = IntegrationTokenExpiry.At(now, tokens.ExpiresInSeconds);
         var accountId = _requestContext.RequireAccountId();
 
-        var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
+        var connection = await _context.IntegrationConnections.Include(c => c.Scopes).FirstOrDefaultAsync(c =>
             c.WorkspaceId == request.WorkspaceId
             && c.Provider == entry.Provider
             && c.DeletedAt == null
@@ -127,6 +131,11 @@ public class CompleteIntegrationAuthorizationCommandHandler
                 previous!.ProviderAccountName ?? previous.ProviderAccountId!,
                 tokens.ProviderAccountName ?? tokens.ProviderAccountId!));
         }
+
+        // A reauthorization or an account change keeps its slot; only a connection with no live predecessor needs room,
+        // and it is asked before the tokens are stored so a refusal leaves no secret behind.
+        if (connection is null)
+            await IntegrationPlanLimit.EnsureRoomAsync(_billing, accountId, request.WorkspaceId, cancellationToken);
 
         var tokenSet = JsonSerializer.Serialize(new { accessToken = tokens.AccessToken, refreshToken = tokens.RefreshToken });
         var secretReference = SecretRef.Create(await _secretStore.StoreAsync(tokenSet, cancellationToken));
@@ -168,6 +177,9 @@ public class CompleteIntegrationAuthorizationCommandHandler
         }
 
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, version, secretReference, now));
+        // The new token carries exactly these scopes: one the member did not approve again is gone (UC-INT-C05).
+        foreach (var gone in connection.Scopes.Where(s => !tokens.Scopes.Contains(s.Scope)).ToList())
+            connection.RemoveScope(gone.Scope, actorId, now);
         foreach (var scope in tokens.Scopes) connection.AddScope(scope, actorId, now);
         await IntegrationConnectionAudit.RecordAsync(_audit, request.WorkspaceId, actorId, connection, action, cancellationToken);
 

@@ -131,7 +131,11 @@ function describe(
     entry.kind === "MfaRequirementChanged" ||
     entry.kind === "SsoRequirementChanged";
   return {
-    area: entry.kind === "AccountRenamed" ? "account" : "security",
+    area:
+      entry.kind === "AccountRenamed" ||
+      entry.kind === "AccountLegalNameChanged"
+        ? "account"
+        : "security",
     title: fill(audit.changes[entry.kind], {
       state: (
         <b className="font-semibold">

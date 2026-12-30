@@ -79,6 +79,12 @@ public static class NotificationTypes
     /// </summary>
     public const string FormSubmissionCreatedProducedType = "work.form.submission-created";
 
+    /// <summary>A connection's grant ended and needs authorizing again (UC-INT-I04); maps to <see cref="Assigned"/>, the "work for me" type.</summary>
+    public const string IntegrationConnectionExpiredProducedType = "integrations.connection.expired";
+
+    /// <summary>The resource kind of a connection notice: the Integrations connection.</summary>
+    public const string IntegrationConnectionResourceKind = "integrations.connection";
+
     /// <summary>A person was mentioned in a chat message; maps to <see cref="Mention"/>.</summary>
     public const string ChatMentionProducedType = "chat.mention";
 
@@ -106,7 +112,8 @@ public static class NotificationTypes
         MentionProducedType or ChatMentionProducedType or ChatDirectMessageProducedType or ChatBroadcastProducedType or ChatMessageRemovedProducedType => Mention,
         ChatThreadReplyProducedType => Watching,
         ItemAssignedProducedType or AutomationProducedType or ItemReminderProducedType or ExportReadyProducedType
-            or FormSubmissionCreatedProducedType => Assigned,
+            or FormSubmissionCreatedProducedType
+        or IntegrationConnectionExpiredProducedType => Assigned,
         ItemDueTomorrowProducedType or ItemOverdueProducedType or ItemDueReminderProducedType => Overdue,
         ApprovalRequestedProducedType or ApprovalApprovedProducedType or ApprovalRejectedProducedType => Approval,
         ItemAssigneeAddedProducedType or ItemStatusChangedProducedType or ItemCommentedProducedType

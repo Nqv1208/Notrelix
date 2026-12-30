@@ -64,6 +64,15 @@ export function createPublicPageApi(
       );
     },
 
+    /** Replaces the token of one open link: the old address dies at once and the new token is the only copy there will be. */
+    async rotate(pageId: string, linkId: string): Promise<string> {
+      const rotated = await api.post<CreatedShareLinkDtoApi>(
+        endpoints.shareLinks.rotate(PAGE_KIND, pageId, linkId),
+        {},
+      );
+      return rotated.rawToken;
+    },
+
     /** The visitor's read, by token alone. A 404 is final: the link opens nothing. */
     async read(linkToken: string): Promise<PublicPage> {
       const dto = await api.get<PublicPageDtoApi>(

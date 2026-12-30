@@ -147,6 +147,22 @@ export interface ItemSheetFollower {
   readonly initials: string;
 }
 
+/** How one calendar binding holds the item. Only a person who manages integrations is sent the conflict. */
+export interface ItemSheetCalendarLink {
+  readonly integrationId: string;
+  readonly calendarId?: string | null;
+  readonly direction: "Push" | "Pull" | "Both";
+  /** The binding holds the item (false: it is only offered, and the item can be added to it). */
+  readonly linked?: boolean;
+  /** The provider removed the event; the item and the link stay. */
+  readonly providerDeleted: boolean;
+  /** What the calendar copy holds while it differs from the item (plain text); Notrelix keeps its own value. */
+  readonly conflict: {
+    readonly providerTitle: string | null;
+    readonly providerDueDate: string | null;
+  } | null;
+}
+
 /** An approval asked about the item, with the name of the person asked. */
 export interface ItemSheetApproval {
   readonly id: string;
@@ -213,6 +229,8 @@ export interface TaskDetailData {
   readonly following?: boolean | null;
   /** Everyone who follows the item (the page's stack of faces). */
   readonly followers?: readonly ItemSheetFollower[];
+  /** The calendar bindings that hold the item; absent or empty: no calendar notice. */
+  readonly calendarLinks?: readonly ItemSheetCalendarLink[];
   /** Approvals asked about the item; absent: the page offers none. */
   readonly approvals?: readonly ItemSheetApproval[];
   /** Why the last approval request was refused, when it was. */

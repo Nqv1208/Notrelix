@@ -39,16 +39,22 @@ public interface IConsumerRegistry
     IReadOnlyList<ConsumerDefinition> GetConsumers(string eventName);
     IReadOnlyList<ConsumerDefinition> GetAll();
     bool HasConsumer(string eventName);
+
+    /// <summary>True when the receive endpoint belongs to a consumer that declared ordered delivery.</summary>
+    bool RequiresOrdering(string endpointName);
 }
 
 public sealed class ConsumerRegistry : IConsumerRegistry
 {
     private readonly ConcurrentDictionary<string, List<ConsumerDefinition>> _consumers = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ConsumerDefinition> _all;
+    private readonly HashSet<string> _orderedEndpoints;
 
     public ConsumerRegistry(IEnumerable<ConsumerDefinition> consumers)
     {
         _all = consumers.ToList();
+        _orderedEndpoints = _all.Where(c => c is { OrderingRequired: true, EndpointName: not null })
+            .Select(c => c.EndpointName!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var consumer in _all)
         {
             _consumers.AddOrUpdate(
@@ -68,4 +74,6 @@ public sealed class ConsumerRegistry : IConsumerRegistry
     public IReadOnlyList<ConsumerDefinition> GetAll() => _all.AsReadOnly();
 
     public bool HasConsumer(string eventName) => _consumers.ContainsKey(eventName);
+
+    public bool RequiresOrdering(string endpointName) => _orderedEndpoints.Contains(endpointName);
 }

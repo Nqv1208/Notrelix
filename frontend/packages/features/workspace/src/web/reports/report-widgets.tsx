@@ -741,14 +741,14 @@ function FlowBody({
   );
 }
 
-function UnavailableBody({ env }: { env: WidgetEnv }) {
+function UnavailableBody({ failed, env }: { failed: boolean; env: WidgetEnv }) {
   return (
     <p
       data-f="wu"
       role="status"
       className="m-0 text-crumb leading-[1.5] text-meta-foreground"
     >
-      {env.copy.widget.unavailable}
+      {failed ? env.copy.widget.unavailableFailed : env.copy.widget.unavailable}
     </p>
   );
 }
@@ -1342,6 +1342,22 @@ export function ReportWidgetBody({
           {env.copy.widget.hidden}
         </p>
       ) : null}
+      {widget.definition ? (
+        <p
+          data-f="mv"
+          className="mt-2 mb-0 text-caption tracking-normal leading-[1.45] text-meta-foreground"
+        >
+          {formatCopy(
+            widget.definition.version < widget.definition.latestVersion
+              ? env.copy.widget.metricOlder
+              : env.copy.widget.metricVersion,
+            {
+              version: widget.definition.version,
+              latest: widget.definition.latestVersion,
+            },
+          )}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -1357,7 +1373,7 @@ function ReportWidgetFigures({
     case "flow":
       return <FlowBody widget={widget} env={env} />;
     case "unavailable":
-      return <UnavailableBody env={env} />;
+      return <UnavailableBody failed={widget.reason === "failed"} env={env} />;
     case "status":
       return <StatusBody widget={widget} env={env} />;
     case "velocity":
@@ -1392,7 +1408,9 @@ export function widgetDefinition(
     case "flow":
       return defs.flow;
     case "unavailable":
-      return defs.unavailable;
+      return widget.reason === "failed"
+        ? defs.unavailableFailed
+        : defs.unavailable;
     case "status":
       return defs.status;
     case "velocity":

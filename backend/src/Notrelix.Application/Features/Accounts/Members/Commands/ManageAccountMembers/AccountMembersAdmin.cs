@@ -9,15 +9,38 @@ namespace Notrelix.Application.Features.Accounts.Admin;
 public sealed record AccountMemberDto(
     Guid Id, Guid UserId, string Name, string Email, string Role, string Status, long Version, bool IsMe);
 
-/// <summary>The Account's people with their role and standing (Owner and Admin only: it carries emails).</summary>
-public sealed record ListAccountMembersQuery
-    : IQuery<Result<IReadOnlyList<AccountMemberDto>>>, IAuthenticatedRequest, IAccountRequest, IReadRequest, IRequirePermission
+/// <summary>One page of the Account's people, with the number of rows the filters match.</summary>
+public sealed record AccountMemberPageDto(IReadOnlyList<AccountMemberDto> Items, string? NextCursor, int Total);
+
+/// <summary>
+/// The Account's people with their role and standing (Owner and Admin only: it carries emails), 50 rows a page
+/// (at most 100), filtered by search text (name or email), role and status. Removed people are left out. The cursor
+/// is the offset of the next row; shortcut: a person added between two pages can shift a row, fine for a directory.
+/// </summary>
+public sealed record ListAccountMembersQuery(string? Search = null, string? Role = null, string? Status = null, string? Cursor = null, int Limit = ListAccountMembersQuery.DefaultLimit)
+    : IQuery<Result<AccountMemberPageDto>>, IAuthenticatedRequest, IAccountRequest, IReadRequest, IRequirePermission
 {
+    public const int DefaultLimit = 50;
+    public const int MaxLimit = 100;
+
     public PermissionAction Action => PermissionAction.ManageAccount;
     public ResourceRef? Resource => null;
 }
 
-public sealed class ListAccountMembersQueryHandler : IRequestHandler<ListAccountMembersQuery, Result<IReadOnlyList<AccountMemberDto>>>
+public sealed class ListAccountMembersQueryValidator : AbstractValidator<ListAccountMembersQuery>
+{
+    public ListAccountMembersQueryValidator()
+    {
+        RuleFor(x => x.Limit).InclusiveBetween(1, ListAccountMembersQuery.MaxLimit);
+        RuleFor(x => x.Search).MaximumLength(100);
+        RuleFor(x => x.Role).Must(r => string.IsNullOrEmpty(r) || Enum.TryParse<AccountRole>(r, out _)).WithMessage("The role is not an Account role.");
+        RuleFor(x => x.Status).Must(s => string.IsNullOrEmpty(s) || s is nameof(AccountMemberStatus.Active) or nameof(AccountMemberStatus.Suspended))
+            .WithMessage("The status is Active or Suspended.");
+        RuleFor(x => x.Cursor).Must(c => string.IsNullOrEmpty(c) || (int.TryParse(c, out var n) && n >= 0)).WithMessage("The cursor is not valid.");
+    }
+}
+
+public sealed class ListAccountMembersQueryHandler : IRequestHandler<ListAccountMembersQuery, Result<AccountMemberPageDto>>
 {
     private readonly IAccountDbContext _context;
     private readonly IAccountAdminStore _store;
@@ -30,14 +53,17 @@ public sealed class ListAccountMembersQueryHandler : IRequestHandler<ListAccount
         _request = request;
     }
 
-    public async Task<Result<IReadOnlyList<AccountMemberDto>>> Handle(ListAccountMembersQuery query, CancellationToken ct)
+    public async Task<Result<AccountMemberPageDto>> Handle(ListAccountMembersQuery query, CancellationToken ct)
     {
         var accountId = _request.RequireAccountId();
         var members = await _context.AccountMembers.AsNoTracking()
-            .Where(m => m.AccountId == accountId && m.DeletedAt == null)
+            .Where(m => m.AccountId == accountId && m.DeletedAt == null && m.Status != AccountMemberStatus.Removed)
             .ToListAsync(ct);
         var people = await _store.MemberDirectoryAsync(accountId, ct);
+        var search = query.Search?.Trim();
         var rows = members
+            .Where(m => string.IsNullOrEmpty(query.Role) || m.Role.ToString() == query.Role)
+            .Where(m => string.IsNullOrEmpty(query.Status) || m.Status.ToString() == query.Status)
             .Select(m =>
             {
                 people.TryGetValue(m.UserId, out var person);
@@ -45,10 +71,18 @@ public sealed class ListAccountMembersQueryHandler : IRequestHandler<ListAccount
                     m.Id, m.UserId, person.Name ?? string.Empty, person.Email ?? string.Empty,
                     m.Role.ToString(), m.Status.ToString(), m.Version, m.UserId == _request.UserId);
             })
+            .Where(m => string.IsNullOrEmpty(search)
+                || m.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || m.Email.Contains(search, StringComparison.OrdinalIgnoreCase))
             .OrderBy(m => m.Role == nameof(AccountRole.Owner) ? 0 : 1)
             .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(m => m.Id)
             .ToList();
-        return Result<IReadOnlyList<AccountMemberDto>>.Success(rows);
+
+        var offset = int.TryParse(query.Cursor, out var parsed) ? parsed : 0;
+        var page = rows.Skip(offset).Take(query.Limit).ToList();
+        var next = offset + page.Count < rows.Count ? (offset + page.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        return Result<AccountMemberPageDto>.Success(new AccountMemberPageDto(page, next, rows.Count));
     }
 }
 

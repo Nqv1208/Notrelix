@@ -141,6 +141,54 @@ public class AccountTests
         evt.NewName.Should().Be("New Name");
     }
 
+    // ── Legal name ───────────────────────────────────────────────────────
+
+    [Fact]
+    public void SetLegalName_Trims_RaisesOneEvent_AndBumpsTheVersion()
+    {
+        var account = CreateAccount();
+        ((IHasDomainEvents)account).ClearDomainEvents();
+        var before = account.Version;
+
+        account.SetLegalName("  Acme Inc.  ", _userId, _now);
+
+        account.LegalName.Should().Be("Acme Inc.");
+        account.Version.Should().Be(before + 1);
+        var evt = account.DomainEvents.OfType<AccountLegalNameChangedDomainEvent>().Single();
+        evt.OldLegalName.Should().BeNull();
+        evt.NewLegalName.Should().Be("Acme Inc.");
+    }
+
+    [Fact]
+    public void SetLegalName_TheSameValue_IsANoOp_AndBlankClearsIt()
+    {
+        var account = CreateAccount();
+        account.SetLegalName("Acme Inc.", _userId, _now);
+        ((IHasDomainEvents)account).ClearDomainEvents();
+        var before = account.Version;
+
+        account.SetLegalName(" Acme Inc. ", _userId, _now);
+        account.Version.Should().Be(before);
+        account.DomainEvents.Should().BeEmpty();
+
+        account.SetLegalName("   ", _userId, _now);
+        account.LegalName.Should().BeNull();
+        account.Version.Should().Be(before + 1);
+    }
+
+    [Fact]
+    public void SetLegalName_TooLong_ClosedOrDeleted_IsRefused()
+    {
+        var account = CreateAccount();
+        var tooLong = () => account.SetLegalName(new string('x', 201), _userId, _now);
+        tooLong.Should().Throw<Exception>();
+        account.LegalName.Should().BeNull();
+
+        account.Archive(_userId, _now);
+        var closed = () => account.SetLegalName("Acme", _userId, _now);
+        closed.Should().Throw<BusinessRuleException>();
+    }
+
     // ── Reopen ───────────────────────────────────────────────────────────
 
     [Fact]

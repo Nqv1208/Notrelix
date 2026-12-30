@@ -31,12 +31,19 @@ public static class WebhookBoundedBodyReader
     /// and absent-length bodies as well, so a lying or oversized request never
     /// forces the whole payload into memory.
     /// </summary>
+    public static Task<byte[]?> ReadAsync(
+        HttpRequest request,
+        CancellationToken cancellationToken)
+        => ReadAsync(request, MaxWebhookPayloadBytes, cancellationToken);
+
+    /// <summary>The same bounded read with an explicit ceiling, for a provider whose deliveries are larger.</summary>
     public static async Task<byte[]?> ReadAsync(
         HttpRequest request,
+        int maxBytes,
         CancellationToken cancellationToken)
     {
         // A known over-limit Content-Length is rejected without reading anything.
-        if (request.ContentLength is > MaxWebhookPayloadBytes)
+        if (request.ContentLength > maxBytes)
         {
             return null;
         }
@@ -44,7 +51,7 @@ public static class WebhookBoundedBodyReader
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         linked.CancelAfter(BodyReadTimeout);
 
-        using var buffer = new MemoryStream(request.ContentLength is { } length ? (int)Math.Min(length, MaxWebhookPayloadBytes + 1) : 8192);
+        using var buffer = new MemoryStream(request.ContentLength is { } length ? (int)Math.Min(length, maxBytes + 1) : 8192);
         var chunk = new byte[8192];
         while (true)
         {
@@ -54,7 +61,7 @@ public static class WebhookBoundedBodyReader
                 break;
             }
 
-            if (buffer.Length + read > MaxWebhookPayloadBytes)
+            if (buffer.Length + read > maxBytes)
             {
                 return null;
             }

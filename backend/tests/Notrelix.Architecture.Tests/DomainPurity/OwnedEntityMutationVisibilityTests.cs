@@ -13,6 +13,8 @@ public class OwnedEntityMutationVisibilityTests
         "Notrelix.Domain.Billing.Subscriptions.SubscriptionItem",
         "Notrelix.Domain.Billing.Plans.PlanPrice",
         "Notrelix.Domain.Billing.Plans.PlanLimit",
+        // a checkout or portal operation has its own lifecycle (stored per request, settled by the billing worker); no aggregate owns it
+        "Notrelix.Domain.Billing.Operations.BillingOperation",
 
         // ── Integrations ── a delivery log row has its own identity (the delivery id), no aggregate owns it, and the
         // dispatch consumer writes it as the attempts happen

@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Events.Automation;
@@ -16,8 +17,8 @@ namespace Notrelix.Application.Features.Automation.Events;
 /// a dispatchable action, creates an <see cref="AutomationExecution"/> and
 /// stages a durable outbox intent. The intent routes explicitly by action
 /// type: "MoveItem" rules stage the Work target-action dispatch (executed
-/// through the Automation→Work port); "Webhook" rules stage the n8n
-/// dispatch; any other configured action type fails the execution closed —
+/// through the Automation→Work port); "Webhook" and single-action "SlackMessage"
+/// rules stage the n8n dispatch (the Slack message goes through the Integrations operation); any other configured action type fails the execution closed —
 /// it is never silently rerouted to the wrong dispatcher (debt:
 /// M8-AUTOMATION-ACTION-PARITY). Both dispatch intents commit atomically
 /// with the consumer's transaction; the HTTP or target-action dispatch is
@@ -37,6 +38,9 @@ public sealed class N8nAutomationRuleEvaluator
     private readonly IAuditService? _audit;
 
     private const string NoExecutorReason = "The rule has no executor and cannot run; recreate it.";
+
+    /// <summary>The reason of the circuit breaker, for this number of failures.</summary>
+    internal static string RepeatedFailuresReason(string failures) => $"Disabled after {failures} consecutive failed executions.";
 
     /// <summary>UC-AUT-B05: the most items one board occurrence runs. Items beyond it are not run and one skipped record says so.</summary>
     public const int MaxItemsPerScheduledOccurrence = 500;
@@ -60,8 +64,10 @@ public sealed class N8nAutomationRuleEvaluator
         IAccountStatusFacts? accountStatus = null,
         IAutomationMessagePort? messages = null,
         AutomationRuleStanding? standing = null,
-        IAuditService? audit = null)
+        IAuditService? audit = null,
+        ITeamMembershipFacts? teams = null)
     {
+        _teams = teams;
         _audit = audit;
         _standing = standing;
         _messages = messages;
@@ -74,19 +80,69 @@ public sealed class N8nAutomationRuleEvaluator
         _logger = logger ?? NullLogger<N8nAutomationRuleEvaluator>.Instance;
     }
 
-    private bool? _accountOperating;
+    private readonly ITeamMembershipFacts? _teams;
+
+    // One evaluator instance can evaluate rules of several accounts and workspaces (a sweeper), so each answer is kept per id.
+    private readonly Dictionary<Guid, bool> _accountOperating = [];
 
     private async Task<bool> AccountIsOperatingAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        // Read once per evaluation. Without the port (a host that does not register Accounts) nothing is blocked.
+        // Read once per account per evaluator. Without the port (a host that does not register Accounts) nothing is blocked.
         if (_accountStatus is null) return true;
-        return _accountOperating ??= (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+        if (!_accountOperating.TryGetValue(accountId, out var operating))
+        {
+            operating = (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+            _accountOperating[accountId] = operating;
+        }
+
+        return operating;
+    }
+
+    private readonly Dictionary<Guid, bool> _workspacePaused = [];
+
+    /// <summary>UC-AUT-N06: the workspace's pause-all switch, read once per workspace per evaluator. A workspace never paused has no row.</summary>
+    private async Task<bool> WorkspaceIsPausedAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        if (!_workspacePaused.TryGetValue(workspaceId, out var paused))
+        {
+            paused = await _context.WorkspaceAutomationSwitches
+                .AsNoTracking()
+                .AnyAsync(s => s.WorkspaceId == workspaceId && s.IsPaused, cancellationToken);
+            _workspacePaused[workspaceId] = paused;
+        }
+
+        return paused;
     }
 
     public Task ExecuteAsync(
         AutomationTriggerContext trigger,
         CancellationToken cancellationToken) =>
         EvaluateAsync(trigger, onlyRuleId: null, cancellationToken);
+
+    /// <summary>
+    /// UC-AUT-B06: a person pressed Run on an item for a manual rule. Only that rule is evaluated, with the item as the
+    /// triggering item and the person as the trigger actor, through the same checks an event-triggered run gets
+    /// (runner permission, conditions, account state, rate limit). Each press is its own trigger, so the caller's
+    /// idempotency key is what makes a repeated request one execution. Returns the execution the press created, or
+    /// null when nothing was kept (the rule is not active, or the press was rate limited and already told).
+    /// </summary>
+    public async Task<AutomationExecution?> ExecuteManualAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid boardId,
+        Guid itemId,
+        Guid actorUserId,
+        CancellationToken cancellationToken)
+    {
+        var triggerId = Guid.CreateVersion7();
+        await EvaluateAsync(
+            new AutomationTriggerContext(
+                accountId, workspaceId, "Manual", triggerId, actorUserId, triggerId, null, _clock.UtcNow, boardId, itemId),
+            ruleId,
+            cancellationToken);
+        return _context.AutomationExecutions.Local.FirstOrDefault(e => e.RuleId == ruleId && e.TriggerId == triggerId);
+    }
 
     /// <summary>
     /// UC-AUT-B05: one occurrence of a scheduled rule. Only that rule is evaluated, on the occurrence's stable
@@ -126,6 +182,21 @@ public sealed class N8nAutomationRuleEvaluator
             r.Id == ruleId && r.AccountId == accountId && r.WorkspaceId == workspaceId
             && r.Status == AutomationRuleStatus.Active, cancellationToken);
         if (rule is null || rule.BoardId is not { } boardId || !rule.HasExecutor || _workActions is null) return;
+
+        // UC-AUT-N06: a paused workspace runs nothing, and one record says so for the occurrence instead of one per item.
+        if (await WorkspaceIsPausedAsync(workspaceId, cancellationToken))
+        {
+            var pausedTriggerId = ScheduledPausedTriggerId(occurrenceId);
+            if (!await _context.AutomationExecutions.AsNoTracking()
+                    .AnyAsync(e => e.RuleId == rule.Id && e.TriggerId == pausedTriggerId, cancellationToken))
+            {
+                _context.AutomationExecutions.Add(AutomationExecution.CreateSkipped(
+                    accountId, workspaceId, rule.Id, pausedTriggerId, occurredAt, rule.ConfigurationVersion,
+                    AutomationRuleSnapshot.From(rule).Serialize(), _clock.UtcNow, AutomationSkipReasons.WorkspacePaused));
+            }
+
+            return;
+        }
 
         var principal = new AutomationPrincipal(accountId, rule.ExecutorUserId!.Value, workspaceId);
         var toRun = new List<Guid>();
@@ -205,6 +276,11 @@ public sealed class N8nAutomationRuleEvaluator
         new(System.Security.Cryptography.MD5.HashData(
             System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-item:{occurrenceId:N}:{itemId:N}")));
 
+    /// <summary>The stable trigger id of the one paused record of a board occurrence.</summary>
+    public static Guid ScheduledPausedTriggerId(Guid occurrenceId) =>
+        new(System.Security.Cryptography.MD5.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-paused:{occurrenceId:N}")));
+
     /// <summary>The stable trigger id of the one item-cap record of an occurrence.</summary>
     public static Guid ScheduledCapTriggerId(Guid occurrenceId) =>
         new(System.Security.Cryptography.MD5.HashData(
@@ -272,6 +348,14 @@ public sealed class N8nAutomationRuleEvaluator
                     cancellationToken);
 
             if (exists) continue;
+
+            // UC-AUT-N06: a paused workspace starts nothing. The fact is kept as a Skipped execution with the reason, once per
+            // fact (the check above); the rule itself is not touched, so a resume lets the next fact run it.
+            if (await WorkspaceIsPausedAsync(workspaceId, cancellationToken))
+            {
+                AddSkipped(rule, trigger, AutomationSkipReasons.WorkspacePaused);
+                continue;
+            }
 
             // Fire-time check (AUT-020, UC-AUT-B05): a runner who lost the permission the rule's actions need does not
             // get an execution; the rule is switched off on the rule itself, with the reason a person sees.
@@ -367,7 +451,8 @@ public sealed class N8nAutomationRuleEvaluator
 
             _context.AutomationExecutions.Add(execution);
 
-            if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.Webhook)
+            if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.Webhook
+                || (rule.Configuration.Action.Type == AutomationActionConfigs.Types.SlackMessage && rule.Configuration.Actions.Count == 1))
             {
                 _events.Add(new N8nDispatchRequestedV1(
                     Guid.CreateVersion7(),
@@ -456,7 +541,10 @@ public sealed class N8nAutomationRuleEvaluator
         {
             var facts = await _workActions.GetItemFactsAsync(
                 itemId, boardId, new AutomationPrincipal(trigger.AccountId, executor, trigger.WorkspaceId), cancellationToken);
-            return AutomationConditions.Holds(conditions, facts) ? ConditionOutcome.Holds : ConditionOutcome.NotMet;
+            return await AutomationConditions.HoldsAsync(
+                conditions, facts, trigger.ActorUserId, _clock.UtcNow, trigger.WorkspaceId, _teams, cancellationToken)
+                ? ConditionOutcome.Holds
+                : ConditionOutcome.NotMet;
         }
         catch (Exception ex) when (ex is NotFoundException or ForbiddenException)
         {
@@ -607,7 +695,7 @@ public sealed class N8nAutomationRuleEvaluator
         if (recent.Count >= _guards.ConsecutiveFailureLimit
             && recent.All(status => status == AutomationExecutionStatus.Failed))
         {
-            var reason = $"Disabled after {_guards.ConsecutiveFailureLimit} consecutive failed executions.";
+            var reason = RepeatedFailuresReason($"{_guards.ConsecutiveFailureLimit}");
             await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, reason, _clock.UtcNow, cancellationToken);
             await NotifyRunnerAsync(rule, trigger, reason, cancellationToken);
             _logger.LogWarning(

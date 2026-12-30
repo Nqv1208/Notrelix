@@ -51,6 +51,15 @@ public class HealthEndpointTests : IClassFixture<NotrelixApiFactory>
     }
 
     [Fact]
+    public async Task GetStartup_WhenTheHostHasStarted_ShouldReturnStartedWithoutCredentials()
+    {
+        var response = await _client.GetAsync("/health/startup");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString().Should().Be("started");
+    }
+
+    [Fact]
     public async Task GetLive_WhenNotAuthenticated_ShouldReturnAlive()
     {
         var response = await _client.GetAsync("/health/live");

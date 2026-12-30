@@ -96,6 +96,11 @@ export type AccountBilling = Out<"Operator.Billing.Get">;
 export type OverrideDto = AccountBilling["overrides"][number];
 export type PlanDto = Out<"Operator.Billing.Plans.List">[number];
 export type AuditEntry = Out<"Operator.Audit.List">[number];
+export type DeadLetter = Out<"Operator.Outbox.DeadLetters.List">[number];
+export type Projection = Out<"Operator.Analytics.Projections.List">[number];
+export type ProjectionCheck = NonNullable<Projection["lastCheck"]>;
+export type AutomationHealth = Out<"Operator.Automation.Health">;
+export type AutomationCount = AutomationHealth["failures"][number];
 export type AccountPlan = Out<"Operator.Billing.AccountPlans">[number];
 export type NewRevision = In<"Operator.Billing.Plans.CreateRevision">;
 export type NewOverride = In<"Operator.Billing.GrantOverride">;
@@ -170,6 +175,18 @@ export const operatorApi = {
       reason,
       expectedVersion,
     }),
+  projections: () => call<Projection[]>("GET", "/analytics/projections"),
+  automationHealth: () => call<AutomationHealth>("GET", "/automation/health"),
+  deadLetters: (take: number) =>
+    call<DeadLetter[]>("GET", `/outbox/dead-letters?take=${take}`),
+  requeueDeadLetter: (id: string, reason: string) =>
+    call<DeadLetter>("POST", `/outbox/dead-letters/${enc(id)}/requeue`, {
+      reason,
+    }),
+  discardDeadLetter: (id: string, reason: string) =>
+    call<DeadLetter>("POST", `/outbox/dead-letters/${enc(id)}/discard`, {
+      reason,
+    }),
   audit: (accountId: string | null, take: number) =>
     call<AuditEntry[]>(
       "GET",
@@ -177,10 +194,14 @@ export const operatorApi = {
     ),
 };
 
+/** Every capability the backend's `BillingCapabilityCode.All` holds: a code missing here cannot be put in a plan. */
 export const FEATURE_CODES = [
   "AUTOMATION_RULE",
   "MEMBER_SEAT",
   "GUEST_SEAT",
   "STORAGE_GB",
   "CUSTOM_ROLES",
+  "WORKSPACE_COUNT",
+  "CONNECTION_COUNT",
+  "SSO",
 ] as const;

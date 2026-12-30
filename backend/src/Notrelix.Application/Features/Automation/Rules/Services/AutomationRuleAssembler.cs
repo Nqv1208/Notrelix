@@ -9,7 +9,7 @@ namespace Notrelix.Application.Features.Automation.Rules.Services;
 public sealed record RuleActionInput(string Type, string? Configuration);
 
 /// <summary>
-/// Builds a rule's configuration from what the author sent: one trigger, optional AND conditions
+/// Builds a rule's configuration from what the author sent: one trigger, optional conditions (all or any, one nested group)
 /// and up to five ordered actions. Only triggers with a consumer and actions with an executor are accepted, and a board rule
 /// takes no integration action (those need the integrations permission). A scheduled rule may belong to a board (UC-AUT-B05).
 /// </summary>
@@ -38,6 +38,10 @@ public static class AutomationRuleAssembler
             throw new DomainBusinessRuleException(
                 AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet: {scheduleReason}");
 
+        // UC-AUT-B06: a manual rule runs on one item a person picks, so it belongs to a board.
+        if (trigger.Type == "Manual" && boardId is null)
+            throw Invalid("A manual rule needs a board; it runs on an item of that board.");
+
         var definitions = new List<AutomationActionDefinition>();
         foreach (var input in actions)
         {
@@ -47,9 +51,10 @@ public static class AutomationRuleAssembler
                     AutomationRuleCodes.Automation_Action_NotRunnable, $"The action '{definition.Type}' cannot run yet.");
             if (boardId is not null && AutomationActionKinds.IsIntegration(definition.Type))
                 throw Invalid("A board rule cannot use an integration action.");
-            if (boardId is null && definition.Type is not (AutomationActionConfigs.Types.MoveItem or AutomationActionConfigs.Types.Webhook))
+            if (boardId is null && definition.Type is not (AutomationActionConfigs.Types.MoveItem or AutomationActionConfigs.Types.Webhook
+                or AutomationActionConfigs.Types.SlackMessage))
                 throw Invalid($"The action '{definition.Type}' needs a board rule.");
-            if (definition.Type == AutomationActionConfigs.Types.Webhook)
+            if (definition.Type is AutomationActionConfigs.Types.Webhook or AutomationActionConfigs.Types.SlackMessage)
                 AutomationActionValidator.Validate(definition);
             definitions.Add(definition);
         }
@@ -67,8 +72,10 @@ public static class AutomationRuleAssembler
         AutomationConditionDefinition? condition = null;
         if (!string.IsNullOrWhiteSpace(conditions))
         {
-            if (boardId is null || !AutomationConditions.TryParse(conditions, out _))
+            if (boardId is null || !AutomationConditions.TryParse(conditions, out var parsed))
                 throw Invalid("Conditions need a board rule and must be well formed.");
+            if (isSchedule && parsed.Tests().Any(t => t.Condition.Kind is "actor" or "team"))
+                throw Invalid("A scheduled rule has no person who caused it; remove the person and team conditions.");
             condition = AutomationConditionDefinition.Create(conditions);
         }
 

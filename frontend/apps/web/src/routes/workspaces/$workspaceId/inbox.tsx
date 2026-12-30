@@ -69,10 +69,12 @@ export function InboxPage() {
                     section: "board",
                     boardId: target.boardId,
                   })
-                : target.kind === "chat" && target.id
-                  ? // A conversation has no name; it lives under /chat/dm.
-                    `/workspaces/${workspaceId}/chat/${target.title ? "" : "dm/"}${target.id}`
-                  : null,
+                : target.kind === "connection" && target.id
+                  ? `/workspaces/${workspaceId}/integrations?item=${target.id}`
+                  : target.kind === "chat" && target.id
+                    ? // A conversation has no name; it lives under /chat/dm.
+                      `/workspaces/${workspaceId}/chat/${target.title ? "" : "dm/"}${target.id}`
+                    : null,
         weekday: (iso) => {
           const text = formatters.date(iso, { weekday: "long" });
           return text.charAt(0).toLowerCase() + text.slice(1);

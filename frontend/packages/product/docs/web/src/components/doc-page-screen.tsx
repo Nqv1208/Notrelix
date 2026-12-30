@@ -1803,6 +1803,7 @@ export function createDocPageScreen({
         ? {
             onPublicLinkCreate: host.publicLink.create,
             onPublicLinkRevoke: host.publicLink.revoke,
+            onPublicLinkRotate: host.publicLink.rotate,
             onPublicLinkDismiss: host.publicLink.dismissCreated,
             onPublicLinkRetry: host.publicLink.retry,
           }

@@ -48,6 +48,7 @@ export interface WorkspaceSettingsEndpoints {
     /** The delete write quotes the workspace version in the query (`DeleteWorkspace`). */
     remove: (workspaceId: string, expectedVersion: number) => string;
     transferOwnership: (workspaceId: string) => string;
+    apiTokenPolicy?: (workspaceId: string) => string;
   };
 }
 
@@ -128,6 +129,10 @@ export function parseWorkspaceSettings(payload: unknown): WorkspaceSettings {
         ? raw.timeZone
         : "Asia/Ho_Chi_Minh",
     weekStart: raw.weekStart === "sunday" ? "sunday" : "monday",
+    apiTokenMaxLifetimeDays:
+      typeof raw.apiTokenMaxLifetimeDays === "number"
+        ? raw.apiTokenMaxLifetimeDays
+        : null,
   };
 }
 
@@ -253,6 +258,20 @@ export function createWorkspaceSettingsService(
         expectedVersion,
       };
       await api.put<void>(endpoints.workspaces.settings(workspaceId), body);
+    },
+
+    /** Owner only; `null` removes the cap. 412 when the workspace moved, 403 for anyone but the Owner. */
+    async updateApiTokenPolicy(
+      workspaceId: string,
+      maxLifetimeDays: number | null,
+      expectedVersion: number,
+    ): Promise<void> {
+      if (!endpoints.workspaces.apiTokenPolicy)
+        throw new Error("The API token policy endpoint is not wired.");
+      await api.put<void>(endpoints.workspaces.apiTokenPolicy(workspaceId), {
+        maxLifetimeDays,
+        expectedVersion,
+      });
     },
 
     async archive(workspaceId: string, expectedVersion: number): Promise<void> {

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Storage;
 using Notrelix.Application.Features.Collaboration.Attachments.Services;
@@ -267,7 +268,30 @@ public sealed class AttachmentObjectReaperTests
 
     private static string NewKey() => AttachmentStorageKey.Create(Guid.NewGuid(), Guid.NewGuid());
 
+    // ── run record (UC-PLT-G06) ──
+
+    [Fact]
+    public async Task Pass_WritesOneRunRecordWithTheCounts_EvenWhenNothingWasToDo()
+    {
+        var logger = new ListLogger();
+        var reaper = new AttachmentObjectReaper(
+            _store, _storage, new FixedClock(), Microsoft.Extensions.Options.Options.Create(Options), logger);
+
+        await reaper.RunOnceAsync(CancellationToken.None);
+
+        logger.Messages.Should().ContainSingle(m => m.Contains("pass finished") && m.Contains("0 purged-file objects removed") && m.Contains("0 orphan objects removed"));
+    }
+
     // ── fakes ──
+
+    private sealed class ListLogger : ILogger<AttachmentObjectReaper>
+    {
+        public List<string> Messages { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
+    }
 
     private sealed class FixedClock : IDateTimeProvider
     {

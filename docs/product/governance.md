@@ -481,6 +481,8 @@ For a Board or Page in Workspace `W` (placed in Space `S` or unplaced), the deci
    a deleted Board is reachable only for its restore and delete; a Page in the trash is
    reachable only for restore and delete-for-good)
 2. Workspace Owner                                        → Allow
+   (except ViewBilling and ManageBilling: an active Account Owner → Allow; a custom role
+   delegated by an Account Owner → Allow unless a Deny rule; anyone else → Deny)
 3. explicit permission rules for the action (User/Team subject),
    lowest priority value first, Deny wins at equal priority → Deny / Allow
 4. resource restriction: a Private Board/Page requires board membership
@@ -988,14 +990,14 @@ Three layers decide whether a person may act, and all must pass; Deny wins:
 Rules for a custom role:
 
 - **Tenant = Account.** A custom role is defined once per Account (by an Account Owner or Admin) and assigned per workspace (by the workspace Owner). The permission catalog is product-defined in code; tenants compose roles from it and never invent a permission.
-- **One role per person per workspace.** A custom role replaces the person's built-in role while assigned; removing it returns the person to the built-in role. A workspace Owner never holds one.
+- **One role per person per workspace.** A custom role replaces the person's built-in role while assigned; removing it returns the person to the built-in role. A workspace Owner keeps the Owner role: they can hold only a role that adds billing, of which only the billing actions apply to them (if they later stop being Owner, the role applies whole).
 - **The base is fixed.** A role is built on Admin, Member or Guest when created and that never changes. A Guest-based role stays Guest-capped and cannot add actions.
 - **Adds and removes.** A role adds or removes workspace-level actions inside its base. An action decided on a Board or Page can only be removed. Owner-only actions (the GOV-013 list) are never carried. Reading (workspace, board, page) cannot be removed until collection reads honour a role.
 - **Private resources.** A custom role never reaches a Private resource by itself, Deny outranks it, and an explicit resource grant still applies when the role removed the action.
-- **New actions.** Automation management (default Owner and Admin, split from workspace settings without changing who may act), Audit read (default Owner and Admin) and Billing view (default Owner; the billing reads need it, so an Admin reads billing only when a role adds it). All three can be added to a role.
+- **New actions.** Automation management (default Owner and Admin, split from workspace settings without changing who may act), Audit read (default Owner and Admin) and Billing view and management (no Workspace role holds them: an Account Owner does, and anyone else only when a role an Account Owner delegated adds them; [Billing](billing.md) section 79). They can be added to a role.
 - **Archiving** moves the role's holders to one chosen role of the account that is not above the archived one, never up to Admin; a role with no holder needs no target.
 - **Plan gate.** Custom roles are an Enterprise capability. After a downgrade they are frozen: still effective, only changes that lower privilege stay allowed (removing a role from a person, archiving); editing, renaming and new assignments are refused.
-- **Seats.** Giving a Guest a Member-or-higher based role needs a free member seat and is refused otherwise.
+- **Seats.** Giving a Guest a Member-or-higher based role needs a free member seat and is refused otherwise. While the role is assigned and active the person counts as a member seat and not as a guest seat. Archiving the role or taking it away is never refused for a seat ([Billing](billing.md) section 77).
 - **Explaining.** "Why can X do Y?" is open to whoever may read the audit trail (Owner and Admin by default); each check is audited. The decision is the engine's result; the steps explain it.
 
 ---

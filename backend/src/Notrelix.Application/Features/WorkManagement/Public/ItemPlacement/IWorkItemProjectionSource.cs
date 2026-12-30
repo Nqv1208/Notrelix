@@ -29,4 +29,22 @@ public interface IWorkItemProjectionSource
         Guid workspaceId,
         Guid itemId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The current placement of the item's own sub-items. They follow a parent to another board without a fact of their
+    /// own, so a consumer of the parent's move reads them here.
+    /// </summary>
+    Task<IReadOnlyList<WorkItemPlacementSnapshot>> GetSubItemPlacementsAsync(
+        Guid workspaceId,
+        Guid parentItemId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The items that went to the trash at or after <paramref name="since"/>. A reconcile uses it to tell a removal that
+    /// is still on its way to the projection from a row that should have gone long ago.
+    /// </summary>
+    Task<IReadOnlyCollection<Guid>> GetItemsRemovedSinceAsync(
+        Guid workspaceId,
+        DateTimeOffset since,
+        CancellationToken cancellationToken);
 }
