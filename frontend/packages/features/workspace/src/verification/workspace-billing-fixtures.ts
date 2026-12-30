@@ -8,7 +8,6 @@ import type {
   BillingLinks,
   BillingOverviewDto,
   BillingPlansDto,
-  BillingSeatQuoteDto,
   BillingSeatSummaryDto,
 } from "../web/billing/billing-models";
 import { billingCopy } from "../web/billing/billing.copy";
@@ -31,7 +30,6 @@ export const BILLING_FIXTURE_LINKS: BillingLinks = {
   invoices: link,
   invoice: () => link,
   downgrade: link,
-  buy: () => link,
   integrations: null,
 };
 
@@ -185,14 +183,6 @@ export function overviewFixture(
             restrictedFrom: "2026-10-20",
           }
         : null,
-    pendingPurchase: options.pending
-      ? {
-          id: "purchase-1",
-          quantity: 10,
-          submittedAt: "2026-10-12T03:41:00.000Z",
-          lastCheckedAt: "2026-10-12T03:41:00.000Z",
-        }
-      : null,
   };
 }
 
@@ -370,28 +360,10 @@ export const DOWNGRADE_FIXTURE: BillingDowngradeDto = {
   kept: { seatsOwned: 110 },
 };
 
-export const QUOTE_FIXTURE: BillingSeatQuoteDto = {
-  quantity: 10,
-  unitPrice: 159_000,
-  from: "2026-10-12",
-  to: "2026-12-31",
-  days: 81,
-  yearDays: 365,
-  amount: 4_234_192,
-  vat: 338_735,
-  vatPercent: 8,
-  total: 4_572_927,
-  seatsAfter: 120,
-  seatsUsed: 104,
-  card: { brand: "Visa", last4: "4821", expires: "2028-08" },
-  email: "ketoan@minhan.vn",
-};
-
 export const SEATS_FIXTURE: BillingSeatSummaryDto = {
   used: 104,
   total: 110,
   sharedWith: ["Minh An Đà Nẵng"],
-  canBuy: true,
 };
 
 export const INVITE_EMAILS = [

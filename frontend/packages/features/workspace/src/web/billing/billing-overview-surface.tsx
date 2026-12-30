@@ -47,7 +47,6 @@ export interface BillingOverviewProps {
   readonly reloading: boolean;
   readonly paying: boolean;
   readonly onReload: () => void;
-  readonly onBuy: () => void;
   readonly onPayNow: () => void;
   /** Steps the payment gateway has no screen for yet (change card, bank transfer, invoice details). */
   readonly onUnavailable: () => void;
@@ -508,33 +507,12 @@ function AdminOverview(
                     vat: data.plan.vatPercent,
                   })}
                 </p>
-                {pastDue ? (
-                  <p
-                    id="seat-why"
-                    className="mt-1 mb-0 text-crumb leading-[1.55] text-warning-text"
-                  >
-                    {formatCopy(copy.plan.buyBlocked, {
-                      number: pastDue.number,
-                    })}
-                  </p>
-                ) : null}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <div className="flex gap-2">
                   <NavAnchor link={links.compare} className={BILLING_BTN}>
                     {copy.plan.change}
                   </NavAnchor>
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    disabled={Boolean(pastDue)}
-                    aria-describedby={pastDue ? "seat-why" : undefined}
-                    onClick={props.onBuy}
-                    className={BILLING_BTN_PRIMARY}
-                  >
-                    {pastDue ? null : <BillingGlyph name="plus" />}
-                    {copy.plan.buy}
-                  </button>
                 </div>
               </div>
             </section>

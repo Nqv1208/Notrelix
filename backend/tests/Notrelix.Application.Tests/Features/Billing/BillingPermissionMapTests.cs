@@ -32,6 +32,9 @@ public class BillingPermissionMapTests
         // The one exception, by owner decision: the plan's name beside the Account for an Owner or Admin, with nothing else of it.
         actual.Remove("GetAccountPlanLabelQuery", out var label).Should().BeTrue();
         label.Should().Be(PermissionAction.ManageAccount);
+        // Names only, so a person without billing rights knows whom to ask.
+        actual.Remove("ListBillingManagersQuery", out var whom).Should().BeTrue();
+        whom.Should().Be(PermissionAction.ViewMembers);
         actual.Should().BeEquivalentTo(Views.ToDictionary(n => n, _ => PermissionAction.ViewBilling)
             .Concat(Changes.ToDictionary(n => n, _ => PermissionAction.ManageBilling))
             .ToDictionary());

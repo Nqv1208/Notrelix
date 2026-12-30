@@ -17423,6 +17423,11 @@ pub mod types {
                 NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
             >,
         >,
+        #[serde(
+            rename = "hasRoom",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_room: ::std::option::Option<bool>,
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
@@ -95496,6 +95501,10 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            has_room: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
@@ -95503,6 +95512,7 @@ pub mod types {
                 Self {
                     catalog: Ok(Default::default()),
                     connections: Ok(Default::default()),
+                    has_room: Ok(Default::default()),
                 }
             }
         }
@@ -95543,6 +95553,18 @@ pub mod types {
                     });
                 self
             }
+            pub fn has_room<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_room = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_room: {e}")
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto,
@@ -95555,6 +95577,7 @@ pub mod types {
                 Ok(Self {
                     catalog: value.catalog?,
                     connections: value.connections?,
+                    has_room: value.has_room?,
                 })
             }
         }
@@ -95567,6 +95590,7 @@ pub mod types {
                 Self {
                     catalog: Ok(value.catalog),
                     connections: Ok(value.connections),
+                    has_room: Ok(value.has_room),
                 }
             }
         }
@@ -130104,6 +130128,19 @@ let response = client.billing_invoice_pay()
 ```*/
     pub fn billing_invoice_pay(&self) -> builder::BillingInvoicePay<'_> {
         builder::BillingInvoicePay::new(self)
+    }
+    /**List who manages billing from this workspace, for a person to ask; not for Guests
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/managers`
+
+```ignore
+let response = client.billing_managers_list()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_managers_list(&self) -> builder::BillingManagersList<'_> {
+        builder::BillingManagersList::new(self)
     }
     /**Read the state of a billing operation: pending, succeeded, failed or unknown
 
@@ -176254,6 +176291,80 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "billing_invoice_pay",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_managers_list`]
+
+[`Client::billing_managers_list`]: super::Client::billing_managers_list*/
+    #[derive(Debug, Clone)]
+    pub struct BillingManagersList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingManagersList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/managers`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/managers", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_managers_list",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

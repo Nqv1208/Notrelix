@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Integrations.Abstractions;
 
 namespace Notrelix.Application.Features.Integrations.Connections.Queries.ListIntegrations;
@@ -18,9 +19,15 @@ public class ListIntegrationsQueryHandler : IRequestHandler<ListIntegrationsQuer
 {
     private readonly IIntegrationDbContext _context;
     private readonly IIntegrationProviderSettings _settings;
+    private readonly IBillingCapabilityFacts _billing;
+    private readonly ICurrentRequestContext _requestContext;
 
-    public ListIntegrationsQueryHandler(IIntegrationDbContext context, IIntegrationProviderSettings settings)
+    public ListIntegrationsQueryHandler(
+        IIntegrationDbContext context, IIntegrationProviderSettings settings,
+        IBillingCapabilityFacts billing, ICurrentRequestContext requestContext)
     {
+        _billing = billing;
+        _requestContext = requestContext;
         _context = context;
         _settings = settings;
     }
@@ -44,6 +51,7 @@ public class ListIntegrationsQueryHandler : IRequestHandler<ListIntegrationsQuer
 
         return Result<IntegrationsOverviewDto>.Success(new IntegrationsOverviewDto(
             catalog,
-            connections.Select(IntegrationConnectionMapper.ToDto).ToList()));
+            connections.Select(IntegrationConnectionMapper.ToDto).ToList(),
+            await IntegrationPlanLimit.HasRoomAsync(_billing, _requestContext.RequireAccountId(), request.WorkspaceId, cancellationToken)));
     }
 }

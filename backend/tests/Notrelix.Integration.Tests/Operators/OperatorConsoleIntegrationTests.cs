@@ -58,6 +58,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         }
 
         _tenant = await AppRoleTenants.SeedAsync(_fixture, "operator-tenant@example.com", "Optenant", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _tenant);
     }
 
     public Task DisposeAsync()

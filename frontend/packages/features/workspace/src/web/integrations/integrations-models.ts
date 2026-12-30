@@ -35,6 +35,8 @@ export interface IntegrationCatalogDto {
   readonly configured?: boolean;
   /** True for a provider that is announced and has no adapter yet: its card has no Connect button. */
   readonly comingSoon?: boolean;
+  /** A new connection of this provider has no room; one already connected is reauthorized and is not blocked. */
+  readonly blocked?: boolean;
 }
 export interface IntegrationsListDto {
   readonly serverTime: string;
@@ -49,6 +51,8 @@ export interface IntegrationsListDto {
     account: string;
     workspaces: readonly string[];
   };
+  /** The workspace holds as many connections as its plan allows. `plansLink`: this person may see billing. */
+  readonly full?: { readonly plansLink: boolean };
 }
 export interface IntegrationDetailDto {
   readonly key: string;

@@ -53,6 +53,8 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly copy: FeatureAvailabilityCopy;
   readonly state: BillingCapabilitiesState;
   readonly onRetry: () => void;
+  /** Whom a reader without the right asks, by name. */
+  readonly askNames?: readonly string[];
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
   /** What needs attention before anything else (an overdue payment), drawn under the head like the board's banner. */
@@ -227,6 +229,7 @@ export function BillingCapabilitiesSurface({
   copy,
   state,
   onRetry,
+  askNames,
   plan,
   notice,
   subscription,
@@ -261,6 +264,11 @@ export function BillingCapabilitiesSurface({
       <div role="status" className={cn(BOX, "max-w-[520px]")}>
         <h3 className={BOX_TITLE}>{text.forbiddenTitle}</h3>
         <p className={BOX_TEXT}>{text.forbiddenBody}</p>
+        {askNames?.length ? (
+          <p className={BOX_TEXT}>
+            {formatCopy(text.forbiddenAsk, { names: askNames.join(", ") })}
+          </p>
+        ) : null}
       </div>
     );
   } else {

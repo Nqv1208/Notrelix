@@ -36,6 +36,7 @@ public sealed class AutomationPlanDowngradeAppRoleTests : IAsyncLifetime
     {
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "downgrade@example.com", "Down", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
         _owner = _host.CreateClient();
         using var scope = _host.Services.CreateScope();

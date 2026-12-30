@@ -28,7 +28,7 @@ public class IntegrationCatalogComingSoonTests
         var settings = new Mock<IIntegrationProviderSettings>();
         settings.Setup(s => s.IsConfigured(It.IsAny<IntegrationProvider>())).Returns(true);
 
-        var list = await new ListIntegrationsQueryHandler(context, settings.Object)
+        var list = await new ListIntegrationsQueryHandler(context, settings.Object, IntegrationBillingFacts.Allowing().Object, Mock.Of<ICurrentRequestContext>())
             .Handle(new ListIntegrationsQuery(WorkspaceId), default);
 
         var planned = list.Data!.Catalog.Where(c => c.ComingSoon).ToList();

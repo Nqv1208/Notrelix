@@ -45,6 +45,8 @@ public sealed class BillingOperationRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-op-a@example.com", "OpA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-op-b@example.com", "OpB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         _admin = await AppRoleMembers.AddAsync(_fixture, _a, "Adm", WorkspaceRole.Admin, WorkspaceMemberStatus.Active, "hash");
     }
 

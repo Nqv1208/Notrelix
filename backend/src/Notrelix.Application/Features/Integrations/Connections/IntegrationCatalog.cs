@@ -71,9 +71,11 @@ public sealed record IntegrationConnectionDto(
 public sealed record IntegrationConnectionDetailDto(
     IntegrationConnectionDto Connection, IReadOnlyList<string> Scopes, IReadOnlyList<string> MissingPermissions);
 
+/// <summary><paramref name="HasRoom"/>: the plan allows one more connection here; null when Billing cannot answer. No plan figure.</summary>
 public sealed record IntegrationsOverviewDto(
     IReadOnlyList<IntegrationCatalogEntryDto> Catalog,
-    IReadOnlyList<IntegrationConnectionDto> Connections);
+    IReadOnlyList<IntegrationConnectionDto> Connections,
+    bool? HasRoom);
 
 public sealed record CreatedWebhookConnectionDto(IntegrationConnectionDto Connection, string SigningSecret);
 

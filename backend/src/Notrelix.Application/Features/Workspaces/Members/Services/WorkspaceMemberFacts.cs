@@ -34,13 +34,6 @@ public sealed class WorkspaceMemberFacts : IWorkspaceMemberFacts
             .Select(m => m.UserId)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<Guid>> ListActiveOwnerIdsAsync(Guid workspaceId, CancellationToken cancellationToken) =>
-        await _context.WorkspaceMembers
-            .AsNoTracking()
-            .Where(m => m.WorkspaceId == workspaceId && m.Status == WorkspaceMemberStatus.Active && m.Role == WorkspaceRole.Owner)
-            .Select(m => m.UserId)
-            .ToListAsync(cancellationToken);
-
     public async Task<IReadOnlyList<(Guid WorkspaceId, bool IsOwner)>> ListActiveMembershipsAsync(
         Guid accountId, Guid userId, CancellationToken cancellationToken)
     {

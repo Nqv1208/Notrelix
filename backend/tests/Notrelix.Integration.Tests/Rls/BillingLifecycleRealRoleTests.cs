@@ -45,6 +45,8 @@ public sealed class BillingLifecycleRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-life-a@example.com", "LifeA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-life-b@example.com", "LifeB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

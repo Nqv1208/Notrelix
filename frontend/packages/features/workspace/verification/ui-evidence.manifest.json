@@ -4678,34 +4678,6 @@
           ]
         },
         {
-          "id": "workspace-billing--buy-seats",
-          "state": "Default",
-          "visualTargets": [
-            {
-              "viewport": "desktop",
-              "theme": "light"
-            },
-            {
-              "viewport": "desktop",
-              "theme": "dark"
-            }
-          ]
-        },
-        {
-          "id": "workspace-billing--buy-pending",
-          "state": "Default",
-          "visualTargets": [
-            {
-              "viewport": "desktop",
-              "theme": "light"
-            },
-            {
-              "viewport": "desktop",
-              "theme": "dark"
-            }
-          ]
-        },
-        {
           "id": "workspace-billing--past-due",
           "state": "EdgeData",
           "visualTargets": [
@@ -4803,10 +4775,6 @@
         },
         {
           "id": "compare",
-          "testFile": "src/web/billing/__tests__/billing.interaction.component.test.tsx"
-        },
-        {
-          "id": "buy",
           "testFile": "src/web/billing/__tests__/billing.interaction.component.test.tsx"
         },
         {
