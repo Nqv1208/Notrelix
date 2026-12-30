@@ -13393,6 +13393,8 @@ export interface components {
             userId?: string;
             name?: string | null;
             isOwner?: boolean;
+            /** Format: date-time */
+            since?: string | null;
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
             kind?: string | null;

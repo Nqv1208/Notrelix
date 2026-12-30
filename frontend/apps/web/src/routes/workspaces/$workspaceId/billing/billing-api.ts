@@ -156,6 +156,7 @@ function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
       userId: manager.userId ?? "",
       name: manager.name ?? "",
       isOwner: manager.isOwner === true,
+      since: manager.since ?? null,
     })),
   };
 }

@@ -644,7 +644,9 @@ function subscriptionOverview(store: MockStore) {
       pendingOperationId: pending?.id ?? null,
     },
     overdue,
-    managers: [{ userId: "usr_owner", name: "Lan Phạm", isOwner: true }],
+    managers: [
+      { userId: "usr_owner", name: "Lan Phạm", isOwner: true, since: null },
+    ],
     nextChange: {
       kind: cancelAtPeriodEnd ? "Cancels" : "Renews",
       at: `${BILLING_PERIOD_END}T00:00:00.000Z`,

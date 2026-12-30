@@ -12,15 +12,19 @@ namespace Notrelix.Application.Features.Billing.Subscriptions;
 public sealed class BillingManagerReader(
     IAccountMembershipFacts accounts, IWorkspaceMemberFacts members, ICustomRoleHolderFacts roleHolders)
 {
-    public async Task<IReadOnlyList<(Guid UserId, bool IsOwner)>> ListAsync(
+    /// <summary>A delegate comes with the day the role was given; an account Owner was never assigned to billing.</summary>
+    public async Task<IReadOnlyList<(Guid UserId, bool IsOwner, DateTimeOffset? Since)>> ListAsync(
         Guid accountId, Guid workspaceId, CancellationToken cancellationToken)
     {
         var owners = await accounts.ListActiveOwnerIdsAsync(accountId, cancellationToken);
         // A role stays assigned while its holder is suspended, so only active members count.
-        var delegated = (await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken))
-            .Intersect(await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken))
-            .Except(owners);
-        return [.. owners.Select(id => (id, true)), .. delegated.Select(id => (id, false))];
+        var holders = await roleHolders.ListHoldersAsync(workspaceId, nameof(PermissionAction.ManageBilling), cancellationToken);
+        var active = (await members.ListActiveColleagueIdsAsync(workspaceId, cancellationToken)).Except(owners).ToHashSet();
+        return
+        [
+            .. owners.Select(id => (id, true, (DateTimeOffset?)null)),
+            .. holders.Where(h => active.Contains(h.UserId)).Select(h => (h.UserId, false, (DateTimeOffset?)h.AssignedAt)),
+        ];
     }
 
     /// <summary>The same people by name, account Owners first.</summary>
@@ -31,7 +35,7 @@ public sealed class BillingManagerReader(
         var names = (await actors.FindManyAsync([.. managers.Select(m => m.UserId)], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
         return managers
             .Where(m => names.ContainsKey(m.UserId))
-            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner))
+            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner, m.Since))
             .OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

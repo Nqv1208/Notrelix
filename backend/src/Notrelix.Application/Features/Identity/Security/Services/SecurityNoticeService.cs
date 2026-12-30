@@ -41,12 +41,20 @@ public sealed class SecurityNoticeService : ISecurityNotice
             return;
         }
 
+        Stage(userId, user.Email, user.Name, kind, occurredAt, subjectId);
+    }
+
+    public void QueueFor(Guid userId, string email, string name, SecurityNoticeKind kind, DateTimeOffset occurredAt) =>
+        Stage(userId, email, name, kind, occurredAt, null);
+
+    private void Stage(Guid userId, string email, string name, SecurityNoticeKind kind, DateTimeOffset occurredAt, Guid? subjectId)
+    {
         var eventId = Guid.CreateVersion7();
         _events.Add(new SecurityNoticeRequestedIntegrationEventV1(
             EventId: eventId,
             UserId: userId,
-            Email: user.Email,
-            UserName: user.Name,
+            Email: email,
+            UserName: name,
             Kind: kind.ToString(),
             Device: DeviceText(),
             CorrelationId: eventId,
