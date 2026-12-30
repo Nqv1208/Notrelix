@@ -274,6 +274,41 @@ describe("Billing subscription", () => {
     expect(screen.getByText(end.effects.stays)).toBeTruthy();
   });
 
+  it("names the things over a limit, says how many more and how many are not shown to this person", () => {
+    draw(PRO, {
+      endPreview: {
+        status: "ready",
+        data: {
+          planName: "Free",
+          effects: [
+            {
+              code: "AUTOMATION_RULE",
+              limit: 5,
+              used: 18,
+              items: {
+                names: ["Close stale", "Ping owner"],
+                more: 8,
+                hidden: 3,
+              },
+            },
+          ],
+        },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: end.action }));
+    expect(screen.getByText("Close stale")).toBeTruthy();
+    expect(screen.getByText("Ping owner")).toBeTruthy();
+    expect(
+      screen.getByText(free(end.effects.more, { count: "8" })),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        free(end.effects.hidden["AUTOMATION_RULE"]!, { count: "3" }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(end.effects.order)).toBeTruthy();
+  });
+
   it("FUI[workspace.billing-subscription:cancel-fits] says that everything fits when nothing is over", () => {
     draw(PRO);
     fireEvent.click(screen.getByRole("button", { name: end.action }));

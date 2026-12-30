@@ -342,6 +342,13 @@ export function createBillingApi(api: BillingApiClient) {
           code: effect.code ?? "",
           limit: effect.isIncluded === false ? null : (effect.limit ?? null),
           used: effect.used ?? 0,
+          ...(effect.items && {
+            items: {
+              names: effect.items.names ?? [],
+              more: effect.items.more ?? 0,
+              hidden: effect.items.hidden ?? 0,
+            },
+          }),
         })),
       };
     },

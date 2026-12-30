@@ -57,6 +57,7 @@ internal static class CrossContextAdapterBindings
         services.TryAddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
         services.TryAddScoped<Notrelix.Application.Features.Billing.Plans.BillingOverdueReader>();
         services.TryAddScoped<Notrelix.Application.Features.Billing.Entitlements.Services.BillingLimitResolver>();
+        services.TryAddScoped<Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsReader>();
 
         return services;
 

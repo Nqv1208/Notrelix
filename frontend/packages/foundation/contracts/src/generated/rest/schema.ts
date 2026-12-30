@@ -13454,6 +13454,14 @@ export interface components {
             used?: number;
             /** Format: double */
             over?: number | null;
+            items?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsDto"];
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsDto": {
+            names?: string[] | null;
+            /** Format: int32 */
+            more?: number;
+            /** Format: int32 */
+            hidden?: number;
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndPreviewDto": {
             planCode?: string | null;

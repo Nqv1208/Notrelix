@@ -6,4 +6,4 @@ public interface IAccountWorkspaceFacts
     Task<IReadOnlyList<AccountWorkspaceFact>> ListAsync(Guid accountId, CancellationToken cancellationToken);
 }
 
-public sealed record AccountWorkspaceFact(Guid Id, string Name, string Slug, string Status);
+public sealed record AccountWorkspaceFact(Guid Id, string Name, string Slug, string Status, DateTimeOffset CreatedAt);
