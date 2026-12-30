@@ -36,8 +36,6 @@ export const en = {
     price: "{{price}} / person / month · excl. {{vat}}% VAT",
     pendingDowngrade: "Downgrade to {{plan}} from {{day}}",
     change: "Change plan",
-    buy: "Buy seats",
-    buyBlocked: "Buying seats opens again when {{number}} is paid.",
   },
   usage: {
     title: "Account usage",
@@ -101,7 +99,7 @@ export const en = {
     transfer: "Bank transfer by invoice",
     transferHint: "Default for yearly plans",
     card: "{{brand}} •••• {{last4}}",
-    cardOk: "Expires {{expires}} · for extra seats",
+    cardOk: "Expires {{expires}}",
     cardDeclined: "Declined {{day}} · expires {{expires}}",
     changeCard: "Change card",
     changeCardLabel: "Change the {{brand}} •••• {{last4}} card",
@@ -130,9 +128,9 @@ export const en = {
   banner: {
     title: "Invoice {{number}} is overdue",
     reason:
-      "The {{card}} card was declined when paying for {{count}} extra seats (invoice dated {{issued}}, due {{due}}).",
+      "The {{card}} card was declined when paying for {{count}} members (invoice dated {{issued}}, due {{due}}).",
     graceLead: "Until {{day}}:",
-    graceRest: " everything works as before; you just cannot buy more seats.",
+    graceRest: " everything works as before.",
     restrictedLead: "From {{day}}, if unpaid:",
     restrictedRest: " no new members can be added until it is paid.",
     safe: "Your data and work are not affected.",
@@ -155,7 +153,8 @@ export const en = {
       " no new members or guests can join until it is paid. Everyone already here keeps working.",
     sinceLead: "Since {{day}}:",
     nowLead: "Now:",
-    askOwner: "Only an Owner can pay it or change the card. Ask one of them.",
+    askOwner:
+      "Only billing managers can pay it or change the card. Ask one of them.",
   },
   compare: {
     title: "Compare plans",
@@ -313,39 +312,6 @@ export const en = {
     confirming: "Saving",
     cancelRequest: "Cancel downgrade",
   },
-  buy: {
-    title: "Buy more seats",
-    close: "Close",
-    qty: "Seats to add",
-    less: "Remove 1 seat",
-    more: "Add 1 seat",
-    after: "After buying: {{total}} seats · {{used}} in use",
-    calcLabel: "How the price of extra seats is worked out",
-    formula: "{{count}} seats × {{price}} × 12 months × {{days}}/{{year}}",
-    formulaNote:
-      "Billed by day from {{from}} to {{to}} ({{days}} days), ends with the current plan",
-    vat: "VAT {{percent}}%",
-    total: "Total to pay",
-    payWith: "Pay with",
-    cardMeta: "Expires {{expires}}",
-    changeCard: "Change card",
-    info: "Seats are added once payment is confirmed.",
-    infoDetail: "The VAT e-invoice is sent to {{email}}.",
-    footTotal: "Total {{total}}, VAT included",
-    cancel: "Cancel",
-    confirm: "Confirm purchase",
-    pendingTitle:
-      "Confirming the payment with the bank… Seats are not added yet.",
-    pendingSent: "Sent at {{sent}} · last checked {{checked}}",
-    recheck: "Check again",
-    pendingNote:
-      "You can close this page; the result will be in your Inbox. Pressing again does not create another transaction.",
-    close2: "Close",
-    processing: "Processing",
-    done: "Payment confirmed. {{count}} seats added.",
-    quoteFailed: "The price could not be calculated.",
-    failed: "The purchase could not be started.",
-  },
   invite: {
     title: "Invite to {{workspace}}",
     close: "Close",
@@ -354,11 +320,9 @@ export const en = {
     remove: "Remove {{email}}",
     role: "Role in the workspace",
     roles: { member: "Member", guest: "Guest" },
-    limit:
-      "{{left}} seats left. Buy more seats or remove people from the invitation.",
+    limit: "{{left}} seats left. Remove people from the invitation.",
     limitDetail:
       "Each member uses 1 seat; guests do not. Seats are shared with {{others}}: {{used}} / {{total}} in use.",
-    buy: "Buy seats",
     trim: "Remove people",
     foot: "{{count}} invitations · need {{count}} seats",
     cancel: "Cancel",
@@ -431,8 +395,9 @@ export const en = {
       title: "Billing managers",
       viewOnly:
         "You can see billing but not change it. Ask one of these people.",
-      owner: "Owner",
+      owner: "Account owner",
       role: "Through a role",
+      roleSince: "Through a role · since {{month}}",
     },
     offerTitle: "Try {{plan}} for {{days}} days",
     offerBody:
@@ -462,7 +427,7 @@ export const en = {
         "Waiting for the payment provider to confirm the cancellation. This page updates by itself.",
       waitingResume:
         "Waiting for the payment provider to confirm that the plan continues. This page updates by itself.",
-      askOwner: "Only an Owner can cancel or keep the plan.",
+      askOwner: "Only billing managers can cancel or keep the plan.",
       arranged:
         "Notrelix set this plan up for your account. Contact Notrelix to end it.",
       effects: {
@@ -479,11 +444,14 @@ export const en = {
           GUEST_SEAT: "{{used}} guests, {{plan}} allows {{limit}}",
           STORAGE_GB: "{{used}} GB of files, {{plan}} allows {{limit}} GB",
           WORKSPACE_COUNT: "{{used}} workspaces, {{plan}} allows {{limit}}",
+          CONNECTION_COUNT:
+            "{{used}} connections in this workspace, {{plan}} allows {{limit}}",
         } as Readonly<Record<string, string>>,
         overOther: "{{code}}: {{used}}, {{plan}} allows {{limit}}",
         lost: {
           CUSTOM_ROLES:
             "Custom roles are not part of {{plan}}. People keep the custom role they have, but nobody can be given one and no role can be changed.",
+          SSO: "Single sign-on is not part of {{plan}}. A provider already set up keeps signing people in and can be turned off or removed, but not set up anew or widened.",
         } as Readonly<Record<string, string>>,
         lostOther: "{{code}} is not part of {{plan}}",
         stays:
@@ -539,17 +507,17 @@ export const en = {
     confirming: "Saving the card",
     addNote:
       "You enter the card on the payment provider's page. Notrelix keeps only the brand, the last four digits and the expiry.",
-    readOnly: "You can see the cards. Only Owners can change them.",
+    readOnly: "You can see the cards. Only billing managers can change them.",
     saveAgain: "Save the card again",
     warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
     warnExpiringBody:
-      "Add a new card before then so billing can continue. Owners of this workspace can do it here.",
+      "Add a new card before then so billing can continue. People who manage billing can do it here.",
     warnExpiredTitle: "{{card}} has expired",
     warnExpiredBody:
-      "Add a new card so billing can continue. Owners of this workspace can do it here.",
+      "Add a new card so billing can continue. People who manage billing can do it here.",
     warnDeclinedTitle: "A payment on {{card}} was declined",
     warnDeclinedBody:
-      "Add or choose another card so billing can continue. Owners of this workspace can do it here.",
+      "Add or choose another card so billing can continue. People who manage billing can do it here.",
     notices: {
       added: "The card was added.",
       canceled: "No card was added.",
@@ -604,8 +572,6 @@ export const vi: BillingCopy = {
     price: "{{price}} / người / tháng · chưa gồm VAT {{vat}}%",
     pendingDowngrade: "Hạ xuống {{plan}} từ {{day}}",
     change: "Đổi gói",
-    buy: "Mua thêm chỗ",
-    buyBlocked: "Mua thêm chỗ mở lại khi {{number}} được thanh toán.",
   },
   usage: {
     title: "Mức dùng của tài khoản",
@@ -669,7 +635,7 @@ export const vi: BillingCopy = {
     transfer: "Chuyển khoản theo hoá đơn",
     transferHint: "Mặc định cho gói năm",
     card: "{{brand}} •••• {{last4}}",
-    cardOk: "Hết hạn {{expires}} · cho chỗ mua thêm",
+    cardOk: "Hết hạn {{expires}}",
     cardDeclined: "Bị từ chối {{day}} · hết hạn {{expires}}",
     changeCard: "Đổi thẻ",
     changeCardLabel: "Đổi thẻ {{brand}} •••• {{last4}}",
@@ -698,9 +664,9 @@ export const vi: BillingCopy = {
   banner: {
     title: "Hoá đơn {{number}} quá hạn thanh toán",
     reason:
-      "Thẻ {{card}} bị từ chối khi trả tiền {{count}} chỗ thêm (hoá đơn ngày {{issued}}, hạn {{due}}).",
+      "Thẻ {{card}} bị từ chối khi trả tiền cho {{count}} thành viên (hoá đơn ngày {{issued}}, hạn {{due}}).",
     graceLead: "Đến hết {{day}}:",
-    graceRest: " mọi thứ vẫn chạy như cũ, chỉ chưa mua thêm chỗ được.",
+    graceRest: " mọi thứ vẫn chạy như cũ.",
     restrictedLead: "Từ {{day}}, nếu chưa thanh toán:",
     restrictedRest:
       " không thêm được thành viên mới cho tới khi thanh toán xong.",
@@ -725,7 +691,7 @@ export const vi: BillingCopy = {
     sinceLead: "Từ {{day}}:",
     nowLead: "Hiện tại:",
     askOwner:
-      "Chỉ Chủ sở hữu mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một Chủ sở hữu.",
+      "Chỉ người quản lý thanh toán mới trả hoá đơn này hoặc đổi thẻ được. Hãy nhờ một người trong số họ.",
   },
   compare: {
     title: "So sánh các gói",
@@ -882,38 +848,6 @@ export const vi: BillingCopy = {
     confirming: "Đang lưu",
     cancelRequest: "Huỷ yêu cầu hạ gói",
   },
-  buy: {
-    title: "Mua thêm chỗ",
-    close: "Đóng",
-    qty: "Số chỗ mua thêm",
-    less: "Bớt 1 chỗ",
-    more: "Thêm 1 chỗ",
-    after: "Sau khi mua: {{total}} chỗ · đang dùng {{used}}",
-    calcLabel: "Cách tính tiền mua thêm chỗ",
-    formula: "{{count}} chỗ × {{price}} × 12 tháng × {{days}}/{{year}}",
-    formulaNote:
-      "Tính theo ngày từ {{from}} đến {{to}} ({{days}} ngày), hết kỳ cùng gói hiện tại",
-    vat: "VAT {{percent}}%",
-    total: "Tổng thanh toán",
-    payWith: "Thanh toán bằng",
-    cardMeta: "Hết hạn {{expires}}",
-    changeCard: "Đổi thẻ",
-    info: "Chỗ được thêm sau khi thanh toán được xác nhận.",
-    infoDetail: "Hoá đơn điện tử VAT gửi tới {{email}}.",
-    footTotal: "Tổng {{total}}, đã gồm VAT",
-    cancel: "Huỷ",
-    confirm: "Xác nhận mua",
-    pendingTitle: "Đang xác nhận thanh toán với ngân hàng… Chỗ chưa được cộng.",
-    pendingSent: "Gửi lúc {{sent}} · kiểm tra lần cuối {{checked}}",
-    recheck: "Kiểm tra lại",
-    pendingNote:
-      "Bạn có thể đóng trang; kết quả sẽ có trong Hộp thư. Bấm lại không tạo thêm giao dịch.",
-    close2: "Đóng",
-    processing: "Đang xử lý",
-    done: "Đã xác nhận thanh toán. Đã thêm {{count}} chỗ.",
-    quoteFailed: "Chưa tính được số tiền.",
-    failed: "Chưa bắt đầu được việc mua chỗ.",
-  },
   invite: {
     title: "Mời vào {{workspace}}",
     close: "Đóng",
@@ -922,10 +856,9 @@ export const vi: BillingCopy = {
     remove: "Bỏ {{email}}",
     role: "Vai trò trong workspace",
     roles: { member: "Thành viên", guest: "Khách" },
-    limit: "Còn {{left}} chỗ. Mua thêm chỗ hoặc bớt 1 người trong lời mời.",
+    limit: "Còn {{left}} chỗ. Bớt người trong lời mời.",
     limitDetail:
       "Mỗi thành viên dùng 1 chỗ; khách không tính chỗ. Chỗ dùng chung với {{others}}: đang dùng {{used}} / {{total}}.",
-    buy: "Mua thêm chỗ",
     trim: "Bớt người",
     foot: "{{count}} lời mời · cần {{count}} chỗ",
     cancel: "Huỷ",
@@ -997,8 +930,9 @@ export const vi: BillingCopy = {
       title: "Người quản lý thanh toán",
       viewOnly:
         "Bạn xem được thanh toán nhưng không thay đổi được. Hãy nhờ một trong những người này.",
-      owner: "Chủ sở hữu",
+      owner: "Chủ tài khoản",
       role: "Theo vai trò",
+      roleSince: "Theo vai trò · từ {{month}}",
     },
     offerTitle: "Dùng thử {{plan}} {{days}} ngày",
     offerBody:
@@ -1028,7 +962,7 @@ export const vi: BillingCopy = {
         "Đang chờ cổng thanh toán xác nhận việc huỷ. Trang này tự cập nhật.",
       waitingResume:
         "Đang chờ cổng thanh toán xác nhận gói được tiếp tục. Trang này tự cập nhật.",
-      askOwner: "Chỉ Chủ sở hữu mới huỷ hoặc giữ gói được.",
+      askOwner: "Chỉ người quản lý thanh toán mới huỷ hoặc giữ gói được.",
       arranged:
         "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
       effects: {
@@ -1046,11 +980,14 @@ export const vi: BillingCopy = {
           STORAGE_GB: "{{used}} GB tệp, gói {{plan}} cho phép {{limit}} GB",
           WORKSPACE_COUNT:
             "{{used}} workspace, gói {{plan}} cho phép {{limit}}",
+          CONNECTION_COUNT:
+            "{{used}} kết nối trong workspace này, gói {{plan}} cho phép {{limit}}",
         } as Readonly<Record<string, string>>,
         overOther: "{{code}}: {{used}}, gói {{plan}} cho phép {{limit}}",
         lost: {
           CUSTOM_ROLES:
             "Gói {{plan}} không có vai trò tuỳ chỉnh. Ai đang giữ vai trò tuỳ chỉnh vẫn giữ nguyên, nhưng không gán thêm và không sửa vai trò được nữa.",
+          SSO: "Gói {{plan}} không có đăng nhập một lần. Nhà cung cấp đã thiết lập vẫn dùng để đăng nhập được và có thể tắt hoặc gỡ, nhưng không thiết lập mới hay mở rộng được.",
         } as Readonly<Record<string, string>>,
         lostOther: "Gói {{plan}} không có {{code}}",
         stays:
@@ -1105,17 +1042,18 @@ export const vi: BillingCopy = {
     confirming: "Đang lưu thẻ",
     addNote:
       "Bạn nhập thẻ trên trang của cổng thanh toán. Notrelix chỉ lưu loại thẻ, 4 số cuối và ngày hết hạn.",
-    readOnly: "Bạn xem được thẻ. Chỉ Chủ sở hữu mới thay đổi được.",
+    readOnly:
+      "Bạn xem được thẻ. Chỉ người quản lý thanh toán mới thay đổi được.",
     saveAgain: "Lưu lại thẻ",
     warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
     warnExpiringBody:
-      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Người quản lý thanh toán có thể làm việc này tại đây.",
     warnExpiredTitle: "{{card}} đã hết hạn",
     warnExpiredBody:
-      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Người quản lý thanh toán có thể làm việc này tại đây.",
     warnDeclinedTitle: "Một khoản thanh toán bằng {{card}} bị từ chối",
     warnDeclinedBody:
-      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Người quản lý thanh toán có thể làm việc này tại đây.",
     notices: {
       added: "Đã thêm thẻ.",
       canceled: "Không có thẻ nào được thêm.",

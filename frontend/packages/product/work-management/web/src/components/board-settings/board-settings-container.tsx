@@ -360,6 +360,7 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
         id: person.userId,
         name: person.name,
       })),
+      teams: rules.teams,
       fields: (settings?.fields ?? []).flatMap((field) =>
         field.type === "text" ||
         field.type === "number" ||

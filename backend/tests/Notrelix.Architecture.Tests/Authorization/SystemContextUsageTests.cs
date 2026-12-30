@@ -46,6 +46,8 @@ public class SystemContextUsageTests
         "RestoreSavedFilter.cs",
         "RevokeResourcePermissionCommand.cs",
         "ListCustomRolesQuery.cs",
+        "WorkspaceMemberFacts.cs",
+        "CustomRoleHolderFacts.cs",
         "UpdateCustomRoleCommand.cs",
         "ArchiveCustomRoleCommand.cs",
         "GetCustomRoleUsageQuery.cs",

@@ -12,6 +12,13 @@ namespace Notrelix.Application.Features.Identity.Security.Abstractions;
 public interface ISecurityActivityRecorder
 {
     void Record(Guid userId, SecurityActivityType type, DateTimeOffset occurredAt, Guid? sessionId = null);
+
+    /// <summary>
+    /// Stages the operator audit entry alone, for a security change the person's feed has no line for.
+    /// <see cref="Record"/> already does this for every change it records; <paramref name="change"/> is one of
+    /// <see cref="IdentitySecurityChanges"/>.
+    /// </summary>
+    void Audit(Guid userId, string change, DateTimeOffset occurredAt, Guid? sessionId = null);
 }
 
 /// <summary>Read side of the security activity feed. Always scoped to one user.</summary>

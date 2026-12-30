@@ -662,3 +662,32 @@ describe("the calendar binding the section shows", () => {
     ).toMatchObject({ status: "idle", direction: "Both" });
   });
 });
+
+describe("a full plan in the catalog", () => {
+  const overview = (hasRoom: boolean | null): IntegrationsOverview => ({
+    catalog: [
+      { provider: "google-calendar", configured: true },
+      { provider: "slack", configured: true },
+      { provider: "webhook", configured: true },
+    ],
+    connections: [
+      connection({ provider: "slack" }),
+      connection({ id: "c2", provider: "webhook" }),
+    ],
+    hasRoom,
+  });
+  const list = (hasRoom: boolean | null) =>
+    listOf(overview(hasRoom), copy, { ...options, workspaceName: "W" });
+
+  it("blocks what needs a new slot and leaves a connected provider to be reauthorized", () => {
+    const blocked = list(false)
+      .catalog.filter((item) => item.blocked)
+      .map((item) => item.key);
+    expect(blocked).toEqual(["google-calendar", "webhook"]);
+  });
+
+  it.each([true, null])("blocks nothing when room is %s", (hasRoom) => {
+    expect(list(hasRoom).full).toBeUndefined();
+    expect(list(hasRoom).catalog.some((item) => item.blocked)).toBe(false);
+  });
+});

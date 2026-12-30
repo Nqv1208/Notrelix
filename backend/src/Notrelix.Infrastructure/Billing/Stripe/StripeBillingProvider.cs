@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Infrastructure.Configuration;
 
@@ -54,6 +55,7 @@ internal sealed class StripeBillingProvider(
             return Task.FromResult(BillingProviderResult<ProviderHostedSession>.Failure(BillingProviderErrors.NotConfigured, retryable: false));
 
         var accountId = request.AccountId.ToString("D");
+        var operationId = request.OperationId.ToString("D");
         return PostFormAsync(
             "v1/checkout/sessions", request.IdempotencyKey, "a checkout session",
             [
@@ -65,6 +67,8 @@ internal sealed class StripeBillingProvider(
                 new("cancel_url", returnUrl + "?checkout=canceled"),
                 new("client_reference_id", accountId),
                 new("subscription_data[metadata][notrelix_account_id]", accountId),
+                new($"metadata[{BillingOperationTrace.MetadataKey}]", operationId),
+                new($"subscription_data[metadata][{BillingOperationTrace.MetadataKey}]", operationId),
             ],
             ReadHostedUrl,
             cancellationToken);
@@ -150,6 +154,20 @@ internal sealed class StripeBillingProvider(
                 new("proration_behavior", "create_prorations"),
             ],
             root => IsObject(root, "subscription_item") && ReadQuantity(root) is { } billed ? new ProviderSubscriptionQuantity(billed) : null,
+            cancellationToken);
+    }
+
+    public async Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(
+        string providerCustomerId, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("cus_", providerCustomerId))
+            return BillingProviderResult<ProviderSubscriptions>.Failure(BillingProviderErrors.Rejected, retryable: false);
+        // shortcut: one page of 100, follow has_more if one customer ever holds more subscriptions than that
+        return await GetAsync(
+            $"v1/subscriptions?customer={providerCustomerId}&status=all&limit=100", "a subscription list",
+            root => root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
+                ? new ProviderSubscriptions([.. data.EnumerateArray().Select(s => s.GetRawText())])
+                : null,
             cancellationToken);
     }
 
@@ -240,6 +258,10 @@ internal sealed class StripeBillingProvider(
         try
         {
             using var response = await httpClients.CreateClient(HttpClientName).SendAsync(message, cancellationToken);
+            // The key carries the operation id, so a search for it finds the provider's own request id.
+            logger.LogInformation(
+                "The payment provider answered {StatusCode} to {What} (request {ProviderRequestId}, key {IdempotencyKey})",
+                (int)response.StatusCode, what, HeaderOf(response.Headers, "Request-Id"), HeaderOf(message.Headers, "Idempotency-Key"));
             return await ReadAsync(response, what, read, cancellationToken);
         }
         catch (HttpRequestException)
@@ -268,8 +290,7 @@ internal sealed class StripeBillingProvider(
 
         if (response.StatusCode == HttpStatusCode.PaymentRequired)
         {
-            var code = await ReadErrorCodeAsync(response, cancellationToken);
-            logger.LogWarning("The payment provider refused {What}", what);
+            var code = await LogRefusalAsync(logger, response, what, cancellationToken);
             return BillingProviderResult<T>.Failure(
                 code is "authentication_required" or "invoice_payment_intent_requires_action" or "payment_intent_action_required"
                     ? ActionRequired
@@ -279,7 +300,7 @@ internal sealed class StripeBillingProvider(
 
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("The payment provider rejected {What} with status {StatusCode}", what, status);
+            await LogRefusalAsync(logger, response, what, cancellationToken);
             return BillingProviderResult<T>.Failure(BillingProviderErrors.Rejected, retryable: false);
         }
 
@@ -299,21 +320,36 @@ internal sealed class StripeBillingProvider(
         return BillingProviderResult<T>.Failure(BillingProviderErrors.Malformed, retryable: false);
     }
 
-    /// <summary>The provider's error code only. Its message may name the person or the card, so it is not read.</summary>
-    private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static string? HeaderOf(HttpHeaders headers, string name) =>
+        headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
+
+    /// <summary>
+    /// Logs why a call was refused and returns the provider's error code. Only the fields that name the fault are read
+    /// (type, code, param): the message and the body may name the person or the card, so they never reach a log.
+    /// </summary>
+    internal static async Task<string?> LogRefusalAsync(
+        ILogger logger, HttpResponseMessage response, string what, CancellationToken cancellationToken)
     {
+        string? type = null, code = null, param = null;
         try
         {
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            return document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object
-                && error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String
-                    ? code.GetString()
-                    : null;
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
+                (type, code, param) = (Field(error, "type"), Field(error, "code"), Field(error, "param"));
         }
         catch (JsonException)
         {
-            return null;
+            // A body that is not the provider's error shape: the status and the request id still say which call it was.
         }
+
+        logger.LogWarning(
+            "The payment provider refused {What} with status {StatusCode}: type {ErrorType}, code {ErrorCode}, param {ErrorParam} (request {ProviderRequestId}, key {IdempotencyKey})",
+            what, (int)response.StatusCode, type, code, param,
+            HeaderOf(response.Headers, "Request-Id"), response.RequestMessage is { } sent ? HeaderOf(sent.Headers, "Idempotency-Key") : null);
+        return code;
+
+        static string? Field(JsonElement error, string name) =>
+            error.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 }

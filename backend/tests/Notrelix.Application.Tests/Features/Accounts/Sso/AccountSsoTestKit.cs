@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Features.Accounts.Sso;
@@ -25,6 +26,22 @@ public sealed class AccountSsoTestKit
     public Guid AccountId { get; } = Guid.CreateVersion7();
     public Guid OwnerId { get; } = Guid.CreateVersion7();
     public Guid OtherAccountId { get; } = Guid.CreateVersion7();
+
+    /// <summary>Billing's answer about single sign-on: true is Enterprise, false a plan without it, null cannot answer.</summary>
+    public bool? PlanIncludesSso { get; set; } = true;
+
+    public IBillingCapabilityFacts Billing
+    {
+        get
+        {
+            var billing = new Mock<IBillingCapabilityFacts>();
+            billing.Setup(b => b.GetCapabilityAsync(AccountId, Guid.Empty, BillingCapabilityCode.Sso, 1, It.IsAny<CancellationToken>()))
+                .Returns(() => PlanIncludesSso is { } included
+                    ? Task.FromResult<BillingCapabilityFact?>(new BillingCapabilityFact(included, null, 0, null))
+                    : throw new BillingUnavailableException());
+            return billing.Object;
+        }
+    }
 
     public AccountSsoTestKit()
     {

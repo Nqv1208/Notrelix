@@ -5,7 +5,12 @@ import type {
   InviteSeats,
   SeatCheck,
 } from "@notrelix/features-workspace/web";
-import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
+import {
+  billingKeys,
+  capabilitiesQuery,
+  useBillingApi,
+  useBillingLinks,
+} from "./use-billing";
 
 function seatsOf(
   rows: readonly BillingCapabilityDto[] | undefined,
@@ -17,7 +22,7 @@ function seatsOf(
 }
 
 /**
- * The seats the invitation dialog shows. Only who may read billing asks (`enabled`: the Owner); for anyone else, and while or
+ * The seats the invitation dialog shows. Only a billing manager asks (`enabled`); for anyone else, and while or
  * when the read gives nothing, the dialog says nothing about seats and the invitation works as before.
  */
 export function useInviteSeats(
@@ -27,10 +32,8 @@ export function useInviteSeats(
   const api = useBillingApi();
   const { overview } = useBillingLinks();
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => api.capabilities(workspaceId),
+    ...capabilitiesQuery(api, workspaceId),
     enabled,
-    retry: false,
   });
   const subscription = useQuery({
     queryKey: billingKeys.subscription(workspaceId),

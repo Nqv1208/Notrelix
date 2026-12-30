@@ -77,8 +77,9 @@ public sealed class AssignCustomRoleCommandHandler : IRequestHandler<AssignCusto
             throw new NotFoundException("WorkspaceMember", command.UserId);
         }
 
-        // The Owner is never replaced by a role.
-        if (member.Role == "Owner")
+        // The Owner is never replaced by a role. A role that delegates billing may be given to one: only its billing actions
+        // apply to them, and only an account Owner gets past the billing check below.
+        if (member.Role == "Owner" && CustomRoleRules.BillingOf(role.AddedActions).Length == 0)
         {
             throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_OwnerCannotHoldRole, "A workspace Owner keeps the Owner role.");
         }

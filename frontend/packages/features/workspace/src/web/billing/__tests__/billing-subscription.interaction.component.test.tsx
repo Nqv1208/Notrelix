@@ -114,11 +114,24 @@ describe("Billing subscription", () => {
     draw({
       ...FREE,
       cancellation: { ...FREE.cancellation, canManage: false },
-      managers: [{ userId: "u1", name: "Lan Phạm", isOwner: true }],
+      managers: [
+        { userId: "u1", name: "Lan Phạm", isOwner: true, since: null },
+        {
+          userId: "u2",
+          name: "An Vũ",
+          isOwner: false,
+          since: "2026-10-03T08:00:00+00:00",
+        },
+      ],
     });
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(copy.subscription.managers.viewOnly)).toBeTruthy();
     expect(screen.getByText("Lan Phạm")).toBeTruthy();
+    expect(
+      screen.getByText(
+        copy.subscription.managers.roleSince.replace("{{month}}", "10/2026"),
+      ),
+    ).toBeTruthy();
   });
 
   it("FUI[workspace.billing-subscription:trial-start] grows the confirmation in place and starts the trial once confirmed", () => {

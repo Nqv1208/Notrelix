@@ -68,9 +68,10 @@ export const en = {
     loading: "Loading what the workspace's billing grants",
     error: "What the workspace's billing grants could not be loaded.",
     retry: "Try again",
-    forbiddenTitle: "Only the account owner can see billing",
+    forbiddenTitle: "You cannot see billing",
     forbiddenBody:
-      "Ask the account owner if you need to know what the workspace's billing grants.",
+      "Only an account owner, or someone an account owner delegated, sees it.",
+    forbiddenAsk: "Ask one of these people: {{names}}.",
     listLabel: "Capabilities granted by billing",
     used: "{{used}} of {{limit}} used",
     usedUnlimited: "{{used}} used",
@@ -87,7 +88,9 @@ export const en = {
       GUEST_SEAT: "Guest seats",
       STORAGE_GB: "Storage",
       CUSTOM_ROLES: "Custom roles",
+      SSO: "Single sign-on (SSO)",
       WORKSPACE_COUNT: "Workspaces",
+      CONNECTION_COUNT: "Connections per workspace",
     } as Readonly<Record<string, string>>,
     plan: {
       title: "Current plan",
@@ -144,7 +147,7 @@ export const en = {
       note: "A paid plan starts once the payment is confirmed. When members join or leave, the next invoice is adjusted for the days left in the period. Nothing is deleted when a limit is lower.",
     },
     unavailableTitle: "Not available yet",
-    unavailableBody: "Buying extra seats is not available yet.",
+    unavailableBody: "Seats are not bought: members are billed as they join.",
   },
 };
 
@@ -219,9 +222,10 @@ export const vi: FeatureAvailabilityCopy = {
     loading: "Đang tải những gì thanh toán của workspace cấp",
     error: "Không tải được những gì thanh toán của workspace cấp.",
     retry: "Thử lại",
-    forbiddenTitle: "Chỉ chủ tài khoản xem được thanh toán",
+    forbiddenTitle: "Bạn không xem được thanh toán",
     forbiddenBody:
-      "Hãy hỏi chủ tài khoản nếu bạn cần biết thanh toán của workspace cấp những gì.",
+      "Chỉ chủ tài khoản, hoặc người được chủ tài khoản uỷ quyền, xem được.",
+    forbiddenAsk: "Hãy nhờ một trong những người này: {{names}}.",
     listLabel: "Quyền do thanh toán cấp",
     used: "Đã dùng {{used}} trên {{limit}}",
     usedUnlimited: "Đã dùng {{used}}",
@@ -238,7 +242,9 @@ export const vi: FeatureAvailabilityCopy = {
       GUEST_SEAT: "Chỗ khách",
       STORAGE_GB: "Dung lượng lưu trữ",
       CUSTOM_ROLES: "Vai trò tuỳ chỉnh",
+      SSO: "Đăng nhập một lần (SSO)",
       WORKSPACE_COUNT: "Workspace",
+      CONNECTION_COUNT: "Kết nối mỗi workspace",
     },
     plan: {
       title: "Gói hiện tại",
@@ -295,7 +301,8 @@ export const vi: FeatureAvailabilityCopy = {
       note: "Gói trả phí bắt đầu khi thanh toán được xác nhận. Khi có thành viên vào hoặc rời đi, hoá đơn kế tiếp được điều chỉnh theo số ngày còn lại của kỳ. Không có gì bị xoá khi hạn mức thấp hơn.",
     },
     unavailableTitle: "Chưa khả dụng",
-    unavailableBody: "Mua thêm chỗ chưa khả dụng.",
+    unavailableBody:
+      "Không cần mua chỗ: thành viên được tính tiền khi tham gia.",
   },
 };
 

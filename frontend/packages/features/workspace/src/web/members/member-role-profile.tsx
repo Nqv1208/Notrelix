@@ -105,7 +105,15 @@ export function MemberRoleProfile({
       : member?.role === "guest"
         ? p.builtInGuest
         : p.builtInMember;
-  const canChange = assignableRoles.length > 0;
+  // An Owner's built-in role never changes; they can still be given billing through a role.
+  const owner = member?.role === "owner";
+  const offered =
+    owner && roles
+      ? { ...roles, choices: roles.choices.filter((c) => c.billing) }
+      : roles;
+  const canChange = owner
+    ? held !== null || (offered?.choices.length ?? 0) > 0
+    : assignableRoles.length > 0;
   const rolesIn = formatCopy(p.rolesIn, { workspace: workspaceName });
 
   return (
@@ -148,7 +156,7 @@ export function MemberRoleProfile({
                     }
                     body={builtInBody}
                   />
-                  {member.role === "owner" ? null : held ? (
+                  {owner && !held ? null : held ? (
                     <RoleBlock
                       icon={
                         <ShieldCheck aria-hidden="true" className="size-4" />
@@ -165,9 +173,13 @@ export function MemberRoleProfile({
                         </Badge>
                       }
                       chips={held.diff.split(" ").filter(Boolean)}
-                      body={formatCopy(p.customBody, {
-                        base: copy.roles[held.base],
-                      })}
+                      body={
+                        owner
+                          ? p.ownerBilling
+                          : formatCopy(p.customBody, {
+                              base: copy.roles[held.base],
+                            })
+                      }
                     />
                   ) : (
                     <RoleBlock
@@ -196,7 +208,7 @@ export function MemberRoleProfile({
                       {p.change}
                     </SelectTrigger>
                     <SelectContent>
-                      {assignableRoles.map((role) => (
+                      {(owner ? [] : assignableRoles).map((role) => (
                         <SelectItem
                           key={role}
                           value={role}
@@ -205,7 +217,7 @@ export function MemberRoleProfile({
                           {copy.roles[role]}
                         </SelectItem>
                       ))}
-                      <CustomRoleOptions copy={copy} roles={roles} />
+                      <CustomRoleOptions copy={copy} roles={offered} />
                     </SelectContent>
                   </Select>
                   {held ? (

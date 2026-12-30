@@ -55,6 +55,8 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-inv-a@example.com", "InvA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-inv-b@example.com", "InvB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         await SeedCustomerAsync(_a, CustomerA);
         await SeedCustomerAsync(_b, CustomerB);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
@@ -70,10 +72,15 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
         }));
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
         _host.Dispose();
-        return Task.CompletedTask;
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "DROP TRIGGER IF EXISTS test_break ON billing.invoices; DROP FUNCTION IF EXISTS public.test_break(); DROP SEQUENCE IF EXISTS public.test_break_calls;",
+            connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     private sealed class MutableClock(DateTimeOffset now) : IDateTimeProvider
@@ -235,6 +242,9 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
 
     private Task<long> InvoiceCountAsync() => OwnerScalarAsync<long>("SELECT count(*) FROM billing.invoices");
 
+    private Task<Guid> ReceiptIdAsync(string eventId) =>
+        OwnerScalarAsync<Guid>("SELECT id FROM billing.billing_events WHERE provider_event_id = @e", ("e", eventId));
+
     private Task<string> ReceiptStatusAsync(string eventId) =>
         OwnerScalarAsync<string>("SELECT status FROM billing.billing_events WHERE provider_event_id = @e", ("e", eventId));
 
@@ -363,6 +373,87 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
         (await InvoiceCountAsync()).Should().Be(1);
         (await InvoiceStatusAsync("in_4")).Should().Be("Paid");
         (await OwnerScalarAsync<long>("SELECT count(*) FROM billing.billing_events WHERE status NOT IN ('Processed', 'Superseded')")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ATemporaryErrorOnce_IsTriedAgain_AndDoesNotUndoALaterEvent()
+    {
+        await ReceiveAsync("invoice.payment_failed", "evt_t1", "in_9", "open", T0, 1);
+        await ReceiveAsync("invoice.paid", "evt_t2", "in_9", "paid", T0.AddSeconds(1), 2);
+        await BreakInvoiceWritesAsync("40001", times: 1);
+
+        var first = await ApplyEventsAsync();
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(1);
+        var second = await ApplyEventsAsync();
+
+        (first.Parked, first.Applied, first.Failed).Should().Be((1, 1, 0));
+        second.Superseded.Should().Be(1, "the payment that settled the invoice is newer");
+        (await InvoiceCountAsync()).Should().Be(1);
+        (await InvoiceStatusAsync("in_9")).Should().Be("Paid");
+        (await OwnerScalarAsync<long>(
+            "SELECT count(*) FROM account.account_admin_changes WHERE kind = 'BillingInvoiceChanged'")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ATemporaryErrorEveryTime_EndsAsFailedAfterTheLimit_AndALastingOneAtOnce()
+    {
+        await ReceiveAsync("invoice.finalized", "evt_t3", "in_10", "open", T0);
+        await BreakInvoiceWritesAsync("40001", times: int.MaxValue);
+
+        for (var attempt = 1; attempt < BillingEventRunner.MaxParkAttempts; attempt++)
+        {
+            (await ApplyEventsAsync()).Parked.Should().Be(1, $"attempt {attempt}");
+            _clock.UtcNow = _clock.UtcNow.AddSeconds(attempt * BillingEventRunner.ParkBackoffSeconds + 1);
+        }
+
+        (await ApplyEventsAsync()).Failed.Should().Be(1);
+        (await ReceiptStatusAsync("evt_t3")).Should().Be("Failed");
+
+        await BreakInvoiceWritesAsync("23514", times: int.MaxValue);
+        await ReceiveAsync("invoice.finalized", "evt_t4", "in_11", "open", T0);
+        (await ApplyEventsAsync()).Failed.Should().Be(1);
+        (await ReceiptStatusAsync("evt_t4")).Should().Be("Failed");
+    }
+
+    /// <summary>Makes the first <paramref name="times"/> writes of an invoice raise this database error.</summary>
+    private async Task BreakInvoiceWritesAsync(string sqlState, int times)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        // A sequence keeps counting through the rollback of the failed write.
+        await using var command = new NpgsqlCommand($"""
+            DROP TRIGGER IF EXISTS test_break ON billing.invoices;
+            DROP SEQUENCE IF EXISTS public.test_break_calls;
+            CREATE SEQUENCE public.test_break_calls;
+            CREATE OR REPLACE FUNCTION public.test_break() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
+            BEGIN
+                IF nextval('public.test_break_calls') <= {times} THEN RAISE EXCEPTION 'broken for a test' USING ERRCODE = '{sqlState}'; END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER test_break BEFORE INSERT ON billing.invoices FOR EACH ROW EXECUTE FUNCTION public.test_break();
+            """, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task AWorker_ThatSawTheInvoiceEarlier_ReadsItAgain_AfterAnotherWorkerChangedIt()
+    {
+        await ReceiveAsync("invoice.finalized", "evt_s1", "in_8", "open", T0);
+        await ReceiveAsync("invoice.payment_failed", "evt_s2", "in_8", "open", T0.AddSeconds(1), 1);
+        await ReceiveAsync("invoice.paid", "evt_s3", "in_8", "paid", T0.AddSeconds(2), 2);
+
+        // Two workers take the events of one invoice in turn, each keeping its own scope for the whole pass.
+        await using var first = _host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        await using var second = _host.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        var one = first.ServiceProvider.GetRequiredService<IBillingEventStore>();
+        var other = second.ServiceProvider.GetRequiredService<IBillingEventStore>();
+
+        await one.ApplyAsync(await ReceiptIdAsync("evt_s1"), CancellationToken.None);
+        await other.ApplyAsync(await ReceiptIdAsync("evt_s2"), CancellationToken.None);
+        await one.ApplyAsync(await ReceiptIdAsync("evt_s3"), CancellationToken.None);
+
+        (await InvoiceStatusAsync("in_8")).Should().Be("Paid");
+        (await ReceiptStatusAsync("evt_s3")).Should().Be("Processed");
     }
 
     [Fact]

@@ -42,9 +42,20 @@ public class BillingReceiptPayloadTests
         kept.Should().NotContain("lan@example.com");
     }
 
+    [Fact]
+    public void AnEventOfAnUnmappedType_KeepsOnlyItsIds()
+    {
+        var kept = BillingReceiptPayload.For(
+            null,
+            """{"id":"evt_1","type":"charge.succeeded","created":1,"data":{"object":{"id":"ch_1","object":"charge","customer":"cus_1","source":{"number":"4242424242424242","cvc":"123"},"billing_details":{"email":"lan@example.com"}}}}""");
+
+        kept.Should().NotContainAny("4242", "cvc", "lan@example.com");
+        kept.Should().ContainAll("evt_1", "ch_1", "cus_1");
+    }
+
     [Theory]
     [InlineData(BillingEventType.InvoicePaid)]
-    [InlineData(null)]
-    public void EveryOtherEvent_IsKeptAsReceived(BillingEventType? type) =>
+    [InlineData(BillingEventType.SubscriptionUpdated)]
+    public void ASubscriptionOrInvoiceEvent_IsKeptAsReceived(BillingEventType type) =>
         BillingReceiptPayload.For(type, Detached).Should().Be(Detached);
 }

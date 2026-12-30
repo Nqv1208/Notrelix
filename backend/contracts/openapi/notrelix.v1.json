@@ -1689,6 +1689,156 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/usage-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get seats and usage against the plan limits, with the members added per week",
+        "description": "Needs ViewBilling. Seats, storage, automation rules and workspaces are account-wide and read now; membersAdded counts joins to this workspace per week and is not a history of seats in use.",
+        "operationId": "Analytics.Reports.GetSeatUsageReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/composed-report": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Get the work, documents, collaboration, automation and integration reports of a workspace over the same weeks",
+        "description": "Workspace members. Each section says ready, not_permitted or unavailable; a section that is not ready has no data, never zeros. complete is false when a source could not be read.",
+        "operationId": "Analytics.Reports.GetComposedReport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/work-report": {
       "get": {
         "tags": [
@@ -5886,6 +6036,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/billing/managers": {
+      "get": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "List who manages billing from this workspace, for a person to ask; not for Guests",
+        "operationId": "Billing.Managers.List",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
                 }
               }
             }
@@ -26476,6 +26680,38 @@
         ]
       }
     },
+    "/operator/v1/analytics/usage": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited",
+        "operationId": "Operator.Analytics.Usage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Operator.UsageTotalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/operator/v1/automation/health": {
       "get": {
         "tags": [
@@ -26490,6 +26726,79 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.Operator.AutomationHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/operator/v1/identity/security-events": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Identity security changes, newest first, by person and kind; never a secret; every read is audited",
+        "operationId": "Operator.Identity.SecurityEvents",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "beforeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Identity.Operator.OperatorIdentitySecurityEventDto"
+                  }
                 }
               }
             }
@@ -52968,6 +53277,28 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Analytics.Operator.UsageTotalDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "metric": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto": {
         "type": "object",
         "properties": {
@@ -53076,6 +53407,103 @@
           },
           "report": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.WorkReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "weeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "work": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto"
+          },
+          "collaboration": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto"
+          },
+          "integrations": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.WorkspaceReportDto"
           }
         },
         "additionalProperties": false
@@ -53285,6 +53713,66 @@
             "items": {
               "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto"
+            },
+            "nullable": true
+          },
+          "membersAdded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -54904,6 +55392,11 @@
           },
           "isOwner": {
             "type": "boolean"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -58425,6 +58918,49 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Identity.Operator.OperatorIdentitySecurityEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Identity.Profiles.Commands.UpdateEmail.UpdateEmailCommand": {
         "type": "object",
         "properties": {
@@ -59034,6 +59570,10 @@
             "items": {
               "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"
             },
+            "nullable": true
+          },
+          "hasRoom": {
+            "type": "boolean",
             "nullable": true
           }
         },

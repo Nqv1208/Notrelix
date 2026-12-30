@@ -22,7 +22,13 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../../router/schemas/billing-search-schema";
 import { BillingInvoicesPage } from "./billing-invoices-page";
-import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
+import {
+  billingKeys,
+  capabilitiesQuery,
+  useBillingApi,
+  useBillingLinks,
+  useBillingManagers,
+} from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
 import { useInvoicePayment } from "./use-invoice-actions";
 import { usePaymentMethods } from "./use-payment-methods";
@@ -70,9 +76,7 @@ export function BillingCapabilitiesPage() {
     search.checkout === "success",
   );
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => api.capabilities(workspaceId),
-    retry: false,
+    ...capabilitiesQuery(api, workspaceId),
     refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
   const plan = useQuery({
@@ -214,6 +218,7 @@ export function BillingCapabilitiesPage() {
         : { status: "error" }
       : { status: "loading" };
   const forbidden = state.status === "forbidden" || isForbidden(plan.error);
+  const managers = useBillingManagers(workspaceId, forbidden);
 
   const catalogState: SectionState<BillingCatalogDto> = plan.data
     ? { status: "ready", data: plan.data.catalog }
@@ -223,7 +228,7 @@ export function BillingCapabilitiesPage() {
 
   return (
     <WorkspaceSetupFrame copy={teamsCopy} frame={frame} hideNav={forbidden}>
-      {search.view === "invoices" ? (
+      {search.view === "invoices" && !forbidden ? (
         <BillingInvoicesPage />
       ) : search.view === "compare" && !forbidden ? (
         <BillingCatalogSurface
@@ -250,6 +255,7 @@ export function BillingCapabilitiesPage() {
           <BillingCapabilitiesSurface
             copy={copy}
             state={state}
+            askNames={managers.map((manager) => manager.name)}
             onRetry={() => void capabilities.refetch()}
             formatters={formatters}
             compare={links.compare}

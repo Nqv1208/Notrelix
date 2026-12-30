@@ -1,5 +1,8 @@
 namespace Notrelix.Application.Features.Identity.Public.Access;
 
+/// <summary>Where the notice to another person goes, as the caller may already see it; the caller cannot read their identity row.</summary>
+public sealed record SecurityNoticeRecipient(string Email, string Name);
+
 /// <summary>How a person's access ends at the Identity level.</summary>
 public enum UserAccessEnd
 {
@@ -29,9 +32,9 @@ public interface IIdentityUserAccess
 
     /// <summary>
     /// Removes every second factor and recovery code of the person, ends every session (so a remembered device
-    /// cannot refresh), cuts off issued access tokens, records one activity line and mails the person. The
-    /// caller (the workspace Owner path) has already decided who may do this and spent the step-up proof.
-    /// Returns false when no such person exists.
+    /// cannot refresh), cuts off issued access tokens, records the activity and operator audit lines and mails
+    /// the person. The workspace Owner path has spent the step-up proof; who may reset whom is decided again by
+    /// the database, from the caller of the request. Returns false when the database refuses.
     /// </summary>
-    Task<bool> ResetMfaAsync(Guid userId, Guid resetBy, CancellationToken cancellationToken);
+    Task<bool> ResetMfaAsync(Guid workspaceId, Guid userId, SecurityNoticeRecipient recipient, CancellationToken cancellationToken);
 }

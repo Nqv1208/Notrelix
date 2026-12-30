@@ -17,6 +17,9 @@ public sealed class BillingLifecycleOptions
 
     /// <summary>Accounts and subscriptions handled per pass. Default 100.</summary>
     public int BatchSize { get; init; } = 100;
+
+    /// <summary>Time between comparisons with the payment provider, which read it once per paying account. Default 6 hours.</summary>
+    public TimeSpan ReconcileInterval { get; init; } = TimeSpan.FromHours(6);
 }
 
 public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingLifecycleOptions>
@@ -25,6 +28,8 @@ public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingL
     {
         if (options.Interval < TimeSpan.FromSeconds(5) || options.Interval > TimeSpan.FromHours(1))
             return ValidateOptionsResult.Fail($"{BillingLifecycleOptions.SectionName}:Interval must be between 00:00:05 and 01:00:00.");
+        if (options.ReconcileInterval < TimeSpan.FromMinutes(5) || options.ReconcileInterval > TimeSpan.FromDays(1))
+            return ValidateOptionsResult.Fail($"{BillingLifecycleOptions.SectionName}:ReconcileInterval must be between 00:05:00 and 1.00:00:00.");
         if (options.BatchSize is < 1 or > 1000)
             return ValidateOptionsResult.Fail($"{BillingLifecycleOptions.SectionName}:BatchSize must be between 1 and 1000.");
         return ValidateOptionsResult.Success;
@@ -32,7 +37,7 @@ public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingL
 }
 
 /// <summary>
-/// The worker behind the subscription lifecycle and the number of members the provider bills. Each pass runs in a worker scope; a failing subscription never stops the
+/// The worker behind the subscription lifecycle and the number of members the provider bills, and the comparison with the provider. Each pass runs in a worker scope; a failing subscription never stops the
 /// pass and a failing pass never stops the worker. Time comes from the clock inside the runner.
 /// </summary>
 internal sealed class BillingLifecycleService(
@@ -51,6 +56,7 @@ internal sealed class BillingLifecycleService(
             return;
         }
 
+        long? reconciled = null;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -90,6 +96,44 @@ internal sealed class BillingLifecycleService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Billed members pass failed");
+            }
+
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var stopped = await scope.ServiceProvider
+                    .GetRequiredService<BillingAccountClosureRunner>()
+                    .RunOnceAsync(_options.BatchSize, stoppingToken);
+                if (stopped > 0) logger.LogInformation("Billing of closed accounts stopped for {Count} subscriptions", stopped);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Closed accounts billing pass failed");
+            }
+
+            if (reconciled is not { } since || TimeProvider.System.GetElapsedTime(since) >= _options.ReconcileInterval)
+            {
+                reconciled = TimeProvider.System.GetTimestamp();
+                try
+                {
+                    await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                    var differences = await scope.ServiceProvider
+                        .GetRequiredService<BillingReconciliationRunner>()
+                        .RunOnceAsync(_options.BatchSize, stoppingToken);
+                    if (differences > 0) logger.LogWarning("Billing differed from the payment provider for {Count} subscriptions", differences);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Billing reconciliation pass failed");
+                }
             }
 
             await Task.Delay(_options.Interval, stoppingToken);

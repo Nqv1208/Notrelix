@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Plans;
@@ -461,5 +462,23 @@ public class BillingCapabilityFactsProviderTests
         Assert.Equal(available, fact!.IsAvailable);
         Assert.Equal(1, fact.Limit);
         Assert.Equal(existing, fact.Used);
+    }
+
+    [Theory]
+    [InlineData(2, true, null)]
+    [InlineData(3, false, BillingRefusal.LimitReached)]
+    public async Task ConnectionCount_on_the_free_plan_allows_three_live_connections_in_a_workspace(int live, bool available, BillingRefusal? reason)
+    {
+        SetupEntitlements();
+        SetupUsage();
+        _usageReader.Setup(r => r.CountConnectionsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync(live);
+
+        var fact = await _sut.GetCapabilityAsync(AccountId, WorkspaceId, BillingCapabilityCode.ConnectionCount, 1, CancellationToken.None);
+
+        Assert.NotNull(fact);
+        Assert.Equal(available, fact!.IsAvailable);
+        Assert.Equal(3, fact.Limit);
+        Assert.Equal(live, fact.Used);
+        Assert.Equal(reason, fact.WhyRefused());
     }
 }

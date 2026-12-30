@@ -30,6 +30,7 @@ import { backendCapabilities } from "@/config/backend-capabilities";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
+import { billingKeys, useBillingApi } from "./billing/use-billing";
 import type { IntegrationsSearch } from "../../../router/schemas/integrations-search-schema";
 import type { LiveState } from "@notrelix/features-workspace/web";
 import {
@@ -149,15 +150,30 @@ function AvailableIntegrationsPage() {
   );
   const workspaceName = workspace?.name ?? copy.real.workspaceName;
   const now = new Date(list.dataUpdatedAt || Date.now());
+  const billingApi = useBillingApi();
+  // Only asked when the plan is full: whoever may read billing gets the way to the plans, anyone else is told whom to ask.
+  const billingRead = useQuery({
+    queryKey: billingKeys.subscription(workspaceId),
+    queryFn: () => billingApi.subscription(workspaceId),
+    enabled: list.data?.hasRoom === false,
+    retry: false,
+  });
+  const seesBilling = billingRead.isSuccess;
   const listDto = useMemo(
     () =>
       list.data
-        ? listOf(list.data, copy, { workspaceName, now, locale, members })
+        ? listOf(list.data, copy, {
+            workspaceName,
+            now,
+            locale,
+            members,
+            seesBilling,
+          })
         : forbidden
           ? memberListOf(workspaceName, now, locale)
           : undefined,
     // `now` follows the data it describes.
-    [list.data, forbidden, copy, workspaceName, locale, members],
+    [list.data, forbidden, copy, workspaceName, locale, members, seesBilling],
   );
   const canManage = listDto?.canManage ?? true;
   const itemKey = canManage ? search.item : undefined;
@@ -368,7 +384,12 @@ function AvailableIntegrationsPage() {
       );
       window.location.assign(result.authorizeUrl);
     },
-    onError: failed,
+    onError: (error) => {
+      const refused = (error as { details?: { errorCode?: string } }).details
+        ?.errorCode;
+      if (refused === "plan.limit_reached") toast.error(copy.planLimit);
+      else failed();
+    },
   });
   const pause = useMutation({
     mutationFn: (paused: boolean) =>
@@ -501,10 +522,17 @@ function AvailableIntegrationsPage() {
       await refresh();
       setSearch({});
     },
-    onError: (error) =>
+    onError: (error) => {
+      const refusal = error as {
+        message?: string;
+        details?: { errorCode?: string };
+      };
       setUrlError(
-        (error as { message?: string }).message?.trim() || copy.unavailable,
-      ),
+        refusal.details?.errorCode === "plan.limit_reached"
+          ? copy.planLimit
+          : refusal.message?.trim() || copy.unavailable,
+      );
+    },
   });
 
   const body = itemKey ? (

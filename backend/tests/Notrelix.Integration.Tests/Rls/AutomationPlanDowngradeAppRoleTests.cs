@@ -36,6 +36,7 @@ public sealed class AutomationPlanDowngradeAppRoleTests : IAsyncLifetime
     {
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "downgrade@example.com", "Down", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
         _owner = _host.CreateClient();
         using var scope = _host.Services.CreateScope();
@@ -95,6 +96,50 @@ public sealed class AutomationPlanDowngradeAppRoleTests : IAsyncLifetime
         (await SwitchAsync(another, on: true)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
+    /// <summary>
+    /// UC-BIL-I01 and I02 on the application login: two requests for the last slot, a repeat of the winning request, and a delete
+    /// sent twice. One slot is taken and given back once; a restored rule takes none until it is turned on.
+    /// </summary>
+    [Fact]
+    public async Task TheLastSlot_IsTakenByOneOfTwoRequests_AndADeletedRuleGivesItBackOnce()
+    {
+        var rules = new List<Guid>();
+        for (var i = 0; i <= FreeLimit; i++) rules.Add(await CreateAsync($"Rule {i}"));
+        foreach (var rule in rules.Take(FreeLimit - 1))
+            (await SwitchAsync(rule, on: true)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        Guid[] racing = [rules[FreeLimit - 1], rules[FreeLimit]];
+        string[] keys = [Guid.NewGuid().ToString(), Guid.NewGuid().ToString()];
+        var bodies = new[]
+        {
+            new { isEnabled = true, expectedVersion = await VersionAsync(racing[0]) },
+            new { isEnabled = true, expectedVersion = await VersionAsync(racing[1]) },
+        };
+        Task<HttpResponseMessage> EnableAsync(int i) => SendAsync(HttpMethod.Patch, $"{Rules}/{racing[i]}/enabled", bodies[i], keys[i]);
+
+        var answers = await Task.WhenAll(EnableAsync(0), EnableAsync(1));
+
+        answers.Count(a => a.IsSuccessStatusCode).Should().Be(1, "one slot is left: {0} and {1}", answers[0].StatusCode, answers[1].StatusCode);
+        var winner = answers[0].IsSuccessStatusCode ? 0 : 1;
+        (await UsedRulesAsync()).Should().Be(FreeLimit);
+        (await EnableAsync(winner)).IsSuccessStatusCode.Should().BeTrue("a repeat of the same request answers as before");
+        (await UsedRulesAsync()).Should().Be(FreeLimit, "and takes no second slot");
+
+        var url = $"{Rules}/{racing[winner]}";
+        (await SendAsync(HttpMethod.Delete, url, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await SendAsync(HttpMethod.Delete, url, null);
+        (await UsedRulesAsync()).Should().Be(FreeLimit - 1, "the slot comes back once");
+
+        (await SendAsync(HttpMethod.Post, $"{url}/restore", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UsedRulesAsync()).Should().Be(FreeLimit - 1, "a restored rule is off and holds no slot");
+        (await SwitchAsync(racing[winner], on: true)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await UsedRulesAsync()).Should().Be(FreeLimit);
+    }
+
+    private async Task<int> UsedRulesAsync() =>
+        (await _owner.GetFromJsonAsync<JsonElement>($"/api/v1/workspaces/{_a.WorkspaceId}/billing/capabilities"))
+            .EnumerateArray().Single(c => c.GetProperty("code").GetString() == "AUTOMATION_RULE").GetProperty("used").GetInt32();
+
     private string Rules => $"/api/v1/workspaces/{_a.WorkspaceId}/automations";
 
     private async Task<Guid> CreateAsync(string name)
@@ -108,10 +153,10 @@ public sealed class AutomationPlanDowngradeAppRoleTests : IAsyncLifetime
     private async Task<HttpResponseMessage> SwitchAsync(Guid rule, bool on) =>
         await SendAsync(HttpMethod.Patch, $"{Rules}/{rule}/enabled", new { isEnabled = on, expectedVersion = await VersionAsync(rule) });
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object body)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body, string? key = null)
     {
-        using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(body) };
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
         return await _owner.SendAsync(request);
     }
 

@@ -1475,6 +1475,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.GetSeatUsageReportQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.GetSeatUsageReportQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Analytics.Reports.Queries.GetWorkspaceReport.GetWorkspaceReportQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -2547,6 +2572,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.GetWorkspaceBillingSubscriptionQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Queries.ListBillingManagers.ListBillingManagersQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.ListBillingManagers.ListBillingManagersQueryHandler"
     ]
   },
   {

@@ -311,6 +311,7 @@ public static class PersistenceRegistration
         services.AddScoped<
             Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IPlacementProjectionLock, Notrelix.Infrastructure.Data.Analytics.PostgresPlacementProjectionLock>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IUsageRollupReader, Notrelix.Infrastructure.Data.Analytics.UsageRollupReader>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IUsageRollupWriter, Notrelix.Infrastructure.Data.Analytics.UsageRollupWriter>();
 
         // Outbox persistence infrastructure.

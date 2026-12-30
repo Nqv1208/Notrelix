@@ -134,6 +134,10 @@ const READS: Record<string, unknown> = {
 async function openInvite(role: "owner" | "admin", overdue?: object) {
   h.role = role;
   const get = vi.fn(async (url: string) => {
+    if (url.endsWith("/billing/managers"))
+      return role === "owner"
+        ? [{ userId: "u-owner", name: "Owner", isOwner: true }]
+        : [{ userId: "u-else", name: "Lan", isOwner: true }];
     if (url.endsWith("/billing/subscription") && overdue)
       return { ...(READS[url] as object), overdue };
     return (
@@ -154,7 +158,7 @@ async function openInvite(role: "owner" | "admin", overdue?: object) {
 }
 
 describe("Free seats in the invitation dialog", () => {
-  it("shows the Owner the free seats of the plan", async () => {
+  it("shows a billing manager the free seats of the plan", async () => {
     await openInvite("owner");
     expect(document.body.textContent).toContain(
       "2 of 10 member seats are free.",
@@ -167,7 +171,7 @@ describe("Free seats in the invitation dialog", () => {
     expect(document.body.textContent).not.toContain("member seats are free");
   });
 
-  it("says nothing about seats to an Admin, who may not read billing", async () => {
+  it("says nothing about seats to a person who is no billing manager", async () => {
     const urls = await openInvite("admin");
     expect(document.body.textContent).not.toContain("member seats");
     expect(urls).not.toContain("/workspaces/ws-1/billing/subscription");

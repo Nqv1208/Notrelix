@@ -5,6 +5,7 @@ using Notrelix.Application.Features.Accounts.Operator;
 using Notrelix.Application.Features.Analytics.Operator;
 using Notrelix.Application.Features.Automation.Operator;
 using Notrelix.Application.Features.Billing.Operator;
+using Notrelix.Application.Features.Identity.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
 using Notrelix.Application.Features.Operators.Public.DeadLetters;
@@ -142,12 +143,33 @@ public static class OperatorEndpointMappings
             .WithSummary("Lag, failures and the last reconcile of each Analytics projection (names, counts and times only)")
             .Produces<IReadOnlyList<ProjectionHealthDto>>();
 
+        group.MapOperatorGet("/analytics/usage", async (HttpContext http, IOperatorUsageTotals usage, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await usage.ReadAsync(ct));
+            })
+            .WithName("Operator.Analytics.Usage")
+            .WithSummary("Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited")
+            .Produces<IReadOnlyList<UsageTotalDto>>();
+
         // ── Automation ──────────────────────────────────────
         group.MapOperatorGet("/automation/health", async (IOperatorAutomationHealth automation, CancellationToken ct) =>
                 Results.Ok(await automation.GetAsync(ct)))
             .WithName("Operator.Automation.Health")
             .WithSummary("The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only)")
             .Produces<AutomationHealthDto>();
+
+        // ── Identity security ───────────────────────────────
+        group.MapOperatorGet("/identity/security-events", async (
+                Guid? userId, string? kind, DateTimeOffset? before, Guid? beforeId, int? take,
+                HttpContext http, IOperatorIdentitySecurityEvents events, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await events.ListAsync(userId, kind, before, beforeId, take ?? 50, ct));
+            })
+            .WithName("Operator.Identity.SecurityEvents")
+            .WithSummary("Identity security changes, newest first, by person and kind; never a secret; every read is audited")
+            .Produces<IReadOnlyList<OperatorIdentitySecurityEventDto>>();
 
         // ── Audit ───────────────────────────────────────────
         group.MapOperatorGet("/audit", async (Guid? accountId, int? take, OperatorAuditReader audit, CancellationToken ct) =>

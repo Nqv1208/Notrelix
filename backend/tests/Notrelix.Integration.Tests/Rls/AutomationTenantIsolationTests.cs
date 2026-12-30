@@ -163,7 +163,8 @@ public sealed class AutomationTenantIsolationTests : IAsyncLifetime
             await using var tx = await db.Database.BeginTransactionAsync();
             await rls.ApplyAsync(default);
             var port = new Mock<IWorkActionPort>().Object;
-            var handler = new TestAutomationRuleQueryHandler(db, new AutomationExecutorAuthority(port), port);
+            var handler = new TestAutomationRuleQueryHandler(
+                db, new AutomationExecutorAuthority(port), port, Mock.Of<ICurrentRequestContext>(), Mock.Of<IDateTimeProvider>());
             var result = await handler.Handle(new TestAutomationRuleQuery(rule.Id, Guid.CreateVersion7(), boardA), default);
             return new AutomationRuleTestResult(result.Data!.Outcome, result.Data.Steps.Count);
         }

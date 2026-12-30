@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { workspaceQueryKey } from "@notrelix/query";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import type { BillingLinks } from "@notrelix/features-workspace/web";
@@ -15,6 +16,24 @@ export function useBillingApi() {
   );
 }
 
+/**
+ * The read of what billing grants, for every page that shows or enforces a limit. A limit changes without this browser
+ * doing anything (plan, operator override, expiry), so a kept answer is never fresh: each mount and each return to the
+ * window reads it again. The server refuses by the live limit whatever a page still shows.
+ */
+export function capabilitiesQuery(
+  api: Pick<ReturnType<typeof createBillingApi>, "capabilities">,
+  workspaceId: string,
+) {
+  return {
+    queryKey: billingKeys.capabilities(workspaceId),
+    queryFn: () => api.capabilities(workspaceId),
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: "always",
+  } as const;
+}
+
 /** Workspace-scoped query keys of the Plans and billing pages. */
 export const billingKeys = {
   all: (workspaceId: string) => workspaceQueryKey(workspaceId, "billing"),
@@ -22,6 +41,8 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "capabilities"),
   plan: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "plan"),
+  managers: (workspaceId: string) =>
+    workspaceQueryKey(workspaceId, "billing", "managers"),
   subscription: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "subscription"),
   endPreview: (workspaceId: string) =>
@@ -38,11 +59,23 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "invoice", invoiceId),
   downgrade: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "downgrade"),
-  quote: (workspaceId: string, quantity: number) =>
-    workspaceQueryKey(workspaceId, "billing", "quote", quantity),
   seats: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "seat-summary"),
 } as const;
+
+/** Who manages billing from this workspace: account Owners and delegates. Empty while unread, and for a Guest. */
+export function useBillingManagers(workspaceId: string, enabled: boolean) {
+  const api = useBillingApi();
+  const query = useQuery({
+    queryKey: billingKeys.managers(workspaceId),
+    queryFn: () => api.managers(workspaceId),
+    enabled,
+    retry: false,
+  });
+  return query.data ?? NO_MANAGERS;
+}
+
+const NO_MANAGERS: never[] = [];
 
 const ROUTE = "/workspaces/$workspaceId/billing";
 
@@ -72,7 +105,6 @@ export function useBillingLinks(): BillingLinks {
       invoices: page({ view: "invoices" }),
       invoice: (invoiceId) => page({ view: "invoices", invoice: invoiceId }),
       downgrade: page({ view: "downgrade" }),
-      buy: (quantity) => page({ buy: String(quantity) }),
       integrations: {
         href: `${base}/integrations`,
         onNavigate: () =>

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, renderPureUi, screen } from "@notrelix/testing";
 
@@ -115,7 +116,7 @@ describe("Feature availability", () => {
     expect(
       screen.getByRole("meter", { name: "Quy tắc tự động hoá" }),
     ).toBeTruthy();
-    expect(screen.getByText(/Mua thêm chỗ chưa khả dụng/)).toBeTruthy();
+    expect(screen.getByText(/Không cần mua chỗ/)).toBeTruthy();
   });
 
   it("FUI[workspace.billing-capabilities:states] retries a failed load and tells a member why the page is closed", () => {
@@ -134,10 +135,12 @@ describe("Feature availability", () => {
         copy={copy}
         onRetry={onRetry}
         state={{ status: "forbidden" }}
+        askNames={["Lan Phạm", "An Vũ"]}
       />,
     );
+    expect(screen.getByText("Bạn không xem được thanh toán")).toBeTruthy();
     expect(
-      screen.getByText("Chỉ chủ tài khoản xem được thanh toán"),
+      screen.getByText(/nhờ một trong những người này: Lan Phạm, An Vũ/),
     ).toBeTruthy();
   });
 
@@ -437,6 +440,20 @@ describe("Feature availability", () => {
     ]);
     expect(en.billing.capabilities.WORKSPACE_COUNT).toBe("Workspaces");
     expect(copy.billing.capabilities.WORKSPACE_COUNT).toBe("Workspace");
+  });
+
+  it("names every limit a plan can carry in both languages, so no raw code reaches the page", () => {
+    const codes = [
+      ...readFileSync(
+        "../backend/src/Notrelix.Application/Features/Billing/Public/Facts/IBillingCapabilityFacts.cs",
+        "utf8",
+      ).matchAll(/public const string \w+ = "([A-Z_]+)";/g),
+    ].map((match) => match[1]!);
+    expect(codes.length).toBeGreaterThan(0);
+    for (const words of [en, copy])
+      expect(Object.keys(words.billing.capabilities).sort()).toEqual(
+        [...codes].sort(),
+      );
   });
 
   it("FUI[workspace.work-report:report] draws the figures, the status split, the assignees and the weekly bars", () => {

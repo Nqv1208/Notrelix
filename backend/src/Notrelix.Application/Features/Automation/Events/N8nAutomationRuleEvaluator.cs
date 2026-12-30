@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Events.Automation;
@@ -63,8 +64,10 @@ public sealed class N8nAutomationRuleEvaluator
         IAccountStatusFacts? accountStatus = null,
         IAutomationMessagePort? messages = null,
         AutomationRuleStanding? standing = null,
-        IAuditService? audit = null)
+        IAuditService? audit = null,
+        ITeamMembershipFacts? teams = null)
     {
+        _teams = teams;
         _audit = audit;
         _standing = standing;
         _messages = messages;
@@ -76,6 +79,8 @@ public sealed class N8nAutomationRuleEvaluator
         _guards = guards?.Value ?? new AutomationGuardOptions();
         _logger = logger ?? NullLogger<N8nAutomationRuleEvaluator>.Instance;
     }
+
+    private readonly ITeamMembershipFacts? _teams;
 
     // One evaluator instance can evaluate rules of several accounts and workspaces (a sweeper), so each answer is kept per id.
     private readonly Dictionary<Guid, bool> _accountOperating = [];
@@ -536,7 +541,10 @@ public sealed class N8nAutomationRuleEvaluator
         {
             var facts = await _workActions.GetItemFactsAsync(
                 itemId, boardId, new AutomationPrincipal(trigger.AccountId, executor, trigger.WorkspaceId), cancellationToken);
-            return AutomationConditions.Holds(conditions, facts) ? ConditionOutcome.Holds : ConditionOutcome.NotMet;
+            return await AutomationConditions.HoldsAsync(
+                conditions, facts, trigger.ActorUserId, _clock.UtcNow, trigger.WorkspaceId, _teams, cancellationToken)
+                ? ConditionOutcome.Holds
+                : ConditionOutcome.NotMet;
         }
         catch (Exception ex) when (ex is NotFoundException or ForbiddenException)
         {

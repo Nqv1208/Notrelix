@@ -5,14 +5,16 @@ namespace Notrelix.Application.Features.Billing.Webhooks;
 
 /// <summary>
 /// The part of a delivery its receipt keeps. A card or customer event carries the holder's name, email and address and the
-/// card's facts, none of which its handling needs (the cards are read again from the provider), so only the ids are stored.
-/// Every other event is stored as received.
+/// card's facts, none of which its handling needs (the cards are read again from the provider), and an event of an unmapped
+/// type is never handled at all and may carry anything: of both, only the ids are stored. A subscription or invoice event is
+/// stored as received.
 /// </summary>
 public static class BillingReceiptPayload
 {
     public static string For(BillingEventType? type, string rawBody)
     {
-        if (type is not BillingEventType.PaymentMethodsChanged || JsonNode.Parse(rawBody) is not JsonObject root) return rawBody;
+        if (type is not (null or BillingEventType.PaymentMethodsChanged)) return rawBody;
+        if (JsonNode.Parse(rawBody) is not JsonObject root) return "{}";
 
         var data = root["data"] as JsonObject;
         var subject = data?["object"] as JsonObject;

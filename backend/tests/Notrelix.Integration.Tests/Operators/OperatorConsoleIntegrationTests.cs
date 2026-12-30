@@ -1,5 +1,8 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -33,6 +36,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
     private const string Denied = "42501";
 
     private readonly AppRoleTestContainer _fixture;
+    private readonly string _files = Path.Combine(Path.GetTempPath(), $"notrelix-operator-{Guid.NewGuid():N}");
     private WebApplicationFactory<Program> _host = null!;
     private AppRoleTenant _tenant = null!;
     private Guid _operatorId;
@@ -42,7 +46,8 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _fixture.ResetAsync();
-        _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        _host = AppRoleHost.CreateFactory(
+            _fixture, _fixture.AppConnectionString, new Dictionary<string, string?> { ["Storage:BasePath"] = _files });
 
         string hash;
         using (var scope = _host.Services.CreateScope())
@@ -58,11 +63,13 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         }
 
         _tenant = await AppRoleTenants.SeedAsync(_fixture, "operator-tenant@example.com", "Optenant", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _tenant);
     }
 
     public Task DisposeAsync()
     {
         _host.Dispose();
+        if (Directory.Exists(_files)) Directory.Delete(_files, recursive: true);
         return Task.CompletedTask;
     }
 
@@ -648,6 +655,66 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         unlimited.StatusCode.Should().Be(HttpStatusCode.OK);
         var cap = await TenantCapabilityAsync("MEMBER_SEAT");
         cap.GetProperty("isUnlimited").GetBoolean().Should().BeTrue();
+    }
+
+    /// <summary>
+    /// UC-BIL-U02: no layer keeps an old limit. An upload queued behind another one when the limit drops is refused, and so is
+    /// the one sent meanwhile; a limit given back applies to the next upload.
+    /// </summary>
+    [Fact]
+    public async Task A_changed_limit_applies_to_the_next_request_and_to_an_upload_still_waiting()
+    {
+        using var op = As(await SignInAsync());
+        async Task<Guid> OverrideStorageAsync(int gigabytes)
+        {
+            var response = await op.PostAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/overrides",
+                new { featureCode = "STORAGE_GB", isUnlimited = false, limit = gigabytes, reason = "test" });
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overrides").EnumerateArray()
+                .First().GetProperty("id").GetGuid();
+        }
+
+        using var tenant = As(TenantToken());
+        async Task<(HttpStatusCode Status, string Body)> UploadAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/pages/{_tenant.PageId}/attachments/files")
+            {
+                Content = new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "file", "photo.png" } },
+            };
+            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            using var response = await tenant.SendAsync(request);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        // Hold the account's storage lock, as an upload that is being stored does.
+        await using var holder = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await holder.OpenAsync();
+        await using var held = await holder.BeginTransactionAsync();
+        var key = BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes($"billing.storage-admission:{_tenant.AccountId:N}")));
+        await using (var take = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({key})", holder, held))
+            await take.ExecuteNonQueryAsync();
+
+        var waiting = UploadAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (await OwnerScalarAsync(_fixture.OwnerConnectionString, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted") == "0")
+        {
+            (waiting.IsCompleted || DateTime.UtcNow > deadline).Should().BeFalse("the upload must be waiting on the storage lock");
+            await Task.Delay(50);
+        }
+
+        var none = await OverrideStorageAsync(0);
+        (await TenantCapabilityAsync("STORAGE_GB")).GetProperty("limit").GetInt32().Should().Be(0);
+        var meanwhile = await UploadAsync();
+        meanwhile.Body.Should().Contain("not_included", "the next request follows the new limit while another is under way");
+        await held.RollbackAsync();
+
+        var late = await waiting;
+        late.Body.Should().Contain("not_included", "the upload that waited reads the limit again: {0}", late.Status);
+
+        var revoke = await op.PostAsJsonAsync($"/operator/v1/billing/overrides/{none}/revoke", new { reason = "back", expectedVersion = 1 });
+        revoke.StatusCode.Should().Be(HttpStatusCode.OK, await revoke.Content.ReadAsStringAsync());
+        var after = await UploadAsync();
+        after.Status.Should().Be(HttpStatusCode.Created, after.Body);
     }
 
     // ── plan catalog by revision ───────────────────────────────────────────

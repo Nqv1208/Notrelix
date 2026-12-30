@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Public.Roles;
 using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Application.Features.Billing.Abstractions;
@@ -37,7 +38,7 @@ public class BillingSubscriptionLifecycleTests
     public BillingSubscriptionLifecycleTests()
     {
         _clock.Setup(c => c.UtcNow).Returns(Now);
-        _members.Setup(m => m.ListActiveOwnerIdsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _accounts.Setup(a => a.ListActiveOwnerIdsAsync(AccountId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _members.Setup(m => m.ListActiveColleagueIdsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _holders.Setup(h => h.ListHoldersAsync(WorkspaceId, "ManageBilling", It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _actors.Setup(a => a.FindManyAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
@@ -55,12 +56,13 @@ public class BillingSubscriptionLifecycleTests
 
     private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog());
 
+    private readonly Mock<IAccountMembershipFacts> _accounts = new();
     private readonly Mock<IWorkspaceMemberFacts> _members = new();
     private readonly Mock<ICustomRoleHolderFacts> _holders = new();
     private readonly Mock<IActorLookupService> _actors = new();
 
     private GetWorkspaceBillingSubscriptionQueryHandler Query(bool mayManage = true) =>
-        new(Resolver(), Catalog(), _context.Object, _requestContext.Object, Standing(mayManage), _members.Object, _holders.Object, _actors.Object);
+        new(Resolver(), Catalog(), _context.Object, _requestContext.Object, Standing(mayManage), new BillingManagerReader(_accounts.Object, _members.Object, _holders.Object), _actors.Object);
 
     // The right is asked for the command itself, so the page offers exactly what the pipeline would let through.
     private BillingStandingReader Standing(bool mayManage)
@@ -109,18 +111,18 @@ public class BillingSubscriptionLifecycleTests
         Assert.Equal(expected, BillingLifecycleDecider.Decide(Snapshot(status, tier, Now), Now));
 
     [Fact]
-    public async Task Managers_AreTheOwnersAndTheActiveHoldersOfAManagingRole()
+    public async Task Managers_AreTheAccountOwnersAndTheActiveHoldersOfAManagingRole()
     {
         var (owner, holder, suspended) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
-        _members.Setup(m => m.ListActiveOwnerIdsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync([owner]);
+        _accounts.Setup(a => a.ListActiveOwnerIdsAsync(AccountId, It.IsAny<CancellationToken>())).ReturnsAsync([owner]);
         _members.Setup(m => m.ListActiveColleagueIdsAsync(WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync([owner, holder]);
-        _holders.Setup(h => h.ListHoldersAsync(WorkspaceId, "ManageBilling", It.IsAny<CancellationToken>())).ReturnsAsync([holder, suspended]);
+        _holders.Setup(h => h.ListHoldersAsync(WorkspaceId, "ManageBilling", It.IsAny<CancellationToken>())).ReturnsAsync([new CustomRoleHolder(holder, Now.AddDays(-40)), new CustomRoleHolder(suspended, Now)]);
         _actors.Setup(a => a.FindManyAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new ActorSnapshot(owner, "Lan", null), new ActorSnapshot(holder, "An", null)]);
 
         var result = await Query(mayManage: false).Handle(new GetWorkspaceBillingSubscriptionQuery(WorkspaceId), CancellationToken.None);
 
-        result.Data!.Managers.Should().Equal(new BillingManagerDto(owner, "Lan", true), new BillingManagerDto(holder, "An", false));
+        result.Data!.Managers.Should().Equal(new BillingManagerDto(owner, "Lan", true), new BillingManagerDto(holder, "An", false, Now.AddDays(-40)));
     }
 
     [Fact]

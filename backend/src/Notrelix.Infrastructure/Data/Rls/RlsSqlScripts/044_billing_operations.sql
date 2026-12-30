@@ -129,6 +129,16 @@ BEGIN
     INSERT INTO billing.billing_operations (
         id, account_id, origin_workspace_id, requested_by, kind, plan_id, plan_family, status, attempts, requested_at)
     VALUES (p_operation, p_account, p_workspace, p_user, p_kind, v_plan_id, v_family, 'Pending', 0, p_at);
+
+    INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+    VALUES (
+        gen_random_uuid(), p_account,
+        CASE WHEN p_kind = 'Checkout' THEN 'BillingCheckoutRequested' ELSE 'BillingPortalRequested' END,
+        p_user,
+        CASE WHEN p_kind = 'Checkout'
+             THEN 'A checkout of the ' || v_family || ' plan was requested.'
+             ELSE 'The billing page of the payment provider was requested.' END,
+        p_at);
     RETURN QUERY SELECT 'Accepted'::text, p_operation, 'Pending'::text, v_family;
 END;
 $$;

@@ -27,7 +27,8 @@ public sealed record ProviderHostedSession(string Url);
 /// no address ever comes from a request. The quantity is the number of members the account pays for.
 /// </summary>
 public sealed record CreateProviderCheckout(
-    string IdempotencyKey, Guid AccountId, string ProviderCustomerId, string PlanFamily, string ReturnPath, int Quantity = 1);
+    string IdempotencyKey, Guid AccountId, string ProviderCustomerId, string PlanFamily, string ReturnPath, int Quantity = 1,
+    Guid OperationId = default);
 
 /// <summary>A portal session for an existing provider customer, returning to the given application path.</summary>
 public sealed record CreateProviderPortal(string IdempotencyKey, string ProviderCustomerId, string ReturnPath);

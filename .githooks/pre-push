@@ -29,7 +29,12 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     continue
   fi
   [[ -z "$ts_base" ]] && ts_base="$base"
-  changed+="$(git diff --name-only --diff-filter=ACMRD "$base" "$local_sha")"$'\n'
+  files="$(git diff --name-only --diff-filter=ACMRD "$base" "$local_sha" | sort -u)"
+  # A push that merges develop into the branch carries develop's files too; those passed CI there. Keep the branch's own.
+  if fork="$(git merge-base "$local_sha" origin/develop 2>/dev/null)"; then
+    files="$(comm -12 <(printf '%s\n' "$files") <(git diff --name-only --diff-filter=ACMRD "$fork" "$local_sha" | sort -u))"
+  fi
+  changed+="$files"$'\n'
 done
 changed="$(printf '%s' "$changed" | sed '/^$/d' | sort -u)"
 

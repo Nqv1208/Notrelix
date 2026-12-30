@@ -196,6 +196,13 @@ export function useWorkspaceAutomations(
     staleTime: 0,
     retry: false,
   });
+  const teams = useQuery({
+    queryKey: workspaceQueryKey(workspaceId, "automation", "teams"),
+    queryFn: () => workspaceAutomations.listTeams(workspaceId),
+    enabled: Boolean(workspaceId && allowed),
+    staleTime: 60_000,
+    retry: false,
+  });
   const runs = useQuery({
     queryKey: runsKey(workspaceId, openRuleId ?? "-"),
     queryFn: () => workspaceAutomations.runs(boardId, openRuleId!),
@@ -515,6 +522,7 @@ export function useWorkspaceAutomations(
 
   const forbidden = errorKind(rules.error) === "forbidden";
   return {
+    teams: teams.data ?? [],
     rules: rules.data ?? [],
     isLoading: rules.isLoading,
     isError: rules.isError && !forbidden,

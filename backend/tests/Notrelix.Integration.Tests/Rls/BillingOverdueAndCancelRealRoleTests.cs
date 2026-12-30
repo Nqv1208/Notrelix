@@ -12,6 +12,7 @@ using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Application.Features.Billing.Webhooks;
+using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Billing.Customers;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Governance.Roles;
@@ -56,6 +57,8 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-end-a@example.com", "EndA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-end-b@example.com", "EndB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
         {
             [BillingOperationProcessingOptions.SectionName + ":Enabled"] = "false",
@@ -83,6 +86,9 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private sealed class FakeSubscriptions : IBillingSubscriptionProvider
     {
+        public Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(string providerCustomerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public List<SetProviderCancellation> Changes { get; } = [];
         public BillingProviderResult<ProviderSubscriptionTerms>? Result { get; set; }
 
@@ -204,6 +210,38 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private Task<int> BillMembersAsync() =>
         WorkerAsync<BillingSeatQuantityRunner, int>(r => r.RunOnceAsync(100, CancellationToken.None));
+
+    private Task<int> StopClosedAccountsAsync() =>
+        WorkerAsync<BillingAccountClosureRunner, int>(r => r.RunOnceAsync(100, CancellationToken.None));
+
+    [Fact]
+    public async Task AClosedAccount_HasItsSubscriptionEndedWithThePeriod_AndReopeningDoesNotResumeIt()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedSubscriptionAsync(_b, providerId: null);
+        (await StopClosedAccountsAsync()).Should().Be(0, "no account is closed");
+
+        await SetAccountsAsync(a => a.Archive(_a.User.Id, DateTimeOffset.UtcNow));
+        (await StopClosedAccountsAsync()).Should().Be(1, "the other closed account is not billed by the provider");
+        _provider.Changes.Should().ContainSingle(c => c.ProviderSubscriptionId == Sub && c.CancelAtPeriodEnd);
+
+        await SubscriptionEventAsync("evt_closed_1", T0.AddMinutes(1), ends: true);
+        await ApplyEventsAsync();
+        (await StopClosedAccountsAsync()).Should().Be(0, "the provider reported that it ends");
+
+        await SetAccountsAsync(a => a.Reopen(_a.User.Id, DateTimeOffset.UtcNow));
+        (await StopClosedAccountsAsync()).Should().Be(0);
+        _provider.Changes.Should().ContainSingle("nothing asks the provider to renew again");
+    }
+
+    private async Task SetAccountsAsync(Action<Account> change)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        foreach (var account in await owner.Accounts.IgnoreQueryFilters().ToListAsync()) change(account);
+        await owner.SaveChangesAsync();
+    }
 
     [Fact]
     public async Task TheBilledMembers_FollowPeopleWhoJoinAndLeave_AndGuestsAreFree()

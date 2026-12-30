@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.PaymentMethods;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Billing.PaymentMethods;
@@ -100,27 +101,16 @@ internal sealed class ProviderCardSync(
                 : BillingEventDecision.Fail($"The provider refused to list the cards ({read.ErrorCode}).");
         }
 
-        // A card kept by the provider was entered for the account; it is filed under the workspace whose person last went to the
-        // provider's pages, else the account's first workspace, because its notices go to that workspace's Owners.
-        var workspaceId = await context.Database
-            .SqlQuery<Guid?>($"""
-                SELECT w.id AS "Value"
-                  FROM workspace.workspaces w
-                  LEFT JOIN LATERAL (
-                       SELECT max(o.requested_at) AS last_visit FROM billing.billing_operations o
-                        WHERE o.account_id = w.account_id AND o.origin_workspace_id = w.id) v ON true
-                 WHERE w.account_id = {accountId} AND w.deleted_at IS NULL
-                 ORDER BY v.last_visit DESC NULLS LAST, w.created_at, w.id
-                 LIMIT 1
-                """)
-            .FirstOrDefaultAsync(cancellationToken);
+        // A card kept by the provider was entered for the account; it is filed under the workspace its notices go through.
+        var workspaceId = await BillingNoticeWorkspace.FindAsync(context, accountId, cancellationToken);
         if (workspaceId is not { } workspace) return BillingEventDecision.Fail("The account has no workspace.");
 
         var cards = read.Value!.Cards;
+        var changed = 0;
         foreach (var card in cards)
         {
             // A card that was removed stays removed: the provider never attaches a detached card again.
-            await context.Database.ExecuteSqlAsync($"""
+            changed += await context.Database.ExecuteSqlAsync($"""
                 INSERT INTO billing.payment_methods AS m (
                     id, account_id, workspace_id, provider, provider_method_id, last4, brand, expiry_month, expiry_year,
                     status, is_default, created_at, version)
@@ -137,7 +127,7 @@ internal sealed class ProviderCardSync(
         }
 
         var kept = cards.Select(c => c.MethodId).ToArray();
-        await context.Database.ExecuteSqlAsync($"""
+        changed += await context.Database.ExecuteSqlAsync($"""
             UPDATE billing.payment_methods
                SET status = 'Removed', is_default = false, updated_at = {now}, version = version + 1
              WHERE account_id = {accountId} AND provider = 'Stripe' AND status <> 'Removed' AND NOT (provider_method_id = ANY({kept}))
@@ -145,16 +135,24 @@ internal sealed class ProviderCardSync(
 
         // The old default is cleared first: the index allows one active default per account.
         var defaultId = read.Value.DefaultMethodId ?? string.Empty;
-        await context.Database.ExecuteSqlAsync($"""
+        changed += await context.Database.ExecuteSqlAsync($"""
             UPDATE billing.payment_methods
                SET is_default = false, updated_at = {now}, version = version + 1
              WHERE account_id = {accountId} AND is_default AND provider_method_id <> {defaultId}
             """, cancellationToken);
-        await context.Database.ExecuteSqlAsync($"""
+        changed += await context.Database.ExecuteSqlAsync($"""
             UPDATE billing.payment_methods
                SET is_default = true, updated_at = {now}, version = version + 1
              WHERE account_id = {accountId} AND NOT is_default AND status = 'Active' AND provider_method_id = {defaultId}
             """, cancellationToken);
+        if (changed > 0)
+        {
+            // Saved with the event's receipt by the caller, so it stands or falls with the card rows.
+            context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                accountId, AccountAdminChangeKinds.BillingPaymentMethodChanged, null,
+                "The payment methods were updated from the payment provider.", now));
+        }
+
         return new BillingEventDecision(BillingEventOutcomeKind.Applied, null, null, null, null);
     }
 }

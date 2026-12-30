@@ -8,6 +8,7 @@ import type { AccountSecurityCopy } from "./account-security.copy";
 import {
   AccountSsoPanel,
   type AccountSsoActions,
+  type AccountSsoPanelProps,
   type AccountSsoState,
   type SsoResult,
 } from "./account-sso-panel";
@@ -21,9 +22,11 @@ import {
 export function AccountSsoSection({
   copy,
   service,
+  plans,
 }: {
   copy: AccountSecurityCopy;
   service: AccountService;
+  plans?: AccountSsoPanelProps["plans"];
 }) {
   const accountId = useAccountId();
   const queryClient = useQueryClient();
@@ -168,5 +171,12 @@ export function AccountSsoSection({
             : { status: "error" }
           : { status: "loading" };
 
-  return <AccountSsoPanel copy={copy} state={state} actions={actions} />;
+  return (
+    <AccountSsoPanel
+      copy={copy}
+      state={state}
+      actions={actions}
+      plans={plans}
+    />
+  );
 }

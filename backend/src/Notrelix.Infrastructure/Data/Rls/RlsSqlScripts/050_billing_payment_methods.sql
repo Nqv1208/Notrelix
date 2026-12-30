@@ -112,6 +112,11 @@ BEGIN
             UPDATE billing.payment_methods m
                SET is_default = true, updated_at = p_at, updated_by = p_user, version = m.version + 1
              WHERE m.id = v_existing.mid;
+            IF NOT v_existing.mdefault THEN
+                INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+                VALUES (gen_random_uuid(), p_account, 'BillingPaymentMethodChanged', p_user,
+                        'The default payment method was changed.', p_at);
+            END IF;
             RETURN QUERY SELECT v_existing.mid, false, true;
             RETURN;
         END IF;
@@ -126,6 +131,9 @@ BEGIN
     VALUES (
         v_id, p_account, p_workspace, p_provider, p_provider_method_id, p_last4, p_brand, p_expiry_month, p_expiry_year,
         'Active', v_default, p_at, p_user, NULL, NULL, 1);
+    INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+    VALUES (gen_random_uuid(), p_account, 'BillingPaymentMethodChanged', p_user,
+            'A payment method was added.', p_at);
     RETURN QUERY SELECT v_id, true, v_default;
 END;
 $$;
@@ -182,6 +190,10 @@ BEGIN
     UPDATE billing.payment_methods m
        SET is_default = true, updated_at = p_at, updated_by = p_user, version = m.version + 1
      WHERE m.id = p_method;
+
+    INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+    VALUES (gen_random_uuid(), p_account, 'BillingPaymentMethodChanged', p_user,
+            'The default payment method was changed.', p_at);
 
     RETURN QUERY SELECT 'Set'::text, v_row.mprov, v_row.mversion + 1;
 END;
@@ -247,6 +259,10 @@ BEGIN
     UPDATE billing.payment_methods m
        SET status = 'Removed', is_default = false, updated_at = p_at, updated_by = p_user, version = m.version + 1
      WHERE m.id = p_method;
+
+    INSERT INTO account.account_admin_changes (id, account_id, kind, actor_user_id, summary, occurred_at)
+    VALUES (gen_random_uuid(), p_account, 'BillingPaymentMethodChanged', p_user,
+            'A payment method was removed.', p_at);
 
     IF v_row.mdefault AND v_next.oid IS NOT NULL THEN
         UPDATE billing.payment_methods m

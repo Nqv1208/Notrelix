@@ -4,6 +4,8 @@ import type {
   AutomationScheduleInput,
   AutomationFieldValueType,
   AutomationConditionInput,
+  AutomationConditionMatch,
+  AutomationConditionTest,
   CreateWorkspaceAutomationInput,
   CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
@@ -159,25 +161,59 @@ function storedValue(value: unknown): {
   return { value: textValue, valueType: "text" };
 }
 
-function toConditions(
-  json: string | null | undefined,
-): AutomationConditionInput[] {
-  const root = parse(json) as { all?: Record<string, unknown>[] } | null;
-  const out: AutomationConditionInput[] = [];
-  for (const row of root?.all ?? []) {
-    if (row.type === "group" && text(row.groupId))
-      out.push({ type: "group", groupId: text(row.groupId)! });
-    else if (row.type === "status" && text(row.optionId))
-      out.push({ type: "status", optionId: text(row.optionId)! });
-    else if (row.type === "field" && text(row.fieldId))
-      out.push({
-        type: "field",
-        fieldId: text(row.fieldId)!,
-        value: row.value == null ? "" : String(row.value),
-        valueType: typeof row.value === "number" ? "number" : "text",
+type ConditionRowWire = Record<string, unknown>;
+
+function toTest(row: ConditionRowWire): AutomationConditionTest | null {
+  if (row.type === "group" && text(row.groupId))
+    return { type: "group", groupId: text(row.groupId)! };
+  if (row.type === "status" && text(row.optionId))
+    return { type: "status", optionId: text(row.optionId)! };
+  if (row.type === "field" && text(row.fieldId))
+    return {
+      type: "field",
+      fieldId: text(row.fieldId)!,
+      value: row.value == null ? "" : String(row.value),
+      valueType: typeof row.value === "number" ? "number" : "text",
+    };
+  if (row.type === "actor" && text(row.userId))
+    return { type: "actor", userId: text(row.userId)! };
+  if (row.type === "team" && text(row.teamId))
+    return { type: "team", teamId: text(row.teamId)! };
+  if (row.type === "elapsed")
+    return {
+      type: "elapsed",
+      since: row.since === "due" ? "due" : "created",
+      days: String(row.days ?? 0),
+    };
+  return null;
+}
+
+/** The stored tree: `{all: [...]}` or `{any: [...]}`, where an entry is a test or one nested group. */
+function toConditions(json: string | null | undefined): {
+  conditions: AutomationConditionInput[];
+  conditionsMatch?: AutomationConditionMatch;
+} {
+  const root = (parse(json) ?? {}) as ConditionRowWire;
+  const conditions: AutomationConditionInput[] = [];
+  const match = Array.isArray(root.any) ? "any" : "all";
+  for (const row of (root[match] ?? []) as ConditionRowWire[]) {
+    const inner = Array.isArray(row.any) ? "any" : "all";
+    if (Array.isArray(row[inner]))
+      conditions.push({
+        type: "set",
+        match: inner,
+        conditions: (row[inner] as ConditionRowWire[])
+          .map(toTest)
+          .filter((test): test is AutomationConditionTest => test !== null),
       });
+    else {
+      const test = toTest(row);
+      if (test) conditions.push(test);
+    }
   }
-  return out;
+  return match === "any"
+    ? { conditions, conditionsMatch: match }
+    : { conditions };
 }
 
 function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
@@ -188,7 +224,7 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     actions: (row.actions ?? [])
       .map(toAction)
       .filter((action): action is AutomationActionInput => action !== null),
-    conditions: toConditions(row.conditions),
+    ...toConditions(row.conditions),
     boardId: row.boardId ?? null,
     triggerGroupId: triggerGroup(row.configuration),
     schedule: triggerSchedule(row.triggerType, row.configuration),
@@ -293,21 +329,41 @@ function actionBody(action: AutomationActionInput) {
 
 const json = (value: unknown) => JSON.stringify(value);
 
+function testBody(condition: AutomationConditionTest): object {
+  switch (condition.type) {
+    case "group":
+      return { type: "group", groupId: condition.groupId };
+    case "status":
+      return { type: "status", optionId: condition.optionId };
+    case "field":
+      return {
+        type: "field",
+        fieldId: condition.fieldId,
+        value: fieldValue(condition.value, condition.valueType),
+      };
+    case "actor":
+      return { type: "actor", userId: condition.userId };
+    case "team":
+      return { type: "team", teamId: condition.teamId };
+    case "elapsed":
+      return {
+        type: "elapsed",
+        since: condition.since,
+        days: Number(condition.days),
+      };
+  }
+}
+
 function conditionsBody(
   conditions: readonly AutomationConditionInput[],
+  match: AutomationConditionMatch = "all",
 ): string | undefined {
   if (conditions.length === 0) return undefined;
   return json({
-    all: conditions.map((condition) =>
-      condition.type === "group"
-        ? { type: "group", groupId: condition.groupId }
-        : condition.type === "status"
-          ? { type: "status", optionId: condition.optionId }
-          : {
-              type: "field",
-              fieldId: condition.fieldId,
-              value: fieldValue(condition.value, condition.valueType),
-            },
+    [match]: conditions.map((condition) =>
+      condition.type === "set"
+        ? { [condition.match]: condition.conditions.map(testBody) }
+        : testBody(condition),
     ),
   });
 }
@@ -333,7 +389,10 @@ function definitionBody(definition: WorkspaceAutomationDefinition) {
     name: definition.name,
     triggerEvent: definition.trigger,
     triggerConfiguration: json(triggerBody(definition)),
-    conditions: conditionsBody(definition.conditions),
+    conditions: conditionsBody(
+      definition.conditions,
+      definition.conditionsMatch,
+    ),
     actions: definition.actions.map(actionBody),
   };
 }
@@ -354,6 +413,20 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
     `/workspaces/${encodeURIComponent(workspaceId)}/automations`;
   const claim = (boardId: string) => `boardId=${encodeURIComponent(boardId)}`;
   return {
+    /** The workspace's active teams, for the "person is in a team" condition. */
+    async listTeams(
+      workspaceId: string,
+    ): Promise<{ id: string; name: string }[]> {
+      const page = await api.get<{
+        items?: { id?: string; name?: string; status?: string }[];
+      }>(
+        `/workspaces/${encodeURIComponent(workspaceId)}/teams?limit=200`,
+        quiet,
+      );
+      return (page?.items ?? [])
+        .filter((team) => team.id && team.status !== "Archived")
+        .map((team) => ({ id: team.id!, name: team.name ?? "" }));
+    },
     /** The rules of one board (the caller manages that board). */
     async list(
       workspaceId: string,

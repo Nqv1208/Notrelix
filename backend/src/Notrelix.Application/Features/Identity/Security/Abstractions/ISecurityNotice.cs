@@ -30,6 +30,9 @@ public interface ISecurityNotice
         DateTimeOffset occurredAt,
         Guid? subjectId,
         CancellationToken cancellationToken);
+
+    /// <summary>The same notice about a person whose identity row the request cannot read: the caller names the address.</summary>
+    void QueueFor(Guid userId, string email, string name, SecurityNoticeKind kind, DateTimeOffset occurredAt);
 }
 
 /// <summary>Where the mail sends the person: the app, from which they open their account security.</summary>

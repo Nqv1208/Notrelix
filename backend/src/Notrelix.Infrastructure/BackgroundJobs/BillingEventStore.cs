@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
@@ -54,6 +55,9 @@ internal sealed class BillingEventStore(
 
     public async Task<BillingEventOutcomeKind?> ApplyAsync(Guid eventId, CancellationToken cancellationToken)
     {
+        // One scope serves a whole pass: a row read for an earlier event would be served again from memory, although another
+        // worker may have changed it since.
+        context.ChangeTracker.Clear();
         using var system = new SystemContextScope(tenant, logger, "billing-event.apply", ApplyReason);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
@@ -117,6 +121,7 @@ internal sealed class BillingEventStore(
                     // An end is applied even when it reads as out of order; the order of the row never goes back for it.
                     if (!row.IsSupersededBy(receipt.ProviderCreatedAt, receipt.ProviderEventId, rank))
                         row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
+                    var tierBefore = row.Tier;
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     var billedBefore = row.BilledQuantity;
                     var membersChanged = facts.Quantity is { } quantity && row.ApplyProviderQuantity(quantity, now) && billedBefore is not null;
@@ -130,7 +135,7 @@ internal sealed class BillingEventStore(
                             row.AccountId,
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
-                            "A provider update moved the subscription to another plan.",
+                            $"A provider update moved the subscription from the {tierBefore} plan to the {row.Tier} plan.",
                             now));
                     }
                     else if (changed)
@@ -190,6 +195,9 @@ internal sealed class BillingEventStore(
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation(
+            "Billing provider event {ProviderEventId} ({EventType}) settled {Outcome}, operation {OperationId}",
+            receipt.ProviderEventId, receipt.ProviderEventType, outcome, BillingOperationTrace.OperationIdOf(receipt.RawData.Value));
         return outcome;
     }
 
@@ -329,7 +337,28 @@ internal sealed class BillingEventStore(
         return target is not null && row.ApplyProviderPlan(target.Id, target.Tier, now);
     }
 
-    public async Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)
+    public async Task<BillingEventOutcomeKind> RetryLaterAsync(Guid eventId, string reason, CancellationToken cancellationToken)
+    {
+        var outcome = BillingEventOutcomeKind.Parked;
+        await RecordAsync(eventId, (receipt, now) =>
+        {
+            if (receipt.ParkAttempts + 1 < BillingEventRunner.MaxParkAttempts)
+            {
+                receipt.MarkParked(reason, null, now);
+                return;
+            }
+
+            receipt.MarkFailed(reason, null, now);
+            outcome = BillingEventOutcomeKind.Failed;
+        }, cancellationToken);
+        return outcome;
+    }
+
+    public Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken) =>
+        RecordAsync(eventId, (receipt, now) => receipt.MarkFailed(reason, null, now), cancellationToken);
+
+    /// <summary>Writes what happened to a still pending receipt, in its own unit of work, after the failed one rolled back.</summary>
+    private async Task RecordAsync(Guid eventId, Action<BillingEvent, DateTimeOffset> record, CancellationToken cancellationToken)
     {
         context.ChangeTracker.Clear();
         using var system = new SystemContextScope(tenant, logger, "billing-event.fail", ApplyReason);
@@ -340,7 +369,7 @@ internal sealed class BillingEventStore(
             .SingleOrDefaultAsync(e => e.Id == eventId && (e.Status == BillingEventStatus.Received || e.Status == BillingEventStatus.Parked), cancellationToken);
         if (receipt is not null)
         {
-            receipt.MarkFailed(reason, null, clock.UtcNow);
+            record(receipt, clock.UtcNow);
             await context.SaveChangesAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);

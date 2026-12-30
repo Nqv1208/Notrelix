@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 
@@ -25,6 +26,7 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
     private readonly IAuditService _audit;
+    private readonly IBillingCapabilityFacts _billing;
 
     public ConnectWebhookCommandHandler(
         IIntegrationDbContext context,
@@ -32,8 +34,10 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
         IWebhookTargetPolicy policy,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
-        IAuditService audit)
+        IAuditService audit,
+        IBillingCapabilityFacts billing)
     {
+        _billing = billing;
         _context = context;
         _secretStore = secretStore;
         _policy = policy;
@@ -84,6 +88,7 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
         var now = _clock.UtcNow;
         var actorId = _requestContext.UserId;
         var accountId = _requestContext.RequireAccountId();
+        await IntegrationPlanLimit.EnsureRoomAsync(_billing, accountId, request.WorkspaceId, cancellationToken);
 
         var signingSecret = WebhookSignature.GenerateSecret();
         var secretReference = SecretRef.Create(await _secretStore.StoreAsync(signingSecret, cancellationToken));

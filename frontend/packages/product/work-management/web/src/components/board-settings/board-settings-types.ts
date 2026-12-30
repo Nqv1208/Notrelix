@@ -314,6 +314,8 @@ export interface WorkspaceRulesPanelProps {
   readonly groups: readonly WorkspaceRuleChoice[];
   readonly statuses: readonly WorkspaceRuleChoice[];
   readonly people: readonly WorkspaceRuleChoice[];
+  /** The teams a person condition can name; absent = none to offer. */
+  readonly teams?: readonly WorkspaceRuleChoice[];
   /** The fields a rule can write (text, number, date and checkbox) or test (text and number). */
   readonly fields: readonly WorkspaceRuleField[];
   /** For stories and tests: the clock the schedule's next-run preview counts from; absent = now. */

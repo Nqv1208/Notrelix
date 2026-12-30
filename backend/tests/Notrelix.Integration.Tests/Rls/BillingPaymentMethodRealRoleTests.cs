@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Notrelix.Domain.Workspaces.Members;
+using Notrelix.Domain.Identity.Users;
+using Notrelix.Domain.Governance.Roles;
 using Notrelix.Application.Features.Billing.PaymentMethods;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.BackgroundJobs;
@@ -35,6 +38,8 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "pm-a@example.com", "PmA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "pm-b@example.com", "PmB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -199,6 +204,10 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         var rows = await ListAsync(_a);
         rows.Single(r => r.IsDefault).Id.Should().Be(two.Id);
         rows.Should().Contain(r => r.Id == one.Id && !r.IsDefault);
+        // Two cards added and one change of default: the refused, repeated and unknown requests leave no entry.
+        (await OwnerScalarAsync(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPaymentMethodChanged' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(3);
     }
 
     [Fact]
@@ -227,6 +236,9 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         (await ListAsync(_a)).Should().ContainSingle().Which.Should().Match<(Guid Id, bool IsDefault, string Last4)>(r => r.Id == two.Id && r.IsDefault);
         (await OwnerScalarAsync("SELECT count(*) FROM billing.payment_methods WHERE id = @i AND status = 'Removed'", ("i", one.Id)))
             .Should().Be(1, "the removed row stays as history");
+        (await OwnerScalarAsync(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'BillingPaymentMethodChanged' AND actor_user_id = @u",
+            ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be(3);
     }
 
     [Fact]
@@ -302,7 +314,7 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         "SELECT count(*) FROM notifications.email_outbox WHERE source_context = 'billing' AND workspace_id = @w", ("w", workspaceId));
 
     [Fact]
-    public async Task TheWorker_WarnsTheOwnerOncePerPeriod_AndAgainOnlyWhenThePeriodMovesOn()
+    public async Task TheWorker_WarnsTheBillingManagersOncePerPeriod_AndAgainOnlyWhenThePeriodMovesOn()
     {
         var clock = new MutableClock(T0);
         using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
@@ -322,17 +334,41 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
             return await scope.ServiceProvider.GetRequiredService<PaymentMethodNoticeRunner>().RunOnceAsync(100, CancellationToken.None);
         }
 
+        // Beside the Owner: a member whose role manages billing is told, one whose role only reads it and a plain member are not.
+        await using (var db = _fixture.CreateOwnerContext(SystemTenant()))
+        {
+            foreach (var (name, action) in new[] { ("manages", "ManageBilling"), ("reads", "ViewBilling"), ("plain", null) })
+            {
+                var person = User.Create($"notice-{name}@example.com", name, "hash", T0, hasPasswordCredential: true);
+                db.Users.Add(person);
+                db.WorkspaceMembers.Add(WorkspaceMember.Create(_a.AccountId, _a.WorkspaceId, person.Id, WorkspaceRole.Member, _a.User.Id, T0));
+                if (action is null) continue;
+                var role = CustomRole.Create(_a.AccountId, name, null, CustomRoleBase.Member, [action], [], _a.User.Id, T0);
+                db.CustomRoles.Add(role);
+                db.MemberRoleAssignments.Add(MemberRoleAssignment.Create(_a.AccountId, _a.WorkspaceId, person.Id, role.Id, T0));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
         // A card that expires next month (January 2027) and one that is far from it.
         await RecordAsync(_a, _a, "pm_test_soon", "4821", month: 1, year: 2027);
         await RecordAsync(_b, _b, "pm_test_far", "4444", month: 8, year: 2028);
 
         (await PassAsync()).Sent.Should().Be(1);
         (await PassAsync()).Sent.Should().Be(0, "the period is claimed on the card");
-        (await NoticesAsync(_a.WorkspaceId)).Should().Be(1, "one email to the one Owner of the workspace");
+        (await NoticesAsync(_a.WorkspaceId)).Should().Be(2, "the Owner and the member who manages billing");
         (await NoticesAsync(_b.WorkspaceId)).Should().Be(0);
 
         clock.UtcNow = new DateTimeOffset(2027, 2, 3, 0, 0, 0, TimeSpan.Zero);
         (await PassAsync()).Sent.Should().Be(1, "the card has expired now: a new period");
-        (await NoticesAsync(_a.WorkspaceId)).Should().Be(2);
+        (await NoticesAsync(_a.WorkspaceId)).Should().Be(4);
+    }
+
+    private static FakeCurrentTenantContext SystemTenant()
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        return system;
     }
 }

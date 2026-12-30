@@ -37,14 +37,26 @@ public sealed class WorkspaceRoleBaselineTests
     }
 
     [Theory]
-    [InlineData("Owner", true)]
-    [InlineData("Admin", false)]
-    [InlineData("Member", false)]
-    [InlineData("Guest", false)]
-    public void ManageBilling_IsOwnerOnly_AndStaysDeniedWhereViewBillingIsGranted(string role, bool allowed)
+    [InlineData(PermissionAction.ViewBilling)]
+    [InlineData(PermissionAction.ManageBilling)]
+    public void Billing_IsHeldByNoWorkspaceRole_OnlyByAnAccountOwnerOrADelegate(PermissionAction action)
     {
-        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ManageBilling) == BaselineDecision.Allow);
-        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ViewBilling) == BaselineDecision.Allow);
+        foreach (var role in Roles)
+        {
+            WorkspaceRoleBaseline.Decide(role, action).Should().Be(BaselineDecision.Deny);
+
+            Evaluate(action, role, accountRole: "Owner").Kind.Should().Be(AccessDecisionKind.Allowed);
+            Evaluate(action, role, accountRole: "Admin").Kind.Should().Be(AccessDecisionKind.Forbidden);
+            Evaluate(action, role, accountRole: "Admin", rules: [new AccessPermissionRule(0, "Allow")])
+                .Kind.Should().Be(AccessDecisionKind.Forbidden);
+            Evaluate(action, role, accountRole: "Member", delegated: [action.ToString()])
+                .Kind.Should().Be(AccessDecisionKind.Allowed);
+            Evaluate(action, role, accountRole: "Member", delegated: [action.ToString()], rules: [new AccessPermissionRule(0, "Deny")])
+                .Kind.Should().Be(AccessDecisionKind.Forbidden);
+        }
+
+        // Not a member of the workspace: the same NotFound as anyone, account Owner included.
+        Evaluate(action, null, accountRole: "Owner").Kind.Should().Be(AccessDecisionKind.NotFound);
     }
 
     [Fact]
@@ -67,6 +79,11 @@ public sealed class WorkspaceRoleBaselineTests
     [MemberData(nameof(AllActions))]
     public void Owner_IsAlwaysAllowed(PermissionAction action)
     {
+        if (action is PermissionAction.ViewBilling or PermissionAction.ManageBilling)
+        {
+            return; // Decided from the Account role; see Billing_IsHeldByNoWorkspaceRole_OnlyByAnAccountOwnerOrADelegate.
+        }
+
         WorkspaceRoleBaseline.Decide("Owner", action).Should().Be(BaselineDecision.Allow);
         Evaluate(action, "Owner").Kind.Should().Be(AccessDecisionKind.Allowed);
     }
@@ -75,6 +92,11 @@ public sealed class WorkspaceRoleBaselineTests
     [MemberData(nameof(AllActions))]
     public void Engine_MatchesEveryWorkspaceRoleCell_OnAWorkspaceRequest(PermissionAction action)
     {
+        if (action is PermissionAction.ViewBilling or PermissionAction.ManageBilling)
+        {
+            return;
+        }
+
         foreach (var role in Roles)
         {
             var cell = WorkspaceRoleBaseline.Decide(role, action);
@@ -210,7 +232,8 @@ public sealed class WorkspaceRoleBaselineTests
         string? workspaceRole,
         string accountRole = "Owner",
         ApplicationScopeKind scope = ApplicationScopeKind.Workspace,
-        AccessPermissionRule[]? rules = null)
+        AccessPermissionRule[]? rules = null,
+        string[]? delegated = null)
     {
         var workspaceId = Guid.NewGuid();
         return Evaluate(
@@ -221,7 +244,8 @@ public sealed class WorkspaceRoleBaselineTests
             workspaceRole,
             accountRole,
             scope,
-            rules);
+            rules,
+            delegated);
     }
 
     private static AccessDecision Evaluate(
@@ -229,7 +253,8 @@ public sealed class WorkspaceRoleBaselineTests
         string? workspaceRole,
         string accountRole = "Owner",
         ApplicationScopeKind scope = ApplicationScopeKind.Workspace,
-        AccessPermissionRule[]? rules = null)
+        AccessPermissionRule[]? rules = null,
+        string[]? delegated = null)
     {
         var workspaceId = request.WorkspaceId;
         var descriptor = RequestDescriptorValidator.Create(typeof(BaselineProbe)) with { Scope = scope };
@@ -256,7 +281,8 @@ public sealed class WorkspaceRoleBaselineTests
             SubscriptionRequirementSatisfied: false,
             FeatureEnabled: false,
             ActiveResourcePermissionRank: null,
-            TargetPermissionRank: null);
+            TargetPermissionRank: null)
+        { DelegatedBilling = delegated ?? [] };
 
         return new AccessPolicyEngine().Evaluate(descriptor, snapshot, facts, request);
     }

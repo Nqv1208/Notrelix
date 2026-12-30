@@ -4,7 +4,7 @@
 -- identity.users has no row policy that exposes another person's row: the row carries the email, the
 -- password hash and security state, and a row policy cannot hide columns. The only facts one person may
 -- resolve about another are the display name and the avatar, and only when the two share a workspace
--- membership. These owner-defined functions return exactly those facts and nothing else.
+-- membership (or the other person is an active Owner of the caller's own account). These owner-defined functions return exactly those facts and nothing else.
 --
 -- Relationship: both users hold a workspace_members row in the same workspace, in ANY membership state
 -- (active, suspended, removed), so historical attribution (a comment, an assignment) keeps resolving
@@ -39,6 +39,15 @@ AS $$
                       JOIN workspace.workspace_members theirs ON theirs.workspace_id = mine.workspace_id
                      WHERE mine.user_id = ops.current_user_id()
                        AND theirs.user_id = p_user
+                )
+                -- An account Owner is named to the account's people (who to ask about billing), workspace shared or not.
+                OR EXISTS (
+                    SELECT 1
+                      FROM account.account_members owner
+                      JOIN account.account_members me ON me.account_id = owner.account_id
+                     WHERE owner.user_id = p_user AND owner.role = 'Owner'
+                       AND owner.status = 'Active' AND owner.deleted_at IS NULL
+                       AND me.user_id = ops.current_user_id() AND me.status = 'Active' AND me.deleted_at IS NULL
                 )
             )
         )

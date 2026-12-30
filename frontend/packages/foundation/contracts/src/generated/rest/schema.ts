@@ -642,6 +642,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/usage-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get seats and usage against the plan limits, with the members added per week
+         * @description Needs ViewBilling. Seats, storage, automation rules and workspaces are account-wide and read now; membersAdded counts joins to this workspace per week and is not a history of seats in use.
+         */
+        get: operations["Analytics.Reports.GetSeatUsageReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/composed-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the work, documents, collaboration, automation and integration reports of a workspace over the same weeks
+         * @description Workspace members. Each section says ready, not_permitted or unavailable; a section that is not ready has no data, never zeros. complete is false when a source could not be read.
+         */
+        get: operations["Analytics.Reports.GetComposedReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-report": {
         parameters: {
             query?: never;
@@ -1536,6 +1576,23 @@ export interface paths {
         };
         /** Get the subscription of the workspace's account: plan, status, period, next change and the trials it may start */
         get: operations["Billing.Subscription.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List who manages billing from this workspace, for a person to ask; not for Guests */
+        get: operations["Billing.Managers.List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6207,6 +6264,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/analytics/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly usage totals across tenants; a week and metric with fewer than 5 tenants is left out; every read is audited */
+        get: operations["Operator.Analytics.Usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/automation/health": {
         parameters: {
             query?: never;
@@ -6216,6 +6290,23 @@ export interface paths {
         };
         /** The Automation queue, the failures of the last 24 hours by class and the rules the platform stopped (codes, counts and ages only) */
         get: operations["Operator.Automation.Health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/identity/security-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Identity security changes, newest first, by person and kind; never a secret; every read is audited */
+        get: operations["Operator.Identity.SecurityEvents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12568,6 +12659,15 @@ export interface components {
             facts?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionFactHealthDto"][] | null;
             lastCheck?: components["schemas"]["Notrelix.Application.Features.Analytics.Operator.ProjectionCheckDto"];
         };
+        "Notrelix.Application.Features.Analytics.Operator.UsageTotalDto": {
+            /** Format: date */
+            weekStart?: string;
+            metric?: string | null;
+            /** Format: int32 */
+            tenants?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         "Notrelix.Application.Features.Analytics.Placements.Queries.GetPlacementDrift.PlacementDriftDto": {
             /** Format: date-time */
             checkedAt?: string;
@@ -12614,6 +12714,38 @@ export interface components {
             /** Format: date-time */
             generatedAt?: string;
             report?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            weeks?: number;
+            complete?: boolean;
+            work?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto"];
+            documents?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto"];
+            collaboration?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto"];
+            automation?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto"];
+            integrations?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfAutomationRunReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationRunReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfCollaborationActivityReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetCollaborationActivityReport.CollaborationActivityReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfDocumentsActivityReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetDocumentsActivityReport.DocumentsActivityReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfIntegrationSyncReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.IntegrationSyncReportDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Composed.ReportSectionDtoOfWorkspaceReportDto": {
+            status?: string | null;
+            data?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkspaceReportDto"];
         };
         "Notrelix.Application.Features.Analytics.Reports.Queries.GetAutomationRunReport.AutomationFailureCategoryDto": {
             category?: string | null;
@@ -12695,6 +12827,26 @@ export interface components {
             /** Format: int32 */
             weeks?: number;
             connections?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetIntegrationSyncReport.ConnectionSyncDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            added?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto": {
+            /** Format: date-time */
+            generatedAt?: string;
+            usage?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto"][] | null;
+            membersAdded?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.MembersAddedWeekDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.UsageAgainstLimitDto": {
+            code?: string | null;
+            included?: boolean;
+            /** Format: int32 */
+            used?: number;
+            /** Format: int32 */
+            limit?: number | null;
         };
         "Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto": {
             /** Format: uuid */
@@ -13258,6 +13410,8 @@ export interface components {
             userId?: string;
             name?: string | null;
             isOwner?: boolean;
+            /** Format: date-time */
+            since?: string | null;
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
             kind?: string | null;
@@ -14442,6 +14596,22 @@ export interface components {
         "Notrelix.Application.Features.Identity.OAuth.DTOs.OAuthLoginStartResult": {
             authorizationUrl?: string | null;
         };
+        "Notrelix.Application.Features.Identity.Operator.OperatorIdentitySecurityEventDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            /** Format: uuid */
+            actorUserId?: string;
+            kind?: string | null;
+            result?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+            ipAddress?: string | null;
+            userAgent?: string | null;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
         "Notrelix.Application.Features.Identity.Profiles.Commands.UpdateEmail.UpdateEmailCommand": {
             email?: string | null;
             stepUpToken?: string | null;
@@ -14642,6 +14812,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationsOverviewDto": {
             catalog?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto"][] | null;
             connections?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"][] | null;
+            hasRoom?: boolean | null;
         };
         "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto": {
             /** Format: uuid */
@@ -17604,6 +17775,99 @@ export interface operations {
             };
         };
     };
+    "Analytics.Reports.GetSeatUsageReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Queries.GetSeatUsageReport.SeatUsageReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Reports.GetComposedReport": {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.Composed.ComposedReportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Analytics.Reports.GetWorkspaceReport": {
         parameters: {
             query?: {
@@ -19747,6 +20011,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"];
+                };
+            };
+        };
+    };
+    "Billing.Managers.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
@@ -32178,6 +32473,26 @@ export interface operations {
             };
         };
     };
+    "Operator.Analytics.Usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Operator.UsageTotalDto"][];
+                };
+            };
+        };
+    };
     "Operator.Automation.Health": {
         parameters: {
             query?: never;
@@ -32194,6 +32509,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Operator.AutomationHealthDto"];
+                };
+            };
+        };
+    };
+    "Operator.Identity.SecurityEvents": {
+        parameters: {
+            query?: {
+                userId?: string;
+                kind?: string;
+                before?: string;
+                beforeId?: string;
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Identity.Operator.OperatorIdentitySecurityEventDto"][];
                 };
             };
         };
