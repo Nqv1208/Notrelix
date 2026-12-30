@@ -4,6 +4,7 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Oidc;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Security;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Accounts.IdentityProviders;
 
 namespace Notrelix.Application.Features.Accounts.Sso.Commands.SaveSsoProvider;
@@ -42,6 +43,7 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
     private readonly IDateTimeProvider _clock;
     private readonly ISecretEncryptor _encryptor;
     private readonly IOidcDiscoveryClient _discovery;
+    private readonly IBillingCapabilityFacts _billing;
 
     public SaveSsoProviderCommandHandler(
         IAccountDbContext context,
@@ -49,8 +51,10 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
         IDateTimeProvider clock,
         ISecretEncryptor encryptor,
         IOidcDiscoveryClient discovery,
-        AccountAdminChangeLog changes)
+        AccountAdminChangeLog changes,
+        IBillingCapabilityFacts billing)
     {
+        _billing = billing;
         _context = context;
         _changes = changes;
         _currentUser = currentUser;
@@ -86,12 +90,23 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
                 expectedVersion: request.ExpectedVersion,
                 currentVersion: provider.Version);
 
+        // Keeping a working provider working (a new secret, a new name, fewer people) is not starting or widening it,
+        // so it does not depend on the plan. Everything else does.
+        var keepsWhatRuns = provider is { Status: AccountIdentityProvider.StatusActive }
+            && provider.Issuer == issuer && provider.ClientId == clientId
+            && (provider.JitProvisioningEnabled || !request.JitProvisioning);
+        if (!keepsWhatRuns)
+            await AccountSsoPlan.EnsureIncludedAsync(_billing, accountId, cancellationToken);
+
         // Read the document before changing anything: a refused replacement must leave the working provider alone.
         var discovery = await _discovery.DiscoverAsync(issuer, cancellationToken);
         if (!discovery.Succeeded && provider is not null && await IsSsoRequiredAsync(accountId, cancellationToken))
             throw new ConflictException(
                 "Single sign-on is required: the provider cannot be replaced by one that does not validate.",
                 AccountSsoErrorCodes.RequiredInUse);
+        // Without the plan a provider that falls back to Draft could not be enabled again: keep the working one.
+        if (!discovery.Succeeded && keepsWhatRuns && !await AccountSsoPlan.IsIncludedAsync(_billing, accountId, cancellationToken))
+            throw AccountSsoSupport.Unprocessable(AccountSsoErrorCodes.InvalidIssuer, "The provider did not validate; the current setup is kept.");
 
         var protectedSecret = secret is null ? null : _encryptor.Protect(secret, AccountSsoSupport.ClientSecretPurpose);
         if (provider is null)
