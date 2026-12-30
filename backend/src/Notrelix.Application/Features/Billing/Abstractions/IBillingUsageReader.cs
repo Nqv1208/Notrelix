@@ -48,6 +48,19 @@ public interface IBillingUsageReader
     /// <summary>How many live (not deleted, not revoked) integration connections the workspace holds, every provider.</summary>
     Task<int> CountConnectionsAsync(Guid workspaceId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What the account holds of a metered capability (automation rules): the ledger of every workspace that is not deleted.
+    /// Same access rule and same failure as <see cref="GetAccountUsageAsync"/>.
+    /// </summary>
+    Task<decimal> GetCapacityUsedAsync(
+        Guid accountId, Guid? workspaceId, string capabilityCode, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Serialises the taking of metered capacity for the account until the request transaction ends, so two workspaces
+    /// cannot both take the last slot. Must run inside the request transaction.
+    /// </summary>
+    Task LockCapacityAdmissionAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>True when the user is an active Owner of the account.</summary>
     Task<bool> IsAccountOwnerAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
 }

@@ -6,7 +6,6 @@ using Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscri
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
-using Notrelix.Domain.Billing.Usage;
 
 namespace Notrelix.Application.Tests.Features.Billing.Subscriptions;
 
@@ -23,7 +22,6 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
     private readonly Mock<IBillingUsageReader> _usage = new();
     private readonly List<Subscription> _subscriptions = [];
     private readonly List<Entitlement> _grants = [];
-    private readonly List<FeatureUsageLedger> _ledger = [];
 
     private async Task<SubscriptionEndPreviewDto> PreviewAsync(
         int members = 1, int guests = 0, int workspaces = 1, int rules = 0, long storageBytes = 0)
@@ -31,10 +29,9 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
         _context.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(_subscriptions).Object);
         _context.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(TestBaselinePlans.All()).Object);
         _context.Setup(c => c.Entitlements).Returns(TestBillingDbSet.Create(_grants).Object);
-        if (rules > 0)
-            _ledger.Add(FeatureUsageLedger.Create(
-                AccountId, WorkspaceId, BillingCapabilityCode.AutomationRule, rules, Guid.CreateVersion7(), null, null, Now));
-        _context.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(_ledger).Object);
+        _usage.Setup(u => u.GetCapacityUsedAsync(
+                AccountId, WorkspaceId, BillingCapabilityCode.AutomationRule, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rules);
         _usage.Setup(u => u.GetAccountUsageAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(members, guests, storageBytes));
         _usage.Setup(u => u.GetStorageBytesAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync(storageBytes);
@@ -56,7 +53,7 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
         var plans = new BillingPlanResolver(_context.Object, clock.Object, catalog);
         var limits = new BillingLimitResolver(_context.Object, clock.Object, plans);
         return new PreviewSubscriptionEndQueryHandler(
-            plans, catalog, limits, new BillingCapabilityFactsProvider(_context.Object, _usage.Object, limits),
+            plans, catalog, limits, new BillingCapabilityFactsProvider(_usage.Object, limits),
             _usage.Object, request.Object, clock.Object);
     }
 

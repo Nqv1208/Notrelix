@@ -418,8 +418,8 @@ export const workspaceRulesEn = {
     error: "The rules could not be loaded.",
     retry: "Try again",
     overLimit: {
-      title: "{{used}} rules are on, and your plan allows {{limit}}",
-      body: "All of them keep running and you can still edit them. You can turn on another rule when fewer than {{limit}} are on.",
+      title: "{{used}} rules are on in this account, and your plan allows {{limit}}",
+      body: "All of them keep running and you can still edit them. The limit counts every workspace of the account. You can turn on another rule when fewer than {{limit}} are on.",
     },
     pause: {
       open: "Pause all automation",
@@ -501,7 +501,7 @@ export const workspaceRulesEn = {
   },
   feedback: {
     limit:
-      "Your plan's limit of rules that are on is reached, so this rule was not turned on. Turn another rule off, or upgrade the plan.",
+      "Your account has reached its plan's limit of rules that are on, so this rule was not turned on. Turn another rule off in any workspace, or upgrade the plan.",
     upgrade: "See plans",
     "too-many":
       "This workspace already has the most rules it can hold (200). Delete a rule you no longer need.",
@@ -936,8 +936,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
     overLimit: {
-      title: "Đang bật {{used}} quy tắc, gói của bạn cho phép {{limit}}",
-      body: "Tất cả vẫn chạy và bạn vẫn sửa được. Bạn có thể bật thêm quy tắc khi số quy tắc đang bật ít hơn {{limit}}.",
+      title: "Cả tài khoản đang bật {{used}} quy tắc, gói của bạn cho phép {{limit}}",
+      body: "Tất cả vẫn chạy và bạn vẫn sửa được. Giới hạn tính chung mọi workspace của tài khoản. Bạn có thể bật thêm quy tắc khi số quy tắc đang bật ít hơn {{limit}}.",
     },
     pause: {
       open: "Tạm dừng toàn bộ tự động hoá",
@@ -1020,7 +1020,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   },
   feedback: {
     limit:
-      "Gói của bạn đã hết số quy tắc được bật nên chưa bật quy tắc này. Hãy tắt một quy tắc khác hoặc nâng cấp gói.",
+      "Tài khoản đã hết số quy tắc được bật theo gói nên chưa bật quy tắc này. Hãy tắt một quy tắc khác ở bất kỳ workspace nào hoặc nâng cấp gói.",
     upgrade: "Xem các gói",
     "too-many":
       "Workspace đã có số quy tắc tối đa (200). Hãy xoá quy tắc không còn dùng.",
