@@ -10,7 +10,6 @@ using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
-using Notrelix.Domain.Billing.Usage;
 
 namespace Notrelix.Application.Tests.Features.Billing.Subscriptions;
 
@@ -27,7 +26,6 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
     private readonly Mock<IBillingUsageReader> _usage = new();
     private readonly List<Subscription> _subscriptions = [];
     private readonly List<Entitlement> _grants = [];
-    private readonly List<FeatureUsageLedger> _ledger = [];
     private readonly Mock<IAccountWorkspaceFacts> _workspaces = new();
     private readonly Mock<IWorkspaceMemberFacts> _memberships = new();
     private readonly Mock<IAccountSeatOrderFacts> _seats = new();
@@ -52,10 +50,14 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
         _context.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(_subscriptions).Object);
         _context.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(TestBaselinePlans.All()).Object);
         _context.Setup(c => c.Entitlements).Returns(TestBillingDbSet.Create(_grants).Object);
+        _context.Setup(c => c.FeatureUsageLedger)
+            .Returns(TestBillingDbSet.Create(new List<Notrelix.Domain.Billing.Usage.FeatureUsageLedger>()).Object);
+        _usage.Setup(u => u.GetCapacityUsedAsync(
+                AccountId, WorkspaceId, BillingCapabilityCode.AutomationRule, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rules);
         if (rules > 0)
             _rules.Setup(r => r.ListAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Enumerable.Range(1, rules).Select(i => (string?)$"rule {i}").ToList());
-        _context.Setup(c => c.FeatureUsageLedger).Returns(TestBillingDbSet.Create(_ledger).Object);
         _usage.Setup(u => u.GetAccountUsageAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new BillingAccountUsage(members, guests, storageBytes));
         _usage.Setup(u => u.GetStorageBytesAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync(storageBytes);

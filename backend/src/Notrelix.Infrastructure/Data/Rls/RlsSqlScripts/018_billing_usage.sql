@@ -107,10 +107,33 @@ BEGIN
 END;
 $$;
 
+-- What the account holds of a metered capability (automation rules): the ledger of every workspace that is not deleted, so a
+-- deleted workspace takes no slot and a restored one counts again. NULL without access.
+CREATE OR REPLACE FUNCTION ops.billing_capacity_used(p_account uuid, p_workspace uuid, p_feature text)
+RETURNS numeric
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, ops, pg_temp
+AS $$
+BEGIN
+    IF p_account IS NULL OR NOT ops.has_workspace_access(p_account, p_workspace) THEN
+        RETURN NULL;
+    END IF;
+
+    RETURN (SELECT COALESCE(SUM(l.delta), 0)
+              FROM billing.feature_usage_ledger l
+              JOIN workspace.workspaces w ON w.id = l.workspace_id
+             WHERE l.account_id = p_account AND l.feature_code = p_feature AND w.deleted_at IS NULL);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION ops.billing_takes_guest_seat(uuid, uuid, uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ops.billing_storage_used(uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION ops.billing_capacity_used(uuid, uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ops.billing_account_usage(uuid, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ops.billing_has_seat(uuid, uuid, uuid, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ops.billing_storage_used(uuid, uuid) TO notrelix_app, notrelix_worker;
+GRANT EXECUTE ON FUNCTION ops.billing_capacity_used(uuid, uuid, text) TO notrelix_app, notrelix_worker;
 GRANT EXECUTE ON FUNCTION ops.billing_account_usage(uuid, uuid) TO notrelix_app, notrelix_worker;
 GRANT EXECUTE ON FUNCTION ops.billing_has_seat(uuid, uuid, uuid, boolean) TO notrelix_app, notrelix_worker;

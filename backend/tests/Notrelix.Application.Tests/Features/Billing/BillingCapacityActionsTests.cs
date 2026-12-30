@@ -2,10 +2,14 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Capacity;
+using Notrelix.Application.Features.Billing.Entitlements.Services;
+using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Public.Capacity;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Billing;
+using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Usage;
 using BusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
@@ -63,7 +67,14 @@ public class BillingCapacityActionsTests
                 _addedUsage.Add(created);
                 return created;
             });
-        _sut = new BillingCapacityActions(_contextMock.Object, _factsMock.Object);
+        _contextMock.Setup(c => c.Entitlements).Returns(TestBillingDbSet.Create(new List<Entitlement>()).Object);
+        _contextMock.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(new List<Subscription>()).Object);
+        _contextMock.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(TestBaselinePlans.All()).Object);
+        var plans = new BillingPlanResolver(_contextMock.Object, Mock.Of<IDateTimeProvider>(), new BillingPlanCatalogReader(_contextMock.Object));
+        // The account holds nothing elsewhere here: the account-wide count is proven on the database.
+        _sut = new BillingCapacityActions(
+            _contextMock.Object, _factsMock.Object, Mock.Of<IBillingUsageReader>(),
+            new BillingLimitResolver(_contextMock.Object, Mock.Of<IDateTimeProvider>(), plans));
     }
 
     private static Mock<DbSet<T>> DbSetOf<T>(
