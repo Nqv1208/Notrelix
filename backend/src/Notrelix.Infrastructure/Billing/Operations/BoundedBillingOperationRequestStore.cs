@@ -9,7 +9,8 @@ namespace Notrelix.Infrastructure.Billing.Operations;
 /// application connection. The call runs with the request's session context applied first, so the function sees the account and
 /// person of the request and refuses any other. The application login has no INSERT on the table.
 /// </summary>
-internal sealed class BoundedBillingOperationRequestStore(ApplicationDbContext context, IRlsSessionContext rls)
+internal sealed class BoundedBillingOperationRequestStore(
+    ApplicationDbContext context, IRlsSessionContext rls, ICorrelationContext correlation, ILogger<BoundedBillingOperationRequestStore> logger)
     : IBillingOperationRequestStore
 {
     private sealed record StoredRow(string Outcome, Guid? OperationId, string? Status, string? PlanFamily);
@@ -42,6 +43,10 @@ internal sealed class BoundedBillingOperationRequestStore(ApplicationDbContext c
             row = await CallAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+
+        logger.LogInformation(
+            "Billing operation {OperationId} ({Kind}): request {RequestedId} answered {Outcome}, correlation {CorrelationId}",
+            row.OperationId, kind, operationId, row.Outcome, correlation.CorrelationId);
 
         return new RecordedBillingOperation(
             Enum.Parse<BillingOperationRequestOutcome>(row.Outcome),

@@ -14,7 +14,7 @@ namespace Notrelix.Infrastructure.Billing.PaymentMethods;
 /// <see cref="StripeBillingProvider"/>. A card is entered on Stripe's hosted page (Checkout in setup mode), so no card data
 /// reaches this process: the answers read here carry the payment method's id, brand, last four digits and expiry only, and only
 /// those are returned. Ids that go into a request path are checked against the provider's shape first. Without a secret key no
-/// request leaves the process. Nothing logged names a key, an id or a payload; only status codes and the failure class.
+/// request leaves the process. Nothing logged names a secret key, a provider object id or a payload; a refusal logs its error type, code and param.
 /// </summary>
 internal sealed partial class StripePaymentMethodProvider(
     IHttpClientFactory httpClients,
@@ -263,7 +263,7 @@ internal sealed partial class StripePaymentMethodProvider(
 
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("The payment provider rejected {What} with status {StatusCode}", what, status);
+                await StripeBillingProvider.LogRefusalAsync(logger, response, what, cancellationToken);
                 return Failure<T>(BillingProviderErrors.Rejected);
             }
 

@@ -22,7 +22,7 @@ public sealed class BillingOperationRunner(
     IDateTimeProvider clock,
     ILogger<BillingOperationRunner> logger)
 {
-    public const string OperationKeyPrefix = "notrelix-billing-operation-";
+    public const string OperationKeyPrefix = BillingOperationTrace.KeyPrefix;
 
     public const string NoCustomerCode = "billing.operation.no-customer";
 
@@ -40,7 +40,9 @@ public sealed class BillingOperationRunner(
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                switch (await ProcessAsync(id, cancellationToken))
+                var step = await ProcessAsync(id, cancellationToken);
+                if (step != Step.Skipped) logger.LogInformation("Billing operation {OperationId}: attempt ended {Result}", id, step);
+                switch (step)
                 {
                     case Step.Succeeded: succeeded++; break;
                     case Step.Failed: failed++; break;
@@ -69,6 +71,7 @@ public sealed class BillingOperationRunner(
     {
         var claim = await store.ClaimAsync(id, cancellationToken);
         if (claim is null) return Step.Skipped;
+        logger.LogInformation("Billing operation {OperationId} ({Kind}): attempt started", id, claim.Kind);
 
         if (claim.Kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
             return await ProcessInvoiceAsync(claim, cancellationToken);
@@ -99,7 +102,7 @@ public sealed class BillingOperationRunner(
                 new CreateProviderCheckout(
                     // The provider refuses a key it saw with other values, and the members may change between two attempts.
                     claim.MemberSeats > 1 ? $"{key}-{claim.MemberSeats}" : key,
-                    claim.AccountId, customerId, claim.PlanFamily!, returnPath, claim.MemberSeats),
+                    claim.AccountId, customerId, claim.PlanFamily!, returnPath, claim.MemberSeats, id),
                 cancellationToken)
             : await provider.CreatePortalSessionAsync(new CreateProviderPortal(key, customerId, returnPath), cancellationToken);
 
@@ -164,6 +167,7 @@ public sealed class BillingOperationRunner(
 
     private async Task<Step> SettleFailureAsync(Guid id, string code, bool retryable, CancellationToken cancellationToken)
     {
+        logger.LogWarning("Billing operation {OperationId}: the provider call failed with {ErrorCode}, retryable {Retryable}", id, code, retryable);
         if (retryable)
         {
             await store.RetryLaterAsync(id, code, cancellationToken);
