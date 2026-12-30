@@ -94,6 +94,8 @@ public class StripePaymentMethodProviderTests
         request.Headers.GetValues("Idempotency-Key").Single().Should().Be("notrelix-payment-method-setup-k1");
         var body = Uri.UnescapeDataString(transport.Bodies.Single());
         body.Should().Contain("mode=setup").And.Contain("customer=cus_test_1")
+            // The API version this adapter pins refuses the older name, payment_method_types.
+            .And.Contain("allowed_payment_method_types[0]=card").And.NotContain("&payment_method_types")
             .And.Contain("success_url=https://app.example.test/workspaces/abc/billing?payment-method=success&setup={CHECKOUT_SESSION_ID}");
         body.Should().NotContain("card[").And.NotContain("cvc").And.NotContain("number");
     }
