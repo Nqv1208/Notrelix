@@ -322,6 +322,15 @@ export function createBillingApi(api: BillingApiClient) {
       );
       return toSubscription(row);
     },
+    /** Whom to ask about billing from this workspace; read by anyone but a Guest. */
+    async managers(
+      workspaceId: string,
+    ): Promise<BillingSubscriptionDto["managers"]> {
+      return api.get<BillingSubscriptionDto["managers"]>(
+        `${billing(workspaceId)}/managers`,
+        QUIET,
+      );
+    },
     /** What will not fit when the paid plan ends. Changes nothing. */
     async endPreview(workspaceId: string): Promise<BillingEndPreviewDto> {
       const row = await api.get<EndPreviewRow>(

@@ -8,7 +8,7 @@ export interface AccountReadOnlyBannerProps {
   readonly copy: WorkspaceShellCopy;
   /** Closed reads like Suspended with its own wording. */
   readonly status: "Suspended" | "Closed";
-  /** Account Owner or Admin: offered the billing page, the next step to restore the Account. */
+  /** A billing manager: offered the billing page, the next step to restore the Account. */
   readonly canManageBilling: boolean;
   readonly navigation: ShellNavigation;
 }

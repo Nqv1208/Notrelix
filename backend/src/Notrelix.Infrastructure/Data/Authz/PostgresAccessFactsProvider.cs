@@ -1,3 +1,4 @@
+using Notrelix.Domain.Governance.Permissions;
 using System.Data;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -149,7 +150,9 @@ public sealed class PostgresAccessFactsProvider : IAccessFactsProvider
                 BoardDeleted = reader.GetBoolean(20),
                 ChildInArchivedGroup = boardChild.InArchivedGroup,
                 PrivateToAnotherPerson = boardChild.PrivateToUserId is { } owner && owner != context.UserId,
-                CustomRole = ParseCustomRole(NullableString(reader, 21)),
+                // The Owner is never replaced by a role; only the billing actions of one reach them.
+                CustomRole = NullableString(reader, 5) == "Owner" ? null : ParseCustomRole(NullableString(reader, 21)),
+                DelegatedBilling = BillingOf(ParseCustomRole(NullableString(reader, 21))),
                 AccountSuspended = reader.GetBoolean(22),
                 WorkspaceArchived = reader.GetBoolean(23),
                 GuestInvitesAllowed = reader.GetBoolean(24),
@@ -182,6 +185,11 @@ public sealed class PostgresAccessFactsProvider : IAccessFactsProvider
 
         return facts;
     }
+
+    // A Guest-based role adds nothing, even from stored data.
+    private static string[] BillingOf(AccessCustomRole? role) => role is null || role.Base == "Guest"
+        ? []
+        : role.Added.Where(a => a is nameof(PermissionAction.ViewBilling) or nameof(PermissionAction.ManageBilling)).ToArray();
 
     private static AccessCustomRole? ParseCustomRole(string? json)
     {

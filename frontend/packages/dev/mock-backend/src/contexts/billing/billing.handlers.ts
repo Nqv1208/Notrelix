@@ -16,6 +16,7 @@
  * and what the producer serves (real contracts, not gaps):
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
+ *   Billing.Managers.List     — GET    /workspaces/:workspaceId/billing/managers
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
  *   Billing.Subscription.PreviewEnd — GET /workspaces/:workspaceId/billing/subscription/end-preview
  *   Billing.Subscription.Cancel — POST /workspaces/:workspaceId/billing/subscription/cancel
@@ -666,6 +667,20 @@ function subscriptionOverview(store: MockStore) {
 
 export const billingOperations = [
   defineMockOperation<Ws, never, unknown>({
+    id: "billing.managers",
+    contract: { kind: "openapi", operationId: "Billing.Managers.List" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/managers",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) === "guest")
+        return forbidden();
+      return ok(subscriptionOverview(store).managers);
+    },
+  }),
+
+  defineMockOperation<Ws, never, unknown>({
     id: "billing.subscription",
     contract: { kind: "openapi", operationId: "Billing.Subscription.Get" },
     method: "GET",
@@ -673,7 +688,7 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      // The real producer reads the subscription for ViewBilling, which only the Owner holds.
+      // The real producer reads the subscription for ViewBilling, which the mock gives its owner persona (the account owner).
       if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
         return forbidden();
       return ok(subscriptionOverview(store));
@@ -835,7 +850,7 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      // The real producer reads the plan for ViewBilling, which only the Owner holds.
+      // The real producer reads the plan for ViewBilling, which the mock gives its owner persona (the account owner).
       if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
         return forbidden();
       return ok(planOverview(store));

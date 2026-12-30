@@ -250,7 +250,11 @@ export function MembersPage() {
     changeBuiltInRole,
   });
 
-  const inviteSeats = useInviteSeats(workspaceId, viewer.role === "owner");
+  const inviteSeats = useInviteSeats(
+    workspaceId,
+    // Whoever may invite may also hold billing; for anyone else the read is refused and the dialog says nothing.
+    viewer.role === "owner" || viewer.role === "admin",
+  );
 
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {

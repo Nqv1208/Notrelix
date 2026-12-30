@@ -89,6 +89,12 @@ public sealed record AccessFacts(
     public AccessCustomRole? CustomRole { get; init; }
 
     /// <summary>
+    /// The billing actions a custom role delegates to this person in the Workspace, whatever their built-in role: a workspace
+    /// Owner keeps the Owner role (<see cref="CustomRole"/> stays null) and can still be given these.
+    /// </summary>
+    public IReadOnlyList<string> DelegatedBilling { get; init; } = [];
+
+    /// <summary>
     /// The request's account is Suspended or Closed (set by the platform operator). Reads stay open; the policy
     /// refuses every write once the normal decision is Allow, so a caller without access still gets NotFound.
     /// </summary>

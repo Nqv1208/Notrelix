@@ -55,6 +55,8 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-inv-a@example.com", "InvA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-inv-b@example.com", "InvB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         await SeedCustomerAsync(_a, CustomerA);
         await SeedCustomerAsync(_b, CustomerB);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
