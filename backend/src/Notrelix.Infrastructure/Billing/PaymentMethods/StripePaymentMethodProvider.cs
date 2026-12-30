@@ -48,7 +48,7 @@ internal sealed partial class StripePaymentMethodProvider(
             [
                 new("mode", "setup"),
                 new("customer", request.ProviderCustomerId),
-                new("payment_method_types[0]", "card"),
+                new("allowed_payment_method_types[0]", "card"),
                 new("success_url", returnUrl + "?payment-method=success&setup={CHECKOUT_SESSION_ID}"),
                 new("cancel_url", returnUrl + "?payment-method=canceled"),
                 new("metadata[notrelix_account_id]", request.AccountId.ToString("D")),
