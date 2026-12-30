@@ -15,6 +15,24 @@ export function useBillingApi() {
   );
 }
 
+/**
+ * The read of what billing grants, for every page that shows or enforces a limit. A limit changes without this browser
+ * doing anything (plan, operator override, expiry), so a kept answer is never fresh: each mount and each return to the
+ * window reads it again. The server refuses by the live limit whatever a page still shows.
+ */
+export function capabilitiesQuery(
+  api: Pick<ReturnType<typeof createBillingApi>, "capabilities">,
+  workspaceId: string,
+) {
+  return {
+    queryKey: billingKeys.capabilities(workspaceId),
+    queryFn: () => api.capabilities(workspaceId),
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: "always",
+  } as const;
+}
+
 /** Workspace-scoped query keys of the Plans and billing pages. */
 export const billingKeys = {
   all: (workspaceId: string) => workspaceQueryKey(workspaceId, "billing"),
