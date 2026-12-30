@@ -232,9 +232,9 @@ export const en = {
       archived: "That role was just archived. Nothing changed.",
       gone: "This person is no longer in the workspace. Nothing changed.",
       "no-seat":
-        "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
+        "No seat of this plan is free for this role. An account owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
       "seats-on-hold":
-        "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
+        "New members and guests are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing. Nothing changed.",
       "custom-kept":
         "“{{role}}” still applies, so {{name}}'s permissions are the same as before. The new role is saved and takes over once “{{role}}” is taken off. Try again.",
       "billing-owner-only":
@@ -455,9 +455,9 @@ export const en = {
     activated: "{{name}}'s access is active again.",
     activateFailed: "{{name}}'s access wasn't reactivated.",
     seatUnavailable:
-      "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone.",
+      "No seat of this plan is free for this role. An account owner can upgrade the plan, or you can free a seat by removing someone.",
     seatsOnHold:
-      "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing.",
+      "New members and guests are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing.",
     invited: "Invitation sent to {{email}}.",
     inviteFailed: "The invitation to {{email}} wasn't sent.",
     revoked: "The invitation to {{email}} was revoked.",
@@ -707,9 +707,9 @@ export const vi: WorkspaceMembersCopy = {
       archived: "Vai trò đó vừa được lưu trữ. Chưa có gì thay đổi.",
       gone: "Người này không còn ở workspace. Chưa có gì thay đổi.",
       "no-seat":
-        "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người. Chưa có gì thay đổi.",
+        "Gói này không còn chỗ trống cho vai trò đó. Chủ tài khoản có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người. Chưa có gì thay đổi.",
       "seats-on-hold":
-        "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
+        "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ tài khoản thanh toán ở Gói và thanh toán. Chưa có gì thay đổi.",
       "custom-kept":
         "“{{role}}” vẫn đang áp dụng nên quyền của {{name}} vẫn như cũ. Vai trò mới đã lưu và có hiệu lực khi gỡ xong “{{role}}”. Thử lại nhé.",
       "billing-owner-only":
@@ -937,9 +937,9 @@ export const vi: WorkspaceMembersCopy = {
     activated: "Đã kích hoạt lại truy cập của {{name}}.",
     activateFailed: "Chưa kích hoạt lại được truy cập của {{name}}.",
     seatUnavailable:
-      "Gói này không còn chỗ trống cho vai trò đó. Chủ sở hữu có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người.",
+      "Gói này không còn chỗ trống cho vai trò đó. Chủ tài khoản có thể nâng cấp gói, hoặc bạn lấy lại chỗ bằng cách xóa bớt một người.",
     seatsOnHold:
-      "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ sở hữu thanh toán ở Gói và thanh toán.",
+      "Chưa thêm được thành viên hoặc khách mới vì tài khoản có khoản thanh toán quá hạn. Chủ tài khoản thanh toán ở Gói và thanh toán.",
     invited: "Đã gửi lời mời tới {{email}}.",
     inviteFailed: "Chưa gửi được lời mời tới {{email}}.",
     revoked: "Đã thu hồi lời mời gửi {{email}}.",
