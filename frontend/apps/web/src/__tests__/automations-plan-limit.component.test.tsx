@@ -143,7 +143,9 @@ const words = () => document.body.textContent;
 describe("The plan limit on the Automation page (UC-AUT-M03)", () => {
   it("tells the Owner that more rules are on than the plan allows, and links to the plans", async () => {
     await open("owner", 7);
-    expect(words()).toContain("7 rules are on in this account, and your plan allows 5");
+    expect(words()).toContain(
+      "7 rules are on in this account, and your plan allows 5",
+    );
     expect(
       document.body.querySelector('a[href="/workspaces/ws-1/billing"]'),
     ).not.toBeNull();

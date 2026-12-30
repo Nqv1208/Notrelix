@@ -101,7 +101,9 @@ describe("The workspace Automation page", () => {
     });
     const notice = within(screen.getByRole("status"));
     expect(
-      notice.getByText("2 rules are on in this account, and your plan allows 1"),
+      notice.getByText(
+        "2 rules are on in this account, and your plan allows 1",
+      ),
     ).toBeTruthy();
     expect(notice.getByText(/All of them keep running/)).toBeTruthy();
     expect(

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
 using Notrelix.Domain.Automation.Rules;
-using Notrelix.Domain.Billing;
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Identity.Users;

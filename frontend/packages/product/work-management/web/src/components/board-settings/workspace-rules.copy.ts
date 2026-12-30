@@ -418,7 +418,8 @@ export const workspaceRulesEn = {
     error: "The rules could not be loaded.",
     retry: "Try again",
     overLimit: {
-      title: "{{used}} rules are on in this account, and your plan allows {{limit}}",
+      title:
+        "{{used}} rules are on in this account, and your plan allows {{limit}}",
       body: "All of them keep running and you can still edit them. The limit counts every workspace of the account. You can turn on another rule when fewer than {{limit}} are on.",
     },
     pause: {
@@ -936,7 +937,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
     overLimit: {
-      title: "Cả tài khoản đang bật {{used}} quy tắc, gói của bạn cho phép {{limit}}",
+      title:
+        "Cả tài khoản đang bật {{used}} quy tắc, gói của bạn cho phép {{limit}}",
       body: "Tất cả vẫn chạy và bạn vẫn sửa được. Giới hạn tính chung mọi workspace của tài khoản. Bạn có thể bật thêm quy tắc khi số quy tắc đang bật ít hơn {{limit}}.",
     },
     pause: {
