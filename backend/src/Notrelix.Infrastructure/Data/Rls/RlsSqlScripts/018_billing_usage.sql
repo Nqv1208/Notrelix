@@ -11,6 +11,14 @@
 
 -- The kind of seat one active membership takes. A Guest whose active custom role is based on Member or Admin works as a
 -- member and takes a member seat; every other membership takes the seat of its built-in role.
+-- A directory's provisioning principal may count seats too; 062_scim.sql gives this its body.
+DO $$
+BEGIN
+    IF to_regprocedure('ops.has_scim_scope(uuid)') IS NULL THEN
+        CREATE FUNCTION ops.has_scim_scope(p_account uuid) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT false';
+    END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION ops.billing_takes_guest_seat(p_account uuid, p_workspace uuid, p_user uuid, p_role text)
 RETURNS boolean
 LANGUAGE sql
@@ -37,7 +45,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, ops, pg_temp
 AS $$
 BEGIN
-    IF p_account IS NULL OR NOT ops.has_workspace_access(p_account, p_workspace) THEN
+    IF p_account IS NULL OR NOT (ops.has_workspace_access(p_account, p_workspace) OR ops.has_scim_scope(p_account)) THEN
         RETURN NULL;
     END IF;
 
@@ -55,7 +63,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, ops, pg_temp
 AS $$
 BEGIN
-    IF p_account IS NULL OR NOT ops.has_workspace_access(p_account, p_workspace) THEN
+    IF p_account IS NULL OR NOT (ops.has_workspace_access(p_account, p_workspace) OR ops.has_scim_scope(p_account)) THEN
         RETURN;
     END IF;
 
@@ -85,7 +93,7 @@ SET search_path = pg_catalog, ops, pg_temp
 AS $$
 BEGIN
     IF p_account IS NULL OR p_user IS NULL
-       OR NOT ops.has_workspace_access(p_account, p_workspace) THEN
+       OR NOT (ops.has_workspace_access(p_account, p_workspace) OR ops.has_scim_scope(p_account)) THEN
         RETURN false;
     END IF;
 

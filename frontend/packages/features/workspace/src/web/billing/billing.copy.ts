@@ -452,6 +452,7 @@ export const en = {
           CUSTOM_ROLES:
             "Custom roles are not part of {{plan}}. People keep the custom role they have, but nobody can be given one and no role can be changed.",
           SSO: "Single sign-on is not part of {{plan}}. A provider already set up keeps signing people in and can be turned off or removed, but not set up anew or widened.",
+          SCIM: "Directory provisioning is not part of {{plan}}. A directory already connected can still deactivate people, but cannot add anyone.",
         } as Readonly<Record<string, string>>,
         lostOther: "{{code}} is not part of {{plan}}",
         order:
@@ -1000,6 +1001,7 @@ export const vi: BillingCopy = {
           CUSTOM_ROLES:
             "Gói {{plan}} không có vai trò tuỳ chỉnh. Ai đang giữ vai trò tuỳ chỉnh vẫn giữ nguyên, nhưng không gán thêm và không sửa vai trò được nữa.",
           SSO: "Gói {{plan}} không có đăng nhập một lần. Nhà cung cấp đã thiết lập vẫn dùng để đăng nhập được và có thể tắt hoặc gỡ, nhưng không thiết lập mới hay mở rộng được.",
+          SCIM: "Gói {{plan}} không có cấp phát từ thư mục. Thư mục đã kết nối vẫn vô hiệu hoá được người, nhưng không thêm được ai.",
         } as Readonly<Record<string, string>>,
         lostOther: "Gói {{plan}} không có {{code}}",
         order:

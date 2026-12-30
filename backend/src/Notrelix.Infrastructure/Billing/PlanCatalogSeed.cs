@@ -42,7 +42,7 @@ public static class PlanCatalogSeed
             (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
             (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
             (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null),
-            (BillingCapabilityCode.ConnectionCount, null), (BillingCapabilityCode.Sso, null),
+            (BillingCapabilityCode.ConnectionCount, null), (BillingCapabilityCode.Sso, null), (BillingCapabilityCode.Scim, null),
         ]),
     ];
 

@@ -82,6 +82,13 @@ export {
   type SsoProviderStatus,
   type SsoSettings,
 } from "./sso";
+export {
+  parseScimSettings,
+  parseScimToken,
+  type ScimSettings,
+  type ScimToken,
+  type ScimWorkspaceRole,
+} from "./scim";
 
 export {
   BUILT_IN_ROLES,

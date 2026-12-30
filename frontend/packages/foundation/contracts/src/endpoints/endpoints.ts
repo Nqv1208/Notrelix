@@ -362,6 +362,9 @@ export const endpoints = {
     ssoDomainVerify: (domainId: string) =>
       `/accounts/security-policy/sso/domains/${domainId}/verify`,
     ssoRequire: "/accounts/security-policy/sso/require",
+    scim: "/accounts/security-policy/scim",
+    scimToken: "/accounts/security-policy/scim/token",
+    scimWorkspaces: "/accounts/security-policy/scim/workspaces",
     ssoDomainAutoJoin: (domainId: string) =>
       `/accounts/security-policy/sso/domains/${domainId}/auto-join`,
     // Accounts.Rename / Members / Invitations / Lifecycle / Region / Routes: the Account administration writes.

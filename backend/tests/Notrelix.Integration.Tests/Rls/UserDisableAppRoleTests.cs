@@ -106,7 +106,7 @@ public sealed class UserDisableAppRoleTests : IAsyncLifetime
 
         var provider = new IdentityUserAccessProvider(
             context, new JwtBlacklistService(Redis), FakeDateTimeProvider.WithFixedTime(DateTimeOffset.UtcNow),
-            mfaReset: null!, notice: null!); // EndAccess resets no factor and sends no notice
+            mfaReset: null!, notice: null!, passwords: null!); // EndAccess resets no factor and sends no notice
         var found = await provider.EndAccessAsync(target, Guid.CreateVersion7(), kind, "left the company", CancellationToken.None);
         await context.SaveChangesAsync();
         await tx.CommitAsync();

@@ -9,6 +9,9 @@ public class ScimDirectory : AggregateRoot, IAccountScoped
     public string? BearerTokenHash { get; private set; }
     public string Status { get; private set; } = "Active";
     public DateTimeOffset? LastSyncAt { get; private set; }
+    /// <summary>The workspaces a provisioned person is added to, and the role there (never above Member).</summary>
+    public Guid[] DefaultWorkspaceIds { get; private set; } = [];
+    public string DefaultWorkspaceRole { get; private set; } = "Member";
 
     private ScimDirectory() : base() { }
 
@@ -47,6 +50,15 @@ public class ScimDirectory : AggregateRoot, IAccountScoped
     public void RecordSync(DateTimeOffset syncedAt)
     {
         LastSyncAt = syncedAt;
+    }
+
+    public void SetWorkspaceDefaults(IEnumerable<Guid> workspaceIds, string role)
+    {
+        Guard.NotNullOrWhiteSpace(role);
+        if (role is not ("Member" or "Viewer"))
+            throw new ArgumentException("A directory grants Member or Viewer only.", nameof(role));
+        DefaultWorkspaceIds = workspaceIds.Distinct().ToArray();
+        DefaultWorkspaceRole = role;
     }
 
     public void UpdateCredentials(string? bearerTokenHash)
