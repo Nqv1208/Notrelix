@@ -68,10 +68,10 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 3 | 3 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 2 | 0 | 2 | 0 | 0 |
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
-| | **All** | **99** | **17** | **16** | **8** | **25** | **32** | **1** |
+| | **All** | **99** | **16** | **16** | **8** | **26** | **32** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -212,7 +212,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-T04 | Say plainly what is not available yet | T | Workspace Owner, Admin | Yes | Real | No | feature-availability | HARDENING | Remove when extra seats are real |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | No | No | No | No | DEFINED | No cache exists |
-| UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | No | No | No | No | DEFINED | No operation model yet |
+| UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | HARDENING | Not seen on a real Stripe event |
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | HARDENING | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
@@ -1526,8 +1526,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Spec BILREQ119; team spec section 71, 72.
 - Acceptance: Given an operation id, then every step appears in one search.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No operation model yet.
+- Evidence: BE `Features/Billing/Operations/BillingOperationTrace.cs`, `BillingOperationRunner.cs`, `Billing/Stripe/StripeBillingProvider.cs`, `BackgroundJobs/BillingEventStore.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingOperationRealRoleTests.cs` (one id in every step, no payload in the logs), `backend/tests/Notrelix.Application.Tests/Features/Billing/BillingOperationTraceTests.cs` · Real e2e none
+- State: HARDENING — The operation id is in the log line of the request (with its correlation id), of each worker attempt, of each provider answer (with the provider request id, through the idempotency key) and of the provider event received and settled. A checkout also carries it in the provider metadata. An event caused on the provider's own pages (portal) names no operation. Metrics carry no per-operation id. Missing for DONE: the Stripe sandbox run shows the id on real events.
 
 ### UC-BIL-V02 Alert on reconciliation lag and entitlement errors
 - Capability: V. BIL-022 Billing observability

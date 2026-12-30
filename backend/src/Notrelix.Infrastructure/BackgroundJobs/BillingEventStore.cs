@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
@@ -194,6 +195,9 @@ internal sealed class BillingEventStore(
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation(
+            "Billing provider event {ProviderEventId} ({EventType}) settled {Outcome}, operation {OperationId}",
+            receipt.ProviderEventId, receipt.ProviderEventType, outcome, BillingOperationTrace.OperationIdOf(receipt.RawData.Value));
         return outcome;
     }
 

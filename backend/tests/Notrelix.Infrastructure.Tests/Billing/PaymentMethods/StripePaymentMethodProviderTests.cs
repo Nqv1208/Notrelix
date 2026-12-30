@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.Billing.PaymentMethods;
@@ -45,14 +46,15 @@ public class StripePaymentMethodProviderTests
     }
 
     private static (StripePaymentMethodProvider Provider, Transport Transport) Build(
-        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey, string? appBase = "https://app.example.test")
+        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey, string? appBase = "https://app.example.test",
+        ILogger<StripePaymentMethodProvider>? logger = null)
     {
         var transport = new Transport(respond);
         var client = new HttpClient(transport) { BaseAddress = StripeBillingProvider.BaseAddress };
         var frontend = Microsoft.Extensions.Options.Options.Create(new FrontendOptions { AppBaseUrl = new Uri(appBase ?? "https://unused.example.test") });
         var provider = new StripePaymentMethodProvider(
             new Factory(client), new Monitor(new StripeBillingOptions { SecretKey = secretKey }), frontend,
-            NullLogger<StripePaymentMethodProvider>.Instance);
+            logger ?? NullLogger<StripePaymentMethodProvider>.Instance);
         return (provider, transport);
     }
 
@@ -96,6 +98,35 @@ public class StripePaymentMethodProviderTests
         body.Should().Contain("mode=setup").And.Contain("customer=cus_test_1")
             .And.Contain("success_url=https://app.example.test/workspaces/abc/billing?payment-method=success&setup={CHECKOUT_SESSION_ID}");
         body.Should().NotContain("card[").And.NotContain("cvc").And.NotContain("number");
+    }
+
+    private sealed class Lines : ILogger<StripePaymentMethodProvider>
+    {
+        public List<string> Written { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Written.Add(formatter(state, exception));
+    }
+
+    [Fact]
+    public async Task ARefusedCall_LogsWhichFieldWasRefused_AndNeverTheMessage()
+    {
+        var lines = new Lines();
+        var (provider, _) = Build(
+            _ =>
+            {
+                var refused = Json(HttpStatusCode.BadRequest,
+                    """{"error":{"type":"invalid_request_error","code":"parameter_unknown","param":"payment_method_types","message":"payer@example.com sent it"}}""");
+                refused.Headers.Add("Request-Id", "req_trace1");
+                return refused;
+            },
+            logger: lines);
+
+        await provider.CreateSetupSessionAsync(Setup(), CancellationToken.None);
+
+        lines.Written.Should().ContainSingle().Which.Should().Contain("invalid_request_error").And.Contain("parameter_unknown")
+            .And.Contain("payment_method_types").And.Contain("req_trace1").And.NotContain("payer@example.com");
     }
 
     [Fact]
