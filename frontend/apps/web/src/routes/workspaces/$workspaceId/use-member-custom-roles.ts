@@ -28,6 +28,7 @@ import { useAppRuntime } from "@notrelix/runtime-web";
 import { usePermissionWords } from "./admin-roles";
 import {
   billingKeys,
+  capabilitiesQuery,
   useBillingApi,
   useBillingLinks,
   useBillingManagers,
@@ -111,10 +112,8 @@ export function useMemberCustomRoles({
   const billingLinks = useBillingLinks();
   const managers = useBillingManagers(workspaceId, enabled);
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => billing.capabilities(workspaceId),
+    ...capabilitiesQuery(billing, workspaceId),
     enabled,
-    retry: false,
   });
   const seats = useMemo<SeatCheck | null>(() => {
     const row = capabilities.data?.find((c) => c.code === "MEMBER_SEAT");

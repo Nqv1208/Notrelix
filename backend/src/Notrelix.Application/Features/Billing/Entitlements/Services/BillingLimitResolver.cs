@@ -83,7 +83,7 @@ public sealed class BillingLimitResolver
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var candidates = await _context.Entitlements
+        var candidates = await _context.Entitlements.AsNoTracking()
             .Where(e => e.AccountId == accountId
                 && e.Feature == FeatureCode.Create(capabilityCode)
                 && e.Status == EntitlementStatus.Active
