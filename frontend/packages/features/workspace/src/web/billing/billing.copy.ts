@@ -454,6 +454,18 @@ export const en = {
           SSO: "Single sign-on is not part of {{plan}}. A provider already set up keeps signing people in and can be turned off or removed, but not set up anew or widened.",
         } as Readonly<Record<string, string>>,
         lostOther: "{{code}} is not part of {{plan}}",
+        order:
+          "Listed as over: the ones added after the limit was full. None of them is switched off or removed.",
+        more: "And {{count}} more",
+        hidden: {
+          AUTOMATION_RULE: "Not named: {{count}}, in workspaces you do not own",
+          MEMBER_SEAT: "Not named: {{count}}, in workspaces you cannot open",
+          GUEST_SEAT: "Not named: {{count}}, in workspaces you cannot open",
+          WORKSPACE_COUNT: "Not named: {{count}}, workspaces you cannot open",
+          CONNECTION_COUNT:
+            "Not named: {{count}}, only the workspace owner sees them",
+        } as Readonly<Record<string, string>>,
+        hiddenOther: "Not named: {{count}}",
         stays:
           "Everything stays and keeps working. You cannot add more of these until the account is back within the limits.",
       },
@@ -990,6 +1002,21 @@ export const vi: BillingCopy = {
           SSO: "Gói {{plan}} không có đăng nhập một lần. Nhà cung cấp đã thiết lập vẫn dùng để đăng nhập được và có thể tắt hoặc gỡ, nhưng không thiết lập mới hay mở rộng được.",
         } as Readonly<Record<string, string>>,
         lostOther: "Gói {{plan}} không có {{code}}",
+        order:
+          "Được tính là vượt: những thứ thêm vào sau khi đã đủ hạn mức. Không thứ nào bị tắt hay xoá.",
+        more: "Và {{count}} mục nữa",
+        hidden: {
+          AUTOMATION_RULE:
+            "Không nêu tên: {{count}}, ở workspace bạn không làm chủ",
+          MEMBER_SEAT:
+            "Không nêu tên: {{count}}, ở workspace bạn không mở được",
+          GUEST_SEAT: "Không nêu tên: {{count}}, ở workspace bạn không mở được",
+          WORKSPACE_COUNT:
+            "Không nêu tên: {{count}} workspace bạn không mở được",
+          CONNECTION_COUNT:
+            "Không nêu tên: {{count}}, chỉ chủ workspace xem được",
+        } as Readonly<Record<string, string>>,
+        hiddenOther: "Không nêu tên: {{count}}",
         stays:
           "Mọi thứ được giữ nguyên và vẫn dùng được. Bạn chỉ không thêm được nữa cho đến khi tài khoản về trong hạn mức.",
       },

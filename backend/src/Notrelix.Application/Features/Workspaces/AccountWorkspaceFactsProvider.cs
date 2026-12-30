@@ -13,6 +13,6 @@ public sealed class AccountWorkspaceFactsProvider : IAccountWorkspaceFacts
         await _context.Workspaces.AsNoTracking()
             .Where(w => w.AccountId == accountId && w.DeletedAt == null)
             .OrderBy(w => w.Name)
-            .Select(w => new AccountWorkspaceFact(w.Id, w.Name, w.Slug, w.Status.ToString()))
+            .Select(w => new AccountWorkspaceFact(w.Id, w.Name, w.Slug, w.Status.ToString(), w.CreatedAt))
             .ToListAsync(cancellationToken);
 }

@@ -320,7 +320,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Workspaces.Spaces.Services.SpaceSubtreeFacts>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Settings.IWorkspaceTimeZoneFacts,
             Notrelix.Application.Features.Workspaces.Settings.Services.WorkspaceTimeZoneFacts>();
-        services.AddScoped<BillingLimitResolver>();
+        services.AddScoped<BillingLimitResolver>(); services.AddScoped<Notrelix.Application.Features.Billing.Subscriptions.Queries.PreviewSubscriptionEnd.SubscriptionEndItemsReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate, BillingSeatGate>();
         services.AddScoped<Notrelix.Application.Features.Billing.Public.Storage.IBillingStorageGate, BillingStorageGate>();
 
