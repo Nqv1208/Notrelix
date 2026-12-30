@@ -29,6 +29,7 @@ describe("Integrations in the mock world: the plan's connection limit", () => {
   it("refuses a connection past the Free limit with the plan limit code, for a webhook and a provider alike", async () => {
     const api = setup("free");
     for (const n of [1, 2, 3]) await webhook(api, n);
+    await expect(api.get(root)).resolves.toMatchObject({ hasRoom: false });
 
     await expect(webhook(api, 4)).rejects.toMatchObject({
       status: 422,
@@ -51,5 +52,6 @@ describe("Integrations in the mock world: the plan's connection limit", () => {
   it("holds more connections on Pro", async () => {
     const api = setup("pro");
     for (const n of [1, 2, 3, 4]) await webhook(api, n);
+    await expect(api.get(root)).resolves.toMatchObject({ hasRoom: true });
   });
 });

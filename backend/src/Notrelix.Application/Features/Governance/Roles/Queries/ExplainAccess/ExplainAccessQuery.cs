@@ -124,7 +124,19 @@ public sealed class ExplainAccessQueryHandler : IRequestHandler<ExplainAccessQue
         var name = action.ToString();
 
         Step("membership", "applies", $"Active member with the built-in role {storedRole}.");
-        if (storedRole == "Owner")
+        // Billing is not decided by the workspace role: the Account Owner, or a role that delegates it.
+        var billing = action is PermissionAction.ViewBilling or PermissionAction.ManageBilling;
+        if (billing)
+        {
+            var accountOwner = facts.AccountMemberRole == "Owner";
+            var delegated = facts.DelegatedBilling.Contains(name);
+            if (accountOwner) sources.Add("account-owner");
+            else if (delegated) sources.Add("custom-role");
+            Step("billing", accountOwner || delegated ? "allows" : "denies",
+                "Billing is held by an account Owner, or through a custom role an account Owner delegated; no workspace role gives it.");
+        }
+
+        if (storedRole == "Owner" && !billing)
         {
             sources.Add("workspace-owner");
             Step("owner", "allows", "A workspace Owner passes every check except an unreachable resource.");
@@ -149,7 +161,7 @@ public sealed class ExplainAccessQueryHandler : IRequestHandler<ExplainAccessQue
             Step("rule", "allows", "An explicit Allow rule applies.");
         }
 
-        if (storedRole != "Owner")
+        if (storedRole != "Owner" && !billing)
         {
             var cell = WorkspaceRoleBaseline.Decide(effective, action);
             if (cell != BaselineDecision.Deny) sources.Add("role-baseline");

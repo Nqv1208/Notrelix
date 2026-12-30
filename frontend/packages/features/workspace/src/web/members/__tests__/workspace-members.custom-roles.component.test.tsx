@@ -43,6 +43,7 @@ function customRoles(
     held: new Map(),
     manageHref: null,
     seats: null,
+    billingManagers: ["Ada Lovelace"],
     recheckSeats: vi.fn(),
     billingHref: "/billing",
     describe: () => ({

@@ -101,6 +101,7 @@ export const integrationsOperations = [
       return ok({
         catalog: INTEGRATION_CATALOG,
         connections: store.integrations.list().map(dto),
+        hasRoom: planLimitRefusal(store) === null,
       });
     },
   }),

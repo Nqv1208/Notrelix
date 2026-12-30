@@ -40,6 +40,7 @@ public sealed class ConnectionPlanLimitRealRoleTests : IAsyncLifetime
     {
         (await ConnectAsync("one")).Status.Should().Be(HttpStatusCode.Created);
         (await ConnectAsync("two")).Status.Should().Be(HttpStatusCode.Created);
+        (await ListAsync()).Should().Contain("\"hasRoom\":true");
 
         var both = await Task.WhenAll(ConnectAsync("three"), ConnectAsync("four"));
 
@@ -47,6 +48,7 @@ public sealed class ConnectionPlanLimitRealRoleTests : IAsyncLifetime
         var refused = both.Single(r => r.Status != HttpStatusCode.Created);
         refused.Status.Should().Be(HttpStatusCode.UnprocessableEntity, refused.Text);
         refused.Text.Should().Contain("plan.limit_reached");
+        (await ListAsync()).Should().Contain("\"hasRoom\":false");
     }
 
     [Fact]
@@ -68,6 +70,15 @@ public sealed class ConnectionPlanLimitRealRoleTests : IAsyncLifetime
             "SELECT p.tier || ' ' || l.limit_value || ' ' || l.is_unlimited AS \"Value\" FROM billing.plan_limits l " +
             "JOIN billing.plans p ON p.id = l.plan_id WHERE l.feature_code = 'CONNECTION_COUNT' ORDER BY p.tier").ToListAsync();
         limits.Should().Equal("Enterprise 0 true", "Free 3 false", "Pro 7 false");
+    }
+
+    private async Task<string> ListAsync()
+    {
+        using var client = _host.CreateClient();
+        using (var scope = _host.Services.CreateScope())
+            client.DefaultRequestHeaders.Authorization =
+                new("Bearer", scope.ServiceProvider.GetRequiredService<IJwtService>().GenerateAccessToken(_a.User));
+        return await client.GetStringAsync($"/api/v1/workspaces/{_a.WorkspaceId}/integrations");
     }
 
     private async Task<(HttpStatusCode Status, string Text)> ConnectAsync(string name)

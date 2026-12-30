@@ -11,11 +11,10 @@ import {
   OPEN_INVOICE_DETAIL_FIXTURE,
   OPEN_INVOICE_ROW_FIXTURE,
   PLANS_FIXTURE,
-  QUOTE_FIXTURE,
   SEATS_FIXTURE,
   overviewFixture,
 } from "../../verification/workspace-billing-fixtures";
-import { BillingBuyDialog, BillingSeatInviteDialog } from "./billing-dialogs";
+import { BillingSeatInviteDialog } from "./billing-dialogs";
 import { BillingCompareSurface } from "./billing-compare-surface";
 import { BillingDowngradeSurface } from "./billing-downgrade-surface";
 import { BillingInvoicesSurface } from "./billing-invoices-surface";
@@ -52,7 +51,6 @@ const overview = (
       reloading={false}
       paying={false}
       onReload={noop}
-      onBuy={noop}
       onPayNow={noop}
       onUnavailable={noop}
       onContactSales={noop}
@@ -189,44 +187,6 @@ export const Downgrade: Story = {
   tags: ["fui-surface--workspace.billing", "fui-state--Default"],
 };
 
-const buy = (pending: boolean) => (
-  <BillingBuyDialog
-    copy={copy}
-    formatters={formatters}
-    open
-    quantity={10}
-    quote={{ status: "ready", data: QUOTE_FIXTURE }}
-    pending={
-      pending
-        ? {
-            id: "purchase-1",
-            quantity: 10,
-            submittedAt: "2026-10-12T03:41:00.000Z",
-            lastCheckedAt: "2026-10-12T03:41:00.000Z",
-          }
-        : null
-    }
-    submitting={false}
-    checking={false}
-    failed={false}
-    onQuantity={noop}
-    onConfirm={noop}
-    onRecheck={noop}
-    onChangeCard={noop}
-    onClose={noop}
-  />
-);
-
-export const BuySeats: Story = {
-  render: () => buy(false),
-  tags: ["fui-surface--workspace.billing", "fui-state--Default"],
-};
-
-export const BuyPending: Story = {
-  render: () => buy(true),
-  tags: ["fui-surface--workspace.billing", "fui-state--Default"],
-};
-
 export const InviteBeyondSeats: Story = {
   render: () => (
     <BillingSeatInviteDialog
@@ -238,7 +198,6 @@ export const InviteBeyondSeats: Story = {
       role="member"
       sending={false}
       error={null}
-      buyLink={links.buy(10)}
       onEmails={noop}
       onRole={noop}
       onSend={noop}

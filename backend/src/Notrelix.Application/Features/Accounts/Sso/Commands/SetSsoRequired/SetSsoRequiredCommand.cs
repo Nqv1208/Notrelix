@@ -4,6 +4,7 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Abstractions.Records;
 using Notrelix.Application.Features.Accounts.Security;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Accounts.Domains;
 using Notrelix.Domain.Accounts.IdentityProviders;
 
@@ -26,9 +27,12 @@ public sealed class SetSsoRequiredCommandHandler : IRequestHandler<SetSsoRequire
     private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
     private readonly IDateTimeProvider _clock;
+    private readonly IBillingCapabilityFacts _billing;
 
-    public SetSsoRequiredCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock, AccountAdminChangeLog changes)
+    public SetSsoRequiredCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock, AccountAdminChangeLog changes,
+        IBillingCapabilityFacts billing)
     {
+        _billing = billing;
         _context = context;
         _changes = changes;
         _currentUser = currentUser;
@@ -41,6 +45,14 @@ public sealed class SetSsoRequiredCommandHandler : IRequestHandler<SetSsoRequire
         var userId = _currentUser.UserId;
         var now = _clock.UtcNow;
 
+        var setting = await _context.AccountSettingsEntities.FirstOrDefaultAsync(
+            s => s.AccountId == accountId && s.SettingKey == AccountSecuritySettingKeys.RequireSso, cancellationToken);
+        var before = setting?.SettingValue ?? AccountSecuritySettingKeys.False;
+
+        // Only turning it on asks the plan: turning it off, and repeating what is already on, never do.
+        if (request.Required && before != AccountSecuritySettingKeys.True)
+            await AccountSsoPlan.EnsureIncludedAsync(_billing, accountId, cancellationToken);
+
         if (request.Required
             && (!await _context.AccountIdentityProviders.AnyAsync(
                     p => p.AccountId == accountId && p.Status == AccountIdentityProvider.StatusActive, cancellationToken)
@@ -50,10 +62,6 @@ public sealed class SetSsoRequiredCommandHandler : IRequestHandler<SetSsoRequire
                 "Single sign-on needs an active provider and at least one verified domain.", AccountSsoErrorCodes.NotReady);
 
         var value = request.Required ? AccountSecuritySettingKeys.True : AccountSecuritySettingKeys.False;
-        var setting = await _context.AccountSettingsEntities.FirstOrDefaultAsync(
-            s => s.AccountId == accountId && s.SettingKey == AccountSecuritySettingKeys.RequireSso, cancellationToken);
-
-        var before = setting?.SettingValue ?? AccountSecuritySettingKeys.False;
         if (before != value)
             _changes.Record(accountId, AccountAdminChangeKinds.SsoRequirementChanged, AccountAdminChangeLog.OnOff(request.Required));
 

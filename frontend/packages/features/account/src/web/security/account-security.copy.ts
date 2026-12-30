@@ -252,6 +252,14 @@ export const en = {
       "Only the account Owner can set up single sign-on. Ask the Owner if you need a change.",
     failed: "We couldn't do that. Try again.",
     forbiddenAction: "Only the account Owner can change this.",
+    plan: {
+      notIncluded:
+        "Single sign-on is not included in your plan. It comes with the Enterprise plan. What is already set up keeps working and can be turned off or removed.",
+      unknown:
+        "We couldn't check whether your plan includes single sign-on. Setting it up is paused until we can.",
+      refused: "Your plan does not include this change.",
+      compare: "Compare plans",
+    },
     intro:
       "Let people sign in with your company's identity provider (OpenID Connect). Set up the provider, prove your domain, then decide whether single sign-on is required.",
     tag: {
@@ -639,6 +647,14 @@ export const vi: AccountSecurityCopy = {
       "Chỉ chủ sở hữu tài khoản mới thiết lập được đăng nhập một lần. Hãy nhờ chủ sở hữu nếu bạn cần thay đổi.",
     failed: "Chưa thực hiện được. Hãy thử lại.",
     forbiddenAction: "Chỉ chủ sở hữu tài khoản mới đổi được mục này.",
+    plan: {
+      notIncluded:
+        "Gói của bạn không gồm đăng nhập một lần. Tính năng này có ở gói Enterprise. Những gì đã thiết lập vẫn hoạt động và có thể tắt hoặc gỡ.",
+      unknown:
+        "Chưa kiểm tra được gói của bạn có đăng nhập một lần hay không. Tạm thời chưa thiết lập mới được.",
+      refused: "Gói của bạn không cho phép thay đổi này.",
+      compare: "So sánh các gói",
+    },
     intro:
       "Cho phép mọi người đăng nhập bằng nhà cung cấp danh tính của công ty (OpenID Connect). Thiết lập nhà cung cấp, xác minh tên miền, rồi quyết định có bắt buộc đăng nhập một lần hay không.",
     tag: {

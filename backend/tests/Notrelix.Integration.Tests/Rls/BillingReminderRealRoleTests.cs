@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.API;
+using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing;
@@ -32,6 +33,8 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "billing-remind-a@example.com", "RemindA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "billing-remind-b@example.com", "RemindB", "hash");
+        foreach (var tenant in new[] { _a, _b })
+            await AddAccountOwnerAsync(tenant, tenant.User.Id);
         _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
         {
             [BillingLifecycleOptions.SectionName + ":Enabled"] = "false",
@@ -62,6 +65,15 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         system.SetSystem();
         await using var owner = _fixture.CreateOwnerContext(system);
         owner.Subscriptions.Add(subscription);
+        await owner.SaveChangesAsync();
+    }
+
+    private async Task AddAccountOwnerAsync(AppRoleTenant tenant, Guid userId)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        owner.AccountMembers.Add(AccountMember.Create(tenant.AccountId, userId, AccountRole.Owner, tenant.User.Id, T0));
         await owner.SaveChangesAsync();
     }
 
@@ -99,6 +111,22 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         }
 
         (await EmailsAsync("billing.overdue:", _b.WorkspaceId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnAccountOwner_WhoIsInNoWorkspace_IsStillTold()
+    {
+        var outsider = await AppRoleUsers.AddAsync(_fixture, "billing-remind-outsider@example.com", "Outsider", "hash");
+        await AddAccountOwnerAsync(_a, outsider.Id);
+        var subscription = Subscription.Create(
+            _a.AccountId, PlanCatalogSeed.ProId, SubscriptionTier.Pro, T0.AddDays(-30), T0.AddDays(1), _a.User.Id, T0.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, T0);
+        await SeedAsync(subscription);
+
+        _clock.UtcNow = T0.AddMinutes(1);
+        await RunAsync();
+
+        (await EmailsAsync("billing.overdue:", _a.WorkspaceId)).Should().Be(2);
     }
 
     [Fact]

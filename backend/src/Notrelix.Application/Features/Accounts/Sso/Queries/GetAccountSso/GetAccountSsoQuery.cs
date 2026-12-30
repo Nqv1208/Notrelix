@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Security;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Accounts.Domains;
 
 namespace Notrelix.Application.Features.Accounts.Sso.Queries.GetAccountSso;
@@ -20,14 +21,17 @@ public sealed class GetAccountSsoQueryHandler : IRequestHandler<GetAccountSsoQue
     private readonly IAccountSecurityManageAuthorizer _manage;
     private readonly ISecretEncryptor _encryptor;
     private readonly SsoDomainClaims _claims;
+    private readonly IBillingCapabilityFacts _billing;
 
     public GetAccountSsoQueryHandler(
         IAccountDbContext context,
         ICurrentRequestContext currentUser,
         IAccountSecurityManageAuthorizer manage,
         ISecretEncryptor encryptor,
-        SsoDomainClaims claims)
+        SsoDomainClaims claims,
+        IBillingCapabilityFacts billing)
     {
+        _billing = billing;
         _context = context;
         _currentUser = currentUser;
         _manage = manage;
@@ -62,6 +66,19 @@ public sealed class GetAccountSsoQueryHandler : IRequestHandler<GetAccountSsoQue
             RedirectUri: string.Empty, // the endpoint fills in the callback address of this deployment
             required,
             provider is null ? null : SsoProviderDto.From(provider),
-            rows));
+            rows,
+            await PlanIncludedAsync(accountId, cancellationToken)));
+    }
+
+    private async Task<bool?> PlanIncludedAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await AccountSsoPlan.IsIncludedAsync(_billing, accountId, cancellationToken);
+        }
+        catch (BillingUnavailableException)
+        {
+            return null;
+        }
     }
 }

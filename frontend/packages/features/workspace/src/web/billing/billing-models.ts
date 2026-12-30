@@ -106,7 +106,6 @@ export interface BillingOverviewDto {
     readonly graceUntil: string;
     readonly restrictedFrom: string;
   } | null;
-  readonly pendingPurchase: BillingPurchaseDto | null;
 }
 
 export type BillingFeatureKey =
@@ -123,31 +122,6 @@ export interface BillingInvoiceProfileDto {
   readonly company: string;
   readonly taxId: string;
   readonly address: string;
-  readonly email: string;
-}
-
-export interface BillingPurchaseDto {
-  readonly id: string;
-  readonly quantity: number;
-  readonly status?: "pending" | "succeeded";
-  readonly submittedAt: string;
-  readonly lastCheckedAt: string;
-}
-
-export interface BillingSeatQuoteDto {
-  readonly quantity: number;
-  readonly unitPrice: number;
-  readonly from: string;
-  readonly to: string;
-  readonly days: number;
-  readonly yearDays: number;
-  readonly amount: number;
-  readonly vat: number;
-  readonly vatPercent: number;
-  readonly total: number;
-  readonly seatsAfter: number;
-  readonly seatsUsed: number;
-  readonly card: { brand: string; last4: string; expires: string };
   readonly email: string;
 }
 
@@ -280,7 +254,6 @@ export interface BillingSeatSummaryDto {
   readonly used: number;
   readonly total: number;
   readonly sharedWith: readonly string[];
-  readonly canBuy: boolean;
 }
 
 /** Where the Billing pages live; every href is real and every `onNavigate` is the in-app move. */
@@ -294,8 +267,6 @@ export interface BillingLinks {
   readonly invoices: BillingLink;
   readonly invoice: (invoiceId: string) => BillingLink;
   readonly downgrade: BillingLink;
-  /** The overview with the buy-seats dialog open on `quantity` seats. */
-  readonly buy: (quantity: number) => BillingLink;
   /** Integrations has no page yet: `null` draws the link inert. */
   readonly integrations: BillingLink | null;
 }

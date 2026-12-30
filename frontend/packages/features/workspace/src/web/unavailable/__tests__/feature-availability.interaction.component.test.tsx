@@ -135,10 +135,12 @@ describe("Feature availability", () => {
         copy={copy}
         onRetry={onRetry}
         state={{ status: "forbidden" }}
+        askNames={["Lan Phạm", "An Vũ"]}
       />,
     );
+    expect(screen.getByText("Bạn không xem được thanh toán")).toBeTruthy();
     expect(
-      screen.getByText("Chỉ chủ tài khoản xem được thanh toán"),
+      screen.getByText(/nhờ một trong những người này: Lan Phạm, An Vũ/),
     ).toBeTruthy();
   });
 
