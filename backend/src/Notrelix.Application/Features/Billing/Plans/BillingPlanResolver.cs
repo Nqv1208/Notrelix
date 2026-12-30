@@ -33,7 +33,8 @@ public sealed class BillingPlanResolver
 
     public async Task<BillingPlanDefinition> ResolveAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        if (await ResolveSubscriptionAsync(accountId, cancellationToken) is { } subscription
+        // Untracked: a second read in the same request must see a plan changed meanwhile, not the instance already loaded.
+        if (await ResolveSubscriptionAsync(accountId, track: false, cancellationToken) is { } subscription
             && await _catalog.FindByIdAsync(subscription.PlanId, cancellationToken) is { } subscribed)
             return subscribed;
 
@@ -46,10 +47,14 @@ public sealed class BillingPlanResolver
     /// grace counts too because the event with the new period can arrive after the failure and be out of order. Unpaid,
     /// Incomplete, Canceled and Expired subscriptions carry no paid plan.
     /// </summary>
-    public async Task<Subscription?> ResolveSubscriptionAsync(Guid accountId, CancellationToken cancellationToken)
+    public Task<Subscription?> ResolveSubscriptionAsync(Guid accountId, CancellationToken cancellationToken) =>
+        ResolveSubscriptionAsync(accountId, track: true, cancellationToken);
+
+    private async Task<Subscription?> ResolveSubscriptionAsync(Guid accountId, bool track, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
-        var candidates = await _context.Subscriptions
+        var subscriptions = track ? _context.Subscriptions : _context.Subscriptions.AsNoTracking();
+        var candidates = await subscriptions
             .Where(s => s.AccountId == accountId
                 && s.WorkspaceId == null
                 && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.PastDue)

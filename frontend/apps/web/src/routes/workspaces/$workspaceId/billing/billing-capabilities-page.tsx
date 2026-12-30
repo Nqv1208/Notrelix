@@ -24,6 +24,7 @@ import type { BillingSearch } from "../../../../router/schemas/billing-search-sc
 import { BillingInvoicesPage } from "./billing-invoices-page";
 import {
   billingKeys,
+  capabilitiesQuery,
   useBillingApi,
   useBillingLinks,
   useBillingManagers,
@@ -75,9 +76,7 @@ export function BillingCapabilitiesPage() {
     search.checkout === "success",
   );
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => api.capabilities(workspaceId),
-    retry: false,
+    ...capabilitiesQuery(api, workspaceId),
     refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
   const plan = useQuery({

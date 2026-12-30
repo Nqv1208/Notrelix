@@ -17,7 +17,7 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import {
-  billingKeys,
+  capabilitiesQuery,
   useBillingApi,
   useBillingLinks,
 } from "./billing/use-billing";
@@ -40,10 +40,8 @@ export function AutomationsPage() {
   // UC-AUT-M03: the server shows the limit only to the Owner; an Admin reads the reason when a rule is refused.
   const seesBilling = viewer.role === "owner";
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => billing.capabilities(workspaceId),
+    ...capabilitiesQuery(billing, workspaceId),
     enabled: seesBilling,
-    retry: false,
   });
   const ruleLimit = capabilities.data?.find(
     (row) => row.code === "AUTOMATION_RULE",

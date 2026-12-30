@@ -67,11 +67,19 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 2 | 0 | 1 | 6 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 4 | 0 | 0 |
+<<<<<<< HEAD
 | U | BIL-021 Billing events | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 2 | 2 | 0 |
 | | **All** | **95** | **13** | **7** | **5** | **21** | **48** | **1** |
+=======
+| U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
+| V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
+| W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
+| X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 4 | 0 | 0 |
+| | **All** | **95** | **12** | **11** | **8** | **30** | **33** | **1** |
+>>>>>>> origin/develop
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -207,8 +215,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | HARDENING | The account owner is named until billing managers exist (UC-BIL-J05) |
 | UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | HARDENING | The notice says seats are not bought |
 | UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
+<<<<<<< HEAD
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | No | No | No | No | DEFINED | No cache exists |
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | DONE | Sandbox run 2026-12-30 |
+=======
+| UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | Yes | Real | No | No | DONE | |
+| UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | HARDENING | Not seen on a real Stripe event |
+>>>>>>> origin/develop
 | UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
 | UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | HARDENING | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
@@ -1450,8 +1463,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §44, §45 BIL-016, §88; spec BILREQ034, BILREQ088.
 - Acceptance: Given a downgrade, when the fact arrives, then a cached decision is dropped.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No cache exists; reads are live.
+- Evidence: BE `Features/Billing/Entitlements/Services/BillingLimitResolver.cs`, `BillingStorageGate.cs` · FE `billing/use-billing.ts` (`capabilitiesQuery`) · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorConsoleIntegrationTests.cs` (a changed limit, the override and expiry cases, the plan change), `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/__tests__/capabilities-query.unit.test.ts` · Real e2e none
+- State: DONE — Nothing keeps a limit, so there is no fact to publish and no cache to drop: the server works a limit out on each request, its answers carry no cache header, and every page that shows or enforces a limit reads it again on mount and on return to the window. An upload that waits behind another reads the limit again when its turn comes. A page left open shows the old number until then; the server refuses by the new one.
 
 ## V. BIL-022 Billing observability
 

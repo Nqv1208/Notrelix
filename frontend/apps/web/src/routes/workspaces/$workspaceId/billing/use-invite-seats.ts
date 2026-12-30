@@ -5,7 +5,12 @@ import type {
   InviteSeats,
   SeatCheck,
 } from "@notrelix/features-workspace/web";
-import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
+import {
+  billingKeys,
+  capabilitiesQuery,
+  useBillingApi,
+  useBillingLinks,
+} from "./use-billing";
 
 function seatsOf(
   rows: readonly BillingCapabilityDto[] | undefined,
@@ -27,10 +32,8 @@ export function useInviteSeats(
   const api = useBillingApi();
   const { overview } = useBillingLinks();
   const capabilities = useQuery({
-    queryKey: billingKeys.capabilities(workspaceId),
-    queryFn: () => api.capabilities(workspaceId),
+    ...capabilitiesQuery(api, workspaceId),
     enabled,
-    retry: false,
   });
   const subscription = useQuery({
     queryKey: billingKeys.subscription(workspaceId),
