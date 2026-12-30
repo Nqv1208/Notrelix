@@ -1,11 +1,8 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
-using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
-using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Domains;
-using Notrelix.Domain.Accounts.Scim;
 
 namespace Notrelix.Application.Features.Accounts.Scim.Queries;
 

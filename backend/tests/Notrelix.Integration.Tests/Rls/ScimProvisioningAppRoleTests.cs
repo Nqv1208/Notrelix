@@ -10,8 +10,6 @@ using Notrelix.Domain.Accounts.Domains;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Accounts.Scim;
 using Notrelix.Domain.Billing.Subscriptions;
-using Notrelix.Domain.Identity.Users;
-using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data.Authz;
 using Notrelix.Integration.Tests.Containers;

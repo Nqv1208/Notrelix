@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Notrelix.Application.Common.Models;
-using Notrelix.Application.Common.Realtime;
 using Notrelix.Application.Common.Requests.Scoping;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Facts;
