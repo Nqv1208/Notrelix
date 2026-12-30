@@ -213,7 +213,7 @@ export const en = {
       "Confirm your email first. We sent you a link when you signed up; open it, then try again.",
     planLimitTitle: "Your plan has no room for another workspace.",
     planLimitDescription:
-      "Each plan caps the workspaces an account holds. Upgrade the plan, or delete a workspace you no longer use to free its place.",
+      "Each plan caps the workspaces an account holds. Ask an account owner to upgrade the plan, or delete a workspace you no longer use to free its place.",
     planLimitAction: "See plans",
     seatLimitTitle: "Your plan has no free member seat.",
     seatLimitDescription:
@@ -443,7 +443,7 @@ export const vi: WorkspaceShellCopy = {
       "Hãy xác nhận email trước. Chúng tôi đã gửi liên kết khi bạn đăng ký; mở nó rồi thử lại.",
     planLimitTitle: "Gói của bạn không còn chỗ cho thêm không gian làm việc.",
     planLimitDescription:
-      "Mỗi gói giới hạn số không gian làm việc của một tài khoản. Hãy nâng cấp gói, hoặc xóa một không gian không còn dùng để lấy lại chỗ.",
+      "Mỗi gói giới hạn số không gian làm việc của một tài khoản. Hãy nhờ chủ tài khoản nâng cấp gói, hoặc xóa một không gian không còn dùng để lấy lại chỗ.",
     planLimitAction: "Xem các gói",
     seatLimitTitle: "Gói của bạn không còn chỗ thành viên trống.",
     seatLimitDescription:
