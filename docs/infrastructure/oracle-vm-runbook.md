@@ -86,14 +86,16 @@ Cấu hình email và đăng nhập GitHub do GitHub quản lý (không SSH vào
 
 | Loại | Tên |
 |---|---|
-| Secret | `RESEND_API_KEY`, `SMTP_PASSWORD` (tùy chọn), `OAUTH_GITHUB_CLIENT_SECRET`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` |
-| Variable | `EMAIL_ENABLED`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `SMTP_ENABLE_SSL`, `OAUTH_GITHUB_ENABLED`, `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_REDIRECT_URI`, `CHAT_CALLS_MEDIA_PROVIDER`, `LIVEKIT_API_URL`, `LIVEKIT_CLIENT_URL` |
+| Secret | `RESEND_API_KEY`, `SMTP_PASSWORD` (tùy chọn), `OAUTH_GITHUB_CLIENT_SECRET`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
+| Variable | `EMAIL_ENABLED`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `SMTP_ENABLE_SSL`, `OAUTH_GITHUB_ENABLED`, `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_REDIRECT_URI`, `CHAT_CALLS_MEDIA_PROVIDER`, `LIVEKIT_API_URL`, `LIVEKIT_CLIENT_URL`, `STRIPE_PRICE_PRO` |
 
 Xoay khóa: sửa giá trị trong Environment trên GitHub, rồi chạy lại `release.yml` (`workflow_dispatch`) với `ci_run_id` của run `Notrelix CI` đã xanh. File `.env.secrets` được ghi lại toàn bộ mỗi lần deploy; xóa một khóa ở GitHub thì khóa đó biến mất khỏi file và compose quay về giá trị trong `.env.staging`. Danh sách khóa nằm một chỗ: mảng `keys` ở bước `Write app secrets from GitHub Environment` trong `deploy.yml`.
 
 Đăng nhập GitHub: tạo OAuth App trên GitHub với Homepage URL `https://demo.<domain>` và Authorization callback URL `https://demo.<domain>/api/v1/auth/oauth/github/callback`; `OAUTH_GITHUB_REDIRECT_URI` phải trùng đúng URL đó. Đặt `OAUTH_GITHUB_ENABLED=true` chỉ khi đã có đủ client id, secret và redirect URI, vì API từ chối khởi động nếu thiếu.
 
 Gọi thoại/video: media chạy trên LiveKit Cloud, không mở thêm cổng nào trên VM. Tạo project ở cloud.livekit.io, rồi đặt `CHAT_CALLS_MEDIA_PROVIDER=LiveKit`, `LIVEKIT_CLIENT_URL=wss://<project>.livekit.cloud`, `LIVEKIT_API_URL=https://<project>.livekit.cloud` (Variable) và `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (Secret, secret dài ít nhất 32 ký tự). Thiếu một giá trị khi provider là `LiveKit` thì API từ chối khởi động và deploy tự rollback; bỏ trống `CHAT_CALLS_MEDIA_PROVIDER` thì cuộc gọi dùng bản giả lập không kết nối được.
+
+Thanh toán Stripe: staging chỉ dùng khóa sandbox (`sk_test_...`), không bao giờ dùng khóa live. Trong Stripe sandbox, tạo webhook endpoint `https://demo.<domain>/api/v1/billing/webhooks/stripe` với các sự kiện `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible`, `payment_method.attached`, `payment_method.detached`, `payment_method.updated`, `payment_method.automatically_updated`, `customer.updated`. Đặt `STRIPE_SECRET_KEY` và `STRIPE_WEBHOOK_SECRET` (signing secret `whsec_...` của chính endpoint đó, khác secret của `stripe listen` trên máy dev) là Secret, `STRIPE_PRICE_PRO` (`price_...`) là Variable. Thiếu khóa thì API vẫn khởi động, nhưng thanh toán và webhook bị từ chối.
 
 Environment `production`: bật Required reviewers (owner). Chưa cần secret cho đến khi có host production.
 

@@ -42,6 +42,10 @@ x-backend-environment: &backend-environment
   Operator__Jwt__Audience: ${OPERATOR_JWT_AUDIENCE:-notrelix-operator-console}
   Operator__Seed__Email: ${OPERATOR_SEED_EMAIL:-}
   Operator__Seed__Password: ${OPERATOR_SEED_PASSWORD:-}
+  # Stripe sandbox only, never live values. While a value is empty, checkout and the billing webhook fail closed.
+  Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+  Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+  Billing__Stripe__Prices__pro: ${STRIPE_PRICE_PRO:-}
   Email__Enabled: ${EMAIL_ENABLED:-false}
   Email__ApiKey: ${RESEND_API_KEY:-}
   Email__FromEmail: ${EMAIL_FROM:-}
