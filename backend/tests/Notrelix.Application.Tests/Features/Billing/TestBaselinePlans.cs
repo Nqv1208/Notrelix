@@ -24,7 +24,7 @@ internal static class TestBaselinePlans
         (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
         (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
         (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null), (BillingCapabilityCode.ConnectionCount, null),
-        (BillingCapabilityCode.Sso, null), (BillingCapabilityCode.Scim, null));
+        (BillingCapabilityCode.Sso, null));
 
     public static readonly Guid FreeId = Guid.Parse("0b5f0f1e-7a3c-7c10-8a00-000000000001");
     public static readonly Guid ProId = Guid.Parse("0b5f0f1e-7a3c-7c10-8a00-000000000002");

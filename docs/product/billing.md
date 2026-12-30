@@ -1033,7 +1033,7 @@ A person who already holds that kind of seat in the Account is admitted at any l
 
 These take no seat, or are never refused for one: signing in through SSO or a verified domain (it makes an Account member, who is in no Workspace yet); the first Workspace of a new Account; restoring a deleted Workspace, whose members are the Account's own and count again from that moment; archiving or taking away a custom role, which returns a person to their built-in role.
 
-**Yes-or-no capabilities.** Custom roles, single sign-on (`SSO`) and user provisioning (`SCIM`) are part of the Enterprise plan only (owner decisions 2026-10-31 and 2026-12-29). The Account audit log is in every plan. A plan without one of them refuses only what starts or widens its use ([accounts.md](accounts.md) section 89).
+**Yes-or-no capabilities.** Custom roles and single sign-on (`SSO`) are part of the Enterprise plan only (owner decisions 2026-10-31 and 2026-12-29). User provisioning (SCIM) belongs to Enterprise too; it does not exist yet, so it has no plan capability, and whoever builds it adds the capability together with the feature. The Account audit log is in every plan. A plan without one of them refuses only what starts or widens its use ([accounts.md](accounts.md) section 89).
 
 ---
 

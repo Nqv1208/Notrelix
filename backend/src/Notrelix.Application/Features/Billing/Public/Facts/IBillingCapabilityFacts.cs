@@ -23,11 +23,8 @@ public static class BillingCapabilityCode
     /// <summary>Single sign-on is an Enterprise capability, yes or no (owner decision 2026-12-29).</summary>
     public const string Sso = "SSO";
 
-    /// <summary>User provisioning (SCIM) is an Enterprise capability, yes or no (owner decision 2026-12-29).</summary>
-    public const string Scim = "SCIM";
-
     /// <summary>Every capability Billing currently defines.</summary>
-    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount, ConnectionCount, Sso, Scim];
+    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount, ConnectionCount, Sso];
 }
 
 /// <summary>

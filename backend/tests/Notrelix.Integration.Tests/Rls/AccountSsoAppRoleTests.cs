@@ -437,17 +437,17 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheDataMigration_GivesSsoAndProvisioningToEnterpriseOnly_AndChangesNoExistingLimit()
+    public async Task TheDataMigration_GivesSsoToEnterpriseOnly_AndChangesNoExistingLimit()
     {
-        await OwnerExecAsync("DELETE FROM billing.plan_limits WHERE feature_code IN ('SSO', 'SCIM')");
+        await OwnerExecAsync("DELETE FROM billing.plan_limits WHERE feature_code = 'SSO'");
         var others = await OwnerScalarAsync("SELECT string_agg(l::text, ',' ORDER BY l.id) FROM billing.plan_limits l");
 
         await OwnerExecAsync(AddSsoPlanLimits.Backfill);
         await OwnerExecAsync(AddSsoPlanLimits.Backfill);
 
-        (await OwnerScalarAsync("SELECT string_agg(p.tier || ':' || l.feature_code || ':' || l.is_unlimited, ',' ORDER BY l.feature_code) FROM billing.plan_limits l JOIN billing.plans p ON p.id = l.plan_id WHERE l.feature_code IN ('SSO', 'SCIM')"))
-            .Should().Be("Enterprise:SCIM:true,Enterprise:SSO:true");
-        (await OwnerScalarAsync("SELECT string_agg(l::text, ',' ORDER BY l.id) FROM billing.plan_limits l WHERE l.feature_code NOT IN ('SSO', 'SCIM')"))
+        (await OwnerScalarAsync("SELECT string_agg(p.tier || ':' || l.feature_code || ':' || l.is_unlimited, ',' ORDER BY l.feature_code) FROM billing.plan_limits l JOIN billing.plans p ON p.id = l.plan_id WHERE l.feature_code = 'SSO'"))
+            .Should().Be("Enterprise:SSO:true");
+        (await OwnerScalarAsync("SELECT string_agg(l::text, ',' ORDER BY l.id) FROM billing.plan_limits l WHERE l.feature_code <> 'SSO'"))
             .Should().Be(others);
     }
 

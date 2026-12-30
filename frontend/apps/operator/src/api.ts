@@ -204,5 +204,4 @@ export const FEATURE_CODES = [
   "WORKSPACE_COUNT",
   "CONNECTION_COUNT",
   "SSO",
-  "SCIM",
 ] as const;

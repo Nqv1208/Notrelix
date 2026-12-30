@@ -149,12 +149,12 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
 | UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
-| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
-| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
+| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
+| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | yes | yes | none | none | DONE | Region from the supported list with version and audit; Workspace read waits for a Workspace region field |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | yes | yes | none | none | DONE | Routes with ownership check, one default and unique slug; slug of a deleted route stays reserved |
 | UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
-| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | yes | yes | none | none | DONE | none for SSO; SCIM has no operation or screen to gate (H15, H16) |
+| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | yes | yes | none | none | DONE | none for SSO; provisioning does not exist yet (H15, H16) |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
 
@@ -686,7 +686,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 
 ### UC-ACC-H15 Configure a SCIM directory and its token
 - Capability: H Account-level administration integration
-- Actors and permission: Owner, SecurityAdmin; `ManageAccountSecurity`; Enterprise plan only (capability `SCIM`, H20).
+- Actors and permission: Owner, SecurityAdmin; `ManageAccountSecurity`; Enterprise plan only; whoever builds it adds the plan capability together with the feature (H20).
 - Preconditions: an Enabled IdP (the directory may link to it).
 - Input: name (up to 120), optional IdP link, enable or disable, rotate token, `expectedVersion`.
 - Output: a directory with base URL and a bearer token shown once (only a hash is stored); status Active, Disabled or Error; audit record.
@@ -708,7 +708,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Main flow: 1. Directory calls the SCIM endpoint. 2. A run starts. 3. Each target owner validates and applies. 4. The run records counts and any error text.
 - No-op / rejection / concurrency / retry: a repeated change is a no-op. Partial success is shown as such, with the failed items. Deprovisioning the last Owner is refused and reported. Retries are idempotent by external id.
 - UI states: loading, success, partial failure, error, empty (no runs).
-- Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM. Plan: Enterprise only; deprovisioning is never refused by a plan (H20).
+- Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM. Plan: Enterprise only; whoever builds it adds the plan capability together with the feature, and deprovisioning is never refused by a plan (H20).
 - Acceptance: Given a deactivation in the directory, When the run completes, Then the member is Suspended, their sessions end, and their content stays. Given the last Owner is deactivated, When the run executes, Then that item fails and others still apply.
 - Evidence: BE `ScimSyncRun.Start`, `Complete`, `Fail`, `Cancel`; `ScimDirectory.RecordSync` (no caller) · FE none · Design none · Tests `ScimSyncRunTests`, `ScimDirectoryTests` · Real e2e none
 - State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
@@ -759,7 +759,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 ### UC-ACC-H20 Show "not entitled" apart from "not authorized"
 - Capability: H Account-level administration integration
 - Actors and permission: any admin.
-- Preconditions: a feature is plan-gated by Billing. Today: SSO and SCIM, Enterprise only (owner decision 2026-12-29). The audit log is in every plan; data region is not decided and is not gated.
+- Preconditions: a feature is plan-gated by Billing. Today: SSO, Enterprise only (owner decision 2026-12-29); provisioning belongs to Enterprise too but does not exist yet. The audit log is in every plan; data region is not decided and is not gated.
 - Input: Account id, feature key.
 - Output: the UI shows "not included in your plan" with an upgrade path, separate from "you do not have permission".
 - Main flow: 1. Screen asks Billing for the entitlement fact. 2. Shows the gate or the controls.
@@ -767,8 +767,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: not entitled, permission denied, loading, error.
 - Rules: accounts sections 80, 89, ACC-016.
 - Acceptance: Given an Owner on a plan without SSO, When they open Single sign-on, Then they see "not included in your plan". Given a Member, When they open it, Then they see "no permission".
-- Evidence: BE Billing capabilities `SSO` and `SCIM` (`PlanCatalogSeed`, migration `AddSsoPlanLimits`), `AccountSsoPlan` asked by `SaveSsoProvider` and `SetSsoRequired`, `planIncluded` on `GetAccountSsoQuery` · FE the Single sign-on panel's notice with the way to the plans · Design none · Tests `AccountSsoAdminTests`, `AccountSsoAppRoleTests` (Free and Pro refused, Admin and Member get the permission error, downgrade, data migration), panel and mock contract tests · Real e2e none
-- State: DONE — Below Enterprise the Owner sees "not included in your plan" and the server refuses, with `planReason: not_included`, a new or widened provider and turning the requirement on; Billing that cannot answer refuses the write and the read says unknown. Permission is checked first. Nothing locks anyone out: sign-in through the configured provider, reading, removing, turning the requirement off, saving a new secret or name on a working provider and revoking a member's access keep working. Domain claims are not gated (auto-join uses them too). SCIM has the plan capability only, because no SCIM operation exists (H15, H16 stay BLOCKED): whoever builds them must ask it on create-token and enable.
+- Evidence: BE Billing capability `SSO` (`PlanCatalogSeed`, migration `AddSsoPlanLimits`), `AccountSsoPlan` asked by `SaveSsoProvider` and `SetSsoRequired`, `planIncluded` on `GetAccountSsoQuery` · FE the Single sign-on panel's notice with the way to the plans · Design none · Tests `AccountSsoAdminTests`, `AccountSsoAppRoleTests` (Free and Pro refused, Admin and Member get the permission error, downgrade, data migration), panel and mock contract tests · Real e2e none
+- State: DONE — Below Enterprise the Owner sees "not included in your plan" and the server refuses, with `planReason: not_included`, a new or widened provider and turning the requirement on; Billing that cannot answer refuses the write and the read says unknown. Permission is checked first. Nothing locks anyone out: sign-in through the configured provider, reading, removing, turning the requirement off, saving a new secret or name on a working provider and revoking a member's access keep working. Domain claims are not gated (auto-join uses them too). Provisioning does not exist (H15, H16 stay BLOCKED), so it has no plan capability: whoever builds it adds the capability with the feature and asks it on create-token and enable.
 
 # 4. Product decisions applied
 
