@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { accountAdminLinks } from "../admin-links";
 import {
   AccountSecuritySurface,
   AccountSsoSection,
@@ -736,7 +737,16 @@ export function AccountSecurityPage() {
       onPasswordChangedContinue={() => void signOutThisDevice()}
       onSetTwoFactor={(enabled) => void setTwoFactor(enabled)}
       onSetAccountMfaPolicy={(required) => void setAccountMfaPolicy(required)}
-      ssoSlot={<AccountSsoSection copy={copy} service={service} />}
+      ssoSlot={
+        <AccountSsoSection
+          copy={copy}
+          service={service}
+          plans={{
+            href: accountAdminLinks(workspaceId).billing,
+            open: () => void navigate({ href: accountAdminLinks(workspaceId).billing }),
+          }}
+        />
+      }
       onSubmitCode={(code) => void submitCode(code)}
       onSubmitPassword={(password) => void submitPassword(password)}
       onStartProviderStepUp={startProviderStepUp}

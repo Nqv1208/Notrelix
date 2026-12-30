@@ -255,3 +255,14 @@ describe("account service: single sign-on", () => {
     });
   });
 });
+
+describe("a plan refusal", () => {
+  it.each([
+    [403, "not_included", "plan"],
+    [503, "unavailable", "plan-unknown"],
+  ])("is never told as a missing permission (%s)", (status, reason, expected) => {
+    expect(ssoFailureOf({ status, details: { planReason: reason } })).toBe(
+      expected,
+    );
+  });
+});

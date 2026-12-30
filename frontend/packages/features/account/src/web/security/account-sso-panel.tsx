@@ -52,6 +52,8 @@ export interface AccountSsoPanelProps {
   readonly copy: AccountSecurityCopy;
   readonly state: AccountSsoState;
   readonly actions: AccountSsoActions;
+  /** The way to the plans, offered when the plan has no single sign-on. */
+  readonly plans?: { readonly href: string; readonly open: () => void };
 }
 
 type Message = { readonly tone: "ok" | "error"; readonly text: string };
@@ -165,6 +167,7 @@ function ProviderBlock({
   provider,
   redirectUri,
   requireSso,
+  canStart,
   actions,
   onMessage,
 }: {
@@ -172,6 +175,8 @@ function ProviderBlock({
   provider: SsoProvider | null;
   redirectUri: string;
   requireSso: boolean;
+  /** A new provider may be set up (the plan includes single sign-on). */
+  canStart: boolean;
   actions: AccountSsoActions;
   onMessage: (message: Message) => void;
 }) {
@@ -252,7 +257,11 @@ function ProviderBlock({
           ? copy.sso.failed
           : serverError === "forbidden"
             ? copy.sso.forbiddenAction
-            : null;
+            : serverError === "plan"
+              ? copy.sso.plan.refused
+              : serverError === "plan-unknown"
+                ? copy.sso.plan.unknown
+                : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -376,6 +385,7 @@ function ProviderBlock({
           <button
             ref={openerRef}
             type="button"
+            disabled={!canStart}
             onClick={open}
             className={cn(BTN_PRIMARY, FOCUS)}
           >
@@ -996,6 +1006,7 @@ function RequireRow({
     settings.domains.some((domain) => domain.status === "Verified");
   // Turning it off stays possible even if the setup is no longer ready.
   const blocked = !ready && !settings.requireSso;
+  const locked = settings.planIncluded !== true && !settings.requireSso;
   const change = async (required: boolean) => {
     setBusy(true);
     const result = await actions.setRequired(required);
@@ -1006,7 +1017,11 @@ function RequireRow({
       onMessage({
         tone: "error",
         text:
-          result.failure === "not-ready"
+          result.failure === "plan"
+            ? copy.sso.plan.refused
+            : result.failure === "plan-unknown"
+              ? copy.sso.plan.unknown
+              : result.failure === "not-ready"
             ? t.notReady
             : result.failure === "in-use"
               ? t.inUse
@@ -1022,7 +1037,7 @@ function RequireRow({
     >
       <Toggle
         checked={settings.requireSso}
-        disabled={busy || blocked}
+        disabled={busy || blocked || locked}
         onChange={(next) => void change(next)}
         aria-labelledby={`${base}-title`}
         aria-describedby={`${base}-text${blocked ? ` ${base}-reason` : ""}`}
@@ -1068,6 +1083,7 @@ export function AccountSsoPanel({
   copy,
   state,
   actions,
+  plans,
 }: AccountSsoPanelProps) {
   const titleId = React.useId();
   const [message, setMessage] = React.useState<Message | null>(null);
@@ -1110,11 +1126,36 @@ export function AccountSsoPanel({
           <p className={cn("m-0 px-4 pt-3", "text-crumb text-meta-foreground")}>
             {copy.sso.intro}
           </p>
+          {state.data.planIncluded !== true ? (
+            <Note className="mx-4 mt-3">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="min-w-0 flex-1">
+                  {state.data.planIncluded === false
+                    ? copy.sso.plan.notIncluded
+                    : copy.sso.plan.unknown}
+                </span>
+                {state.data.planIncluded === false && plans ? (
+                  <a
+                    href={plans.href}
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                      event.preventDefault();
+                      plans.open();
+                    }}
+                    className={cn(BTN_SM, FOCUS)}
+                  >
+                    {copy.sso.plan.compare}
+                  </a>
+                ) : null}
+              </span>
+            </Note>
+          ) : null}
           <ProviderBlock
             copy={copy}
             provider={state.data.provider}
             redirectUri={state.data.redirectUri}
             requireSso={state.data.requireSso}
+            canStart={state.data.planIncluded === true}
             actions={actions}
             onMessage={setMessage}
           />

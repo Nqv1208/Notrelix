@@ -839,6 +839,10 @@ rather than presenting every setting under one generic Workspace shell.
 
 If Account enterprise features are plan-gated, show `not entitled` separately from `not authorized`.
 
+Product decision (owner, 2026-12-29): single sign-on (SSO) and user provisioning (SCIM) are part of the Enterprise plan only. The Account audit log is in every plan. Whether data region depends on the plan is not decided; it is not gated today.
+
+A plan never locks anyone out. Without the Enterprise plan only what starts or widens the use is refused: people keep signing in through a configured provider, and reading, disabling and removing it, turning the sign-in requirement off, revoking access and deprovisioning always stay possible.
+
 # 90. Async administration
 
 Provisioning, provider validation, and data-region migration may be asynchronous. Product state must not claim completion before the operation is actually complete.

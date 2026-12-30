@@ -203,4 +203,6 @@ export const FEATURE_CODES = [
   "CUSTOM_ROLES",
   "WORKSPACE_COUNT",
   "CONNECTION_COUNT",
+  "SSO",
+  "SCIM",
 ] as const;
