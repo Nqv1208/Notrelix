@@ -748,6 +748,7 @@ describe("AccountSecurityPage container", () => {
   /** The Account's single sign-on setup as a member (not the Owner) reads it. */
   const ssoSetup = {
     canManage: false,
+    planIncluded: true,
     redirectUri: "https://api.example/api/v1/auth/sso/callback",
     requireSso: false,
     provider: null,
