@@ -243,11 +243,11 @@ describe("Members: a built-in role for a person who holds a custom one", () => {
   it.each([
     [
       "Workspaces_Member_SeatUnavailable",
-      "No seat of this plan is free for this role. An Owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
+      "No seat of this plan is free for this role. An account owner can upgrade the plan, or you can free a seat by removing someone. Nothing changed.",
     ],
     [
       "Workspaces_Member_SeatsOnHold",
-      "New members and guests are on hold because a payment of this account is overdue. An Owner can settle it in Plans and billing. Nothing changed.",
+      "New members and guests are on hold because a payment of this account is overdue. An account owner can settle it in Plans and billing. Nothing changed.",
     ],
   ])(
     "keeps the custom role and names the reason when the plan answers %s",

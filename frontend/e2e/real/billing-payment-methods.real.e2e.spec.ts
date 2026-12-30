@@ -135,7 +135,7 @@ test("a workspace admin neither reads nor changes the cards on file", async ({
   await page.goto(`/workspaces/${workspace.id}/billing`);
   await expect(
     page.getByRole("heading", {
-      name: "Only the account owner can see billing",
+      name: "You cannot see billing",
     }),
   ).toBeVisible();
   await expect(
