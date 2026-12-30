@@ -105,7 +105,8 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
 
         var preview = await PreviewAsync();
 
-        Assert.Equal([new SubscriptionEndEffectDto(BillingCapabilityCode.CustomRoles, false, null, 0, null)], preview.Effects);
+        string[] enterpriseOnly = [BillingCapabilityCode.CustomRoles, BillingCapabilityCode.Sso];
+        Assert.Equal(enterpriseOnly.Select(code => new SubscriptionEndEffectDto(code, false, null, 0, null)), preview.Effects);
     }
 
     [Theory]

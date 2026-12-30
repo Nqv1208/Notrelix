@@ -47,6 +47,7 @@ const verifiedDomain: SsoDomain = {
 function settings(overrides: Partial<SsoSettings> = {}): SsoSettings {
   return {
     canManage: true,
+    planIncluded: true,
     redirectUri: "https://api.example/api/v1/auth/sso/callback",
     requireSso: false,
     provider: null,
@@ -662,5 +663,49 @@ describe("require single sign-on", () => {
     fireEvent.click(screen.getByRole("switch", { name: t.require.title }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(text);
+  });
+});
+
+describe("a plan without single sign-on", () => {
+  it("says so with the way to the plans, keeps what is set up and offers to turn it off", () => {
+    const open = vi.fn();
+    renderPureUi(
+      <AccountSsoPanel
+        copy={copy}
+        state={ready({
+          planIncluded: false,
+          requireSso: true,
+          provider: activeProvider,
+        })}
+        actions={actionsOf()}
+        plans={{ href: "/plans", open }}
+      />,
+    );
+
+    expect(screen.getByText(t.plan.notIncluded)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: t.plan.compare }));
+    expect(open).toHaveBeenCalled();
+    expect(
+      screen
+        .getByRole("switch", { name: t.require.title })
+        .hasAttribute("disabled"),
+    ).toBe(false);
+  });
+
+  it("cannot set up or require it, and says unknown when Billing cannot answer", () => {
+    renderPureUi(
+      <AccountSsoPanel
+        copy={copy}
+        state={ready({ planIncluded: null, provider: null })}
+        actions={actionsOf()}
+      />,
+    );
+
+    expect(screen.getByText(t.plan.unknown)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: t.provider.setUp })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 });

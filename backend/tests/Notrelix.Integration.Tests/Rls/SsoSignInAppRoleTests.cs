@@ -10,7 +10,9 @@ using Notrelix.API;
 using Notrelix.Application.Common.Oidc;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Identity.Users;
+using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.Data.Authz;
 using Notrelix.Infrastructure.Oidc;
 using Notrelix.Integration.Tests.Containers;
@@ -79,6 +81,15 @@ public sealed class SsoSignInAppRoleTests : IAsyncLifetime
         await AddAccountMemberAsync(_b.AccountId, _b.User, AccountRole.Owner);
         await AddAccountMemberAsync(_a.AccountId, _acmeOwner, AccountRole.Owner);
         await AddAccountMemberAsync(_a.AccountId, _member, AccountRole.Member);
+
+        // Setting single sign-on up needs the Enterprise plan; signing in through it does not.
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        var now = DateTimeOffset.UtcNow;
+        owner.Subscriptions.Add(Subscription.Create(
+            _a.AccountId, PlanCatalogSeed.EnterpriseId, SubscriptionTier.Enterprise, now.AddDays(-1), now.AddDays(30), null, now));
+        await owner.SaveChangesAsync();
     }
 
     public Task DisposeAsync()
@@ -250,6 +261,20 @@ public sealed class SsoSignInAppRoleTests : IAsyncLifetime
         // The provider saw exactly one token exchange with the secret as Basic credentials, nowhere else.
         _provider.Requests.Where(r => r.Method == "POST").Should().ContainSingle();
         _everythingTheBrowserSaw.ToString().Should().NotContain(PlainSecret, "the client secret is in no response, header or redirect");
+    }
+
+    [Fact]
+    public async Task AfterTheAccountLeavesEnterprise_PeopleStillSignInThroughTheProvider()
+    {
+        await ConfigureAsync(require: true);
+        await OwnerExecAsync("DELETE FROM billing.subscriptions WHERE account_id = @a", ("a", _a.AccountId));
+
+        var identify = await JsonAsync(await AnonymousAsync(HttpMethod.Post, "/api/v1/auth/identify", new { email = "ann@acme.com" }));
+        identify.GetProperty("method").GetString().Should().Be("sso");
+        var callback = await SignInThroughTheProviderAsync("ann@acme.com", "/boards/1");
+
+        callback.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        SetCookies(callback).Should().Contain(c => c.StartsWith("accessToken=", StringComparison.Ordinal));
     }
 
     [Fact]

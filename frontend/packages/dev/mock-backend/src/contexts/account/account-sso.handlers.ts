@@ -36,6 +36,22 @@ const forbidden = () => ({
 const problem = (status: number, code: string, detail: string) =>
   identityProblem(status, code, detail);
 
+/** The server gives single sign-on on the Enterprise plan only. */
+const planIncludesSso = (store: MockStore) =>
+  store.billing.planCode === "enterprise";
+
+const notInPlan = () => {
+  const refused = problem(
+    403,
+    "plan.feature_not_enabled",
+    "Single sign-on is part of the Enterprise plan.",
+  );
+  return {
+    ...refused,
+    body: { ...refused.body, planReason: "not_included" },
+  };
+};
+
 function domainWire(row: MockSsoDomain) {
   return {
     id: row.id,
@@ -70,6 +86,7 @@ function settingsWire(store: MockStore) {
         }
       : null,
     domains: sso.domains.map(domainWire),
+    planIncluded: planIncludesSso(store),
   };
 }
 
@@ -103,6 +120,13 @@ export const accountSsoOperations = [
     route: `${BASE}/provider`,
     async handle({ body, store }) {
       if (!store.auth.accountOwner) return forbidden();
+      const current = store.auth.sso.provider;
+      const keepsWhatRuns =
+        current?.status === "Active" &&
+        current.issuerUrl === body?.issuerUrl &&
+        current.clientId === body?.clientId &&
+        (current.jitProvisioning || !body?.jitProvisioning);
+      if (!keepsWhatRuns && !planIncludesSso(store)) return notInPlan();
       const result = store.auth.sso.saveProvider(body ?? {});
       if (result.kind === "stale")
         return problem(
@@ -232,6 +256,12 @@ export const accountSsoOperations = [
     route: `${BASE}/require`,
     async handle({ body, store }) {
       if (!store.auth.accountOwner) return forbidden();
+      if (
+        body?.required === true &&
+        !store.auth.sso.requireSso &&
+        !planIncludesSso(store)
+      )
+        return notInPlan();
       if (store.auth.sso.setRequired(body?.required === true) === "not-ready")
         return problem(
           409,
