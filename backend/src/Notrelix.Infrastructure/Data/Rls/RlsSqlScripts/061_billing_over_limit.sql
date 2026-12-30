@@ -41,7 +41,8 @@ BEGIN
 END;
 $$;
 
--- A rule holds its slot while it is enabled, or while the platform keeps it off with a reason. Its name is read only by
+-- A rule holds its slot while it is enabled, or while the platform keeps it off with a reason, in a workspace that is not
+-- deleted (ops.billing_capacity_used counts the same). Its name is read only by
 -- the Owner of its workspace: an Owner is never narrowed by a custom role, so nobody else's permission has to be guessed.
 CREATE OR REPLACE FUNCTION ops.billing_rule_slot_order(p_account uuid, p_workspace uuid)
 RETURNS TABLE (name text)
@@ -57,11 +58,11 @@ BEGIN
     END IF;
 
     RETURN QUERY
-    SELECT CASE WHEN w.deleted_at IS NULL AND ops.is_workspace_owner(r.account_id, r.workspace_id)
+    SELECT CASE WHEN ops.is_workspace_owner(r.account_id, r.workspace_id)
                 THEN r.name::text END
       FROM automation.automation_rules r
       JOIN workspace.workspaces w ON w.id = r.workspace_id
-     WHERE r.account_id = p_account AND r.status <> 'Archived' AND r.deleted_at IS NULL
+     WHERE r.account_id = p_account AND w.deleted_at IS NULL AND r.status <> 'Archived' AND r.deleted_at IS NULL
        AND (r.status = 'Active' OR r.disabled_reason IS NOT NULL)
      ORDER BY r.created_at, r.id;
 END;

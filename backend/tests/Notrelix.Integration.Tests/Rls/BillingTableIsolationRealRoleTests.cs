@@ -109,7 +109,7 @@ public sealed class BillingTableIsolationRealRoleTests : IAsyncLifetime
 
     /// <summary>
     /// UC-BIL-E01: the fact seam itself. Inside account A's request, asking about account B never returns B's grant:
-    /// the database hides it, so the answer is the plain default plan.
+    /// the rule count is not returned to somebody outside the account, so the question is refused and carries nothing.
     /// </summary>
     [Fact]
     public async Task TheCapabilityFact_AskedAboutAnotherAccount_NeverCarriesItsGrant()
@@ -140,7 +140,8 @@ public sealed class BillingTableIsolationRealRoleTests : IAsyncLifetime
         }
 
         (await LimitOfBAsync(_b)).Should().Be(777);
-        (await LimitOfBAsync(_a)).Should().Be(5, "the Free default, not B's grant");
+        await FluentActions.Awaiting(() => LimitOfBAsync(_a))
+            .Should().ThrowAsync<Notrelix.Application.Common.Exceptions.BillingUnavailableException>("B's use and grant are not A's to read");
     }
 
     private static async Task<List<string>> ColumnAsync(string connectionString, string sql)
