@@ -695,3 +695,38 @@ describe("the live reads of the connection detail", () => {
     ).toBeNull();
   });
 });
+
+describe("a workspace whose plan has no room for a connection", () => {
+  const full = (plansLink: boolean) => {
+    const data = listFixture();
+    const [first, ...rest] = data.catalog;
+    return {
+      ...data,
+      full: { plansLink },
+      catalog: [{ ...first!, blocked: true }, ...rest],
+    };
+  };
+  const draw = (plansLink: boolean) =>
+    renderPureUi(
+      <IntegrationsListSurface
+        copy={copy}
+        links={links}
+        state={{ status: "ready", data: full(plansLink) }}
+        onReload={noop}
+        onConnect={noop}
+      />,
+    );
+
+  it("says so on the card before any click and gives a billing reader the way to the plans", () => {
+    const { container } = draw(true);
+    expect(screen.getByText(copy.full.tag)).toBeTruthy();
+    expect(screen.getByRole("link", { name: copy.full.plans })).toBeTruthy();
+    expect(container.querySelectorAll('[data-f="plan-full"]')).toHaveLength(1);
+  });
+
+  it("tells anyone else whom to ask, with no way to the plans", () => {
+    draw(false);
+    expect(screen.getByText(new RegExp(copy.full.ask))).toBeTruthy();
+    expect(screen.queryByRole("link", { name: copy.full.plans })).toBeNull();
+  });
+});

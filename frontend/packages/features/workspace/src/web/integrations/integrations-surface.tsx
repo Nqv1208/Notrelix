@@ -158,6 +158,31 @@ function KV({ k, children }: { k: string; children: React.ReactNode }) {
  * The list on a phone (Mobile `Integrations`, `Integrations-Member`): the lede, who to ask, then one card per
  * connection (name, kind and connection status, then scope, sync and latest activity) and the catalog as rows.
  */
+/** Said above the catalog, before anyone clicks: the plan is full, and whom or where to turn to. */
+function PlanFullNote({
+  copy,
+  links,
+  full,
+  className,
+}: Pick<IntegrationsListProps, "copy" | "links"> & {
+  full: IntegrationsListDto["full"];
+  className?: string;
+}) {
+  if (!full) return null;
+  return (
+    <InfoNote className={className}>
+      {copy.full.note}{" "}
+      {full.plansLink ? (
+        <NavAnchor link={links.billing} className={cn("underline", FOCUS)}>
+          {copy.full.plans}
+        </NavAnchor>
+      ) : (
+        copy.full.ask
+      )}
+    </InfoNote>
+  );
+}
+
 function IntegrationsPhoneList(
   props: IntegrationsListProps & { data: IntegrationsListDto },
 ) {
@@ -282,6 +307,7 @@ function IntegrationsPhoneList(
           <div className={cn(head, "pt-6")}>
             <span>{copy.catalogTitle}</span>
           </div>
+          <PlanFullNote {...props} full={d.full} className="mx-4 mb-2" />
           <ul
             aria-label={copy.catalogLabel}
             className="m-0 mx-4 flex list-none flex-col overflow-hidden rounded-[16px] border border-line bg-popover p-0 dark:bg-card"
@@ -308,12 +334,24 @@ function IntegrationsPhoneList(
                     {item.desc}
                   </div>
                 </div>
-                {item.comingSoon || item.configured === false ? (
+                {item.comingSoon ||
+                item.configured === false ||
+                item.blocked ? (
                   <span
-                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
+                    data-f={
+                      item.comingSoon
+                        ? "coming-soon"
+                        : item.blocked
+                          ? "plan-full"
+                          : "not-configured"
+                    }
                     className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
+                    {item.comingSoon
+                      ? copy.comingSoon
+                      : item.blocked
+                        ? copy.full.tag
+                        : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -493,6 +531,7 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
             {copy.catalogTitle}
             <span className="ml-auto font-normal">{copy.catalogNote}</span>
           </div>
+          <PlanFullNote {...props} full={d.full} />
           <div
             role="list"
             aria-label={copy.catalogLabel}
@@ -522,12 +561,24 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
                     {item.desc}
                   </small>
                 </span>
-                {item.comingSoon || item.configured === false ? (
+                {item.comingSoon ||
+                item.configured === false ||
+                item.blocked ? (
                   <span
-                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
+                    data-f={
+                      item.comingSoon
+                        ? "coming-soon"
+                        : item.blocked
+                          ? "plan-full"
+                          : "not-configured"
+                    }
                     className="inline-flex h-8 items-center rounded-[7px] bg-state-hover-strong px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
+                    {item.comingSoon
+                      ? copy.comingSoon
+                      : item.blocked
+                        ? copy.full.tag
+                        : copy.notConfigured}
                   </span>
                 ) : (
                   <button

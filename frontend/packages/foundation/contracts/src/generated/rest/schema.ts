@@ -14795,6 +14795,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationsOverviewDto": {
             catalog?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto"][] | null;
             connections?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"][] | null;
+            hasRoom?: boolean | null;
         };
         "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto": {
             /** Format: uuid */

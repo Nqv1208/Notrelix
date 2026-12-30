@@ -59517,6 +59517,10 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"
             },
             "nullable": true
+          },
+          "hasRoom": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false

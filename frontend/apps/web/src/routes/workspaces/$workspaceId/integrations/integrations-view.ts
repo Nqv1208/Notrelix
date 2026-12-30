@@ -348,8 +348,14 @@ export function listOf(
     readonly now: Date;
     readonly locale: string;
     readonly members: ReadonlyMap<string, string>;
+    readonly seesBilling?: boolean;
   },
 ): IntegrationsListDto {
+  // Only a plain "no" blocks: an unknown answer leaves the server to decide at the click.
+  const full = overview.hasRoom === false;
+  const connected = new Set(
+    (overview.connections ?? []).map((connection) => connection.provider),
+  );
   return {
     serverTime: options.now.toISOString(),
     updatedAt: timeLabel(options.now.toISOString(), options.locale),
@@ -361,7 +367,16 @@ export function listOf(
     ),
     catalog: (overview.catalog ?? [])
       .map((entry) => catalogOf(entry, copy))
-      .filter((entry): entry is IntegrationCatalogDto => entry !== null),
+      .filter((entry): entry is IntegrationCatalogDto => entry !== null)
+      // Each webhook is one more connection; another provider that is connected keeps its slot.
+      .map((entry) =>
+        full &&
+        !entry.comingSoon &&
+        (entry.key === "webhook" || !connected.has(entry.key))
+          ? { ...entry, blocked: true }
+          : entry,
+      ),
+    ...(full ? { full: { plansLink: options.seesBilling === true } } : {}),
     plan: { name: "free", account: "", workspaces: [] },
   };
 }

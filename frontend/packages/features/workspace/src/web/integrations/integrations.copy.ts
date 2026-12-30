@@ -103,6 +103,12 @@ export const en = {
   disconnected: "{{name}} is disconnected.",
   secretShown: "New secret: {{secret}}. Copy it now; it is not shown again.",
   testSent: "Test sent. The receiver answered {{result}}.",
+  full: {
+    note: "This workspace holds as many connections as its plan allows, so no new one can be added. A provider already connected can still be reauthorized.",
+    ask: "Ask a billing manager to change the plan.",
+    plans: "View plans",
+    tag: "Plan limit reached",
+  },
   planLimit:
     "Your plan has no room for another connection in this workspace. Upgrade the plan to connect another.",
   paused: "Paused. Events are held, not lost.",
@@ -528,6 +534,12 @@ export const vi: IntegrationsCopy = {
   disconnected: "Đã ngắt kết nối {{name}}.",
   secretShown: "Secret mới: {{secret}}. Hãy sao chép ngay; sẽ không hiện lại.",
   testSent: "Đã gửi thử. Hệ thống nhận trả về {{result}}.",
+  full: {
+    note: "Workspace này đã có đủ số kết nối mà gói cho phép nên không thêm mới được. Dịch vụ đã kết nối vẫn cấp quyền lại được.",
+    ask: "Hãy nhờ người quản lý thanh toán đổi gói.",
+    plans: "Xem các gói",
+    tag: "Đã hết hạn mức của gói",
+  },
   planLimit:
     "Gói hiện tại đã hết chỗ kết nối trong workspace này. Nâng cấp gói để kết nối thêm.",
   paused: "Đã tạm dừng. Sự kiện được giữ, không mất.",
