@@ -850,8 +850,8 @@ Rules:
 - The first method becomes the default. When the default is removed here, the newest remaining method takes over.
 - The only method of an active paid plan cannot be removed. A removed method stays as history and is never reused.
 - A method added, changed or removed on the provider's own pages is mirrored; the provider's current state wins.
-- Reading the methods and changing them are separate permissions. Only the Account's billing managers (today the workspace Owner) change them.
-- The Owners are warned once per period when the default method expires (from the first day of the month before) and once per failed payment. The next paid invoice clears the declined state.
+- Reading the methods and changing them are separate permissions. Only the Account's billing managers (section 79) change them.
+- The billing managers are warned once per period when the default method expires (from the first day of the month before) and once per failed payment. The next paid invoice clears the declined state.
 
 ---
 
@@ -1054,6 +1054,15 @@ Entitlement itself does not authorize administration.
 # 79. BIL-028 — Billing administration is separately authorized
 
 A User benefiting from a paid feature does not automatically have permission to view invoices or change the Subscription.
+
+Who holds the billing permissions (product owner decision 2026-12-29; it replaces the rule of 2026-10-31):
+
+- an active **Account Owner** holds `ViewBilling` and `ManageBilling` in every Workspace of the Account they are a member of;
+- a person an Account Owner **delegates** through a custom role holds what the role adds, in the Workspace it is assigned in, until it is taken away or a Deny rule stops it. A Workspace Owner can be given such a role and keeps the Owner role;
+- nobody else holds them. No Workspace role gives them, the Workspace Owner included, and an Allow rule does not. The plan belongs to the whole Account, and an Account Admin can create a Workspace and become its Owner;
+- an Account Owner who is not a member of a Workspace does not reach billing through it (the Workspace does not exist for them); they use a Workspace they are a member of;
+- billing notices reach every active Account Owner, member of a Workspace or not, and the delegates of the Workspace the notice goes through;
+- a person without the permission, Guests excepted, can read the names of those who hold it (`Billing.Managers.List`) and nothing else of the plan.
 
 ---
 
@@ -1294,7 +1303,7 @@ A request the plan refuses carries `planReason` in its problem response, next to
 | `on_hold` | A payment is overdue past its grace, so the Account takes nobody new | A person who manages members reads why; an invited person reads only that the Workspace takes nobody new for now |
 | `unavailable` | Billing could not decide | That nothing changed and to try again shortly |
 
-A missing permission carries no `planReason` and names who can grant access; it never offers an upgrade. Billing managers do not exist yet as a role, so the words name an account owner.
+A missing permission carries no `planReason` and names who can grant access; it never offers an upgrade. The words name an account owner; a billing page also names the delegates.
 
 ---
 

@@ -51,6 +51,8 @@ public sealed class BillingPaymentMethodFlowRealRoleTests : IAsyncLifetime
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "pm-flow-a@example.com", "FlowA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "pm-flow-b@example.com", "FlowB", "hash");
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
         _factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString, new Dictionary<string, string?>
         {
             [BillingEventProcessingOptions.SectionName + ":Enabled"] = "false",

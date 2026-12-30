@@ -9,6 +9,24 @@ namespace Notrelix.Application.Features.Integrations.Connections;
 /// </summary>
 internal static class IntegrationPlanLimit
 {
+    /// <summary>The same question for a read, answering yes or no only; null when Billing cannot answer.</summary>
+    public static async Task<bool?> HasRoomAsync(
+        IBillingCapabilityFacts billing,
+        Guid accountId,
+        Guid workspaceId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var fact = await billing.GetCapabilityAsync(accountId, workspaceId, BillingCapabilityCode.ConnectionCount, 1, cancellationToken);
+            return fact?.IsAvailable;
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     public static async Task EnsureRoomAsync(
         IBillingCapabilityFacts billing,
         Guid accountId,

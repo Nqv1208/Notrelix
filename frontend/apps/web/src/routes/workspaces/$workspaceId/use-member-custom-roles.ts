@@ -31,6 +31,7 @@ import {
   capabilitiesQuery,
   useBillingApi,
   useBillingLinks,
+  useBillingManagers,
 } from "./billing/use-billing";
 
 const BUILT_IN: Record<WorkspaceRole, BuiltInRole> = {
@@ -47,6 +48,9 @@ const WORKSPACE_ROLE: Record<BuiltInRole, WorkspaceRole> = {
   Guest: "guest",
 };
 
+const isBilling = (action: string) =>
+  action === "ViewBilling" || action === "ManageBilling";
+
 function choiceOf(role: WorkspaceCustomRole): CustomRoleChoice {
   const diff = [
     role.addedActions.length > 0 ? `+${role.addedActions.length}` : "",
@@ -60,6 +64,7 @@ function choiceOf(role: WorkspaceCustomRole): CustomRoleChoice {
     base: WORKSPACE_ROLE[role.baseRole],
     here: role.holderIds.length,
     diff,
+    billing: role.addedActions.some(isBilling),
   };
 }
 
@@ -105,6 +110,7 @@ export function useMemberCustomRoles({
   const client = useQueryClient();
   const billing = useBillingApi();
   const billingLinks = useBillingLinks();
+  const managers = useBillingManagers(workspaceId, enabled);
   const capabilities = useQuery({
     ...capabilitiesQuery(billing, workspaceId),
     enabled,
@@ -145,12 +151,21 @@ export function useMemberCustomRoles({
     return {
       seats,
       recheckSeats: () => void refetchSeats(),
+      billingManagers: managers.map((manager) => manager.name),
       billingHref: billingLinks.overview.href,
       choices: roles.filter((r) => r.status === "Active").map(choiceOf),
       frozen: !list.enabled,
       held,
       manageHref,
       describe: (member, target) => {
+        // An Owner keeps everything they have; a role only adds billing to them.
+        if (member.role === "owner") {
+          const added =
+            target.kind === "custom"
+              ? (byId.get(target.role.id)?.addedActions ?? []).filter(isBilling)
+              : [];
+          return { gained: added.map(words.action), lost: [] };
+        }
         const { gained, lost } = grantChange(
           catalog,
           grantOf(member, null),
@@ -226,6 +241,7 @@ export function useMemberCustomRoles({
     copy,
     seats,
     refetchSeats,
+    managers,
     billingLinks,
     client,
     workspaceId,

@@ -1,3 +1,4 @@
+using Notrelix.Domain.Accounts.Members;
 using Notrelix.Application.Common.Requests;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Documents.Pages;
@@ -107,6 +108,16 @@ internal static class AppRoleMembers
 
 internal static class AppRoleUsers
 {
+    /// <summary>The tenant's person as the account Owner too, as registration leaves it: billing is held by the account Owner.</summary>
+    public static async Task AddAccountOwnerAsync(AppRoleTestContainer fixture, AppRoleTenant tenant)
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var ctx = fixture.CreateOwnerContext(system);
+        ctx.AccountMembers.Add(AccountMember.Create(tenant.AccountId, tenant.User.Id, AccountRole.Owner, tenant.User.Id, DateTimeOffset.UtcNow));
+        await ctx.SaveChangesAsync();
+    }
+
     /// <summary>A confirmed user with no membership anywhere, seeded as the owner.</summary>
     public static async Task<User> AddAsync(AppRoleTestContainer fixture, string email, string name, string passwordHash, bool confirmEmail = true)
     {

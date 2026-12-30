@@ -142,7 +142,9 @@ export const en = {
         "Decides the kind of person (member, takes 1 seat) and the starting permissions.",
       builtInGuest:
         "Decides the kind of person (guest, takes no seat) and the starting permissions.",
-      builtInOwner: "The Owner keeps full control; no custom role replaces it.",
+      builtInOwner:
+        "The Owner keeps full control; no custom role replaces it. Billing is not part of it.",
+      ownerBilling: "Adds billing rights. Everything else stays as Owner.",
       customEyebrow: "Custom role · replaces the base role",
       customTag: "Custom",
       customBody: "Based on {{base}} · defined in Account administration.",
@@ -617,7 +619,8 @@ export const vi: WorkspaceMembersCopy = {
       builtInGuest:
         "Quyết định kiểu người (khách, không dùng chỗ) và quyền ban đầu.",
       builtInOwner:
-        "Chủ sở hữu giữ toàn quyền; không vai trò tuỳ chỉnh nào thay được.",
+        "Chủ sở hữu giữ toàn quyền; không vai trò tuỳ chỉnh nào thay thế. Thanh toán không nằm trong đó.",
+      ownerBilling: "Thêm quyền thanh toán. Mọi quyền khác giữ như Chủ sở hữu.",
       customEyebrow: "Vai trò tuỳ chỉnh · đang thay vai trò gốc",
       customTag: "Tuỳ chỉnh",
       customBody: "Dựa trên {{base}} · định nghĩa ở Quản trị tài khoản.",

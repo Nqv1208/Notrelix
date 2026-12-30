@@ -67,7 +67,7 @@ internal sealed class PaymentMethodNoticeStore(
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await rls.ApplyAsync(cancellationToken);
 
-        var managerIds = (await managers.ListAsync(card.WorkspaceId, cancellationToken)).Select(m => m.UserId).ToArray();
+        var managerIds = (await managers.ListAsync(card.AccountId, card.WorkspaceId, cancellationToken)).Select(m => m.UserId).ToArray();
         var recipients = await context.Database
             .SqlQuery<RecipientRow>($"""
                 SELECT u.id AS user_id, u.email, u.name

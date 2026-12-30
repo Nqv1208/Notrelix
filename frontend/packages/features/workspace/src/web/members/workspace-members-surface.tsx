@@ -315,7 +315,11 @@ function MemberRow({
   onExplain: ((member: WorkspaceMember) => void) | null;
 }) {
   const caps = memberCapabilities(member, viewer, ownerCount);
-  const held = customRoles?.held.get(member.userId) ?? null;
+  // An Owner keeps the Owner role; a billing role they hold shows on their profile only.
+  const held =
+    member.role === "owner"
+      ? null
+      : (customRoles?.held.get(member.userId) ?? null);
   const canGiveCustom = customRoles !== null && caps.assignableRoles.length > 0;
   const isSelf = viewer.userId !== null && viewer.userId === member.userId;
   const reasonId = React.useId();
@@ -1663,9 +1667,7 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
           roles={props.customRoles}
           request={customRequest}
           workspaceName={workspace}
-          managers={memberList
-            .filter((m) => m.role === "owner")
-            .map((m) => m.name)}
+          managers={props.customRoles.billingManagers ?? []}
           onClose={() => setCustomRequest(null)}
         />
       ) : null}

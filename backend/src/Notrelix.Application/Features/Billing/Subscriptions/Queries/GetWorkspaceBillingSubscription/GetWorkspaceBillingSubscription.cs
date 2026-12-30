@@ -125,17 +125,6 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
             current?.Version ?? 0,
             await standing.CancellationAsync(current, request.WorkspaceId, cancellationToken),
             await standing.OverdueAsync(current, request.WorkspaceId, cancellationToken),
-            await ManagersAsync(request.WorkspaceId, cancellationToken)));
-    }
-
-    private async Task<IReadOnlyList<BillingManagerDto>> ManagersAsync(Guid workspaceId, CancellationToken cancellationToken)
-    {
-        var managers = await billingManagers.ListAsync(workspaceId, cancellationToken);
-        var names = (await actors.FindManyAsync([.. managers.Select(m => m.UserId)], cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
-        return managers
-            .Where(m => names.ContainsKey(m.UserId))
-            .Select(m => new BillingManagerDto(m.UserId, names[m.UserId], m.IsOwner, m.Since))
-            .OrderByDescending(m => m.IsOwner).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            await billingManagers.NamedAsync(actors, accountId, request.WorkspaceId, cancellationToken)));
     }
 }

@@ -22,7 +22,7 @@ function seatsOf(
 }
 
 /**
- * The seats the invitation dialog shows. Only who may read billing asks (`enabled`: the Owner); for anyone else, and while or
+ * The seats the invitation dialog shows. Only a billing manager asks (`enabled`); for anyone else, and while or
  * when the read gives nothing, the dialog says nothing about seats and the invitation works as before.
  */
 export function useInviteSeats(

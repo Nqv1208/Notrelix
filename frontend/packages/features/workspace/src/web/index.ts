@@ -521,11 +521,7 @@ export {
   type BillingDowngradeProps,
 } from "./billing/billing-downgrade-surface";
 export {
-  BillingBuyDialog,
   BillingSeatInviteDialog,
-  SEAT_MAX,
-  SEAT_MIN,
-  type BillingBuyDialogProps,
   type BillingSeatInviteDialogProps,
 } from "./billing/billing-dialogs";
 
