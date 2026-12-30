@@ -48,10 +48,10 @@ Letters follow the Accounts list in the team spec (section 4).
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-|  | Total | 41 | 1 | 0 | 0 | 0 | 38 | 2 |
+| H | Account-level administration integration | 20 | 0 | 0 | 0 | 0 | 18 | 2 |
+|  | Total | 41 | 0 | 0 | 0 | 0 | 39 | 2 |
 
-38 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The one still DEFINED is the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
+39 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -149,12 +149,12 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
 | UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
-| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
-| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
+| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
+| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | yes | yes | none | none | DONE | Region from the supported list with version and audit; Workspace read waits for a Workspace region field |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | yes | yes | none | none | DONE | Routes with ownership check, one default and unique slug; slug of a deleted route stays reserved |
 | UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
-| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
+| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | yes | yes | none | none | DONE | none for SSO; provisioning does not exist yet (H15, H16) |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
 
@@ -668,7 +668,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: accounts sections 35, 36, 78, ACC-011; Part 5 R-ACC-SSO. Authentication itself is Identity: [identity.md](identity.md).
 - Acceptance: Given valid metadata, When saved, Then status is Draft and no sign-in routes to it. Given validation passes and the admin enables it, Then H14 routes to it.
 - Evidence: BE `Features/Accounts/Sso/Commands/SaveSsoProvider` and `RemoveSsoProvider`, `GetAccountSsoQuery`, Domain `AccountIdentityProvider` (`CreateOidc`, `UpdateOidc`, `MarkValidated`, `MarkValidationFailed`; client id, client secret stored protected through `ISecretEncryptor` and never returned, validation error), `IOidcDiscoveryClient` (SSRF-guarded: https only, resolved addresses checked and pinned, no redirects, 5 seconds, 256 KB, issuer must match), migration `AddAccountSso` · FE Account security, Single sign-on panel: provider setup form, write-only secret, redirect address to register, status and validation error · Design none · Tests: Domain provider tests (+5); Application `AccountSsoAdminTests` (provider and secret protection, require-SSO guards, validators), Infrastructure `OidcDiscoveryClientTests` 31 (private and metadata addresses, non-https, redirect, size cap, timeout, issuer mismatch); Integration `AccountSsoAppRoleTests` (the secret is ciphertext in the table and in no response, Admin and Member refused); frontend panel tests · Real e2e none
-- State: DONE — The Owner saves one OpenID Connect provider per Account (name, issuer address, client id, client secret, a switch to add new people automatically); the server reads the provider's discovery document through a guarded client and, when it is good, the provider becomes Active; a bad document leaves it Draft with the stated reason and routes no sign-in; removing it is refused while require-SSO is on; the secret is stored protected and is never returned, logged or put in an event. Replacing an existing provider now quotes its version (`expectedVersion` on `PUT /api/v1/accounts/security-policy/sso/provider`): a stale or missing version answers 412, contacts nobody, changes nothing and writes no audit line (`AccountSsoAdminTests.SaveProvider_WithAStaleVersion_ChangesNothing_...`, `SaveProvider_ReplacingAnExistingProviderWithoutAVersion_IsRefused`, failing first), and the panel closes the form, says someone else changed it and reads the current setup (`account-sso-panel.interaction.component.test.tsx`, `account-sso-section.component.test.tsx`). Each save and removal is an audit line (see H19). Decision 2 of Part 4: this release is OIDC only; the validation is synchronous, so a provider that validates is Active by the same save (the Draft state holds only a provider that failed validation), SAML and its SSO-address and certificate fields are not built, and the plan entitlement belongs to H20. The second acceptance line (an Active provider on a Verified domain routes sign-in, H14) is proven. No Playwright run on the real stack.
+- State: DONE — The Owner saves one OpenID Connect provider per Account (name, issuer address, client id, client secret, a switch to add new people automatically); the server reads the provider's discovery document through a guarded client and, when it is good, the provider becomes Active; a bad document leaves it Draft with the stated reason and routes no sign-in; removing it is refused while require-SSO is on; the secret is stored protected and is never returned, logged or put in an event. Replacing an existing provider now quotes its version (`expectedVersion` on `PUT /api/v1/accounts/security-policy/sso/provider`): a stale or missing version answers 412, contacts nobody, changes nothing and writes no audit line (`AccountSsoAdminTests.SaveProvider_WithAStaleVersion_ChangesNothing_...`, `SaveProvider_ReplacingAnExistingProviderWithoutAVersion_IsRefused`, failing first), and the panel closes the form, says someone else changed it and reads the current setup (`account-sso-panel.interaction.component.test.tsx`, `account-sso-section.component.test.tsx`). Each save and removal is an audit line (see H19). Decision 2 of Part 4: this release is OIDC only; the validation is synchronous, so a provider that validates is Active by the same save (the Draft state holds only a provider that failed validation), SAML and its SSO-address and certificate fields are not built, and single sign-on is an Enterprise capability, gated as H20 states. The second acceptance line (an Active provider on a Verified domain routes sign-in, H14) is proven. No Playwright run on the real stack.
 
 ### UC-ACC-H14 Route sign-in to the Account IdP by domain
 - Capability: H Account-level administration integration
@@ -686,7 +686,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 
 ### UC-ACC-H15 Configure a SCIM directory and its token
 - Capability: H Account-level administration integration
-- Actors and permission: Owner, SecurityAdmin; `ManageAccountSecurity`; entitlement may apply.
+- Actors and permission: Owner, SecurityAdmin; `ManageAccountSecurity`; Enterprise plan only; whoever builds it adds the plan capability together with the feature (H20).
 - Preconditions: an Enabled IdP (the directory may link to it).
 - Input: name (up to 120), optional IdP link, enable or disable, rotate token, `expectedVersion`.
 - Output: a directory with base URL and a bearer token shown once (only a hash is stored); status Active, Disabled or Error; audit record.
@@ -708,7 +708,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Main flow: 1. Directory calls the SCIM endpoint. 2. A run starts. 3. Each target owner validates and applies. 4. The run records counts and any error text.
 - No-op / rejection / concurrency / retry: a repeated change is a no-op. Partial success is shown as such, with the failed items. Deprovisioning the last Owner is refused and reported. Retries are idempotent by external id.
 - UI states: loading, success, partial failure, error, empty (no runs).
-- Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM.
+- Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM. Plan: Enterprise only; whoever builds it adds the plan capability together with the feature, and deprovisioning is never refused by a plan (H20).
 - Acceptance: Given a deactivation in the directory, When the run completes, Then the member is Suspended, their sessions end, and their content stays. Given the last Owner is deactivated, When the run executes, Then that item fails and others still apply.
 - Evidence: BE `ScimSyncRun.Start`, `Complete`, `Fail`, `Cancel`; `ScimDirectory.RecordSync` (no caller) · FE none · Design none · Tests `ScimSyncRunTests`, `ScimDirectoryTests` · Real e2e none
 - State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
@@ -759,7 +759,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 ### UC-ACC-H20 Show "not entitled" apart from "not authorized"
 - Capability: H Account-level administration integration
 - Actors and permission: any admin.
-- Preconditions: a feature (SSO, SCIM, region, audit) is plan-gated by Billing.
+- Preconditions: a feature is plan-gated by Billing. Today: SSO, Enterprise only (owner decision 2026-12-29); provisioning belongs to Enterprise too but does not exist yet. The audit log is in every plan; data region is not decided and is not gated.
 - Input: Account id, feature key.
 - Output: the UI shows "not included in your plan" with an upgrade path, separate from "you do not have permission".
 - Main flow: 1. Screen asks Billing for the entitlement fact. 2. Shows the gate or the controls.
@@ -767,8 +767,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: not entitled, permission denied, loading, error.
 - Rules: accounts sections 80, 89, ACC-016.
 - Acceptance: Given an Owner on a plan without SSO, When they open Single sign-on, Then they see "not included in your plan". Given a Member, When they open it, Then they see "no permission".
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Billing entitlement contract (see [billing.md](billing.md)), two distinct error codes, screens.
+- Evidence: BE Billing capability `SSO` (`PlanCatalogSeed`, migration `AddSsoPlanLimits`), `AccountSsoPlan` asked by `SaveSsoProvider` and `SetSsoRequired`, `planIncluded` on `GetAccountSsoQuery` · FE the Single sign-on panel's notice with the way to the plans · Design none · Tests `AccountSsoAdminTests`, `AccountSsoAppRoleTests` (Free and Pro refused, Admin and Member get the permission error, downgrade, data migration), panel and mock contract tests · Real e2e none
+- State: DONE — Below Enterprise the Owner sees "not included in your plan" and the server refuses, with `planReason: not_included`, a new or widened provider and turning the requirement on; Billing that cannot answer refuses the write and the read says unknown. Permission is checked first. Nothing locks anyone out: sign-in through the configured provider, reading, removing, turning the requirement off, saving a new secret or name on a working provider and revoking a member's access keep working. Domain claims are not gated (auto-join uses them too). Provisioning does not exist (H15, H16 stay BLOCKED), so it has no plan capability: whoever builds it adds the capability with the feature and asks it on create-token and enable.
 
 # 4. Product decisions applied
 
@@ -823,7 +823,7 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 - **R-ACC-OWNER.** At least one active Owner at all times. Transfer promotes before it demotes, in one transaction, with step-up and an audit record.
 - **R-ACC-INVITE.** Invitation expiry defaults to 7 days (1 to 30). The accepting email must match. Revoked, expired and used tokens all return the same generic message.
 - **R-ACC-DOMAIN.** Verification by DNS TXT token (hash stored). One Verified holder per domain. Pending and Rejected never route or auto-join. Auto-join adds an Account Member only.
-- **R-ACC-SSO.** One Enabled IdP per Account. Routing maps one Verified domain to at most one Enabled IdP. Local save and provider validation are separate states. SSO is plan-gated.
+- **R-ACC-SSO.** One Enabled IdP per Account. Routing maps one Verified domain to at most one Enabled IdP. Local save and provider validation are separate states. SSO is part of the Enterprise plan only; a plan never blocks sign-in, removal or turning the requirement off.
 - **R-ACC-SCIM.** Directory token shown once, hashed, rotatable. Each change is applied by the target owner. Deprovisioning suspends and ends sessions; it never deletes the person. Run status is Pending, Running, Completed, Failed or Cancelled, with partial failure listed.
 - **R-ACC-REGION.** Default region is for new data only. Unsupported regions are refused. No silent substitution.
 - **R-ACC-ROUTE.** Route slugs are unique per Account; at most one default; a linked Workspace must belong to the Account; routes never create or delete Workspaces.

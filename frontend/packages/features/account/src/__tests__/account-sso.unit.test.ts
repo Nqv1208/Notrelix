@@ -43,6 +43,7 @@ const settingsWire = {
     version: 3,
   },
   domains: [domainWire],
+  planIncluded: true,
 };
 
 describe("parseSsoSettings", () => {
@@ -254,4 +255,18 @@ describe("account service: single sign-on", () => {
       url: "/sso/provider",
     });
   });
+});
+
+describe("a plan refusal", () => {
+  it.each([
+    [403, "not_included", "plan"],
+    [503, "unavailable", "plan-unknown"],
+  ])(
+    "is never told as a missing permission (%s)",
+    (status, reason, expected) => {
+      expect(ssoFailureOf({ status, details: { planReason: reason } })).toBe(
+        expected,
+      );
+    },
+  );
 });

@@ -205,6 +205,7 @@ export const BILLING_PLAN_CATALOG = [
       GUEST_SEAT: null,
       WORKSPACE_COUNT: null,
       CONNECTION_COUNT: null,
+      SSO: null,
     },
   },
 ] as const;
