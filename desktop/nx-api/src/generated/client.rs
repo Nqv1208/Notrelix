@@ -17423,6 +17423,11 @@ pub mod types {
                 NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
             >,
         >,
+        #[serde(
+            rename = "hasRoom",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_room: ::std::option::Option<bool>,
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
@@ -95496,6 +95501,10 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            has_room: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
@@ -95503,6 +95512,7 @@ pub mod types {
                 Self {
                     catalog: Ok(Default::default()),
                     connections: Ok(Default::default()),
+                    has_room: Ok(Default::default()),
                 }
             }
         }
@@ -95543,6 +95553,18 @@ pub mod types {
                     });
                 self
             }
+            pub fn has_room<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_room = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_room: {e}")
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto,
@@ -95555,6 +95577,7 @@ pub mod types {
                 Ok(Self {
                     catalog: value.catalog?,
                     connections: value.connections?,
+                    has_room: value.has_room?,
                 })
             }
         }
@@ -95567,6 +95590,7 @@ pub mod types {
                 Self {
                     catalog: Ok(value.catalog),
                     connections: Ok(value.connections),
+                    has_room: Ok(value.has_room),
                 }
             }
         }
