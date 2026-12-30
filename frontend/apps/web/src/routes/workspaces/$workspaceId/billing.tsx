@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -59,7 +59,6 @@ function BillingPlansPage() {
   const api = useBillingApi();
   const links = useBillingLinks();
   const frame = useSetupFrame("billing");
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search: BillingSearch = useSearch({ from: ROUTE });
 
