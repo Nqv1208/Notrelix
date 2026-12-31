@@ -2,7 +2,9 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Automation.Public.RuleSlots;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
+using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Billing.Subscriptions;
 
@@ -27,10 +29,11 @@ public sealed record SubscriptionEndPreviewDto(
     IReadOnlyList<SubscriptionEndEffectDto> Effects);
 
 /// <summary>
-/// Reads what the end of the paid plan would mean, before anybody asks for it. Changes nothing. Only who holds ViewBilling reads it
+/// Reads what the end of the paid plan would mean, before anybody asks for it: with a <see cref="PlanCode"/>, what a move to that
+/// lower paid plan would mean. Changes nothing. Only who holds ViewBilling reads it
 /// (the Owner; a custom role may add the right).
 /// </summary>
-public sealed record PreviewSubscriptionEndQuery(Guid WorkspaceId)
+public sealed record PreviewSubscriptionEndQuery(Guid WorkspaceId, string? PlanCode = null)
     : IQuery<Result<SubscriptionEndPreviewDto>>, IAuthenticatedRequest, IReadRequest, IWorkspaceRequest, IRequirePermission
 {
     public PermissionAction Action => PermissionAction.ViewBilling;
@@ -46,14 +49,28 @@ public sealed class PreviewSubscriptionEndQueryHandler(
     SubscriptionEndItemsReader items,
     IAccountRuleSlotFacts rules,
     ICurrentRequestContext requestContext,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    IBillingSubscriptionProvider provider)
     : IRequestHandler<PreviewSubscriptionEndQuery, Result<SubscriptionEndPreviewDto>>
 {
     public async Task<Result<SubscriptionEndPreviewDto>> Handle(PreviewSubscriptionEndQuery request, CancellationToken cancellationToken)
     {
         var accountId = requestContext.RequireAccountId();
-        var next = await catalog.GetDefaultAsync(cancellationToken);
         var running = await plans.ResolveSubscriptionAsync(accountId, cancellationToken);
+        BillingPlanDefinition? next;
+        if (request.PlanCode is null)
+        {
+            next = await catalog.GetDefaultAsync(cancellationToken);
+        }
+        else
+        {
+            var current = await plans.ResolveAsync(accountId, cancellationToken);
+            next = LowerPlans.Of(current, await catalog.ListSellableAsync(cancellationToken), provider)
+                .FirstOrDefault(p => p.Code == request.PlanCode);
+            if (next is null)
+                return Result<SubscriptionEndPreviewDto>.Failure(
+                    BillingOperationDto.Rejected(BillingOperationRequestOutcome.NotALowerPlan).TypedErrors);
+        }
         var endsAt = running is null || running.Tier == SubscriptionTier.Free ? (DateTimeOffset?)null : running.CurrentPeriodEnd;
 
         var effects = new List<SubscriptionEndEffectDto>();

@@ -45,8 +45,13 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "managers"),
   subscription: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "subscription"),
-  endPreview: (workspaceId: string) =>
-    workspaceQueryKey(workspaceId, "billing", "end-preview"),
+  endPreview: (workspaceId: string, planCode?: string) =>
+    workspaceQueryKey(
+      workspaceId,
+      "billing",
+      "end-preview",
+      ...(planCode ? [planCode] : []),
+    ),
   paymentMethods: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "payment-methods"),
   overview: (workspaceId: string) =>
@@ -57,8 +62,6 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "invoices"),
   invoice: (workspaceId: string, invoiceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "invoice", invoiceId),
-  downgrade: (workspaceId: string) =>
-    workspaceQueryKey(workspaceId, "billing", "downgrade"),
   seats: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "seat-summary"),
 } as const;
@@ -104,7 +107,7 @@ export function useBillingLinks(): BillingLinks {
       compare: page({ view: "compare" }),
       invoices: page({ view: "invoices" }),
       invoice: (invoiceId) => page({ view: "invoices", invoice: invoiceId }),
-      downgrade: page({ view: "downgrade" }),
+      downgrade: (planCode) => page({ view: "downgrade", plan: planCode }),
       integrations: {
         href: `${base}/integrations`,
         onNavigate: () =>

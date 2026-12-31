@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Public.Roles;
 using Notrelix.Application.Features.Workspaces.Public.Members;
@@ -79,7 +80,8 @@ public class BillingSubscriptionLifecycleTests
         var overdue = new BillingOverdueReader(_context.Object, _clock.Object, Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
         var payments = new InvoicePaymentReader(_context.Object, descriptors, facts, policy.Object, execution.Object);
         return new BillingStandingReader(
-            _context.Object, overdue, payments, _cards.Object, descriptors, facts, policy.Object, execution.Object, _clock.Object);
+            _context.Object, overdue, payments, _cards.Object, descriptors, facts, policy.Object, execution.Object, _clock.Object,
+            Catalog(), new Mock<IBillingSubscriptionProvider>().Object);
     }
 
     private static Subscription Make(

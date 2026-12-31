@@ -25,7 +25,7 @@ internal sealed class BillingSeatQuantityStore(
         var rows = await context.Database
             .SqlQuery<SeatQuantityMismatch>($"""
                 SELECT s.id AS subscription_id, s.provider_subscription_id,
-                       GREATEST(u.member_seats, 1) AS member_seats
+                       GREATEST(u.member_seats, 1) AS member_seats, s.provider_schedule_id
                   FROM billing.subscriptions s
                  CROSS JOIN LATERAL ops.billing_account_usage(s.account_id, NULL) u
                  WHERE s.workspace_id IS NULL AND s.provider_subscription_id IS NOT NULL

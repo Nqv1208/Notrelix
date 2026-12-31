@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Automation.Public.RuleSlots;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
@@ -85,7 +86,7 @@ public sealed class PreviewSubscriptionEndQueryHandlerTests
             new SubscriptionEndItemsReader(
                 _workspaces.Object, _memberships.Object, _seats.Object, _people.Object, _rules.Object, _connections.Object,
                 request.Object),
-            _rules.Object, request.Object, clock.Object);
+            _rules.Object, request.Object, clock.Object, new Mock<IBillingSubscriptionProvider>().Object);
     }
 
     private void On(SubscriptionTier tier, Guid planId) =>

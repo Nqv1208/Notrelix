@@ -4,7 +4,6 @@ import type {
   BillingSubscriptionDto,
   BillingCatalogDto,
   BillingCatalogPlanDto,
-  BillingDowngradeDto,
   BillingEndPreviewDto,
   BillingInvoiceDetailDto,
   BillingInvoiceRowDto,
@@ -150,12 +149,41 @@ function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
           : null,
     },
     overdue: row.overdue ? toOverdue(row.overdue) : null,
+    downgrade: toDowngrade(row.downgrade),
     managers: (row.managers ?? []).map((manager) => ({
       userId: manager.userId ?? "",
       name: manager.name ?? "",
       isOwner: manager.isOwner === true,
       since: manager.since ?? null,
     })),
+  };
+}
+
+function toPlanOption(
+  row: NonNullable<
+    NonNullable<SubscriptionRow["downgrade"]>["options"]
+  >[number],
+) {
+  return {
+    planCode: row.planCode ?? "",
+    planName: row.planName ?? row.planCode ?? "",
+    priceAmount: row.priceAmount ?? 0,
+    currency: row.currency ?? "VND",
+  };
+}
+
+function toDowngrade(
+  row: SubscriptionRow["downgrade"] | undefined,
+): BillingSubscriptionDto["downgrade"] {
+  const pending = row?.pendingChange;
+  return {
+    options: (row?.options ?? []).map(toPlanOption),
+    scheduled: row?.scheduled
+      ? { ...toPlanOption(row.scheduled), at: row.scheduled.at ?? "" }
+      : null,
+    canCancel: row?.canCancel === true,
+    pendingChange:
+      pending === "Schedule" || pending === "Cancel" ? pending : null,
   };
 }
 
@@ -298,6 +326,9 @@ function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodsDto {
   return { items, canManage: row.canManage === true };
 }
 
+export type SubscriptionChange =
+  "cancel" | "resume" | "downgrade" | "downgrade/cancel";
+
 export function createBillingApi(api: BillingApiClient) {
   return {
     /** What the workspace's billing grants: the one Billing read the producer serves. */
@@ -330,10 +361,14 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
     },
-    /** What will not fit when the paid plan ends. Changes nothing. */
-    async endPreview(workspaceId: string): Promise<BillingEndPreviewDto> {
+    /** What will not fit when the paid plan ends, or after a move to the lower plan named. Changes nothing. */
+    async endPreview(
+      workspaceId: string,
+      planCode?: string,
+    ): Promise<BillingEndPreviewDto> {
+      const query = planCode ? `?planCode=${encodeURIComponent(planCode)}` : "";
       const row = await api.get<EndPreviewRow>(
-        `${billing(workspaceId)}/subscription/end-preview`,
+        `${billing(workspaceId)}/subscription/end-preview${query}`,
         QUIET,
       );
       return {
@@ -421,22 +456,6 @@ export function createBillingApi(api: BillingApiClient) {
       );
       return toOperation(row);
     },
-    downgradePreview(workspaceId: string) {
-      return api.get<BillingDowngradeDto>(
-        `${billing(workspaceId)}/downgrade-preview`,
-        QUIET,
-      );
-    },
-    confirmDowngrade(workspaceId: string) {
-      return api.post<BillingOverviewDto>(
-        `${billing(workspaceId)}/downgrade`,
-        { to: "pro" },
-        { ...QUIET, idempotencyKey: crypto.randomUUID() },
-      );
-    },
-    cancelDowngrade(workspaceId: string) {
-      return api.delete<void>(`${billing(workspaceId)}/downgrade`, QUIET);
-    },
     contactSales(workspaceId: string) {
       return api.post<{ requestedAt: string; alreadyRequested?: boolean }>(
         `${billing(workspaceId)}/contact-sales`,
@@ -470,18 +489,20 @@ export function createBillingApi(api: BillingApiClient) {
       return toOperation(row);
     },
     /**
-     * Asks the provider to end the subscription when its period ends (`cancel`) or to take that back (`resume`). The answer is
-     * the operation to read, or `null` when the subscription is already as asked.
+     * Asks the provider to end the subscription when its period ends (`cancel`) or to take that back (`resume`), or to move it to
+     * a lower plan then (`downgrade`, with the plan) or not after all (`downgrade/cancel`). The answer is the operation to read,
+     * or `null` when the subscription is already as asked.
      */
     async changeSubscription(
       workspaceId: string,
       operationId: string,
-      change: "cancel" | "resume",
+      change: SubscriptionChange,
       expectedVersion: number,
+      planCode?: string,
     ): Promise<BillingOperationResult | null> {
       const row = await api.post<SubscriptionChangeRow>(
         `${billing(workspaceId)}/subscription/${change}`,
-        { operationId, expectedVersion },
+        { operationId, expectedVersion, ...(planCode && { planCode }) },
         QUIET,
       );
       return row.operation ? toOperation(row.operation) : null;

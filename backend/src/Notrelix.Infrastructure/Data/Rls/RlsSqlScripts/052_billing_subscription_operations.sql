@@ -98,6 +98,16 @@ BEGIN
         RETURN;
     END IF;
 
+    -- A move to a lower plan without a known result is waited for too: its schedule is not recorded yet, and the provider refuses
+    -- the cancel flag while a schedule it was not told to release holds the subscription.
+    IF EXISTS (SELECT 1 FROM billing.billing_operations o
+                WHERE o.account_id = p_account AND o.subscription_id = v_subscription.sid
+                  AND o.kind IN ('PlanDowngrade', 'PlanDowngradeCancel')
+                  AND (o.status = 'Pending' OR (o.status = 'Unknown' AND o.requested_at > p_at - interval '1 hour'))) THEN
+        RETURN QUERY SELECT 'ChangePending'::text, NULL::uuid, NULL::text;
+        RETURN;
+    END IF;
+
     -- Already as asked: nothing is stored and nothing is asked of the provider, whatever version the page was on.
     IF v_subscription.scancel = (p_kind = 'SubscriptionCancel') THEN
         RETURN QUERY SELECT 'Unchanged'::text, NULL::uuid, NULL::text;

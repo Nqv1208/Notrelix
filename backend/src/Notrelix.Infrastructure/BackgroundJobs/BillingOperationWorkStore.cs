@@ -1,7 +1,9 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Operations;
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.Operations;
+using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
 
 namespace Notrelix.Infrastructure.BackgroundJobs;
@@ -67,10 +69,10 @@ internal sealed class BillingOperationWorkStore(
                 .Select(i => i.ProviderInvoiceId)
                 .SingleOrDefaultAsync(cancellationToken)
             : null;
-        var providerSubscriptionId = operation.SubscriptionId is { } subscriptionId
+        var provided = operation.SubscriptionId is { } subscriptionId
             ? await context.Subscriptions
                 .Where(s => s.Id == subscriptionId && s.AccountId == operation.AccountId)
-                .Select(s => s.ProviderSubscriptionId)
+                .Select(s => new { s.ProviderSubscriptionId, s.ProviderScheduleId })
                 .SingleOrDefaultAsync(cancellationToken)
             : null;
         // The people who take a member seat now are the ones the checkout charges for; an account always pays for at least one.
@@ -85,7 +87,7 @@ internal sealed class BillingOperationWorkStore(
         return claimed
             ? new ClaimedBillingOperation(
                 operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts,
-                providerInvoiceId, providerSubscriptionId, memberSeats)
+                providerInvoiceId, provided?.ProviderSubscriptionId, memberSeats, provided?.ProviderScheduleId)
             : null;
     }
 
@@ -134,6 +136,60 @@ internal sealed class BillingOperationWorkStore(
 
     public Task SucceedAsync(Guid operationId, string? url, CancellationToken cancellationToken) =>
         SettleAsync(operationId, "billing-operation.succeed", (operation, now) => operation.MarkSucceeded(url, now), cancellationToken);
+
+    public Task SucceedDowngradeAsync(Guid operationId, ProviderScheduledChange change, CancellationToken cancellationToken) =>
+        SettleWithSubscriptionAsync(
+            operationId, "billing-operation.downgrade",
+            async (operation, subscription, now, ct) =>
+            {
+                subscription.RecordScheduledPlan(operation.PlanId!.Value, change.EffectiveAt, change.ScheduleId, operation.RequestedBy, now);
+                var name = await context.Plans.AsNoTracking().Where(p => p.Id == operation.PlanId).Select(p => p.Name).SingleAsync(ct);
+                context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                    operation.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, operation.RequestedBy,
+                    $"The payment provider scheduled the move to the {name} plan for {change.EffectiveAt:yyyy-MM-dd}.", now));
+            },
+            cancellationToken);
+
+    public Task SucceedScheduleReleasedAsync(Guid operationId, CancellationToken cancellationToken) =>
+        SettleWithSubscriptionAsync(
+            operationId, "billing-operation.release",
+            (operation, subscription, now, _) =>
+            {
+                if (subscription.ClearScheduledPlan(scheduleGone: true, operation.RequestedBy, now))
+                    context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                        operation.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, operation.RequestedBy,
+                        "The scheduled move to a lower plan was withdrawn.", now));
+                return Task.CompletedTask;
+            },
+            cancellationToken);
+
+    private async Task SettleWithSubscriptionAsync(
+        Guid operationId, string operationName, Func<BillingOperation, Subscription, DateTimeOffset, CancellationToken, Task> apply,
+        CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        using var system = new SystemContextScope(tenant, logger, operationName, Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+
+        var operation = await context.BillingOperations.SingleOrDefaultAsync(o => o.Id == operationId, cancellationToken);
+        if (operation is { Status: BillingOperationStatus.Pending })
+        {
+            var now = clock.UtcNow;
+            // The provider event of the same change may be applied right now: the rows of the account are taken in turn.
+            await context.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM billing.subscriptions WHERE id = {operation.SubscriptionId} FOR UPDATE", cancellationToken);
+            var subscription = await context.Subscriptions.SingleAsync(
+                s => s.Id == operation.SubscriptionId && s.AccountId == operation.AccountId, cancellationToken);
+            operation.MarkSucceeded(null, now);
+            // An ended subscription has nothing left to schedule or to withdraw.
+            if (subscription.Status is not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired))
+                await apply(operation, subscription, now, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     public Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken) =>
         SettleAsync(operationId, "billing-operation.fail", (operation, now) => operation.MarkFailed(errorCode, now), cancellationToken);

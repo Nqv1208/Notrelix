@@ -20,6 +20,10 @@ public class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>
         builder.Property(x => x.CurrentPeriodEnd).HasColumnName("current_period_end").IsRequired();
         builder.Property(x => x.CancelAtPeriodEnd).HasColumnName("cancel_at_period_end");
         builder.Property(x => x.CancellationChangedAt).HasColumnName("cancellation_changed_at");
+        builder.Property(x => x.ScheduledPlanId).HasColumnName("scheduled_plan_id");
+        builder.Property(x => x.ScheduledPlanAt).HasColumnName("scheduled_plan_at");
+        builder.Property(x => x.ScheduledPlanSetAt).HasColumnName("scheduled_plan_set_at");
+        builder.Property(x => x.ProviderScheduleId).HasColumnName("provider_schedule_id").HasMaxLength(255);
         builder.Property(x => x.ProviderSubscriptionId).HasColumnName("provider_subscription_id").HasMaxLength(255);
         builder.Property(x => x.LastAppliedProviderCreatedAt).HasColumnName("last_applied_provider_created_at");
         builder.Property(x => x.LastAppliedProviderEventId).HasColumnName("last_applied_provider_event_id").HasMaxLength(256);

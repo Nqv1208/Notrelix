@@ -3,7 +3,7 @@ using Notrelix.Application.Features.Billing.Provider;
 namespace Notrelix.Application.Features.Billing.Subscriptions;
 
 /// <summary>A subscription of a closed account that the provider would still renew.</summary>
-public sealed record RenewingClosedSubscription(Guid SubscriptionId, string ProviderSubscriptionId);
+public sealed record RenewingClosedSubscription(Guid SubscriptionId, string ProviderSubscriptionId, string? ProviderScheduleId = null);
 
 public interface IBillingAccountClosureStore
 {
@@ -28,7 +28,7 @@ public sealed class BillingAccountClosureRunner(
             // Setting the flag is the same however often it is asked, so each request has its own key: one key per closure would
             // answer from the provider's memory after the flag was taken back and change nothing.
             var result = await provider.SetCancelAtPeriodEndAsync(
-                new SetProviderCancellation($"billing-account-closed:{Guid.NewGuid():D}", item.ProviderSubscriptionId, true),
+                new SetProviderCancellation($"billing-account-closed:{Guid.NewGuid():D}", item.ProviderSubscriptionId, true, item.ProviderScheduleId),
                 cancellationToken);
             if (result.Succeeded)
             {

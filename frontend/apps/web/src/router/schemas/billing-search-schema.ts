@@ -9,6 +9,8 @@ import { z } from "zod";
 export const billingSearchSchema = z.object({
   view: z.enum(["compare", "invoices", "downgrade"]).optional(),
   invoice: z.string().optional(),
+  /** The lower plan the `downgrade` page is about. */
+  plan: z.string().max(64).optional(),
   /** The way back from the provider's hosted checkout (`success` or `canceled`). */
   checkout: z.enum(["success", "canceled"]).optional().catch(undefined),
   /** The provider's hosted card page sends the person back with how it ended and the setup to confirm. */
