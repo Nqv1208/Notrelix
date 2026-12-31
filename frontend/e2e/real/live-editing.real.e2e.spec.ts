@@ -81,8 +81,7 @@ test("two people write one page at once: both keep their words, see each other's
   // The block rows, which search, versions and export read, show the same words.
   await expect
     .poll(
-      async () =>
-        JSON.stringify(await apiRead(page, `/pages/${docId}/blocks`)),
+      async () => JSON.stringify(await apiRead(page, `/pages/${docId}/blocks`)),
       { timeout: 30_000 },
     )
     .toContain("One Alpha Bravo Two");

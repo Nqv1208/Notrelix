@@ -100,7 +100,8 @@ export function useCollabSession(input: {
         if (inputRef.current.canEdit && !inputRef.current.isLive)
           await api.enable(pageId).catch(() => undefined);
         ticket = await api.ticket(pageId);
-        if (!ticket?.ticket || !ticket.webSocketUrl) throw new Error("no ticket");
+        if (!ticket?.ticket || !ticket.webSocketUrl)
+          throw new Error("no ticket");
       } catch {
         if (!stopped)
           setStatus(inputRef.current.isLive ? "unavailable" : "classic");

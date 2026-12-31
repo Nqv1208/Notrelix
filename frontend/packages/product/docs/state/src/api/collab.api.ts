@@ -21,11 +21,7 @@ export function createCollabApi(
       await api.post(`${page(pageId)}/collab/enable`, {}, quiet);
     },
     async ticket(pageId: string): Promise<CollabTicket> {
-      return api.post<CollabTicket>(
-        `${page(pageId)}/collab-ticket`,
-        {},
-        quiet,
-      );
+      return api.post<CollabTicket>(`${page(pageId)}/collab-ticket`, {}, quiet);
     },
   };
 }
