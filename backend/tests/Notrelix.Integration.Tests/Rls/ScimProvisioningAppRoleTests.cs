@@ -218,6 +218,19 @@ public sealed class ScimProvisioningAppRoleTests : IAsyncLifetime
         (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
     }
 
+    /// <summary>Removed from the Account by hand, but still in a workspace: the directory's word ends that too.</summary>
+    [Fact]
+    public async Task ADeactivation_EndsWorkspaceAccessLeftBehindARemovedMembership()
+    {
+        var id = (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Body.GetProperty("id").GetString()!;
+        await ScalarAsync("UPDATE account.account_members m SET status = 'Removed' FROM identity.users u WHERE u.id = m.user_id AND u.normalized_email = 'ann@acme.com'");
+
+        (await SetActiveAsync(_tokenA, id, false)).Status.Should().Be(HttpStatusCode.OK);
+
+        (await MemberAsync(_a.AccountId, "ann@acme.com")).Should().Be("Member:Removed");
+        (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
+    }
+
     /// <summary>A directory renames its own people only while they belong to no other organization.</summary>
     [Fact]
     public async Task ADirectory_CannotRenameSomebodyWhoMovedToAnotherOrganization()
