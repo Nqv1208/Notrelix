@@ -38,6 +38,7 @@ export function mapPage(dto: PageDtoApi): Page {
       typeof dto.version === "number" && dto.version > 0 ? dto.version : null,
     spaceId: dto.spaceId ?? null,
     ...(typeof dto.canEdit === "boolean" ? { canEdit: dto.canEdit } : {}),
+    ...(dto.editMode === "live" ? { editMode: "live" as const } : {}),
     ...(dto.trashedAt ? { trashedAt: dto.trashedAt } : {}),
     ...(typeof dto.canRestore === "boolean"
       ? { canRestore: dto.canRestore }

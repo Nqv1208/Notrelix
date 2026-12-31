@@ -76,6 +76,10 @@ services:
       Smtp__EnableSsl: "false"
       Smtp__FromEmail: no-reply@notrelix.test
       ASPNETCORE_URLS: http://+:8000
+      # Live co-editing is off for the other specs, which prove the classic save path. REAL_E2E_COLLAB=1 turns
+      # it on with its sidecar (live-editing.real.e2e.spec.ts).
+      Collab__Enabled: ${REAL_E2E_COLLAB_ENABLED:-false}
+      Collab__WebSocketUrl: ws://127.0.0.1:28123/collab
       ConnectionStrings__NotrelixDb: Host=postgres;Port=5432;Database=notrelix_real_e2e;Username=notrelix_app;Password=${REAL_E2E_APP_DB_PASSWORD:-real-e2e-app-password}
       ConnectionStrings__NotrelixWorkerDb: Host=postgres;Port=5432;Database=notrelix_real_e2e;Username=notrelix_worker;Password=${REAL_E2E_WORKER_DB_PASSWORD:-real-e2e-worker-password}
       ConnectionStrings__NotrelixMigrationDb: Host=postgres;Port=5432;Database=notrelix_real_e2e;Username=postgres;Password=${REAL_E2E_POSTGRES_PASSWORD:-real-e2e-postgres-password}
@@ -125,6 +129,10 @@ services:
       - --project
       - src/Notrelix.API/Notrelix.API.csproj
       - --no-launch-profile
+
+  backend-collab:
+    container_name: notrelix-fe-real-e2e-collab
+    restart: "no"
 
 volumes:
   real_e2e_postgres_init:
