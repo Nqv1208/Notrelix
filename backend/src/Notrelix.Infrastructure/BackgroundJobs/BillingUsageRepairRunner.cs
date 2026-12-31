@@ -46,8 +46,8 @@ public sealed class BillingUsageRepairRunner(
                 foreach (var difference in differences)
                 {
                     logger.LogWarning(
-                        "Usage of {Metric} in workspace {WorkspaceId} of account {AccountId} was {Stored}; its source says {Expected}. Corrected.",
-                        difference.Metric, difference.WorkspaceId, accountId, difference.Stored, difference.Expected);
+                        "Usage of {Metric} in workspace {WorkspaceId} was {Stored}; its source says {Expected}. Corrected.",
+                        difference.Metric, difference.WorkspaceId, difference.Stored, difference.Expected);
                 }
 
                 corrected += differences.Count;
@@ -58,7 +58,7 @@ public sealed class BillingUsageRepairRunner(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "The usage of account {AccountId} could not be checked", accountId);
+                logger.LogError("The usage of one account could not be checked ({ExceptionType})", ex.GetType().Name);
             }
         }
 

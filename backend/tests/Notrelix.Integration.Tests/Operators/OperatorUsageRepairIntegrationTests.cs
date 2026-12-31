@@ -107,15 +107,38 @@ public sealed class OperatorUsageRepairIntegrationTests : IAsyncLifetime
 
         first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
         again.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcome").GetString().Should().Be("Repeated");
         (await TotalAsync()).Should().Be(1);
         (await LedgerRowsAsync()).Should().Be(3, "the original stays and one row compensates it");
         (await ScalarAsync<decimal>("SELECT sum(delta) FROM billing.feature_usage_ledger")).Should().Be(1);
-        (await ScalarAsync<long>("SELECT count(*) FROM operators.operator_audit WHERE action = 'usage.correct'")).Should().BeGreaterThan(0);
+        (await ScalarAsync<long>("SELECT count(*) FROM operators.operator_audit WHERE action = 'usage.correct'")).Should().Be(1);
 
+        (await op.PostAsJsonAsync(Url("corrections"), body with { quantity = 5 }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict, "the operation id belongs to another correction");
         (await op.PostAsJsonAsync(Url("corrections"), body with { executionId = Guid.NewGuid(), operationId = Guid.NewGuid() }))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await op.PostAsJsonAsync(Url("corrections"), body with { reason = " ", operationId = Guid.NewGuid() }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task AReasonTheAuditRefuses_ChangesNothing()
+    {
+        var execution = await RecordRunAsync();
+        await ScalarAsync<int>("UPDATE billing.usage_metrics SET current_value = 9 RETURNING current_value");
+        using var op = await OperatorAsync();
+        var reason = new string('x', 501);
+
+        var correction = await op.PostAsJsonAsync(
+            Url("corrections"), new { executionId = execution, quantity = 0, reason, operationId = Guid.NewGuid() });
+        var repair = await op.PostAsJsonAsync(Url("repair"), new { reason });
+
+        correction.IsSuccessStatusCode.Should().BeFalse();
+        ((int)correction.StatusCode).Should().BeLessThan(500);
+        repair.IsSuccessStatusCode.Should().BeFalse();
+        ((int)repair.StatusCode).Should().BeLessThan(500);
+        (await TotalAsync()).Should().Be(9);
+        (await LedgerRowsAsync()).Should().Be(1);
     }
 
     [Fact]
