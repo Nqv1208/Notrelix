@@ -6,11 +6,14 @@ import type { CollabConfig } from "./config";
 import type { DotnetApi } from "./dotnet";
 import { ConnectionGuard, LIMITS, MSG_NOOP, messageTypeOffset } from "./limits";
 import { loadPage, Semaphore } from "./loader";
+import { renameBlockIds, wireBlocksOf } from "./schema";
 import type { Logger } from "./log";
 import type { Metrics } from "./metrics";
 import { PageSync } from "./page-sync";
 
 export const WS_PATH = "/collab";
+/** Origin of changes read back from the store: already stored, never appended again. */
+const STORED = "stored";
 const LOAD_CONCURRENCY = 20;
 
 interface Ctx {
@@ -77,6 +80,11 @@ export function createCollabServer(deps: CollabServerDeps) {
         metrics.count("authFailures", { reason: "schema-skew" });
         throw refusal("reload");
       }
+      const open = pages.get(documentName);
+      if (open && auth.epoch > open.sync.epoch) {
+        closeDocument(documentName, 4409, "reload");
+        throw refusal("reload");
+      }
       connectionConfig.readOnly = auth.mode === "view";
       const ctx: Ctx = {
         userId: auth.userId,
@@ -125,6 +133,27 @@ export function createCollabServer(deps: CollabServerDeps) {
           log,
           actingUser: () => ctx.userId,
           snapshotState: () => Y.encodeStateAsUpdate(document),
+          editors: () =>
+            [...document.connections.keys()]
+              .filter((c) => !c.readOnly)
+              .map((c) => (c.context as Ctx).userId),
+          readers: () =>
+            [...document.connections.keys()].map(
+              (c) => (c.context as Ctx).userId,
+            ),
+          rename: (refused) =>
+            renameBlockIds(document, refused, {
+              source: "local",
+              context: STORED,
+            }),
+          applyStored: (update) =>
+            Y.applyUpdate(document, update, {
+              source: "local",
+              context: STORED,
+            }),
+          blocks: () => wireBlocksOf(document),
+          projectedSeq: loaded.projectedSeq,
+          projectIntervalMs: config.projectIntervalMs,
           flushIntervalMs: config.flushIntervalMs,
           onEpochMismatch: () => closeDocument(documentName, 4409, "reload"),
           onTooLarge: () =>
@@ -211,10 +240,14 @@ export function createCollabServer(deps: CollabServerDeps) {
       });
     },
 
-    async onChange({ documentName, update, context }) {
+    async onChange({ documentName, update, context, transactionOrigin }) {
       const entry = pages.get(documentName);
       if (!entry) return;
       entry.bytes += update.length;
+      if (
+        (transactionOrigin as { context?: unknown } | null)?.context === STORED
+      )
+        return;
       entry.sync.record(update, (context as Ctx | undefined)?.userId);
     },
 
@@ -258,6 +291,11 @@ export function createCollabServer(deps: CollabServerDeps) {
     api,
     metrics,
     log,
+    onEpoch: (pageId, epoch) => {
+      const open = pages.get(pageId);
+      if (open && epoch > open.sync.epoch)
+        closeDocument(pageId, 4409, "reload");
+    },
   });
 
   metrics.bindGauges({

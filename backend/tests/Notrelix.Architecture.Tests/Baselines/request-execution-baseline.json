@@ -6150,6 +6150,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument.ProjectCollabDocumentCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument.ProjectCollabDocumentCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Documents.Collab.Commands.StoreCollabSnapshot.StoreCollabSnapshotCommand",
     "kind": "Command",
     "principalMarkers": [

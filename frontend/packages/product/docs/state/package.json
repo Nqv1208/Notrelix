@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./query/keys": "./src/query/keys.ts"
+    "./query/keys": "./src/query/keys.ts",
+    "./block-mapper": "./src/model/block.mapper.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules dist",

@@ -3,6 +3,8 @@ using Notrelix.Application.Features.Documents.Abstractions;
 using Notrelix.Application.Features.Documents.Blocks.Services;
 using Notrelix.Domain.Documents.Rules;
 
+using Notrelix.Application.Features.Documents.Collab.Services;
+
 namespace Notrelix.Application.Features.Documents.Blocks.Commands.DeleteBlock;
 
 /// <summary>
@@ -22,8 +24,10 @@ public class DeleteBlockCommandHandler : IRequestHandler<DeleteBlockCommand, Res
     private readonly IPageBlockWriteLock _writeLock;
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
-    public DeleteBlockCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider)
+    private readonly LivePageRows _live;
+    public DeleteBlockCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, LivePageRows live)
     {
+        _live = live;
         _context = context;
         _writeLock = writeLock;
         _currentUser = currentUser;
@@ -36,6 +40,7 @@ public class DeleteBlockCommandHandler : IRequestHandler<DeleteBlockCommand, Res
         var page = await _context.Pages.FirstOrDefaultAsync(p => p.Id == request.PageId && p.DeletedAt == null, ct)
             ?? throw new NotFoundException(nameof(Page), request.PageId);
         PageRules.EnsureCanEdit(page.Status);
+        await _live.EnsureClassicWriteAsync(page, _currentUser.UserId, _dateTimeProvider.UtcNow, ct);
 
         var live = await _context.Blocks
             .Where(b => b.PageId == request.PageId && b.DeletedAt == null)

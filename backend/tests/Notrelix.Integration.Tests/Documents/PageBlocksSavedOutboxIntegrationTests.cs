@@ -135,7 +135,7 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
     public async Task ASave_CapturesOneAutomaticEntry_ThenNothingInsideTenMinutes_ThenOneMoreAfter()
     {
         var clock = new FixedClock(T0);
-        var created = await InRequestAsync((c, r) => new CreateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), r, clock)
+        var created = await InRequestAsync((c, r) => new CreateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), r, clock, ClassicPagesOnly.Rows)
             .Handle(new CreateBlockCommand(_pageId, null, "paragraph", Text("draft"), null, null, null), default));
         _saved.Should().ContainSingle();
 
@@ -144,7 +144,7 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
         await DeliverVersionAsync(_saved[0]);
         (await AutomaticEntriesAsync()).Should().HaveCount(1, "a repeated delivery finds the content equal to the newest entry");
 
-        await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new FakeCurrentUser { UserId = _userId }, clock)
+        await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), new FakeCurrentUser { UserId = _userId }, clock, ClassicPagesOnly.Rows)
             .Handle(new UpdateBlockCommand(_pageId, created.Data.Id, null, Text("draft, edited"), null, created.Data.Version), default));
         _saved.Should().HaveCount(2);
         await DeliverVersionAsync(_saved[1]);
@@ -161,7 +161,7 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
     public async Task EachChangingSave_StagesOnePageBlocksSaved_AndANoOpSave_StagesNone()
     {
         var clock = new FixedClock(T0);
-        CreateBlockCommandHandler Create(ApplicationDbContext c, FakeCurrentRequestContext r) => new(c, new PostgresPageBlockWriteLock(c), r, clock);
+        CreateBlockCommandHandler Create(ApplicationDbContext c, FakeCurrentRequestContext r) => new(c, new PostgresPageBlockWriteLock(c), r, clock, ClassicPagesOnly.Rows);
 
         var first = await InRequestAsync((c, r) => Create(c, r).Handle(new CreateBlockCommand(_pageId, null, "paragraph", Text("one"), null, null, null), default));
         first.Succeeded.Should().BeTrue(string.Join("; ", first.Errors));
@@ -170,18 +170,18 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
         var second = await InRequestAsync((c, r) => Create(c, r).Handle(new CreateBlockCommand(_pageId, null, "paragraph", Text("two"), null, first.Data.Id, null), default));
         (await StagedAsync()).Should().Be(2);
 
-        var edited = await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new FakeCurrentUser { UserId = _userId }, clock)
+        var edited = await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), new FakeCurrentUser { UserId = _userId }, clock, ClassicPagesOnly.Rows)
             .Handle(new UpdateBlockCommand(_pageId, first.Data.Id, null, Text("one, edited"), null, first.Data.Version), default));
         edited.Succeeded.Should().BeTrue(string.Join("; ", edited.Errors));
         (await StagedAsync()).Should().Be(3, "an edit is a change");
 
-        var same = await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new FakeCurrentUser { UserId = _userId }, clock)
+        var same = await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), new FakeCurrentUser { UserId = _userId }, clock, ClassicPagesOnly.Rows)
             .Handle(new UpdateBlockCommand(_pageId, first.Data.Id, null, Text("one, edited"), null, edited.Data.Version), default));
         same.Succeeded.Should().BeTrue(string.Join("; ", same.Errors));
         (await StagedAsync()).Should().Be(3, "saving the same text changes nothing and announces nothing");
 
         // Move the second block before the first: a reorder is a block save too.
-        var reordered = await InRequestAsync((c, r) => new ReorderBlocksCommandHandler(c, new PostgresPageBlockWriteLock(c), r, clock)
+        var reordered = await InRequestAsync((c, r) => new ReorderBlocksCommandHandler(c, new PostgresPageBlockWriteLock(c), r, clock, ClassicPagesOnly.Rows)
             .Handle(new ReorderBlocksCommand(_pageId, [new ReorderBlockItem(second.Data.Id, second.Data.Version, null, null, first.Data.Id, null)]), default));
         reordered.Succeeded.Should().BeTrue(string.Join("; ", reordered.Errors));
         (await StagedAsync()).Should().Be(4, "a reorder that moves a block announces one save");
