@@ -620,7 +620,17 @@ public static class ConsumerRegistrySetup
                 Maturity = ConsumerMaturity.Implemented
             },
 
-            // ── Billing (1) ──────────────────────────────────────────────
+            // ── Billing (2) ──────────────────────────────────────────────
+            new ConsumerDefinition
+            {
+                ConsumerName = "AutomationRunUsageConsumer",
+                EventName = "automation.execution-succeeded",
+                EventVersion = 1,
+                EndpointName = "notrelix-billing-automation-run-usage-v1",
+                BoundedContext = "Billing",
+                Description = "Counts one metered run for each successful automation execution",
+                Maturity = ConsumerMaturity.Implemented
+            },
             new ConsumerDefinition
             {
                 ConsumerName = "SubscriptionChangedConsumer",

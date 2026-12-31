@@ -10,6 +10,7 @@
  * and what the producer serves (real contracts, not gaps):
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
+ *   Billing.Usage.Get         — GET    /workspaces/:workspaceId/billing/usage
  *   Billing.Managers.List     — GET    /workspaces/:workspaceId/billing/managers
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
  *   Billing.Subscription.PreviewEnd — GET /workspaces/:workspaceId/billing/subscription/end-preview
@@ -828,6 +829,32 @@ export const billingOperations = [
         planName: "Pro",
         trialEndsAt: store.billing.trialEndsAt,
         alreadyStarted: false,
+      });
+    },
+  }),
+
+  defineMockOperation<Ws, never, unknown>({
+    id: "billing.usage",
+    contract: { kind: "openapi", operationId: "Billing.Usage.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/usage",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      return ok({
+        periodStart: "2026-12-01T00:00:00Z",
+        periodEnd: "2027-01-01T00:00:00Z",
+        runs: WORKSPACES.reduce((sum, workspace) => sum + workspace.runs, 0),
+        workspaces: WORKSPACES.map((workspace) => ({
+          workspaceId: workspace.id,
+          name: workspace.name,
+          workspaceCount: 1,
+          used: workspace.runs,
+          memberCount: workspace.seats,
+          storageBytes: 0,
+        })),
       });
     },
   }),

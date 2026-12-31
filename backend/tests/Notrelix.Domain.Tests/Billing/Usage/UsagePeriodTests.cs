@@ -54,4 +54,23 @@ public class UsagePeriodTests
 
         p1.Should().NotBe(p2);
     }
+
+    private static DateTimeOffset At(int year, int month, int day, int hour = 0) => new(year, month, day, hour, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Counting_AnOpenMonthTakesItsOwnFact() =>
+        UsagePeriod.Counting(At(2026, 12, 1), At(2026, 12, 31, 23)).Start.Should().Be(At(2026, 12, 1));
+
+    [Fact]
+    public void Counting_AFactThatArrivesAfterItsMonthEndedGoesToTheOpenMonth()
+    {
+        var period = UsagePeriod.Counting(At(2026, 12, 31, 23), At(2027, 1, 1));
+
+        period.Start.Should().Be(At(2027, 1, 1));
+        period.End.Should().Be(At(2027, 2, 1));
+    }
+
+    [Fact]
+    public void MonthOf_ReadsTheMonthInUtc() =>
+        UsagePeriod.MonthOf(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.FromHours(7))).Start.Should().Be(At(2026, 12, 1));
 }

@@ -3150,6 +3150,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
 
+                    b.Property<DateTimeOffset?>("PeriodStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("period_start");
+
                     b.Property<string>("ReferenceResource")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
