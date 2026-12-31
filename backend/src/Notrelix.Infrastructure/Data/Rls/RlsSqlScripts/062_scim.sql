@@ -319,6 +319,9 @@ BEGIN
     ELSE
         UPDATE workspace.workspace_members m SET role = p_role, status = 'Active', updated_at = p_now, version = m.version + 1
          WHERE m.workspace_id = p_workspace AND m.user_id = p_user;
+        -- The person comes back as a plain Member or Viewer: a custom role they held before does not come back with them.
+        DELETE FROM governance.member_role_assignments a
+         WHERE a.account_id = v_account AND a.workspace_id = p_workspace AND a.member_id = p_user;
     END IF;
 
     UPDATE authz.access_grants g

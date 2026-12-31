@@ -231,6 +231,25 @@ public sealed class ScimProvisioningAppRoleTests : IAsyncLifetime
         (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
     }
 
+    /// <summary>Suspended by an administrator with a custom role, then let back in by the directory: the role stays gone.</summary>
+    [Fact]
+    public async Task AReactivation_DoesNotBringACustomRoleBack()
+    {
+        var id = (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Body.GetProperty("id").GetString()!;
+        await SetActiveAsync(_tokenA, id, false);
+        await ScalarAsync("""
+            INSERT INTO governance.member_role_assignments (id, account_id, workspace_id, member_id, custom_role_id, assigned_at)
+            SELECT gen_random_uuid(), m.account_id, m.workspace_id, m.user_id, gen_random_uuid(), now()
+              FROM workspace.workspace_members m JOIN identity.users u ON u.id = m.user_id
+             WHERE u.normalized_email = 'ann@acme.com' AND m.workspace_id = @w
+            """, ("w", _a.WorkspaceId));
+
+        (await SetActiveAsync(_tokenA, id, true)).Status.Should().Be(HttpStatusCode.OK);
+
+        (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Active");
+        (await ScalarAsync("SELECT count(*) FROM governance.member_role_assignments WHERE workspace_id = @w", ("w", _a.WorkspaceId))).Should().Be("0");
+    }
+
     /// <summary>A directory renames its own people only while they belong to no other organization.</summary>
     [Fact]
     public async Task ADirectory_CannotRenameSomebodyWhoMovedToAnotherOrganization()
