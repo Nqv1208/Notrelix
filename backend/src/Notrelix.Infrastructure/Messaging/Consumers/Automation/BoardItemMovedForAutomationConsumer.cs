@@ -39,6 +39,7 @@ public sealed class BoardItemCreatedAutomationConsumer
         _evaluator = evaluator;
     }
 
+    // An import brings work that already happened; no rule runs on it (UC-WM-B32).
     public Task Consume(ConsumeContext<BoardItemCreatedIntegrationEventV2> context) =>
-        _evaluator.ExecuteAsync(context.Message, context.CancellationToken);
+        context.Message.IsImport ? Task.CompletedTask : _evaluator.ExecuteAsync(context.Message, context.CancellationToken);
 }

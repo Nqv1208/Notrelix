@@ -201,6 +201,10 @@ public static class BackgroundJobsRegistration
         services.AddScoped<IntegrationTokenRefreshSweeper>();
         AddWorker<IntegrationTokenRefreshService>();
 
+        // Integrations: item edits are sent to the GitHub issues they mirror.
+        services.AddScoped<RepositoryIssuePushSweeper>();
+        AddWorker<RepositoryIssuePushService>();
+
         // Integrations: send again the webhook deliveries whose receiver's Retry-After wait has ended.
         services.AddOptions<IntegrationWebhookRetryOptions>()
             .Bind(configuration.GetSection(IntegrationWebhookRetryOptions.SectionName))

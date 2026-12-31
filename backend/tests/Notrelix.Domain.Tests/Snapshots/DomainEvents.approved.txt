@@ -843,6 +843,7 @@ work-management.board-item-completed|2|Notrelix.Domain.WorkManagement.Items.Even
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|BoardId|System.Guid|False
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|CreatedBy|System.Guid|False
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|GroupId|System.Guid|False
+work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|IsImport|System.Boolean|False
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|ItemId|System.Guid|False
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|ItemLevel|System.Int32|False
 work-management.board-item-created|2|Notrelix.Domain.WorkManagement.Items.Events.BoardItemCreatedDomainEvent|Workspace|Name|System.String|False

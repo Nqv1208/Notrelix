@@ -5124,6 +5124,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createIntegrationsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Repositories.SetSync",
+    operationId: "Integrations.Repositories.SetSync",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Repositories.Import",
+    operationId: "Integrations.Repositories.Import",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
     capability: "Integrations.Calendar.Connect",
     operationId: "Integrations.Calendar.Connect",
     mutation: true,

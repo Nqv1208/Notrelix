@@ -86,6 +86,12 @@ export interface RepositoryLink {
   /** False when the connection behind it can no longer run. */
   readonly listening: boolean;
   readonly events: readonly string[];
+  readonly boardId: string | null;
+  readonly syncStoppedReason: string | null;
+  readonly importing: boolean;
+  readonly importedCount: number;
+  readonly importError: string | null;
+  readonly importFinishedAt: string | null;
 }
 
 const repositories = (workspaceId: string) =>
@@ -252,6 +258,26 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
         ...QUIET,
         idempotencyKey: crypto.randomUUID(),
       });
+    },
+    /** Null turns issue sync off. */
+    setRepositorySync(
+      workspaceId: string,
+      repositoryId: string,
+      boardId: string | null,
+    ) {
+      return api.put<RepositoryLink>(
+        `${repositories(workspaceId)}/${encodeURIComponent(repositoryId)}/sync`,
+        { boardId },
+        QUIET,
+      );
+    },
+    /** Imports the repository's issues into its board, in the background. */
+    importRepositoryIssues(workspaceId: string, repositoryId: string) {
+      return api.post<RepositoryLink>(
+        `${repositories(workspaceId)}/${encodeURIComponent(repositoryId)}/import`,
+        {},
+        { ...QUIET, idempotencyKey: crypto.randomUUID() },
+      );
     },
     unlinkRepository(workspaceId: string, repositoryId: string) {
       return api.delete<void>(

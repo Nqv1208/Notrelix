@@ -190,6 +190,17 @@ public class BoardItem : SoftDeletableAggregateRoot, IWorkspaceScoped
         return item;
     }
 
+    /// <summary>
+    /// An item brought in from elsewhere is announced as created, flagged as an import, and as nothing else: the facts its
+    /// defaults and completion raised are dropped, so no rule runs on it and nobody is told. Call before it is saved.
+    /// </summary>
+    public void AnnounceAsImported()
+    {
+        var created = DomainEvents.OfType<BoardItemCreatedDomainEvent>().Single();
+        ((IHasDomainEvents)this).ClearDomainEvents();
+        RaiseDomainEvent(created with { IsImport = true });
+    }
+
     public void Rename(string name, Guid updatedBy, DateTimeOffset updatedAt)
     {
         EnsureNotDeleted();

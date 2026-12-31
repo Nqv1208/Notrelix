@@ -826,6 +826,11 @@
           "nullable": false
         },
         {
+          "name": "isImport",
+          "type": "bool",
+          "nullable": false
+        },
+        {
           "name": "eventId",
           "type": "Guid",
           "nullable": false

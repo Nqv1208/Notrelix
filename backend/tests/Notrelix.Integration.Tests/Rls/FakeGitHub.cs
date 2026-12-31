@@ -28,6 +28,12 @@ internal sealed class FakeGitHub : IAsyncDisposable
     public string? HookUrl { get; private set; }
     public string? HookSecret { get; private set; }
 
+    /// <summary>What the issue list answers.</summary>
+    public string ListedIssues { get; set; } = "[]";
+
+    /// <summary>Every issue write received, as "number body".</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> IssueWrites { get; } = new();
+
     public IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>
     {
         ["Integrations:GitHub:ClientId"] = "test-client",
@@ -69,6 +75,15 @@ internal sealed class FakeGitHub : IAsyncDisposable
             HookSecret = config.GetProperty("secret").GetString();
             return (201, """{"id":7}""");
         }
+
+        if (path.StartsWith("/repos/octo/app/issues/", StringComparison.Ordinal) && method == "PATCH")
+        {
+            IssueWrites.Enqueue($"{path[(path.LastIndexOf('/') + 1)..]} {body}");
+            return (200, $$"""{"updated_at":"{{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}}"}""");
+        }
+
+        if (path == "/repos/octo/app/issues" && method == "GET")
+            return (200, ListedIssues);
 
         return (404, "{}");
     }

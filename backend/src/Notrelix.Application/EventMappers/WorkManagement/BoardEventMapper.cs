@@ -113,7 +113,8 @@ public sealed class BoardEventMapper :
             CorrelationId: domainEvent.EventId,
             ActorUserId: domainEvent.CreatedBy,
             CausationId: null,
-            OccurredAt: domainEvent.OccurredAt
+            OccurredAt: domainEvent.OccurredAt,
+            IsImport: domainEvent.IsImport
         );
     }
 

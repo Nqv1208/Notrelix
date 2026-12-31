@@ -5,6 +5,8 @@ using Notrelix.API.RateLimiting;
 using Notrelix.Application.Features.Integrations.Repositories;
 using Notrelix.Application.Features.Integrations.Repositories.Commands.LinkRepository;
 using Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook;
+using Notrelix.Application.Features.Integrations.Repositories.Commands.SetRepositorySync;
+using Notrelix.Application.Features.Integrations.Repositories.Commands.StartRepositoryImport;
 using Notrelix.Application.Features.Integrations.Repositories.Commands.UnlinkRepository;
 using Notrelix.Application.Features.Integrations.Repositories.Queries.ListRepositoryLinks;
 
@@ -13,6 +15,7 @@ namespace Notrelix.API.Endpoints.Integrations.Connections;
 public static class RepositoryEndpoints
 {
     public sealed record LinkRepositoryRequest(Guid ConnectionId, string Repository);
+    public sealed record SetRepositorySyncRequest(Guid? BoardId);
 
     public static IEndpointRouteBuilder AddRepositoryEndpoints(this IEndpointRouteBuilder app)
     {
@@ -37,6 +40,19 @@ public static class RepositoryEndpoints
             })
             .WithName("Integrations.Repositories.Link")
             .WithSummary("Listen to a repository of the connected GitHub account and register its webhook")
+            .Produces<RepositoryLinkDto>();
+
+        group.MapResourcePut("/{repositoryId:guid}/sync", async (
+                Guid workspaceId, Guid repositoryId, SetRepositorySyncRequest body, ISender sender) =>
+                (await sender.Send(new SetRepositorySyncCommand(workspaceId, repositoryId, body.BoardId))).ToApiResult())
+            .WithName("Integrations.Repositories.SetSync")
+            .WithSummary("Choose the board that mirrors the repository's issues, or turn issue sync off")
+            .Produces<RepositoryLinkDto>();
+
+        group.MapResourcePost("/{repositoryId:guid}/import", async (Guid workspaceId, Guid repositoryId, ISender sender) =>
+                (await sender.Send(new StartRepositoryImportCommand(workspaceId, repositoryId))).ToApiResult())
+            .WithName("Integrations.Repositories.Import")
+            .WithSummary("Import the repository's issues into its board; an issue that already has an item is skipped")
             .Produces<RepositoryLinkDto>();
 
         group.MapResourceDelete("/{repositoryId:guid}", async (Guid workspaceId, Guid repositoryId, ISender sender) =>
