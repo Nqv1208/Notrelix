@@ -154,6 +154,8 @@ describe("block rows follow the shared document", () => {
 
     // The second instance reads the first one's log before it writes rows.
     expect(await until(() => projected().includes("one seed two"))).toBe(true);
-    expect(await until(() => String(text(b.doc)) === "one seed two")).toBe(true);
+    expect(await until(() => String(text(b.doc)) === "one seed two")).toBe(
+      true,
+    );
   });
 });
