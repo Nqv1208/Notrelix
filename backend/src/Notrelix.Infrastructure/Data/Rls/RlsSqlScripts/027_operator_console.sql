@@ -136,8 +136,15 @@ END $$;
 
 -- A change the operator makes to an account's billing also shows in that account's history; the operator only adds rows, and
 -- only as the operator, never in the name of a person.
-SELECT ops.create_policy('account', 'account_admin_changes', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL,
-    'actor_user_id IS NULL AND actor_source = ''Operator''');
+-- A database that is still being upgraded has no such column yet; until it does the operator may add nothing here.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'account' AND table_name = 'account_admin_changes' AND column_name = 'actor_source') THEN
+        PERFORM ops.create_policy('account', 'account_admin_changes', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL,
+            'actor_user_id IS NULL AND actor_source = ''Operator''');
+    END IF;
+END $$;
 
 -- Existing tables: add the operator's policies next to the tenant ones (the earlier scripts drop and recreate
 -- every policy of these tables, so this script, applied last, restores them).
