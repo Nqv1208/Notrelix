@@ -302,6 +302,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Accounts.Operator.OperatorAccountService>();
         services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorPlanCatalogService>();
         services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorAccountBillingService>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorInvoiceService>();
         services.AddScoped<Notrelix.Application.Features.Billing.Operator.OperatorSalesRequestService>();
 
         // Producer-owned public capability surface (Billing)

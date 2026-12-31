@@ -7,4 +7,6 @@ namespace Notrelix.Application.Features.Billing.Abstractions;
 public interface IOperatorBillingHistory
 {
     void Record(Guid accountId, string summary, DateTimeOffset at);
+
+    void RecordInvoiceChange(Guid accountId, string summary, DateTimeOffset at);
 }

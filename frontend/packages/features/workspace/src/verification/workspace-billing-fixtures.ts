@@ -324,6 +324,7 @@ export const INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
     },
   ],
   linesTruncated: false,
+  creditedAmount: 0,
 };
 
 export const OPEN_INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {

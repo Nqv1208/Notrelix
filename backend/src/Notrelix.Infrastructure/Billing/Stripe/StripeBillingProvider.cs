@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -18,7 +19,9 @@ internal sealed class StripeBillingProvider(
     IHttpClientFactory httpClients,
     IOptionsMonitor<StripeBillingOptions> options,
     IOptions<FrontendOptions> frontend,
-    ILogger<StripeBillingProvider> logger) : IBillingProvider, IBillingInvoiceProvider, IBillingSubscriptionProvider
+    ILogger<StripeBillingProvider> logger)
+    : IBillingProvider, IBillingInvoiceProvider, IBillingSubscriptionProvider, IBillingCustomerDetailsProvider,
+    IBillingInvoiceCorrectionProvider
 {
     public const string HttpClientName = "notrelix-billing-stripe";
 
@@ -44,6 +47,92 @@ internal sealed class StripeBillingProvider(
                 ? new ProviderCustomer(customerId)
                 : null,
             cancellationToken);
+
+    public Task<BillingProviderResult<ProviderInvoiceState>> VoidInvoiceAsync(
+        string idempotencyKey, string providerInvoiceId, CancellationToken cancellationToken) =>
+        PostFormAsync(
+            "v1/invoices/" + Uri.EscapeDataString(providerInvoiceId) + "/void", idempotencyKey, "an invoice void", [],
+            root => root.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+                    && status.GetString() == "void"
+                ? new ProviderInvoiceState("void")
+                : null,
+            cancellationToken);
+
+    public Task<BillingProviderResult<ProviderCreditNotes>> ListCreditNotesAsync(
+        string providerInvoiceId, CancellationToken cancellationToken) =>
+        GetAsync(
+            "v1/credit_notes?limit=100&invoice=" + Uri.EscapeDataString(providerInvoiceId), "a credit note list",
+            root =>
+            {
+                // shortcut: one page of 100; an invoice with more credit notes reads as malformed and is refused.
+                if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array
+                    || (root.TryGetProperty("has_more", out var more) && more.ValueKind == JsonValueKind.True))
+                    return null;
+                var notes = data.EnumerateArray().Select(ReadCreditNote).ToList();
+                return notes.All(n => n is not null) ? new ProviderCreditNotes(notes!) : null;
+            },
+            cancellationToken);
+
+    public Task<BillingProviderResult<ProviderCreditNote>> CreateCreditNoteAsync(
+        CreateProviderCreditNote request, CancellationToken cancellationToken)
+    {
+        var amount = request.AmountMinor.ToString(CultureInfo.InvariantCulture);
+        return PostFormAsync(
+            "v1/credit_notes", request.IdempotencyKey, "a credit note",
+            [
+                new("invoice", request.ProviderInvoiceId),
+                new("amount", amount),
+                // A paid invoice needs to say where the money goes: to the customer's balance, never back to the card here.
+                new("credit_amount", amount),
+                new($"metadata[{BillingOperationTrace.MetadataKey}]", request.OperationId.ToString("D")),
+            ],
+            ReadCreditNote,
+            cancellationToken);
+    }
+
+    private static ProviderCreditNote? ReadCreditNote(JsonElement note) =>
+        note.ValueKind == JsonValueKind.Object
+        && note.TryGetProperty("amount", out var amount) && amount.ValueKind == JsonValueKind.Number && amount.TryGetInt64(out var minor)
+            ? new ProviderCreditNote(
+                minor,
+                note.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String && status.GetString() == "void",
+                note.TryGetProperty("metadata", out var metadata) && metadata.ValueKind == JsonValueKind.Object
+                && metadata.TryGetProperty(BillingOperationTrace.MetadataKey, out var id) && Guid.TryParse(id.GetString(), out var operation)
+                    ? operation
+                    : null)
+            : null;
+
+    public Task<BillingProviderResult<ProviderCustomer>> UpdateCustomerDetailsAsync(
+        UpdateProviderCustomerDetails request, CancellationToken cancellationToken)
+    {
+        var fields = request.Fields;
+        List<KeyValuePair<string, string>> form =
+        [
+            new("name", fields.Company),
+            new("email", fields.BillingEmail),
+            new("address[line1]", fields.AddressLine),
+            new("address[city]", fields.City),
+            new("address[country]", fields.Country),
+        ];
+        // The tax id is printed as entered, as a custom field: it makes no claim about tax. An empty value removes the field.
+        if (fields.TaxId is { } taxId)
+        {
+            form.Add(new("invoice_settings[custom_fields][0][name]", "Tax ID"));
+            form.Add(new("invoice_settings[custom_fields][0][value]", taxId));
+        }
+        else
+        {
+            form.Add(new("invoice_settings[custom_fields]", ""));
+        }
+
+        return PostFormAsync(
+            "v1/customers/" + Uri.EscapeDataString(request.ProviderCustomerId), request.IdempotencyKey, "a customer update", form,
+            root => root.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                    && id.GetString() == request.ProviderCustomerId
+                ? new ProviderCustomer(request.ProviderCustomerId)
+                : null,
+            cancellationToken);
+    }
 
     public Task<BillingProviderResult<ProviderHostedSession>> CreateCheckoutSessionAsync(
         CreateProviderCheckout request, CancellationToken cancellationToken)

@@ -59,7 +59,8 @@ public sealed record InvoiceDetailDto(
     string? BuyerName,
     string? BuyerTaxId,
     IReadOnlyList<InvoiceLineDto> Lines,
-    bool LinesTruncated);
+    bool LinesTruncated,
+    decimal CreditedAmount);
 
 internal static class InvoiceErrors
 {

@@ -38,7 +38,7 @@ public sealed class BillingTableIsolationRealRoleTests : IAsyncLifetime
     /// </summary>
     private static readonly string[] Others =
     [
-        "billing_events", "feature_usage_ledger", "sales_requests", "subscription_items", "usage_metric_history", "usage_metrics",
+        "billing_events", "feature_usage_ledger", "invoice_profiles", "sales_requests", "subscription_items", "usage_metric_history", "usage_metrics",
     ];
 
     private readonly AppRoleTestContainer _fixture;

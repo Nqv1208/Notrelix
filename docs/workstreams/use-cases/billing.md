@@ -56,9 +56,9 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
-| J | BIL-010 Billing administration | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
-| L | BIL-012 Invoice lifecycle | 6 | 1 | 0 | 0 | 0 | 4 | 1 |
+| L | BIL-012 Invoice lifecycle | 6 | 0 | 0 | 0 | 1 | 4 | 1 |
 | M | BIL-013 Payment lifecycle | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | BIL-015 Provider webhook verification | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **11** | **3** | **3** | **7** | **70** | **1** |
+| | **All** | **95** | **9** | **3** | **3** | **9** | **70** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -161,7 +161,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-J01 | Let account Owners and delegates view billing | J | Account Owner, delegate | Yes | Real | No | billing-plan | DONE | Account Owners and delegates only |
 | UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | DONE | Through a custom role; an account Owner decides |
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | Yes | Real | chi-xem | No | DONE | View-only page names the managers |
-| UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
+| UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Yes | Real | No | No | HARDENING | Not yet seen on a Stripe invoice; no artboard state |
 | UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Yes | No | No | No | DONE | Every billing request names its permission |
 | UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Yes | Real | tong-quan | Refusal only | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | DONE | Cards only; a bank transfer waits for invoicing |
@@ -172,7 +172,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-L02 | Open an invoice | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | The payment method and the buyer's address are not on the page (not stored) |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | Yes | Real | hoa-don | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-L04 | Issue an invoice for a charge | L | System | Yes | No | No | billing-payment | DONE | The provider issues the invoice; Billing records it |
-| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | DEFINED | Decision 2026-12-11 (register 14). Needs the operator route, the provider calls and a console action |
+| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Yes | Real | No | No | HARDENING | No void or credit run against Stripe |
 | UC-BIL-L06 | Show VAT and buyer tax data on invoices (enterprise baseline) | L | System | Part | Real | hoa-don | No | BLOCKED | Owner question: tax rate, registration and who issues the legal e-invoice |
 | UC-BIL-M01 | Pay an open invoice | M | Billing managers | Yes | Real | qua-han | billing-payment | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Yes | Real | hoa-don | billing-payment | DONE | No fact leaves the context yet (UC-BIL-U01) |
@@ -784,8 +784,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Validation error, success, conflict.
 - Rules: Product §18, §19 BIL-007; spec BILREQ053; enterprise baseline, Part 5.
 - Acceptance: Given a changed tax id, when saved, then new invoices carry it and old ones do not change.
-- Evidence: BE none (`BillingCustomer` entity) · FE `frontend/packages/features/workspace/src/web/billing/``billing-models.ts` (`BillingInvoiceProfileDto`, read only) · Design none · Tests none · Real e2e none
-- State: DEFINED — No edit flow, no artboard state.
+- Evidence: BE `billing.invoice_profiles`, `ops.save_invoice_profile` (065), `InvoiceProfileSyncRunner` · FE `billing-invoice-profile-surface.tsx` on the billing page · Design none · Tests `BillingOperationRunnerTests`, `BillingInvoiceProfileRealRoleTests` · Real e2e none
+- State: HARDENING — Built: a billing manager saves company, tax id, address and billing email with a version check; the worker sends an unsent version to the Stripe customer, and checkout sends it before the session so the first invoice carries it. The tax id is printed as a custom field and makes no tax claim (UC-BIL-L06 is separate). Not done: no invoice from a real Stripe run has been read.
 
 ### UC-BIL-J05 Authorize billing with its own permission
 - Capability: J. BIL-010 Billing administration
@@ -942,8 +942,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Operator tool only.
 - Rules: Product §60; spec BILREQ074.
 - Acceptance: Given a paid invoice, when voided, then it is refused.
-- Evidence: BE none (`Invoice.Void`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe. Ready: `Invoice.Void`, and a void or an uncollectible mark made at the provider reaches the invoice through its event. Missing: the operator commands (void an open invoice, credit a paid one) with an expected version and an operation id, `void` and `credit_notes` calls on `IBillingInvoiceProvider` with that id as the idempotency key, read access to invoices for the operator login, the audit action, the console screen, and a credit shown on the tenant's invoice.
+- Evidence: BE `OperatorInvoiceService`, operator routes under `/operator/v1/accounts/{id}/billing/invoices`, 066 · FE operator console `screens/invoices.tsx`, credit line on the tenant invoice · Design none · Tests `OperatorInvoiceIntegrationTests` · Real e2e none
+- State: HARDENING — Built: the operator voids an open or uncollectible invoice and credits a paid one (to the customer's balance at Stripe, not to the card), with a reason, a confirmation, the operation id as idempotency key, an audit row and an account history entry; the provider is asked what it holds before anything is sent; the tenant's invoice shows the credited total. A credit note made at the provider's own dashboard reaches the invoice only at the next operator credit. Not done: no run against Stripe.
 
 ### UC-BIL-L06 Show VAT and buyer tax data on invoices (enterprise baseline)
 - Capability: L. BIL-012 Invoice lifecycle

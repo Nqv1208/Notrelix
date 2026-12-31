@@ -104,8 +104,9 @@ internal sealed class IntegrationProviderGrantRevoker : IIntegrationProviderGran
     private async Task<ProviderCleanupResult> RevokeGitHubAsync(
         IntegrationProviderOptions options, string accessToken, CancellationToken cancellationToken)
     {
+        // Only this token: deleting the grant would also cut the same person's connections in other workspaces.
         using var request = new HttpRequestMessage(
-            HttpMethod.Delete, $"{options.ApiEndpoint.TrimEnd('/')}/applications/{Uri.EscapeDataString(options.ClientId!)}/grant")
+            HttpMethod.Delete, $"{options.ApiEndpoint.TrimEnd('/')}/applications/{Uri.EscapeDataString(options.ClientId!)}/token")
         {
             Content = new StringContent(
                 JsonSerializer.Serialize(new { access_token = accessToken }), Encoding.UTF8, "application/json"),
@@ -119,7 +120,7 @@ internal sealed class IntegrationProviderGrantRevoker : IIntegrationProviderGran
             var status = (int)response.StatusCode;
             if (ProviderOutcomes.FromHttpStatus(status).MayRetry())
                 return Outcome(IntegrationProvider.Github, status, ProviderCleanupOutcome.Retryable);
-            // 404 and 422 are what GitHub answers for a grant that is already gone.
+            // 404 and 422 are what GitHub answers for a token that is already gone.
             return Outcome(IntegrationProvider.Github, status, response.IsSuccessStatusCode || status is 404 or 422
                 ? ProviderCleanupOutcome.Success
                 : ProviderCleanupOutcome.Terminal);

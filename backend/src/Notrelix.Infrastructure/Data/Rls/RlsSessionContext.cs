@@ -240,12 +240,7 @@ public sealed class RlsSessionContext : IRlsSessionContext
         return command;
     }
 
-    /// <summary>
-    /// Enters the scope of a verified inbound calendar webhook: bound by the database to the tenant of the
-    /// active calendar binding the webhook path identifies. Returns that tenant, or <c>null</c> (no scope
-    /// entered) when no active binding has the path. Must run inside the request transaction.
-    /// </summary>
-    /// <summary>The same bounded scope for a verified repository delivery; null when no live link has the path.</summary>
+    /// <summary>The scope of the webhook below, for a verified repository delivery; null when no live link has the path.</summary>
     public async Task<(Guid AccountId, Guid WorkspaceId, Guid RepositoryId, Guid ConnectionId)?> EnterRepositoryWebhookScopeAsync(
         string webhookPath, CancellationToken cancellationToken)
     {
@@ -261,6 +256,11 @@ public sealed class RlsSessionContext : IRlsSessionContext
         return (reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetGuid(3));
     }
 
+    /// <summary>
+    /// Enters the scope of a verified inbound calendar webhook: bound by the database to the tenant of the
+    /// active calendar binding the webhook path identifies. Returns that tenant, or <c>null</c> (no scope
+    /// entered) when no active binding has the path. Must run inside the request transaction.
+    /// </summary>
     public async Task<TokenScopeBinding?> EnterWebhookScopeAsync(
         string webhookPath, SystemOperationReason reason, CancellationToken cancellationToken)
     {

@@ -25,7 +25,7 @@ public sealed class ReceiveRepositoryWebhookCommandHandler(
     public async Task<Result> Handle(ReceiveRepositoryWebhookCommand request, CancellationToken cancellationToken)
     {
         // The signature is checked before the database is asked anything.
-        if (!IsSignedBy(secrets.SecretFor(request.WebhookPath), request.RawBody, request.Signature))
+        if (secrets.SecretFor(request.WebhookPath) is not { } secret || !IsSignedBy(secret, request.RawBody, request.Signature))
             return Result.Failure("integrations.webhook.rejected");
 
         var target = await binding.EnterAsync(request.WebhookPath, cancellationToken);

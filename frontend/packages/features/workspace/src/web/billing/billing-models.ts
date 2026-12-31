@@ -213,6 +213,8 @@ export interface BillingInvoiceDetailDto {
   readonly buyerTaxId: string | null;
   readonly lines: readonly BillingInvoiceLineDto[];
   readonly linesTruncated: boolean;
+  /** Credited back to the account after it was paid; 0 when nothing was. */
+  readonly creditedAmount: number;
 }
 
 /**

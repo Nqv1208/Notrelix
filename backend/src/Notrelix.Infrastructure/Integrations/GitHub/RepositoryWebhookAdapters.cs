@@ -20,11 +20,9 @@ internal sealed class RepositoryWebhookBinding(RlsSessionContext rls, ICurrentTe
 /// <summary>HKDF over the GitHub client secret with the path as salt: rotating that secret means relinking repositories.</summary>
 internal sealed class RepositoryWebhookSecrets(IntegrationProviderSettings settings) : IRepositoryWebhookSecrets
 {
-    public string SecretFor(string webhookPath)
+    public string? SecretFor(string webhookPath)
     {
-        var key = settings.For(IntegrationProvider.Github) is { IsConfigured: true } options
-            ? options.ClientSecret!
-            : throw new InvalidOperationException("The GitHub provider is not configured.");
+        if (settings.For(IntegrationProvider.Github) is not { IsConfigured: true, ClientSecret: { } key }) return null;
         return Convert.ToHexStringLower(HKDF.DeriveKey(
             HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(key), 32,
             salt: Encoding.UTF8.GetBytes(webhookPath), info: "notrelix.github.webhook.v1"u8.ToArray()));

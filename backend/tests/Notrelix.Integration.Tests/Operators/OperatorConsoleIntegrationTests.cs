@@ -275,7 +275,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
 
         readable.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo(
         [
-            "account.accounts", "billing.entitlements", "billing.plan_limits", "billing.plan_prices", "billing.plans",
+            "account.accounts", "billing.entitlements", "billing.invoices", "billing.plan_limits", "billing.plan_prices", "billing.plans",
             "billing.sales_requests", "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit", "operators.operator_operations",
         ], "the operator reads account identity and commercial billing state (the contact-sales requests are such state: ids and a time, no tenant content), nothing else");
     }
@@ -291,7 +291,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
                  {
                      "work.boards", "work.board_items", "docs.pages", "docs.blocks", "collab.comments", "collab.attachments",
                      "workspace.workspaces", "workspace.workspace_members", "account.account_members", "identity.users",
-                     "identity.user_sessions", "identity.api_tokens", "authz.access_grants", "billing.invoices", "billing.payment_methods",
+                     "identity.user_sessions", "identity.api_tokens", "authz.access_grants", "billing.invoice_line_items", "billing.payment_methods",
                      "messaging.outbox_messages", "events.domain_event_logs", "audit.audit_logs",
                  })
         {
@@ -318,6 +318,10 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
                      "DELETE FROM operators.operator_audit",
                      "UPDATE operators.operator_audit SET reason = 'edited'",
                      "DELETE FROM billing.plans",
+                     // Of an invoice the operator moves only the state: what was issued stays.
+                     "UPDATE billing.invoices SET amount_value = 0",
+                     "UPDATE billing.invoices SET number = 'x'",
+                     "DELETE FROM billing.invoices",
                  })
         {
             var run = async () =>

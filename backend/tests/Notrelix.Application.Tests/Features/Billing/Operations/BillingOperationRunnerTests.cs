@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Features.Billing.Operations;
 using Notrelix.Application.Features.Billing.Provider;
@@ -192,8 +193,79 @@ public class BillingOperationRunnerTests
         new(Guid.Parse("11111111-2222-4333-8444-555555555555"), AccountId, WorkspaceId, kind, family, 1);
 
     private static BillingOperationRunner Runner(
-        FakeStore store, FakeProvider provider, FakeInvoices? invoices = null, FakeSubscriptions? subscriptions = null) =>
-        new(store, provider, invoices ?? new FakeInvoices(), subscriptions ?? new FakeSubscriptions(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+        FakeStore store, FakeProvider provider, FakeInvoices? invoices = null, FakeSubscriptions? subscriptions = null,
+        InvoiceProfileSyncRunner? details = null) =>
+        new(store, provider, invoices ?? new FakeInvoices(), subscriptions ?? new FakeSubscriptions(), new FixedClock(), details ?? NoDetails(), NullLogger<BillingOperationRunner>.Instance);
+
+    private static InvoiceProfileSyncRunner NoDetails() => Details(new FakeDetailStore(), new FakeDetails());
+
+    private static InvoiceProfileSyncRunner Details(FakeDetailStore store, FakeDetails provider) =>
+        new(store, provider, NullLogger<InvoiceProfileSyncRunner>.Instance);
+
+    private static UnsentInvoiceProfile Unsent(long version = 2) => new(
+        AccountId, "cus_1", new InvoiceProfileFields("Acme", "0101", "1 Road", "Hanoi", "VN", "bill@acme.test"), version);
+
+    [Theory]
+    [InlineData(null, false, 1)]
+    [InlineData(BillingProviderErrors.Rejected, false, 1)]
+    [InlineData(BillingProviderErrors.Unavailable, true, 0)]
+    public async Task ACheckout_SendsTheUnsentInvoiceDetailsFirst_AndOnlyAnUnsettledSendStopsIt(
+        string? error, bool retryable, int checkouts)
+    {
+        var store = new FakeStore { Claim = Claimed(BillingOperationKind.Checkout), Customer = "cus_1" };
+        var provider = new FakeProvider();
+        var details = new FakeDetails { Error = error, Retryable = retryable };
+        var sent = new FakeDetailStore(Unsent());
+
+        await Runner(store, provider, details: Details(sent, details)).RunOnceAsync(10, CancellationToken.None);
+
+        details.Sent.Should().ContainSingle().Which.ProviderCustomerId.Should().Be("cus_1");
+        sent.Marked.Should().HaveCount(error is null ? 1 : 0);
+        provider.Checkouts.Should().HaveCount(checkouts);
+    }
+
+    [Fact]
+    public async Task ThePass_SendsEachUnsentProfile_AndStopsWhenTheProviderIsAway()
+    {
+        var store = new FakeDetailStore(Unsent(3), Unsent(4));
+        var provider = new FakeDetails();
+
+        (await Details(store, provider).RunOnceAsync(10, CancellationToken.None)).Should().Be(2);
+        store.Marked.Should().Equal((AccountId, 3L), (AccountId, 4L));
+
+        var away = new FakeDetails { Error = BillingProviderErrors.Unavailable, Retryable = true };
+        (await Details(new FakeDetailStore(Unsent(), Unsent()), away).RunOnceAsync(10, CancellationToken.None)).Should().Be(0);
+        away.Sent.Should().ContainSingle();
+    }
+
+    private sealed class FakeDetailStore(params UnsentInvoiceProfile[] unsent) : IInvoiceProfileSyncStore
+    {
+        public List<(Guid, long)> Marked { get; } = [];
+        public Task<IReadOnlyList<UnsentInvoiceProfile>> ListUnsentAsync(int take, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<UnsentInvoiceProfile>>(unsent);
+        public Task<UnsentInvoiceProfile?> FindUnsentAsync(Guid accountId, CancellationToken cancellationToken) =>
+            Task.FromResult(unsent.FirstOrDefault());
+        public Task MarkSentAsync(Guid accountId, long version, CancellationToken cancellationToken)
+        {
+            Marked.Add((accountId, version));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeDetails : IBillingCustomerDetailsProvider
+    {
+        public string? Error { get; init; }
+        public bool Retryable { get; init; }
+        public List<UpdateProviderCustomerDetails> Sent { get; } = [];
+        public Task<BillingProviderResult<ProviderCustomer>> UpdateCustomerDetailsAsync(
+            UpdateProviderCustomerDetails request, CancellationToken cancellationToken)
+        {
+            Sent.Add(request);
+            return Task.FromResult(Error is null
+                ? BillingProviderResult<ProviderCustomer>.Success(new ProviderCustomer(request.ProviderCustomerId))
+                : BillingProviderResult<ProviderCustomer>.Failure(Error, Retryable));
+        }
+    }
 
     [Fact]
     public async Task ACheckout_ForAnAccountWithACustomer_CallsTheProviderOnceWithTheOperationAsKey_AndStoresTheLink()
@@ -310,7 +382,7 @@ public class BillingOperationRunnerTests
         var store = new FakeStore();
         var id = Guid.NewGuid();
         var provider = new FakeProvider();
-        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FakeInvoices(), new FakeSubscriptions(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FakeInvoices(), new FakeSubscriptions(), new FixedClock(), NoDetails(), NullLogger<BillingOperationRunner>.Instance);
 
         var summary = await runner.RunOnceAsync(10, CancellationToken.None);
 
