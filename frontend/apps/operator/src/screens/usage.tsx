@@ -55,11 +55,7 @@ export function Usage({
         <Button variant="outline" size="sm" onClick={() => setAsked("repair")}>
           Recompute totals
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setAsked("correct")}
-        >
+        <Button variant="outline" size="sm" onClick={() => setAsked("correct")}>
           Correct a run
         </Button>
       </div>

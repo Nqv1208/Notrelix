@@ -53,9 +53,9 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
-| G | BIL-007 Usage event/record contract | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| H | BIL-008 Usage aggregation | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
-| I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| G | BIL-007 Usage event/record contract | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| H | BIL-008 Usage aggregation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| I | BIL-009 Usage limit enforcement handoff | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 0 | 0 | 0 | 1 | 4 | 1 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **6** | **2** | **3** | **9** | **74** | **1** |
+| | **All** | **95** | **3** | **2** | **3** | **9** | **77** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -148,15 +148,15 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Yes | Real | No | plan-limits | DONE | A deleted file counts until it is erased (30 days) |
 | UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | DONE | Every way of joining asks the same gate; restoring a workspace is never refused, by decision |
 | UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Yes | No | No | No | DONE | No limit and no charge for runs |
-| UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | No | No | No | No | DEFINED | Depends on UC-BIL-G01 |
+| UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | Yes | Real | No | No | DONE | The operator names the run by its execution id |
 | UC-BIL-H01 | Read current-period usage | H | Billing managers | Yes | Real | tong-quan | No | DONE | Not opened in a browser |
 | UC-BIL-H02 | Close a usage period and start the next | H | System | Yes | No | No | No | DONE | A month closes by its end; no close job |
-| UC-BIL-H03 | Rebuild a usage aggregate from the ledger | H | System repair path | No | No | No | No | DEFINED | Needs the repair principal (see UC-BIL-D02) |
+| UC-BIL-H03 | Rebuild a usage aggregate from the ledger | H | System repair path | Yes | Real | No | No | DONE | Worker every 6 hours, operator on demand |
 | UC-BIL-H04 | See usage split across the account's workspaces | H | Billing managers | Yes | Real | tong-quan | No | DONE | Other workspaces are one line without names |
 | UC-BIL-I01 | Take one capacity slot for a new quota-bearing resource | I | Producer context (Automation rule creation) | Yes | No | No | No | DONE | |
 | UC-BIL-I02 | Give a capacity slot back when the resource is deleted | I | Producer context (Automation rule deletion) | Yes | No | No | No | DONE | |
 | UC-BIL-I03 | Keep committed usage when a limit shrinks | I | System | Yes | Real | No | plan-limits | DONE | Usage over a smaller limit stays; only new use is refused |
-| UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | No | No | No | No | DEFINED | No repair command |
+| UC-BIL-I04 | Repair capacity from the ledger | I | System repair path | Yes | Real | No | No | DONE | Rule capacity is the only capacity kept in the ledger |
 | UC-BIL-I05 | Show over-limit resources before a downgrade | I | Billing managers | Yes | Real | No | No | DONE | Names the caller may see; the rest are counted. Stored files are a size, not a list |
 | UC-BIL-J01 | Let account Owners and delegates view billing | J | Account Owner, delegate | Yes | Real | No | billing-plan | DONE | Account Owners and delegates only |
 | UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | DONE | Through a custom role; an account Owner decides |
@@ -597,8 +597,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §53, §52 BIL-019; spec BILREQ049.
 - Acceptance: Given a correction, when totals are read, then they equal original plus adjustment.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Depends on UC-BIL-G01.
+- Evidence: BE `OperatorUsageService`, `operators.billing_correct_usage` (`068_billing_usage_repair.sql`) · FE `frontend/apps/operator/src/screens/usage.tsx` · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorUsageRepairIntegrationTests.cs` · Real e2e none
+- Lead decision (2026-12-31): a correction comes from the operator console, needs a reason and an operation id as its key, and appends a compensating row.
+- State: DONE — Proven on the operator login: the correction appends one row that brings the run to the asked quantity, moves its month, and is audited; a repeat of the same operation appends nothing. The operator names the run by its execution id; the console lists no runs.
 
 ## H. BIL-008 Usage aggregation
 
@@ -642,8 +643,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §52 BIL-019; spec BILREQ050, BILREQ136.
 - Acceptance: Given a drifted total, when rebuilt, then it equals the ledger sum.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs the repair principal (see UC-BIL-D02).
+- Evidence: BE `BillingUsageRepairRunner`, `ops.billing_repair_usage` (`068_billing_usage_repair.sql`) · FE operator console, Usage panel · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorUsageRepairIntegrationTests.cs` · Real e2e none
+- Lead decision (2026-12-31): the repair runs as the worker on a schedule and on demand from the operator console; it never deletes ledger rows.
+- State: DONE — The worker checks every account every reconcile interval (6 hours) and the operator can run it for one account. A total that differs from its ledger sum is logged and set to it; no ledger row is changed.
 
 ### UC-BIL-H04 See usage split across the account's workspaces
 - Capability: H. BIL-008 Usage aggregation
@@ -715,8 +717,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §52; spec BILREQ035, BILREQ045, BILREQ135.
 - Acceptance: Given a drifted row, when repaired, then it equals the source count.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No repair command; needs repair principal.
+- Evidence: BE `BillingUsageRepairRunner`, `ops.billing_repair_usage` (`068_billing_usage_repair.sql`) · FE operator console, Usage panel · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorUsageRepairIntegrationTests.cs` · Real e2e none
+- Lead decision (2026-12-31): the repair runs as the worker on a schedule and on demand from the operator console; it never deletes ledger rows.
+- State: DONE — Rule capacity is compared with the rules that hold a slot; the difference is appended to the ledger as an adjustment and the usage row follows. A repeat finds nothing.
 
 ### UC-BIL-I05 Show over-limit resources before a downgrade
 - Capability: I. BIL-009 Usage limit enforcement handoff
