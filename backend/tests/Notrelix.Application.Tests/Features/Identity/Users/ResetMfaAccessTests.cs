@@ -7,7 +7,7 @@ namespace Notrelix.Application.Tests.Features.Identity.Users;
 public class ResetMfaAccessTests : IdentityHandlerTestBase
 {
     private IdentityUserAccessProvider CreateSut() => new(
-        IdentityContextMock.Object, JwtBlacklistMock.Object, DateTimeProviderMock.Object, _store.Object, SecurityNoticeMock.Object);
+        IdentityContextMock.Object, JwtBlacklistMock.Object, DateTimeProviderMock.Object, _store.Object, SecurityNoticeMock.Object, Mock.Of<Notrelix.Application.Common.Security.Auth.IPasswordHasher>());
 
     private readonly Mock<IMemberMfaResetStore> _store = new();
 

@@ -127,6 +127,7 @@ export {
   type SsoResult,
 } from "./security/account-sso-panel";
 export { AccountSsoSection } from "./security/account-sso-section";
+export { AccountScimSection } from "./security/account-scim-section";
 
 export { accountNotificationsCatalog } from "./notifications/account-notifications.catalog";
 export {
