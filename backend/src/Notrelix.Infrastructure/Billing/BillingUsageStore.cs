@@ -57,8 +57,7 @@ public sealed class BillingUsageStore(ApplicationDbContext context, IDateTimePro
         await context.Database
             .SqlQuery<WorkspaceUsage>(
                 $"""
-                SELECT workspace_id AS "WorkspaceId", name AS "Name", workspace_count AS "WorkspaceCount", used AS "Used",
-                       member_count AS "MemberCount", storage_bytes AS "StorageBytes"
+                SELECT workspace_id, name, workspace_count, used, member_count, storage_bytes
                   FROM ops.billing_usage_by_workspace({accountId}, {workspaceId}, {metric}, {periodStart})
                 """)
             .ToListAsync(cancellationToken);

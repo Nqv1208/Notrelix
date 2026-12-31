@@ -38,6 +38,9 @@ public sealed class BillingUsageMeteringRealRoleTests : IAsyncLifetime
         _a = await AppRoleTenants.SeedAsync(_fixture, "usage-a@example.com", "UsageA", "hash");
         _b = await AppRoleTenants.SeedAsync(_fixture, "usage-b@example.com", "UsageB", "hash");
 
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _a);
+        await AppRoleUsers.AddAccountOwnerAsync(_fixture, _b);
+
         var system = new FakeCurrentTenantContext();
         system.SetSystem();
         await using var owner = _fixture.CreateOwnerContext(system);
