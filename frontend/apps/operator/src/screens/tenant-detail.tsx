@@ -29,6 +29,7 @@ import {
   useLoad,
 } from "../parts";
 import { Invoices } from "./invoices";
+import { Usage } from "./usage";
 
 type Action = "suspend" | "lift" | "plan" | "keep" | "terminate" | null;
 
@@ -188,6 +189,7 @@ export function TenantDetail({ accountId }: { accountId: string }) {
       />
 
       <Invoices accountId={accountId} onChanged={audit.reload} />
+      <Usage accountId={accountId} onChanged={audit.reload} />
 
       <Panel title="Recent operator actions on this tenant">
         <ErrorNote message={audit.error} />

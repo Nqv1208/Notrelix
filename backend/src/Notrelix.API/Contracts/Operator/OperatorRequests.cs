@@ -23,3 +23,7 @@ public sealed record OperatorGrantOverrideRequest(
 public sealed record OperatorVoidInvoiceRequest(string? Reason, long ExpectedVersion, Guid OperationId);
 
 public sealed record OperatorCreditInvoiceRequest(decimal Amount, string? Reason, long ExpectedVersion, Guid OperationId);
+
+public sealed record OperatorRepairUsageRequest(string? Reason);
+
+public sealed record OperatorCorrectUsageRequest(Guid ExecutionId, int Quantity, string? Reason, Guid OperationId);

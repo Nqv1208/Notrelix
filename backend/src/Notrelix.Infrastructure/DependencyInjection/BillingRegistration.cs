@@ -90,6 +90,8 @@ public static class BillingRegistration
         services.AddScoped<IBillingInvoiceOperationStore, BoundedBillingInvoiceOperationStore>();
         services.AddScoped<IBillingSubscriptionOperationStore, BoundedBillingSubscriptionOperationStore>();
         services.AddScoped<IOperatorBillingHistory, OperatorBillingHistory>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Usage.IOperatorBillingUsage, Notrelix.Infrastructure.Billing.OperatorBillingUsage>();
+        services.AddScoped<Notrelix.Infrastructure.BackgroundJobs.BillingUsageRepairRunner>();
         services.AddScoped<IBillingOperationWorkStore, BillingOperationWorkStore>();
         services.AddScoped<BillingOperationRunner>();
         services.AddScoped<IBillingEventStore, BillingEventStore>();
