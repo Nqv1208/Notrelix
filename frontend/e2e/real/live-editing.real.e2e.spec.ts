@@ -96,5 +96,50 @@ test("two people write one page at once: both keep their words, see each other's
       { timeout: 30_000 },
     )
     .toContain("One Alpha Bravo Two");
+
+  // A version restore under two open editors: both show the restored text once, and go on together.
+  const kept = await apiWrite<{ id: string }>(
+    page,
+    "POST",
+    `/pages/${docId}/versions`,
+    { name: "Before the last words" },
+  );
+  expect(kept.status).toBe(201);
+  await mine.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Later");
+  const blocks = async () =>
+    (
+      await apiRead<{ items: { id: string; version: number }[] }>(
+        page,
+        `/pages/${docId}/blocks`,
+      )
+    ).items;
+  await expect
+    .poll(async () => JSON.stringify(await blocks()), { timeout: 30_000 })
+    .toContain("Later");
+  const restored = await apiWrite(
+    page,
+    "POST",
+    `/pages/${docId}/versions/${kept.data?.id}/restore`,
+    {
+      currentBlocks: (await blocks()).map(({ id, version }) => ({
+        blockId: id,
+        version,
+      })),
+    },
+  );
+  expect(restored.status).toBe(200);
+  for (const editor of [mine, theirs])
+    await expect
+      .poll(() => words(editor), { timeout: 60_000 })
+      .toBe("One Alpha Bravo Two");
+  await theirs.click();
+  await other.keyboard.press("End");
+  await other.keyboard.type(" Again");
+  for (const editor of [mine, theirs])
+    await expect
+      .poll(() => words(editor), { timeout: 30_000 })
+      .toBe("One Alpha Bravo Two Again");
   await otherContext.close();
 });
