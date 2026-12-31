@@ -9,6 +9,8 @@ import type {
   BillingInvoiceRowDto,
   BillingOverdueDto,
   BillingOverviewDto,
+  BillingInvoiceProfileDto,
+  BillingInvoiceProfileFields,
   BillingPaymentMethodDto,
   BillingPaymentMethodsDto,
   BillingPlansDto,
@@ -326,6 +328,28 @@ function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodsDto {
   return { items, canManage: row.canManage === true };
 }
 
+type InvoiceProfileRow = NonNullable<
+  OperationResponse<"Billing.InvoiceProfile.Get">
+>;
+
+function toInvoiceProfile(row: InvoiceProfileRow): BillingInvoiceProfileDto {
+  const profile = row.profile
+    ? {
+        company: row.profile.company ?? "",
+        taxId: row.profile.taxId ?? "",
+        addressLine: row.profile.addressLine ?? "",
+        city: row.profile.city ?? "",
+        country: row.profile.country ?? "",
+        billingEmail: row.profile.billingEmail ?? "",
+      }
+    : null;
+  return {
+    profile,
+    version: row.version ?? 0,
+    canManage: row.canManage === true,
+  };
+}
+
 export type SubscriptionChange =
   "cancel" | "resume" | "downgrade" | "downgrade/cancel";
 
@@ -517,6 +541,28 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
       return toOperation(row);
+    },
+    /** The buyer details printed on invoices. */
+    async invoiceProfile(
+      workspaceId: string,
+    ): Promise<BillingInvoiceProfileDto> {
+      return toInvoiceProfile(
+        await api.get<InvoiceProfileRow>(
+          `${billing(workspaceId)}/invoice-profile`,
+          QUIET,
+        ),
+      );
+    },
+    saveInvoiceProfile(
+      workspaceId: string,
+      fields: BillingInvoiceProfileFields,
+      expectedVersion: number,
+    ) {
+      return api.put<void>(
+        `${billing(workspaceId)}/invoice-profile`,
+        { ...fields, expectedVersion },
+        QUIET,
+      );
     },
     /** The cards the account has on file, default first. A card is entered only on the provider's hosted page. */
     async paymentMethods(

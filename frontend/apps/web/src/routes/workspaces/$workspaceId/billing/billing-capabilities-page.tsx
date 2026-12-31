@@ -7,6 +7,7 @@ import {
   BillingCatalogSurface,
   BillingDowngradeSurface,
   BillingOverdueBanner,
+  BillingInvoiceProfileSurface,
   BillingPaymentMethodsSurface,
   BillingSubscriptionSurface,
   WorkspaceSetupFrame,
@@ -32,6 +33,7 @@ import {
 } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
 import { useInvoicePayment } from "./use-invoice-actions";
+import { useInvoiceProfile } from "./use-invoice-profile";
 import { usePaymentMethods } from "./use-payment-methods";
 import { useSubscriptionChange } from "./use-subscription-change";
 
@@ -201,6 +203,7 @@ export function BillingCapabilitiesPage() {
   const checkout = useBillingOperation(api, workspaceId, "checkout");
   const portal = useBillingOperation(api, workspaceId, "portal");
   const navigate = useNavigate();
+  const invoiceProfile = useInvoiceProfile(api, workspaceId);
   const paymentMethods = usePaymentMethods(
     api,
     workspaceId,
@@ -381,11 +384,17 @@ export function BillingCapabilitiesPage() {
             }
           />
           {state.status === "ready" ? (
-            <BillingPaymentMethodsSurface
-              copy={billingCopy.paymentMethods}
-              {...paymentMethods}
-              declineShown={Boolean(subscription.data?.overdue)}
-            />
+            <>
+              <BillingPaymentMethodsSurface
+                copy={billingCopy.paymentMethods}
+                {...paymentMethods}
+                declineShown={Boolean(subscription.data?.overdue)}
+              />
+              <BillingInvoiceProfileSurface
+                copy={billingCopy.invoiceProfile}
+                {...invoiceProfile}
+              />
+            </>
           ) : null}
         </>
       )}

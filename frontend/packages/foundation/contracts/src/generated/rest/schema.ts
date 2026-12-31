@@ -1840,6 +1840,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/invoice-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The buyer details printed on the account's invoices */
+        get: operations["Billing.InvoiceProfile.Get"];
+        /** Save the buyer details; invoices issued afterwards carry them */
+        put: operations["Billing.InvoiceProfile.Save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{accountId}/billing/plan-label": {
         parameters: {
             query?: never;
@@ -13192,6 +13210,30 @@ export interface components {
             /** Format: int32 */
             remaining?: number | null;
         };
+        "Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileDto": {
+            profile?: components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileFields"];
+            /** Format: int64 */
+            version?: number;
+            canManage?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileFields": {
+            company?: string | null;
+            taxId?: string | null;
+            addressLine?: string | null;
+            city?: string | null;
+            country?: string | null;
+            billingEmail?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody": {
+            company?: string | null;
+            taxId?: string | null;
+            addressLine?: string | null;
+            city?: string | null;
+            country?: string | null;
+            billingEmail?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.Application.Features.Billing.Invoices.Commands.PayInvoice.PayInvoiceBody": {
             /** Format: uuid */
             operationId?: string;
@@ -20638,6 +20680,70 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.InvoiceProfile.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileDto"];
+                };
+            };
+        };
+    };
+    "Billing.InvoiceProfile.Save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

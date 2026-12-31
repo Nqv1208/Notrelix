@@ -56,7 +56,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
-| J | BIL-010 Billing administration | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 1 | 0 | 0 | 0 | 4 | 1 |
 | M | BIL-013 Payment lifecycle | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **11** | **3** | **3** | **7** | **70** | **1** |
+| | **All** | **95** | **10** | **3** | **3** | **8** | **70** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -161,7 +161,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-J01 | Let account Owners and delegates view billing | J | Account Owner, delegate | Yes | Real | No | billing-plan | DONE | Account Owners and delegates only |
 | UC-BIL-J02 | Delegate billing management to a member | J | Account owner | Yes | Real | tong-quan | No | DONE | Through a custom role; an account Owner decides |
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | Yes | Real | chi-xem | No | DONE | View-only page names the managers |
-| UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
+| UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Yes | Real | No | No | HARDENING | Not yet seen on a Stripe invoice; no artboard state |
 | UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Yes | No | No | No | DONE | Every billing request names its permission |
 | UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Yes | Real | tong-quan | Refusal only | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | DONE | Cards only; a bank transfer waits for invoicing |
@@ -784,8 +784,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Validation error, success, conflict.
 - Rules: Product §18, §19 BIL-007; spec BILREQ053; enterprise baseline, Part 5.
 - Acceptance: Given a changed tax id, when saved, then new invoices carry it and old ones do not change.
-- Evidence: BE none (`BillingCustomer` entity) · FE `frontend/packages/features/workspace/src/web/billing/``billing-models.ts` (`BillingInvoiceProfileDto`, read only) · Design none · Tests none · Real e2e none
-- State: DEFINED — No edit flow, no artboard state.
+- Evidence: BE `billing.invoice_profiles`, `ops.save_invoice_profile` (065), `InvoiceProfileSyncRunner` · FE `billing-invoice-profile-surface.tsx` on the billing page · Design none · Tests `BillingOperationRunnerTests`, `BillingInvoiceProfileRealRoleTests` · Real e2e none
+- State: HARDENING — Built: a billing manager saves company, tax id, address and billing email with a version check; the worker sends an unsent version to the Stripe customer, and checkout sends it before the session so the first invoice carries it. The tax id is printed as a custom field and makes no tax claim (UC-BIL-L06 is separate). Not done: no invoice from a real Stripe run has been read.
 
 ### UC-BIL-J05 Authorize billing with its own permission
 - Capability: J. BIL-010 Billing administration

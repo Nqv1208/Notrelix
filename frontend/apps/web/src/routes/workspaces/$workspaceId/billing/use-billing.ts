@@ -52,6 +52,8 @@ export const billingKeys = {
       "end-preview",
       ...(planCode ? [planCode] : []),
     ),
+  invoiceProfile: (workspaceId: string) =>
+    workspaceQueryKey(workspaceId, "billing", "invoice-profile"),
   paymentMethods: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "payment-methods"),
   overview: (workspaceId: string) =>

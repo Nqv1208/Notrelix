@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -18,7 +19,8 @@ internal sealed class StripeBillingProvider(
     IHttpClientFactory httpClients,
     IOptionsMonitor<StripeBillingOptions> options,
     IOptions<FrontendOptions> frontend,
-    ILogger<StripeBillingProvider> logger) : IBillingProvider, IBillingInvoiceProvider, IBillingSubscriptionProvider
+    ILogger<StripeBillingProvider> logger)
+    : IBillingProvider, IBillingInvoiceProvider, IBillingSubscriptionProvider, IBillingCustomerDetailsProvider
 {
     public const string HttpClientName = "notrelix-billing-stripe";
 
@@ -44,6 +46,38 @@ internal sealed class StripeBillingProvider(
                 ? new ProviderCustomer(customerId)
                 : null,
             cancellationToken);
+
+    public Task<BillingProviderResult<ProviderCustomer>> UpdateCustomerDetailsAsync(
+        UpdateProviderCustomerDetails request, CancellationToken cancellationToken)
+    {
+        var fields = request.Fields;
+        List<KeyValuePair<string, string>> form =
+        [
+            new("name", fields.Company),
+            new("email", fields.BillingEmail),
+            new("address[line1]", fields.AddressLine),
+            new("address[city]", fields.City),
+            new("address[country]", fields.Country),
+        ];
+        // The tax id is printed as entered, as a custom field: it makes no claim about tax. An empty value removes the field.
+        if (fields.TaxId is { } taxId)
+        {
+            form.Add(new("invoice_settings[custom_fields][0][name]", "Tax ID"));
+            form.Add(new("invoice_settings[custom_fields][0][value]", taxId));
+        }
+        else
+        {
+            form.Add(new("invoice_settings[custom_fields]", ""));
+        }
+
+        return PostFormAsync(
+            "v1/customers/" + Uri.EscapeDataString(request.ProviderCustomerId), request.IdempotencyKey, "a customer update", form,
+            root => root.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                    && id.GetString() == request.ProviderCustomerId
+                ? new ProviderCustomer(request.ProviderCustomerId)
+                : null,
+            cancellationToken);
+    }
 
     public Task<BillingProviderResult<ProviderHostedSession>> CreateCheckoutSessionAsync(
         CreateProviderCheckout request, CancellationToken cancellationToken)

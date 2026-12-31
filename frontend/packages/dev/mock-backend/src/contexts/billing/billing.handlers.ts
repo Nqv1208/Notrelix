@@ -18,6 +18,8 @@
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
  *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
  *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
+ *   Billing.InvoiceProfile.Get — GET /workspaces/:workspaceId/billing/invoice-profile
+ *   Billing.InvoiceProfile.Save — PUT /workspaces/:workspaceId/billing/invoice-profile
  *   Billing.PaymentMethods.List — GET /workspaces/:workspaceId/billing/payment-methods
  *   Billing.PaymentMethods.StartSetup — POST .../billing/payment-methods/setups
  *   Billing.PaymentMethods.ConfirmSetup — POST .../billing/payment-methods/setups/confirm
@@ -1128,6 +1130,44 @@ export const billingOperations = [
       )
         store.billing.settleSubscriptionChange(known.kind);
       return ok(operationOf(known, store, known.reads > 1));
+    },
+  }),
+
+  defineMockOperation<Ws, unknown, unknown>({
+    id: "billing.invoiceProfile.get",
+    contract: { kind: "openapi", operationId: "Billing.InvoiceProfile.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/invoice-profile",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const { profile, version } = store.billing.invoiceProfile;
+      return ok({ profile, version, canManage: true });
+    },
+  }),
+
+  defineMockOperation<Ws, Record<string, unknown>, unknown>({
+    id: "billing.invoiceProfile.save",
+    contract: { kind: "openapi", operationId: "Billing.InvoiceProfile.Save" },
+    method: "PUT",
+    route: "/workspaces/:workspaceId/billing/invoice-profile",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const { expectedVersion, ...profile } = body ?? {};
+      const stored = store.billing.invoiceProfile;
+      if (expectedVersion !== stored.version)
+        return refusal(
+          409,
+          "billing.invoice-profile.conflict",
+          "The invoice details changed",
+        );
+      store.billing.invoiceProfile = { profile, version: stored.version + 1 };
+      return noContent();
     },
   }),
 

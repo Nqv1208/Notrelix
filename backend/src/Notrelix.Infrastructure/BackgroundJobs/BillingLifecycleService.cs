@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
@@ -96,6 +97,23 @@ internal sealed class BillingLifecycleService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Billed members pass failed");
+            }
+
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var sent = await scope.ServiceProvider
+                    .GetRequiredService<InvoiceProfileSyncRunner>()
+                    .RunOnceAsync(_options.BatchSize, stoppingToken);
+                if (sent > 0) logger.LogInformation("Invoice details sent to the payment provider for {Count} accounts", sent);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Invoice details pass failed");
             }
 
             try
