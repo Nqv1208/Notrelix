@@ -48,13 +48,25 @@ public sealed class LivePageRows
             return;
         }
 
-        await DropUpdatesAsync(page.Id, ct);
-        state.Reset(_settings.SchemaVersion, now);
+        await RetireAsync(state, userId, now, ct);
         _signal.Page(page.Id);
     }
 
-    public Task DropUpdatesAsync(Guid pageId, CancellationToken ct) =>
-        _context.PageCollabUpdates.Where(u => u.PageId == pageId).ExecuteDeleteAsync(ct);
+    /// <summary>
+    /// Starts a new generation. While the rows show everything stored, the old one is deleted; otherwise its
+    /// snapshot and updates are kept under the old epoch, because the server cannot read them and they may hold
+    /// text that is nowhere else.
+    /// </summary>
+    public async Task RetireAsync(PageCollabState state, Guid userId, DateTimeOffset now, CancellationToken ct)
+    {
+        if (state.LastSeq == state.LastProjectedSeq)
+            await _context.PageCollabUpdates.Where(u => u.PageId == state.PageId && u.Epoch == state.Epoch).ExecuteDeleteAsync(ct);
+        else if (state.Snapshot is { } snapshot)
+            // Compaction removed the rows the snapshot covers, so its sequence number is free.
+            _context.PageCollabUpdates.Add(PageCollabUpdate.Create(state, state.SnapshotSeq, snapshot, [userId], now));
+
+        state.Reset(_settings.SchemaVersion, now);
+    }
 
     private async Task<PageCollabState?> HealthyStateAsync(Guid pageId, CancellationToken ct)
     {

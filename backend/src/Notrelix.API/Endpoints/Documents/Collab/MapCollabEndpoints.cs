@@ -56,7 +56,7 @@ public static class MapCollabEndpoints
     private static async Task<IResult> ProjectAsync(Guid pageId, int epoch, long seq, ProjectionRequest body, ISender sender) =>
         body.Blocks is null
             ? EndpointExtensions.InvalidInput("A projection carries the blocks of the page.")
-            : (await sender.Send(new ProjectCollabDocumentCommand(pageId, epoch, seq, body.Blocks))).ToNoContentResult();
+            : (await sender.Send(new ProjectCollabDocumentCommand(pageId, epoch, seq, body.Blocks))).ToApiResult();
 
     private static async Task<IResult> EnableAsync(Guid pageId, ISender sender) =>
         (await sender.Send(new EnableLiveEditingCommand(pageId))).ToApiResult();

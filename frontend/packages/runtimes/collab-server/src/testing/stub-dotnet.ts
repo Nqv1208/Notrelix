@@ -25,6 +25,9 @@ export class StubDotnet {
   pages = new Map<string, StubPage>();
   /** `${userId}:${pageId}` -> mode; a recheck reads it. */
   grants = new Map<string, "edit" | "view">();
+  private admitted = new Set<string>();
+  /** Block ids another page holds. */
+  foreign = new Set<string>();
   calls: StubCall[] = [];
   /** Delay (ms) before answering authorize; for timeout tests. */
   authorizeDelayMs = 0;
@@ -55,6 +58,7 @@ export class StubDotnet {
     const ticket = `t-${this.tickets.size}-${auth.userId}`;
     this.tickets.set(ticket, full);
     this.grants.set(`${full.userId}:${full.pageId}`, full.mode);
+    this.admitted.add(`${full.userId}:${full.pageId}`);
     return ticket;
   }
 
@@ -146,6 +150,17 @@ export class StubDotnet {
     const [, pageId, kind] = m as unknown as [string, string, string];
     const page = this.pages.get(pageId);
     if (!page) return send(404);
+    // As the real API: the acting person needs the page, and writing it needs edit.
+    const who = `${String(req.headers["x-collab-user"])}:${pageId}`;
+    const grant = this.grants.get(who);
+    // Someone who was let in and then removed; unit tests name people freely.
+    if (!grant && this.admitted.has(who)) return send(404);
+    if (
+      grant === "view" &&
+      req.method === "POST" &&
+      (kind === "updates" || kind === "projection")
+    )
+      return send(403);
     const epoch = Number(url.searchParams.get("epoch"));
     const last = page.updates.at(-1)?.seq ?? page.snapshot?.seq ?? 0;
     if (kind === "state" && req.method === "GET") {
@@ -160,11 +175,15 @@ export class StubDotnet {
     }
     if (epoch !== page.epoch) return send(409, { title: "epoch" });
     if (kind === "projection" && req.method === "POST") {
+      const blocks = json().blocks as { id: string; type?: string }[];
+      const refused = blocks
+        .map((b) => b.id)
+        .filter((id) => this.foreign.has(id));
       page.projection = {
         seq: Number(url.searchParams.get("seq")),
-        blocks: json().blocks,
+        blocks: blocks.filter((b) => !refused.includes(b.id)),
       };
-      return send(204);
+      return send(200, { refused });
     }
     if (kind === "snapshot" && req.method === "GET") {
       return page.snapshot

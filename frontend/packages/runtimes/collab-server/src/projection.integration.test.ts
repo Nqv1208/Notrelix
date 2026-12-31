@@ -52,7 +52,12 @@ const until = async (f: () => boolean, ms = 5000) => {
   return false;
 };
 
-function open(server: CollabServer, userId: string, doc = new Y.Doc()) {
+function open(
+  server: CollabServer,
+  userId: string,
+  doc = new Y.Doc(),
+  mode: "edit" | "view" = "edit",
+) {
   const ev = { synced: false };
   const p = new HocuspocusProvider({
     websocketProvider: new HocuspocusProviderWebsocket({
@@ -61,7 +66,7 @@ function open(server: CollabServer, userId: string, doc = new Y.Doc()) {
     }),
     name: "page-1",
     document: doc,
-    token: stub.ticket({ pageId: "page-1", userId }),
+    token: stub.ticket({ pageId: "page-1", userId, mode }),
     onSynced: () => {
       ev.synced = true;
     },
@@ -157,5 +162,76 @@ describe("block rows follow the shared document", () => {
     expect(await until(() => String(text(b.doc)) === "one seed two")).toBe(
       true,
     );
+  });
+});
+
+/** A second paragraph typed by a client, with the block id it says it has. */
+function addParagraph(doc: Y.Doc, id: string, words: string) {
+  const node = new Y.XmlElement("paragraph");
+  node.setAttribute("blockId", id);
+  node.insert(0, [new Y.XmlText(words)]);
+  doc.getXmlFragment(COLLAB_FRAGMENT).push([node]);
+}
+const rows = () =>
+  (stub.pages.get("page-1")!.projection?.blocks ?? []).map((b) => b.id);
+const idsOf = (doc: Y.Doc) =>
+  doc
+    .getXmlFragment(COLLAB_FRAGMENT)
+    .toArray()
+    .map((n) => (n as Y.XmlElement).getAttribute("blockId"));
+
+describe("who the rows are written as", () => {
+  it("follows the editor although a viewer opened the page first", async () => {
+    const server = await startServer();
+    const viewer = open(server, "vic", new Y.Doc(), "view");
+    expect(await until(() => viewer.ev.synced)).toBe(true);
+    const a = open(server, "alice");
+    expect(await until(() => a.ev.synced)).toBe(true);
+
+    text(a.doc).insert(0, "typed ");
+    expect(await until(() => projected().includes("typed seed"))).toBe(true);
+  });
+
+  it("goes on after the person who opened the page lost it", async () => {
+    const server = await startServer();
+    const opener = open(server, "olga");
+    expect(await until(() => opener.ev.synced)).toBe(true);
+    const a = open(server, "alice");
+    expect(await until(() => a.ev.synced)).toBe(true);
+    stub.grants.delete("olga:page-1");
+
+    text(a.doc).insert(0, "still ");
+    expect(await until(() => projected().includes("still seed"))).toBe(true);
+  });
+});
+
+describe("block ids", () => {
+  it("gives a repeated id a new one that survives a restart and a second instance", async () => {
+    const one = await startServer();
+    const two = await startServer();
+    const a = open(one, "alice");
+    expect(await until(() => a.ev.synced)).toBe(true);
+    addParagraph(a.doc, BLOCK, "split");
+
+    expect(await until(() => rows().length === 2)).toBe(true);
+    const ids = rows();
+    expect(new Set(ids).size).toBe(2);
+
+    const b = open(two, "bob");
+    expect(await until(() => b.ev.synced)).toBe(true);
+    expect(idsOf(b.doc)).toEqual(ids);
+  });
+
+  it("never drops a block whose id another page holds", async () => {
+    const server = await startServer();
+    const a = open(server, "alice");
+    expect(await until(() => a.ev.synced)).toBe(true);
+    stub.foreign.add("elsewhere");
+    addParagraph(a.doc, "elsewhere", "pasted");
+
+    expect(await until(() => rows().length === 2)).toBe(true);
+    expect(projected()).toContain("pasted");
+    expect(rows()).not.toContain("elsewhere");
+    expect(await until(() => idsOf(a.doc).join() === rows().join())).toBe(true);
   });
 });

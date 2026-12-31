@@ -485,6 +485,52 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
         properties = new { },
     };
 
+    [Fact]
+    public async Task ABlockIdOfAnotherPage_IsAnsweredBack_NotDroppedSilently()
+    {
+        var elsewhere = Guid.CreateVersion7();
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var ctx = _fixture.CreateOwnerContext(system))
+        {
+            ctx.Blocks.Add(Block.CreateRoot(
+                _a.AccountId, _a.WorkspaceId, _classicPage, BlockType.Text,
+                BlockContent.Create(Notrelix.Domain.SharedKernel.JsonValue.Create("{\"v\":1,\"runs\":[{\"text\":\"There\"}]}")),
+                FractionalIndex.Create("a0"), _a.User.Id, Now, id: elsewhere));
+            await ctx.SaveChangesAsync();
+        }
+
+        using var editor = ServiceClient(_a.User);
+        var seq = await SeedAndAppendAsync(editor);
+
+        using var response = await ProjectAsync(editor, seq, Projected(_liveBlockId, "Seed me"), Projected(elsewhere, "Pasted"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var refused = (await response.Content.ReadFromJsonAsync<JsonNode>())!["refused"]!.AsArray();
+        refused.Select(id => id!.GetValue<Guid>()).Should().Equal(elsewhere);
+        (await OwnerScalarAsync($"select last_projected_seq::text from docs.page_collab_state where page_id = '{_livePage}'"))
+            .Should().Be("0", "the rows do not show the whole document yet");
+    }
+
+    [Fact]
+    public async Task GoingBackToClassicAndLiveAgain_KeepsWhatTheRowsNeverShowed()
+    {
+        using var editor = ServiceClient(_a.User);
+        await SeedAndAppendAsync(editor);
+        await OwnerScalarAsync($"update docs.page_collab_state set health = 'Oversize' where page_id = '{_livePage}' returning health");
+
+        using var owner = UserClient(_a.User);
+        using var classic = await owner.PostAsJsonAsync(
+            $"/api/v1/pages/{_livePage}/blocks/batch",
+            new { blocks = new[] { new { op = "delete", id = _liveBlockId, expectedVersion = 1 } } });
+        classic.StatusCode.Should().Be(HttpStatusCode.OK, await classic.Content.ReadAsStringAsync());
+        using var enabled = await owner.PostAsync($"/api/v1/pages/{_livePage}/collab/enable", null);
+        enabled.StatusCode.Should().Be(HttpStatusCode.OK, await enabled.Content.ReadAsStringAsync());
+
+        (await OwnerScalarAsync($"select count(*)::text from docs.page_collab_update where page_id = '{_livePage}' and epoch = 1"))
+            .Should().Be("2", "the old snapshot and the updates after it stay recoverable");
+    }
+
     private async Task<long> SeedAndAppendAsync(HttpClient client)
     {
         using var seeded = await client.PostAsync($"/internal/collab/pages/{_livePage}/snapshot?epoch=1&upToSeq=0", Bytes(9));
