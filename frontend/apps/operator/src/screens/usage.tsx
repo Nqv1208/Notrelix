@@ -43,7 +43,8 @@ export function Usage({
       setResult(
         correction.outcome === "Unchanged"
           ? "That run already counts this quantity."
-          : `The run counted ${correction.quantityBefore}, now ${correction.quantityAfter}.`,
+          : // "Repeated" is the same correction asked again: it is done.
+            `The run counted ${correction.quantityBefore}, now ${correction.quantityAfter}.`,
       );
     }
     await onChanged();
