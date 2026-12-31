@@ -27,7 +27,8 @@ public sealed class WorkIssueMirror(
             Identity(actor), itemId, new UpdateBoardItemCommand(itemId, null, null, null, 0), cancellationToken));
 
     public async Task<MirrorItem?> CreateAsync(
-        MirrorActor actor, Guid boardId, string title, string? description, bool completed, CancellationToken cancellationToken)
+        MirrorActor actor, Guid boardId, string title, string? description, bool completed, bool imported,
+        CancellationToken cancellationToken)
     {
         if (!await context.Boards.AnyAsync(
                 b => b.Id == boardId && b.WorkspaceId == actor.WorkspaceId && b.DeletedAt == null && !b.IsArchived, cancellationToken))
@@ -56,6 +57,7 @@ public sealed class WorkIssueMirror(
             itemKey: key.Key, itemSequence: key.Sequence, descriptionMd: description);
         await BoardItemFieldWrites.ApplyCreateRulesAsync(context, item, actor.UserId, now, cancellationToken);
         if (completed) item.CompleteOccurrence(now, actor.UserId, now);
+        if (imported) item.AnnounceAsImported();
         context.BoardItems.Add(item);
         await NotifyAsync(actor, boardId, "CreateBoardItem", cancellationToken);
         return View(item);

@@ -23,7 +23,8 @@ public interface IWorkIssueMirror
 
     /// <summary>Null when the board takes no new item: gone, archived, without a group or full.</summary>
     Task<MirrorItem?> CreateAsync(
-        MirrorActor actor, Guid boardId, string title, string? description, bool completed, CancellationToken cancellationToken);
+        MirrorActor actor, Guid boardId, string title, string? description, bool completed, bool imported,
+        CancellationToken cancellationToken);
 
     /// <summary>Null when the item was deleted.</summary>
     Task<MirrorItem?> ReadAsync(Guid workspaceId, Guid itemId, CancellationToken cancellationToken);

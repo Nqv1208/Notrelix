@@ -92,7 +92,19 @@ internal sealed class RepositoryIssuePushSweeper(
                 .FirstAsync(c => c.Id == link.ConnectionId, ct);
             return (link, await IntegrationAccessTokens.ReadAsync(context, secrets, connection, ct));
         }, ct);
-        if (token is null || repository.ImportPage is not { } page) return;
+        if (repository.ImportPage is not { } page) return;
+        if (token is null)
+        {
+            // Nothing to read with: it waits, so it does not fill every batch.
+            await InScopeAsync(async () =>
+            {
+                (await context.RepositoryLinks.FirstAsync(l => l.Id == repositoryLinkId, ct))
+                    .DeferProvider(clock.UtcNow + RetryAfterFailure);
+                await context.SaveChangesAsync(ct);
+                return 0;
+            }, ct);
+            return;
+        }
 
         var answer = await github.ListIssuesAsync(token, repository.Repository, page, ct);
 
@@ -139,7 +151,7 @@ internal sealed class RepositoryIssuePushSweeper(
                 && connection.DeletedAt == null
                 && (connection.Status == IntegrationConnectionStatus.Active || connection.Status == IntegrationConnectionStatus.Error)
                 && item.BoardId == repository.BoardId && item.Version != pair.ItemVersion
-            orderby pair.UpdatedAt, pair.Id
+            orderby pair.NextAttemptAt, pair.Id
             select pair.Id).Take(BatchSize).ToListAsync(ct);
     }
 
@@ -158,6 +170,10 @@ internal sealed class RepositoryIssuePushSweeper(
                 // The same repository may have been told to wait by the pair before this one.
                 if (connection is not null && !(repository?.ProviderRetryAt > clock.UtcNow))
                     access = await IntegrationAccessTokens.ReadAsync(context, secrets, connection, ct);
+                // Nothing to send with: it waits like any other failure, so it does not fill every batch.
+                if (access is null)
+                    (await context.RepositoryIssueLinks.FirstAsync(i => i.Id == plan.IssueLinkId, ct))
+                        .Defer(clock.UtcNow + RetryAfterFailure);
             }
 
             await context.SaveChangesAsync(ct);

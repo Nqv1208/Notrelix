@@ -69,10 +69,10 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.062_scim.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.063_billing_plan_change_operations.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.064_repository_links.sql",
-        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.072_repository_issue_links.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.065_billing_invoice_profiles.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.066_billing_operator_invoices.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.067_billing_usage_metering.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.072_repository_issue_links.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

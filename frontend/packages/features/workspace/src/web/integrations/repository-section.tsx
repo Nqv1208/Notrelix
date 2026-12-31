@@ -26,7 +26,8 @@ export interface RepositorySectionProps {
   readonly onReload: () => void;
   /** Resolves false when the server refused. */
   readonly onImport: (id: string) => Promise<boolean>;
-  readonly boards: readonly { readonly id: string; readonly name: string }[];
+  /** The boards the reader sees; undefined while they load. */
+  readonly boards?: readonly { readonly id: string; readonly name: string }[];
   /** Null turns issue sync off. Resolves false when the server refused. */
   readonly onSync: (id: string, boardId: string | null) => Promise<boolean>;
 }
@@ -101,7 +102,7 @@ export function RepositorySection(props: RepositorySectionProps) {
                     name: row.repository,
                   })}
                   value={row.boardId ?? ""}
-                  disabled={props.busy}
+                  disabled={props.busy || props.boards === undefined}
                   onChange={(event) => {
                     setSyncFailed(false);
                     void props
@@ -111,7 +112,14 @@ export function RepositorySection(props: RepositorySectionProps) {
                   className="h-8 max-w-48 rounded-[7px] border border-line bg-background px-2 text-compact outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <option value="">{t.syncOff}</option>
-                  {props.boards.map((board) => (
+                  {row.boardId &&
+                  !props.boards?.some((board) => board.id === row.boardId) ? (
+                    // Sync runs on it: saying "off" would be untrue.
+                    <option value={row.boardId}>
+                      {props.boards ? t.syncHidden : t.syncBoardsLoading}
+                    </option>
+                  ) : null}
+                  {props.boards?.map((board) => (
                     <option key={board.id} value={board.id}>
                       {board.name}
                     </option>

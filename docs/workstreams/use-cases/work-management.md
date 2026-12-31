@@ -1208,7 +1208,7 @@ Team capability WM-002.
 - Acceptance: Given a provider event replayed twice, when it is processed, then one item exists. Given an item the provider cannot map, then the failure is recorded and nothing partial is stored.
 - Evidence: BE `POST /workspaces/{id}/integrations/repositories/{rid}/import`, `RepositoryIssueSync.ImportAsync`, `RepositoryIssuePushSweeper.ImportAsync` · FE import button and progress on the GitHub connection · Design not applicable · Tests `RepositoryIssueSyncAppRoleTests` (application and worker logins, local fake GitHub) · Real e2e none (needs a GitHub OAuth app)
 - State: DONE
-- Lead decisions (2026-12-31, delegated by the owner): the provider is GitHub and the source is a repository that already syncs with a board. Open and closed issues are imported oldest first, pull requests are not. An issue that already has an item is skipped, also after the repository was relinked. A page and its items commit together, so a stopped import goes on from that page; it stops when the board takes no more items or the person loses the right. One import reads at most 5,000 entries.
+- Lead decisions (2026-12-31, delegated by the owner): the provider is GitHub and the source is a repository that already syncs with a board. Open and closed issues are imported oldest first, pull requests are not. An issue that already has an item is skipped, also after the repository was relinked. A page and its items commit together, so a stopped import goes on from that page; it stops when the board takes no more items or the person loses the right. An imported item starts no automation rule and sends no notification. One import reads at most 5,000 entries.
 
 ### UC-WM-B33 Handle a stale-version write conflict
 - Capability: B BoardItem lifecycle (WM-002)

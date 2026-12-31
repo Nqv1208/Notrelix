@@ -69,10 +69,23 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
         await DeliverIssueAsync(provider, path, "opened", "Broken", Body, "open", "2026-01-01T10:00:00Z");
         await DeliverIssueAsync(provider, path, "opened", "Broken", Body, "open", "2026-01-01T10:00:00Z");
         await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM integration.repository_issue_links") == 1);
-        var itemId = (Guid)(await ScalarAsync("SELECT item_id FROM integration.repository_issue_links"))!;
+        var itemId = (Guid)(await ScalarAsync("SELECT item_id FROM integration.repository_issue_links WHERE issue_number = 1"))!;
         var item = await ItemAsync(owner, itemId);
         item.GetProperty("name").GetString().Should().Be("Broken");
         item.GetProperty("descriptionMd").GetString().Should().Be("Steps  to reproduce List<string>");
+
+        // "edited" can overtake "opened": the item holds the newer text and there is only one.
+        var created = DateTimeOffset.UtcNow.AddSeconds(1).ToString("O");
+        await DeliverIssueAsync(provider, path, "edited", "Newer text", Body, "open", "2030-01-01T11:00:00Z", 5, created);
+        await ProcessedAsync();
+        await DeliverIssueAsync(provider, path, "opened", "Older text", Body, "open", "2030-01-01T10:00:00Z", 5, created);
+        await ProcessedAsync();
+        (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Newer text'")).Should().Be(1);
+        (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Older text'")).Should().Be(0);
+        // An issue from before sync stays out.
+        await DeliverIssueAsync(provider, path, "edited", "From before", Body, "open", "2030-01-01T11:00:00Z", 6, "2020-01-01T00:00:00Z");
+        await ProcessedAsync();
+        (await CountAsync("SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
 
         // A change at GitHub applies to the item and is not sent back.
         await DeliverIssueAsync(provider, path, "edited", "Broken on save", Body, "open", "2026-01-01T11:00:00Z");
@@ -101,7 +114,7 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
 
         // Another workspace sees none of it, under the application login.
         (await AsTenantAsync(_b, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(0);
-        (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(1);
+        (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
 
         // Import makes items for the issues without one, skips pull requests, and a second run makes nothing.
         _github.ListedIssues = """
@@ -109,6 +122,15 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
              {"number":2,"title":"Old bug","body":"<img src=x>seen","state":"closed","updated_at":"2025-01-01T00:00:00Z"},
              {"number":3,"title":"A pull request","state":"open","pull_request":{}}]
             """;
+        // A rule on new items runs for an item someone makes, never for an imported one.
+        var rule = await owner.PostAsync($"{workspace}/automations", Keyed(new
+        {
+            name = "Tell n8n",
+            triggerEvent = "ItemCreated",
+            actions = new[] { new { type = "Webhook", configuration = """{"webhookPath":"items"}""" } },
+        }));
+        rule.StatusCode.Should().Be(HttpStatusCode.Created, await rule.Content.ReadAsStringAsync());
+        await EnableAsync(owner, workspace, await rule.Content.ReadFromJsonAsync<Guid>());
         var import = $"{workspace}/integrations/repositories/{repositoryId}/import";
         (await stranger.PostAsync(import, Keyed(new { }))).StatusCode
             .Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
@@ -121,11 +143,17 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
             (await CountAsync("SELECT imported_count::bigint FROM integration.repository_links")).Should().Be(run == 0 ? 1 : 0);
         }
 
-        (await CountAsync("SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
+        (await CountAsync("SELECT count(*) FROM integration.repository_issue_links")).Should().Be(3);
         (await CountAsync(
             "SELECT count(*) FROM work.board_items WHERE name = 'Old bug' AND description_md = 'seen' AND completed_at IS NOT NULL"))
             .Should().Be(1);
         _github.IssueWrites.Should().HaveCount(1, "an imported item is not sent back");
+        await DeliverIssueAsync(provider, path, "opened", "Made while the rule is on", Body, "open", "2030-01-01T11:00:00Z", 9,
+            DateTimeOffset.UtcNow.AddSeconds(1).ToString("O"));
+        await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM automation.automation_executions") >= 1);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        (await CountAsync("SELECT count(*) FROM automation.automation_executions"))
+            .Should().Be(1, "the new issue starts the rule, the imported ones did not");
 
         // An item moved off the chosen board is paused: nothing is sent from it and nothing is applied to it.
         var elsewhere = Board.Create(_a.AccountId, _a.WorkspaceId, _a.User.Id, "Private", null, DateTimeOffset.UtcNow);
@@ -155,12 +183,13 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
     }
 
     private async Task DeliverIssueAsync(
-        HttpClient provider, string path, string action, string title, string body, string state, string updatedAt)
+        HttpClient provider, string path, string action, string title, string body, string state, string updatedAt,
+        int number = 1, string? createdAt = null)
     {
         var payload = JsonSerializer.Serialize(new
         {
             action,
-            issue = new { number = 1, title, body, state, updated_at = updatedAt },
+            issue = new { number, title, body, state, updated_at = updatedAt, created_at = createdAt },
         });
         var content = new StringContent(payload, Encoding.UTF8, "application/json");
         content.Headers.Add("X-GitHub-Event", "issues");
@@ -192,6 +221,18 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
 
         await using var command = new Npgsql.NpgsqlCommand(sql, connection, transaction);
         return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    private static async Task EnableAsync(HttpClient owner, string workspace, Guid ruleId)
+    {
+        var rules = await owner.GetFromJsonAsync<JsonElement>($"{workspace}/automations");
+        var version = rules.EnumerateArray().Single(r => r.GetProperty("id").GetGuid() == ruleId).GetProperty("version").GetInt64();
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"{workspace}/automations/{ruleId}/enabled")
+        {
+            Content = Keyed(new { isEnabled = true, expectedVersion = version }),
+        };
+        var enabled = await owner.SendAsync(request);
+        enabled.IsSuccessStatusCode.Should().BeTrue(await enabled.Content.ReadAsStringAsync());
     }
 
     private static HttpRequestMessage Put(string url, object body)

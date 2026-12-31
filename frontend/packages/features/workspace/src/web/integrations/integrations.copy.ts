@@ -368,6 +368,8 @@ export const en = {
     syncBoard: "Sync issues to a board",
     syncBoardNamed: "Board that mirrors the issues of {{name}}",
     syncOff: "Off",
+    syncHidden: "A board you cannot see",
+    syncBoardsLoading: "Loading boards…",
     syncHelp:
       "New issues become items. Title, description and open or closed then sync both ways.",
     syncStopped:
@@ -838,6 +840,8 @@ export const vi: IntegrationsCopy = {
     syncBoard: "Đồng bộ issue vào board",
     syncBoardNamed: "Board nhận issue của {{name}}",
     syncOff: "Tắt",
+    syncHidden: "Một board bạn không xem được",
+    syncBoardsLoading: "Đang tải board…",
     syncHelp:
       "Issue mới thành item. Sau đó tiêu đề, mô tả và trạng thái mở hay đóng được đồng bộ hai chiều.",
     syncStopped:

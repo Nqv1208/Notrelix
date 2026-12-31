@@ -36,12 +36,14 @@ public sealed class RepositoryIssueSync(
 
         if (link is null)
         {
-            if (action == "opened") await CreateAsync(repository, boardId, issue, cancellationToken);
+            // Deliveries overtake each other, so whichever comes first makes the item: it holds the newest text then.
+            if (CreatedSinceSync(repository, action, issue)) await CreateAsync(repository, boardId, issue, imported: false, cancellationToken);
             return;
         }
 
         link.Rehome(repository.Id);
-        if (link.Detached || issue.UpdatedAt < link.IssueUpdatedAt) return;
+        // "opened" is the oldest state an issue had: a pair that exists already holds it or something newer.
+        if (action == "opened" || link.Detached || issue.UpdatedAt < link.IssueUpdatedAt) return;
         var item = await mirror.ReadAsync(repository.WorkspaceId, link.ItemId, cancellationToken);
         if (item is null)
         {
@@ -88,9 +90,15 @@ public sealed class RepositoryIssueSync(
             settled ? item.Version : 0, issue.UpdatedAt);
     }
 
+    /// <summary>Issues from before the board was chosen stay out. GitHub's times are whole seconds.</summary>
+    private static bool CreatedSinceSync(RepositoryLink repository, string action, RepositoryIssue issue)
+        => repository.SyncStartedAt is { } since && issue.CreatedAt != default
+            ? issue.CreatedAt >= since.AddTicks(-(since.Ticks % TimeSpan.TicksPerSecond))
+            : action == "opened";
+
     /// <summary>Mirrors an issue that has no item yet. False when nothing was created.</summary>
     public async Task<bool> CreateAsync(
-        RepositoryLink repository, Guid boardId, RepositoryIssue issue, CancellationToken cancellationToken)
+        RepositoryLink repository, Guid boardId, RepositoryIssue issue, bool imported, CancellationToken cancellationToken)
     {
         if (await ActorAsync(repository, a => mirror.MayCreateAsync(a, boardId, cancellationToken), cancellationToken) is not { } actor)
             return false;
@@ -99,7 +107,7 @@ public sealed class RepositoryIssueSync(
         if (title.Length == 0) title = $"{repository.Repository}#{issue.Number}";
         var body = RepositoryIssueText.Body(issue.Body, mirror.DescriptionMaxLength);
         var item = await mirror.CreateAsync(
-            actor, boardId, title, body.Length > 0 ? body : null, issue.Closed, cancellationToken);
+            actor, boardId, title, body.Length > 0 ? body : null, issue.Closed, imported, cancellationToken);
         if (item is null) return false;
 
         var link = RepositoryIssueLink.Create(
@@ -129,7 +137,7 @@ public sealed class RepositoryIssueSync(
                 continue;
             }
 
-            if (!await CreateAsync(repository, boardId, issue, cancellationToken))
+            if (!await CreateAsync(repository, boardId, issue, imported: true, cancellationToken))
                 return (created, repository.SyncStoppedReason ?? BoardRefused);
             created++;
         }

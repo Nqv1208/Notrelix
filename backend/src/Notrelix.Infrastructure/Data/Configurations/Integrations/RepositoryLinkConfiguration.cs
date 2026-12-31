@@ -17,6 +17,7 @@ public class RepositoryLinkConfiguration : IEntityTypeConfiguration<RepositoryLi
         builder.Property(x => x.WebhookPath).HasColumnName("webhook_path").IsRequired().HasMaxLength(64);
         builder.Property(x => x.ProviderHookId).HasColumnName("provider_hook_id");
         builder.Property(x => x.BoardId).HasColumnName("board_id");
+        builder.Property(x => x.SyncStartedAt).HasColumnName("sync_started_at");
         builder.Property(x => x.SyncStoppedReason).HasColumnName("sync_stopped_reason").HasMaxLength(100);
         builder.Property(x => x.ProviderRetryAt).HasColumnName("provider_retry_at");
         builder.Property(x => x.ImportPage).HasColumnName("import_page");
