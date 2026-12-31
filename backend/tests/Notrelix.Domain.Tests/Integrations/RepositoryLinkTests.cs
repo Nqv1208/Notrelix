@@ -16,6 +16,7 @@ public sealed class RepositoryLinkTests
         link.MoveTo(Guid.NewGuid(), "other", 8, Guid.NewGuid(), at);
 
         Assert.Null(link.BoardId);
+        Assert.Null(link.SyncStartedAt);
         Assert.Equal(id, link.Id);
     }
 }

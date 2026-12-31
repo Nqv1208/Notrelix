@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 namespace Notrelix.Application.Features.Integrations.Repositories.Sync;
 
 /// <summary>An issue as the provider holds it. Its text is untrusted until cleaned.</summary>
-public sealed record RepositoryIssue(int Number, string Title, string? Body, bool Closed, DateTimeOffset UpdatedAt);
+public sealed record RepositoryIssue(int Number, string Title, string? Body, bool Closed, DateTimeOffset UpdatedAt,
+    DateTimeOffset CreatedAt = default);
 
 /// <summary>Provider text made safe to keep: no control characters, no HTML, bounded length.</summary>
 public static partial class RepositoryIssueText
@@ -80,9 +81,11 @@ public static partial class RepositoryIssueText
             return null;
         string? Text(string name) =>
             issue.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
-        var updated = issue.TryGetProperty("updated_at", out var at) && at.ValueKind == JsonValueKind.String
-            && at.TryGetDateTimeOffset(out var parsed) ? parsed.ToUniversalTime() : default;
-        return new RepositoryIssue(value, Text("title") ?? string.Empty, Text("body"), Text("state") == "closed", updated);
+        DateTimeOffset Time(string name) =>
+            issue.TryGetProperty(name, out var at) && at.ValueKind == JsonValueKind.String
+                && at.TryGetDateTimeOffset(out var parsed) ? parsed.ToUniversalTime() : default;
+        return new RepositoryIssue(
+            value, Text("title") ?? string.Empty, Text("body"), Text("state") == "closed", Time("updated_at"), Time("created_at"));
     }
 
     private static string Plain(string? value)

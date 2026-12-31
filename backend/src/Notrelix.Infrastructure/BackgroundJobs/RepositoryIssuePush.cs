@@ -62,7 +62,7 @@ internal sealed class RepositoryIssuePushSweeper(
                 && connection.DeletedAt == null
                 && (connection.Status == IntegrationConnectionStatus.Active || connection.Status == IntegrationConnectionStatus.Error)
                 && item.BoardId == repository.BoardId && item.Version != pair.ItemVersion
-            orderby pair.UpdatedAt, pair.Id
+            orderby pair.NextAttemptAt, pair.Id
             select pair.Id).Take(BatchSize).ToListAsync(ct);
     }
 
@@ -81,6 +81,10 @@ internal sealed class RepositoryIssuePushSweeper(
                 // The same repository may have been told to wait by the pair before this one.
                 if (connection is not null && !(repository?.ProviderRetryAt > clock.UtcNow))
                     access = await IntegrationAccessTokens.ReadAsync(context, secrets, connection, ct);
+                // Nothing to send with: it waits like any other failure, so it does not fill every batch.
+                if (access is null)
+                    (await context.RepositoryIssueLinks.FirstAsync(i => i.Id == plan.IssueLinkId, ct))
+                        .Defer(clock.UtcNow + RetryAfterFailure);
             }
 
             await context.SaveChangesAsync(ct);

@@ -20,6 +20,9 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     /// <summary>The board whose items mirror the repository's issues; null while issue sync is off.</summary>
     public Guid? BoardId { get; private set; }
 
+    /// <summary>When the current board was chosen; issues created from then on are mirrored.</summary>
+    public DateTimeOffset? SyncStartedAt { get; private set; }
+
     /// <summary>Why issue sync stopped (a stable code), or null while it runs.</summary>
     public string? SyncStoppedReason { get; private set; }
 
@@ -55,6 +58,7 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     {
         Guard.NotEmpty(by);
         var pending = PrepareAuditUpdate(by, at);
+        if (BoardId != boardId) SyncStartedAt = boardId is null ? null : at;
         BoardId = boardId;
         SyncStoppedReason = null;
         ApplyAuditUpdate(pending);
@@ -74,6 +78,7 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         ProviderHookId = providerHookId;
         // Writes run as whoever linked, who may have no rights on the old board: they choose one again. Pairs are kept.
         BoardId = null;
+        SyncStartedAt = null;
         SyncStoppedReason = null;
         ProviderRetryAt = null;
         ApplyAuditUpdate(pending);

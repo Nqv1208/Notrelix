@@ -69,10 +69,23 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
         await DeliverIssueAsync(provider, path, "opened", "Broken", Body, "open", "2026-01-01T10:00:00Z");
         await DeliverIssueAsync(provider, path, "opened", "Broken", Body, "open", "2026-01-01T10:00:00Z");
         await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM integration.repository_issue_links") == 1);
-        var itemId = (Guid)(await ScalarAsync("SELECT item_id FROM integration.repository_issue_links"))!;
+        var itemId = (Guid)(await ScalarAsync("SELECT item_id FROM integration.repository_issue_links WHERE issue_number = 1"))!;
         var item = await ItemAsync(owner, itemId);
         item.GetProperty("name").GetString().Should().Be("Broken");
         item.GetProperty("descriptionMd").GetString().Should().Be("Steps  to reproduce List<string>");
+
+        // "edited" can overtake "opened": the item holds the newer text and there is only one.
+        var created = DateTimeOffset.UtcNow.AddSeconds(1).ToString("O");
+        await DeliverIssueAsync(provider, path, "edited", "Newer text", Body, "open", "2030-01-01T11:00:00Z", 5, created);
+        await ProcessedAsync();
+        await DeliverIssueAsync(provider, path, "opened", "Older text", Body, "open", "2030-01-01T10:00:00Z", 5, created);
+        await ProcessedAsync();
+        (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Newer text'")).Should().Be(1);
+        (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Older text'")).Should().Be(0);
+        // An issue from before sync stays out.
+        await DeliverIssueAsync(provider, path, "edited", "From before", Body, "open", "2030-01-01T11:00:00Z", 6, "2020-01-01T00:00:00Z");
+        await ProcessedAsync();
+        (await CountAsync("SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
 
         // A change at GitHub applies to the item and is not sent back.
         await DeliverIssueAsync(provider, path, "edited", "Broken on save", Body, "open", "2026-01-01T11:00:00Z");
@@ -101,7 +114,7 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
 
         // Another workspace sees none of it, under the application login.
         (await AsTenantAsync(_b, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(0);
-        (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(1);
+        (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
 
         // An item moved off the chosen board is paused: nothing is sent from it and nothing is applied to it.
         var elsewhere = Board.Create(_a.AccountId, _a.WorkspaceId, _a.User.Id, "Private", null, DateTimeOffset.UtcNow);
@@ -131,12 +144,13 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
     }
 
     private async Task DeliverIssueAsync(
-        HttpClient provider, string path, string action, string title, string body, string state, string updatedAt)
+        HttpClient provider, string path, string action, string title, string body, string state, string updatedAt,
+        int number = 1, string? createdAt = null)
     {
         var payload = JsonSerializer.Serialize(new
         {
             action,
-            issue = new { number = 1, title, body, state, updated_at = updatedAt },
+            issue = new { number, title, body, state, updated_at = updatedAt, created_at = createdAt },
         });
         var content = new StringContent(payload, Encoding.UTF8, "application/json");
         content.Headers.Add("X-GitHub-Event", "issues");

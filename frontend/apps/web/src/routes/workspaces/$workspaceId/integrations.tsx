@@ -621,7 +621,7 @@ function AvailableIntegrationsPage() {
                   unlinkRepository.isPending ||
                   syncRepository.isPending
                 }
-                boards={(boards.data ?? []).map((board) => ({
+                boards={boards.data?.map((board) => ({
                   id: board.id,
                   name: board.title,
                 }))}
