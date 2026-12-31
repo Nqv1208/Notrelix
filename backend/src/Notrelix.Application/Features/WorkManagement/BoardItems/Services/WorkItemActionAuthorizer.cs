@@ -36,6 +36,14 @@ public interface IWorkItemActionAuthorizer
         WorkItemActionIdentity execution,
         Guid boardId,
         CancellationToken cancellationToken);
+
+    /// <summary>The executor holds the canonical decision of <typeparamref name="TCommand"/> on the board.</summary>
+    Task AuthorizeBoardCommandAsync<TCommand>(
+        WorkItemActionIdentity execution,
+        Guid boardId,
+        TCommand request,
+        CancellationToken cancellationToken)
+        where TCommand : IRequirePermission;
 }
 
 public sealed class WorkItemActionAuthorizer : IWorkItemActionAuthorizer
@@ -60,10 +68,19 @@ public sealed class WorkItemActionAuthorizer : IWorkItemActionAuthorizer
         _policy = policy;
     }
 
-    public async Task AuthorizeBoardEditAsync(
+    // The same canonical decision as editing the board's views: an Editor change.
+    public Task AuthorizeBoardEditAsync(
         WorkItemActionIdentity execution,
         Guid boardId,
         CancellationToken cancellationToken)
+        => AuthorizeBoardCommandAsync(execution, boardId, new SaveBoardViewCommand(boardId, default, null), cancellationToken);
+
+    public async Task AuthorizeBoardCommandAsync<TCommand>(
+        WorkItemActionIdentity execution,
+        Guid boardId,
+        TCommand request,
+        CancellationToken cancellationToken)
+        where TCommand : IRequirePermission
     {
         var resource = ResourceRef.Create(
             ResourceKind.Create("work-management.board"), boardId, execution.WorkspaceId);
@@ -74,9 +91,7 @@ public sealed class WorkItemActionAuthorizer : IWorkItemActionAuthorizer
             throw new ForbiddenException("The board does not belong to the declared execution scope.");
         }
 
-        // The same canonical decision as editing the board's views: an Editor change.
-        var descriptor = _descriptors.GetRequired(typeof(SaveBoardViewCommand));
-        var request = new SaveBoardViewCommand(boardId, default, null);
+        var descriptor = _descriptors.GetRequired(typeof(TCommand));
         var snapshot = new ExecutionContextSnapshot(
             execution.ExecutorUserId,
             location.AccountId,
@@ -89,7 +104,7 @@ public sealed class WorkItemActionAuthorizer : IWorkItemActionAuthorizer
         var decision = _policy.Evaluate(descriptor, snapshot, facts, request);
         if (decision.Kind != AccessDecisionKind.Allowed)
         {
-            throw new ForbiddenException(decision.Message ?? "You do not have permission to edit this board.");
+            throw new ForbiddenException(decision.Message ?? "You do not have permission to do this on this board.");
         }
     }
 

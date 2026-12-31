@@ -11,7 +11,16 @@ public interface IGitHubClient
 
     /// <summary>Best effort: a hook that stays delivers to a path nothing answers for.</summary>
     Task DeleteHookAsync(string token, string repository, long hookId, CancellationToken cancellationToken);
+
+    /// <summary>Writes the given members of an issue; a null one is left as GitHub has it.</summary>
+    Task<GitHubWrite> UpdateIssueAsync(
+        string token, string repository, int number, string? title, string? body, bool? closed, CancellationToken cancellationToken);
 }
+
+public enum GitHubOutcome { Done, Gone, Refused, RateLimited, Unreachable }
+
+/// <summary><paramref name="RetryAt"/> is set only for <see cref="GitHubOutcome.RateLimited"/>.</summary>
+public sealed record GitHubWrite(GitHubOutcome Outcome, DateTimeOffset UpdatedAt = default, DateTimeOffset RetryAt = default);
 
 /// <summary>The signing secret of a repository webhook, derived from its path so nothing is stored.</summary>
 public interface IRepositoryWebhookSecrets

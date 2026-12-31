@@ -2,6 +2,7 @@ using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Execution;
 using Notrelix.Application.Features.Integrations.Repositories;
 using Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook;
+using Notrelix.Application.Features.Integrations.Repositories.Sync;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Integrations.Webhooks;
 
@@ -17,6 +18,7 @@ public sealed class RepositoryWebhookReceivedConsumer(
     ISecretEncryptor encryptor,
     IIntegrationExecutionPrincipal principal,
     IIntegrationEventCollector events,
+    RepositoryIssueSync issues,
     IDateTimeProvider clock) : IConsumer<RepositoryWebhookReceivedV1>
 {
     public async Task Consume(ConsumeContext<RepositoryWebhookReceivedV1> context)
@@ -27,7 +29,7 @@ public sealed class RepositoryWebhookReceivedConsumer(
             r => r.Id == message.ReceiptId && r.WorkspaceId == message.WorkspaceId && r.Provider == ReceiveRepositoryWebhookCommandHandler.Provider, ct);
         if (receipt is null || receipt.Status != "Captured") return;
 
-        var link = await db.RepositoryLinks.AsNoTracking().FirstOrDefaultAsync(
+        var link = await db.RepositoryLinks.FirstOrDefaultAsync(
             l => l.Id == message.RepositoryId && l.WorkspaceId == message.WorkspaceId && l.DeletedAt == null, ct);
         if (link is null || link.ConnectionId != receipt.ConnectionId)
         {
@@ -36,6 +38,7 @@ public sealed class RepositoryWebhookReceivedConsumer(
         else if (await principal.ResolveAsync(link.WorkspaceId, link.ConnectionId, ct) is { Succeeded: false } refused)
         {
             receipt.MarkBlocked(refused.TypedErrors[0].Code, clock.UtcNow);
+            if (link.BoardId is not null) link.NoteSync(refused.TypedErrors[0].Code);
         }
         else
         {
@@ -46,6 +49,9 @@ public sealed class RepositoryWebhookReceivedConsumer(
                 events.Add(new ProviderEventReceivedV1(
                     receipt.Id, link.Id, kind, message.AccountIdValue, message.WorkspaceIdValue, clock.UtcNow, message.CorrelationId));
             }
+
+            if (message.ProviderEventName == "issues" && RepositoryIssueText.Read(rawBody) is { } delivery)
+                await issues.ApplyAsync(link, delivery.Action, delivery.Issue, ct);
 
             receipt.MarkProcessed(clock.UtcNow);
         }

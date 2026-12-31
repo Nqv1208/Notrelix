@@ -17,6 +17,7 @@ public interface IIntegrationDbContext
     DbSet<CalendarEvent> CalendarEvents { get; }
     DbSet<CalendarEventLink> CalendarEventLinks { get; }
     DbSet<RepositoryLink> RepositoryLinks { get; }
+    DbSet<RepositoryIssueLink> RepositoryIssueLinks { get; }
 
     /// <summary>Saves what the caller changed. Only a use case that commits in steps (a sync saving each provider page) calls it; a request handler lets the pipeline commit.</summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

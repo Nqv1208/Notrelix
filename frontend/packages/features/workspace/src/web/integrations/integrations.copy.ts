@@ -365,6 +365,15 @@ export const en = {
     retry: "Try again",
     failed:
       "That did not work. Check the name and your rights on the repository.",
+    syncBoard: "Sync issues to a board",
+    syncBoardNamed: "Board that mirrors the issues of {{name}}",
+    syncOff: "Off",
+    syncHelp:
+      "New issues become items. Title, description and open or closed then sync both ways.",
+    syncStopped:
+      "Issue sync stopped: the person who connected GitHub can no longer do it.",
+    syncFailed:
+      "Sync was not changed. Only the person who connected GitHub, with rights to add items on that board, can turn it on.",
   },
   calendar: {
     heading: "Link a calendar",
@@ -819,6 +828,15 @@ export const vi: IntegrationsCopy = {
     retry: "Thử lại",
     failed:
       "Không thực hiện được. Kiểm tra tên kho và quyền của bạn trên kho đó.",
+    syncBoard: "Đồng bộ issue vào board",
+    syncBoardNamed: "Board nhận issue của {{name}}",
+    syncOff: "Tắt",
+    syncHelp:
+      "Issue mới thành item. Sau đó tiêu đề, mô tả và trạng thái mở hay đóng được đồng bộ hai chiều.",
+    syncStopped:
+      "Đã ngừng đồng bộ issue: người kết nối GitHub không còn quyền thực hiện.",
+    syncFailed:
+      "Chưa đổi được đồng bộ. Chỉ người đã kết nối GitHub và có quyền thêm item vào board đó mới bật được.",
   },
   calendar: {
     heading: "Liên kết lịch",

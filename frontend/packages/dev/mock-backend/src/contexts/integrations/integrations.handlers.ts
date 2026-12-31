@@ -700,4 +700,21 @@ export const integrationsOperations = [
       return canManage(store, params.workspaceId) ? notFound() : forbidden();
     },
   }),
+  defineMockOperation<
+    { workspaceId: string; repositoryId: string },
+    never,
+    unknown
+  >({
+    id: "integrations.repositories.set-sync",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Repositories.SetSync",
+    },
+    method: "PUT",
+    route:
+      "/workspaces/:workspaceId/integrations/repositories/:repositoryId/sync",
+    async handle({ params, store }) {
+      return canManage(store, params.workspaceId) ? notFound() : forbidden();
+    },
+  }),
 ];

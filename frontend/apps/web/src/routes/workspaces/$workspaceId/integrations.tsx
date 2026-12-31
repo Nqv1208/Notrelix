@@ -27,6 +27,7 @@ import {
   useWorkspaceTeamsCopy,
   type SectionState,
 } from "@notrelix/features-workspace/web";
+import { useWorkspaceBoards } from "@notrelix/work-management-state";
 import { backendCapabilities } from "@/config/backend-capabilities";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
@@ -555,6 +556,12 @@ function AvailableIntegrationsPage() {
       }),
     onSuccess: reloadRepositories,
   });
+  const boards = useWorkspaceBoards(workspaceId);
+  const syncRepository = useMutation({
+    mutationFn: (input: { id: string; boardId: string | null }) =>
+      api.setRepositorySync(workspaceId, input.id, input.boardId),
+    onSuccess: reloadRepositories,
+  });
   const unlinkRepository = useMutation({
     mutationFn: (id: string) => api.unlinkRepository(workspaceId, id),
     onSuccess: reloadRepositories,
@@ -598,15 +605,32 @@ function AvailableIntegrationsPage() {
                   repositories.data
                     ? {
                         status: "ready",
-                        rows: repositories.data.filter(
-                          (row) => row.connectionId === itemKey,
-                        ),
+                        rows: repositories.data
+                          .filter((row) => row.connectionId === itemKey)
+                          .map((row) => ({
+                            ...row,
+                            syncStopped: Boolean(row.syncStoppedReason),
+                          })),
                       }
                     : {
                         status: repositories.isError ? "error" : "loading",
                       }
                 }
-                busy={linkRepository.isPending || unlinkRepository.isPending}
+                busy={
+                  linkRepository.isPending ||
+                  unlinkRepository.isPending ||
+                  syncRepository.isPending
+                }
+                boards={(boards.data ?? []).map((board) => ({
+                  id: board.id,
+                  name: board.title,
+                }))}
+                onSync={(id, boardId) =>
+                  syncRepository.mutateAsync({ id, boardId }).then(
+                    () => true,
+                    () => false,
+                  )
+                }
                 onLink={(repository) =>
                   linkRepository.mutateAsync(repository).then(
                     () => true,

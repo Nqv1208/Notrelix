@@ -17,6 +17,15 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     public string WebhookPath { get; private set; } = null!;
     public long ProviderHookId { get; private set; }
 
+    /// <summary>The board whose items mirror the repository's issues; null while issue sync is off.</summary>
+    public Guid? BoardId { get; private set; }
+
+    /// <summary>Why issue sync stopped (a stable code), or null while it runs.</summary>
+    public string? SyncStoppedReason { get; private set; }
+
+    /// <summary>GitHub asked for no calls before this time.</summary>
+    public DateTimeOffset? ProviderRetryAt { get; private set; }
+
     private RepositoryLink() : base() { }
 
     public static RepositoryLink Create(
@@ -40,6 +49,30 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         };
         link.SetAuditOnCreate(createdBy, createdAt);
         return link;
+    }
+
+    public void SyncWith(Guid? boardId, Guid by, DateTimeOffset at)
+    {
+        Guard.NotEmpty(by);
+        var pending = PrepareAuditUpdate(by, at);
+        BoardId = boardId;
+        SyncStoppedReason = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>Says why sync stopped, or with null that it runs again. No change, no new version.</summary>
+    public void NoteSync(string? stoppedReason)
+    {
+        if (SyncStoppedReason == stoppedReason) return;
+        SyncStoppedReason = stoppedReason;
+        IncrementVersion();
+    }
+
+    public void DeferProvider(DateTimeOffset until)
+    {
+        ProviderRetryAt = until;
+        IncrementVersion();
     }
 
     public void Unlink(Guid by, DateTimeOffset at)

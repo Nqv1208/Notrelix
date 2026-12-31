@@ -230,7 +230,9 @@ public static class DependencyInjection
         // Producer-owned public target actions (WorkManagement item mutations)
         services.AddScoped<MoveBoardItemUseCase>();
         services.AddScoped<ApplyCalendarChangeUseCase>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Repositories.Sync.RepositoryIssueSync>();
         services.AddScoped<IWorkItemActions, WorkItemActions>();
+        services.AddScoped<Notrelix.Application.Features.WorkManagement.Public.IssueMirror.IWorkIssueMirror, WorkIssueMirror>();
         services.AddScoped<IWorkItemActionAuthorizer, WorkItemActionAuthorizer>();
         services.AddScoped<IBoardItemTargetAuthorizer, BoardItemTargetAuthorizer>();
         services.AddScoped<IBoardItemSummaryBuilder, BoardItemSummaryBuilder>();
