@@ -543,6 +543,8 @@ function AvailableIntegrationsPage() {
     queryFn: () => api.listRepositories(workspaceId),
     enabled: isGitHub && canManage,
     retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.some((row) => row.importing) ? 3000 : false,
   });
   const reloadRepositories = () =>
     queryClient.invalidateQueries({
@@ -560,6 +562,10 @@ function AvailableIntegrationsPage() {
   const syncRepository = useMutation({
     mutationFn: (input: { id: string; boardId: string | null }) =>
       api.setRepositorySync(workspaceId, input.id, input.boardId),
+    onSuccess: reloadRepositories,
+  });
+  const importIssues = useMutation({
+    mutationFn: (id: string) => api.importRepositoryIssues(workspaceId, id),
     onSuccess: reloadRepositories,
   });
   const unlinkRepository = useMutation({
@@ -633,6 +639,12 @@ function AvailableIntegrationsPage() {
                 }
                 onLink={(repository) =>
                   linkRepository.mutateAsync(repository).then(
+                    () => true,
+                    () => false,
+                  )
+                }
+                onImport={(id) =>
+                  importIssues.mutateAsync(id).then(
                     () => true,
                     () => false,
                   )

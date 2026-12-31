@@ -103,6 +103,30 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
         (await AsTenantAsync(_b, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(0);
         (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(1);
 
+        // Import makes items for the issues without one, skips pull requests, and a second run makes nothing.
+        _github.ListedIssues = """
+            [{"number":1,"title":"Fixed on save","state":"closed"},
+             {"number":2,"title":"Old bug","body":"<img src=x>seen","state":"closed","updated_at":"2025-01-01T00:00:00Z"},
+             {"number":3,"title":"A pull request","state":"open","pull_request":{}}]
+            """;
+        var import = $"{workspace}/integrations/repositories/{repositoryId}/import";
+        (await stranger.PostAsync(import, Keyed(new { }))).StatusCode
+            .Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        for (var run = 0; run < 2; run++)
+        {
+            var started = await owner.PostAsync(import, Keyed(new { }));
+            started.StatusCode.Should().Be(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            await WaitForAsync(async () => await CountAsync(
+                "SELECT count(*) FROM integration.repository_links WHERE import_page IS NULL AND import_finished_at IS NOT NULL") == 1);
+            (await CountAsync("SELECT imported_count::bigint FROM integration.repository_links")).Should().Be(run == 0 ? 1 : 0);
+        }
+
+        (await CountAsync("SELECT count(*) FROM integration.repository_issue_links")).Should().Be(2);
+        (await CountAsync(
+            "SELECT count(*) FROM work.board_items WHERE name = 'Old bug' AND description_md = 'seen' AND completed_at IS NOT NULL"))
+            .Should().Be(1);
+        _github.IssueWrites.Should().HaveCount(1, "an imported item is not sent back");
+
         // An item moved off the chosen board is paused: nothing is sent from it and nothing is applied to it.
         var elsewhere = Board.Create(_a.AccountId, _a.WorkspaceId, _a.User.Id, "Private", null, DateTimeOffset.UtcNow);
         var system = new FakeCurrentTenantContext();

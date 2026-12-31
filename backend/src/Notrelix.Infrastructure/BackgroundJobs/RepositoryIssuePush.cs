@@ -24,6 +24,8 @@ internal sealed class RepositoryIssuePushSweeper(
     ILogger<RepositoryIssuePushSweeper> logger)
 {
     private const int BatchSize = 50;
+    // shortcut: an import stops after 5,000 issues and pull requests; raise it when a board holds more.
+    private const int MaxImportPages = 100;
     private static readonly SystemOperationReason Reason = new("Integrations", "Send board item edits to their GitHub issues");
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(5);
 
@@ -45,6 +47,81 @@ internal sealed class RepositoryIssuePushSweeper(
         }
 
         return written;
+    }
+
+    /// <summary>
+    /// One page of each running import. The page and the pairs it made commit together, so a stopped worker reads the
+    /// same page again and creates only what is missing.
+    /// </summary>
+    public async Task ImportAsync(CancellationToken ct)
+    {
+        foreach (var id in await InScopeAsync(() => ImportsAsync(ct), ct))
+        {
+            try
+            {
+                await ImportPageAsync(id, ct);
+            }
+            catch (DbUpdateException)
+            {
+                // A delivery made one of these pairs first; the page is read again.
+                logger.LogInformation("The import of repository link {RepositoryLinkId} met a change; it is read again", id);
+            }
+        }
+    }
+
+    private async Task<List<Guid>> ImportsAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        return await (
+            from repository in context.RepositoryLinks.AsNoTracking()
+            join connection in context.IntegrationConnections on repository.ConnectionId equals connection.Id
+            where repository.DeletedAt == null && repository.BoardId != null && repository.ImportPage != null
+                && (repository.ProviderRetryAt == null || repository.ProviderRetryAt <= now)
+                && connection.DeletedAt == null
+                && (connection.Status == IntegrationConnectionStatus.Active || connection.Status == IntegrationConnectionStatus.Error)
+            orderby repository.UpdatedAt, repository.Id
+            select repository.Id).Take(BatchSize).ToListAsync(ct);
+    }
+
+    private async Task ImportPageAsync(Guid repositoryLinkId, CancellationToken ct)
+    {
+        var (repository, token) = await InScopeAsync(async () =>
+        {
+            var link = await context.RepositoryLinks.AsNoTracking().FirstAsync(l => l.Id == repositoryLinkId, ct);
+            var connection = await context.IntegrationConnections.AsNoTracking()
+                .FirstAsync(c => c.Id == link.ConnectionId, ct);
+            return (link, await IntegrationAccessTokens.ReadAsync(context, secrets, connection, ct));
+        }, ct);
+        if (token is null || repository.ImportPage is not { } page) return;
+
+        var answer = await github.ListIssuesAsync(token, repository.Repository, page, ct);
+
+        await InScopeAsync(async () =>
+        {
+            var link = await context.RepositoryLinks.FirstOrDefaultAsync(l => l.Id == repositoryLinkId && l.DeletedAt == null, ct);
+            // Turned off, moved to another board or already advanced while GitHub answered: this page is stale.
+            if (link is null || link.ImportPage != page || link.BoardId != repository.BoardId) return 0;
+            switch (answer.Outcome)
+            {
+                case GitHubOutcome.Done:
+                    var (created, error) = await sync.ImportAsync(link, answer.Issues, ct);
+                    if (error is not null) link.StopImport(error, created, clock.UtcNow);
+                    else link.AdvanceImport(created, answer.Last || page >= MaxImportPages, clock.UtcNow);
+                    break;
+                case GitHubOutcome.RateLimited:
+                    link.DeferProvider(answer.RetryAt);
+                    break;
+                case GitHubOutcome.Unreachable:
+                    link.DeferProvider(clock.UtcNow + RetryAfterFailure);
+                    break;
+                default:
+                    link.StopImport("integrations.repository.not-writable", 0, clock.UtcNow);
+                    break;
+            }
+
+            await context.SaveChangesAsync(ct);
+            return 0;
+        }, ct);
     }
 
     private async Task<List<Guid>> DueAsync(CancellationToken ct)
@@ -146,7 +223,9 @@ internal sealed class RepositoryIssuePushService(
             try
             {
                 await using var scope = scopeFactory.CreateWorkerAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<RepositoryIssuePushSweeper>().RunOnceAsync(stoppingToken);
+                var sweeper = scope.ServiceProvider.GetRequiredService<RepositoryIssuePushSweeper>();
+                await sweeper.RunOnceAsync(stoppingToken);
+                await sweeper.ImportAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception ex) { logger.LogError(ex, "Repository issue push pass failed"); }

@@ -8,6 +8,10 @@ export interface RepositoryRow {
   readonly listening: boolean;
   readonly boardId: string | null;
   readonly syncStopped: boolean;
+  readonly importing: boolean;
+  readonly importedCount: number;
+  readonly importError: string | null;
+  readonly importFinishedAt: string | null;
 }
 
 export interface RepositorySectionProps {
@@ -20,6 +24,8 @@ export interface RepositorySectionProps {
   readonly onLink: (repository: string) => Promise<boolean>;
   readonly onUnlink: (id: string) => void;
   readonly onReload: () => void;
+  /** Resolves false when the server refused. */
+  readonly onImport: (id: string) => Promise<boolean>;
   readonly boards: readonly { readonly id: string; readonly name: string }[];
   /** Null turns issue sync off. Resolves false when the server refused. */
   readonly onSync: (id: string, boardId: string | null) => Promise<boolean>;
@@ -35,6 +41,7 @@ export function RepositorySection(props: RepositorySectionProps) {
   const [name, setName] = useState("");
   const [failed, setFailed] = useState(false);
   const [syncFailed, setSyncFailed] = useState(false);
+  const [importFailed, setImportFailed] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (name.trim() === "") return;
@@ -111,6 +118,24 @@ export function RepositorySection(props: RepositorySectionProps) {
                   ))}
                 </select>
               </label>
+              {row.boardId && row.listening ? (
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={props.busy || row.importing}
+                  aria-label={formatCopy(t.importNamed, {
+                    name: row.repository,
+                  })}
+                  onClick={() => {
+                    setImportFailed(false);
+                    void props
+                      .onImport(row.id)
+                      .then((ok) => setImportFailed(!ok));
+                  }}
+                >
+                  {t.importIssues}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={BUTTON}
@@ -120,10 +145,27 @@ export function RepositorySection(props: RepositorySectionProps) {
               >
                 {t.unlink}
               </button>
+              {row.importing || row.importFinishedAt ? (
+                <p role="status" className="m-0 basis-full">
+                  {formatCopy(
+                    row.importing
+                      ? t.importing
+                      : row.importError
+                        ? t.importStopped
+                        : t.imported,
+                    { count: String(row.importedCount) },
+                  )}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>
       )}
+      {importFailed ? (
+        <p role="alert" className="m-0 text-compact text-destructive">
+          {t.importFailed}
+        </p>
+      ) : null}
       {syncFailed ? (
         <p role="alert" className="m-0 text-compact text-destructive">
           {t.syncFailed}

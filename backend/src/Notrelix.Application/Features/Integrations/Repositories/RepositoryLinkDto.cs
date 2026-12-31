@@ -5,7 +5,8 @@ namespace Notrelix.Application.Features.Integrations.Repositories;
 /// <summary><paramref name="Listening"/> is false when the connection behind the link can no longer run; its events are not offered.</summary>
 public sealed record RepositoryLinkDto(
     Guid Id, Guid ConnectionId, string Repository, bool Listening, IReadOnlyList<string> Events, DateTimeOffset CreatedAt,
-    Guid? BoardId, string? SyncStoppedReason);
+    Guid? BoardId, string? SyncStoppedReason,
+    bool Importing, int ImportedCount, string? ImportError, DateTimeOffset? ImportFinishedAt);
 
 internal static class RepositoryLinkMapper
 {
@@ -13,5 +14,6 @@ internal static class RepositoryLinkMapper
         link.Id, link.ConnectionId, link.Repository, listening,
         listening ? RepositoryEventKinds.All : [], link.CreatedAt,
         link.BoardId,
-        link.BoardId is null ? null : listening ? link.SyncStoppedReason : IntegrationExecutionPrincipal.ConnectionNotUsable);
+        link.BoardId is null ? null : listening ? link.SyncStoppedReason : IntegrationExecutionPrincipal.ConnectionNotUsable,
+        listening && link.ImportPage is not null, link.ImportedCount, link.ImportError, link.ImportFinishedAt);
 }

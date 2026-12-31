@@ -113,6 +113,34 @@ public sealed class RepositoryIssueSync(
     }
 
     /// <summary>
+    /// Mirrors the issues of one page that have no pair yet. Stops at the first one that cannot be created, with a
+    /// stable code saying why.
+    /// </summary>
+    public async Task<(int Created, string? Error)> ImportAsync(
+        RepositoryLink repository, IReadOnlyList<RepositoryIssue> issues, CancellationToken cancellationToken)
+    {
+        var created = 0;
+        if (repository.BoardId is not { } boardId) return (created, null);
+        foreach (var issue in issues.DistinctBy(i => i.Number))
+        {
+            if (await FindAsync(repository, issue.Number, cancellationToken) is { } pair)
+            {
+                pair.Rehome(repository.Id);
+                continue;
+            }
+
+            if (!await CreateAsync(repository, boardId, issue, cancellationToken))
+                return (created, repository.SyncStoppedReason ?? BoardRefused);
+            created++;
+        }
+
+        return (created, null);
+    }
+
+    /// <summary>The board takes no more items: full, archived, gone or without a group.</summary>
+    public const string BoardRefused = "integrations.repository.board-refused";
+
+    /// <summary>
     /// The pair of an issue in this repository, also one made through an earlier link of the same repository.
     /// </summary>
     public async Task<RepositoryIssueLink?> FindAsync(RepositoryLink repository, int number, CancellationToken cancellationToken)

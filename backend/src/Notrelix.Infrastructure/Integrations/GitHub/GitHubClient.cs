@@ -4,6 +4,7 @@ using Notrelix.Domain.Integrations.Connections;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Integrations.Repositories.Sync;
 using Notrelix.Infrastructure.Integrations.Connections;
 
 namespace Notrelix.Infrastructure.Integrations.GitHub;
@@ -57,6 +58,28 @@ internal sealed class GitHubClient(HttpClient http, IntegrationProviderSettings 
         var updated = document is not null && document.RootElement.TryGetProperty("updated_at", out var at)
             && at.TryGetDateTimeOffset(out var parsed) ? parsed.ToUniversalTime() : default;
         return new GitHubWrite(answer.Outcome, updated, answer.RetryAt);
+    }
+
+    private const int IssuesPerPage = 50;
+
+    public async Task<GitHubIssuePage> ListIssuesAsync(
+        string token, string repository, int page, CancellationToken cancellationToken)
+    {
+        // Oldest first: issues opened while the import runs land after the pages already read.
+        var answer = await CallAsync(
+            HttpMethod.Get, token,
+            $"/repos/{repository}/issues?state=all&sort=created&direction=asc&per_page={IssuesPerPage}&page={page}",
+            null, cancellationToken);
+        using var document = answer.Body;
+        if (answer.Outcome != GitHubOutcome.Done || document is null || document.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            var outcome = answer.Outcome == GitHubOutcome.Done ? GitHubOutcome.Unreachable : answer.Outcome;
+            return new GitHubIssuePage(outcome, [], RetryAt: answer.RetryAt);
+        }
+
+        var issues = document.RootElement.EnumerateArray().Take(IssuesPerPage)
+            .Select(RepositoryIssueText.Issue).OfType<RepositoryIssue>().ToList();
+        return new GitHubIssuePage(GitHubOutcome.Done, issues, document.RootElement.GetArrayLength() < IssuesPerPage);
     }
 
     private async Task<JsonDocument?> SendAsync(

@@ -28,6 +28,9 @@ internal sealed class FakeGitHub : IAsyncDisposable
     public string? HookUrl { get; private set; }
     public string? HookSecret { get; private set; }
 
+    /// <summary>What the issue list answers.</summary>
+    public string ListedIssues { get; set; } = "[]";
+
     /// <summary>Every issue write received, as "number body".</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> IssueWrites { get; } = new();
 
@@ -78,6 +81,9 @@ internal sealed class FakeGitHub : IAsyncDisposable
             IssueWrites.Enqueue($"{path[(path.LastIndexOf('/') + 1)..]} {body}");
             return (200, $$"""{"updated_at":"{{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}}"}""");
         }
+
+        if (path == "/repos/octo/app/issues" && method == "GET")
+            return (200, ListedIssues);
 
         return (404, "{}");
     }

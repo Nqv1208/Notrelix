@@ -88,6 +88,10 @@ export interface RepositoryLink {
   readonly events: readonly string[];
   readonly boardId: string | null;
   readonly syncStoppedReason: string | null;
+  readonly importing: boolean;
+  readonly importedCount: number;
+  readonly importError: string | null;
+  readonly importFinishedAt: string | null;
 }
 
 const repositories = (workspaceId: string) =>
@@ -265,6 +269,14 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
         `${repositories(workspaceId)}/${encodeURIComponent(repositoryId)}/sync`,
         { boardId },
         QUIET,
+      );
+    },
+    /** Imports the repository's issues into its board, in the background. */
+    importRepositoryIssues(workspaceId: string, repositoryId: string) {
+      return api.post<RepositoryLink>(
+        `${repositories(workspaceId)}/${encodeURIComponent(repositoryId)}/import`,
+        {},
+        { ...QUIET, idempotencyKey: crypto.randomUUID() },
       );
     },
     unlinkRepository(workspaceId: string, repositoryId: string) {

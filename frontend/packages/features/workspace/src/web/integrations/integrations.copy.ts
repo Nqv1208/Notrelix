@@ -296,6 +296,13 @@ export const en = {
       note: "The stored authorization or signing secret is revoked. Connect again to use it.",
       foot: "You can connect it again at any time.",
     },
+    importIssues: "Import existing issues",
+    importNamed: "Import the existing issues of {{name}}",
+    importing: "Importing issues: {{count}} created so far.",
+    imported: "Import finished: {{count}} items created.",
+    importStopped:
+      "Import stopped after {{count}} items. Check the board has room and your rights on it, then import again.",
+    importFailed: "The import could not be started.",
   },
   secretDialog: {
     title: "Signing secret",
@@ -374,6 +381,13 @@ export const en = {
       "Issue sync stopped: the person who connected GitHub can no longer do it.",
     syncFailed:
       "Sync was not changed. Only the person who connected GitHub, with rights to add items on that board, can turn it on.",
+    importIssues: "Nhập issue đã có",
+    importNamed: "Nhập issue đã có của {{name}}",
+    importing: "Đang nhập issue: đã tạo {{count}} item.",
+    imported: "Đã nhập xong: tạo {{count}} item.",
+    importStopped:
+      "Đã dừng nhập sau {{count}} item. Kiểm tra board còn chỗ và quyền của bạn trên board đó rồi nhập lại.",
+    importFailed: "Không bắt đầu nhập được.",
   },
   calendar: {
     heading: "Link a calendar",

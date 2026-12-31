@@ -19,6 +19,10 @@ public class RepositoryLinkConfiguration : IEntityTypeConfiguration<RepositoryLi
         builder.Property(x => x.BoardId).HasColumnName("board_id");
         builder.Property(x => x.SyncStoppedReason).HasColumnName("sync_stopped_reason").HasMaxLength(100);
         builder.Property(x => x.ProviderRetryAt).HasColumnName("provider_retry_at");
+        builder.Property(x => x.ImportPage).HasColumnName("import_page");
+        builder.Property(x => x.ImportedCount).HasColumnName("imported_count");
+        builder.Property(x => x.ImportError).HasColumnName("import_error").HasMaxLength(100);
+        builder.Property(x => x.ImportFinishedAt).HasColumnName("import_finished_at");
 
         builder.Ignore(x => x.IsDeleted);
         builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");

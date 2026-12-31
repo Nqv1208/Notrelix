@@ -164,7 +164,7 @@ Table stakes (offered by at least 5 of 7 vendors) and where Notrelix stands on `
 | Dependencies (7) | UC-WM-B20, UC-WM-B21, UC-WM-L01 | Built; cycle check runs on create (gap 7 fixed); kind change and cross-board open |
 | Templates (7) | UC-WM-A12 to A15 | Built; items-included option and 500-item refusal missing |
 | Forms (6) | UC-WM-N01 to N06 | Member forms built; public forms BLOCKED |
-| Import and export (7) | UC-WM-B29 to B32 | Tabular import and export built; provider import (UC-WM-B32) not built |
+| Import and export (7) | UC-WM-B29 to B32 | Tabular import and export built; provider import built for GitHub issues |
 | Search (7) | UC-WM-H16 to H18 | Command search and My Work built; the in-board text search goes to the server on a paged read (UC-WM-H17) |
 | Realtime collaboration (7) | UC-WM-B33 to B36, UC-WM-D12, UC-WM-F04, UC-WM-P01 to P04 | Refetch on a board frame; adapter and connection status built (UC-WM-P01 to P04) |
 | Board roles and guests (7) | UC-WM-A16 to A26 | Roles, guest invitation to one board and the last-manager guard built (UC-WM-A19, UC-WM-A26) |
@@ -240,7 +240,7 @@ Column values: BE and FE say `yes`, `partial`, `no`, or `not applicable` (no ser
 | UC-WM-B29 | Import tabular data into a board | B | Editor-level (CreateItem) | yes | yes | yes | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e pending; owner question: the person-matching rule built for the Assignee column (exact e-mail, Owner or Admin importer); import into a new board later (decision 11) |
 | UC-WM-B30 | Map import columns to fields | B | Editor | yes | yes | yes | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e pending |
 | UC-WM-B31 | Export a board or view | B | Anyone who can view, except Guests | yes | yes | yes | none | DONE | Done under the 2026-11-07 rule: UI and behaviour meet the use case; what remains is notes (tests, real e2e, measuring, owner check, undrawn states, owner questions, later roadmap). Notes: real e2e pending |
-| UC-WM-B32 | Provider/migration import | B | Integrations | no | no | none | none | BLOCKED | Integrations-owned migration path; no WM work scheduled; blocked on the Integrations provider connectors, target version 0.4 |
+| UC-WM-B32 | Provider/migration import | B | Integrations | Y | Y | none | none | DONE | A linked repository's GitHub issues are imported into its board as a resumable job; the live check with GitHub is not run |
 | UC-WM-B33 | Handle a stale-version write conflict | B | Editor | partial | yes | complete | none | DONE | in-cell choice on the table rows, bottom sheet with both values on the phone list (lead decision 2026-11-14 (b)); `main-table-view.component.test.tsx`, `design-fidelity-phone-conflict` 2 of 2, `table-item-writes.real.e2e.spec.ts` 9 of 9 |
 | UC-WM-B34 | Item deleted or archived by someone else while open | B | Any viewer (see UC-) | partial | yes | complete | none | DONE | Restore on the deleted notice for the editor and manager level (the restore command needs UpdateItem); see the State line. |
 | UC-WM-B35 | Recover from a target lost during commit | B | System | partial | not applicable | not applicable | none | DONE | closed 2026-11-03, see the Evidence line |
@@ -1206,9 +1206,9 @@ Team capability WM-002.
 - UI states: none: system behaviour with no screen of its own
 - Rules: product sections 110, 133; WM-035
 - Acceptance: Given a provider event replayed twice, when it is processed, then one item exists. Given an item the provider cannot map, then the failure is recorded and nothing partial is stored.
-- Evidence: BE none: no code · FE none · Design not applicable (no screen) · Tests none found · Real e2e none
-- State: BLOCKED — Integrations-owned migration path; no WM work scheduled. Blocked on the Integrations provider connectors; target version 0.4 (lead decision 2026-11-20, 0.1.0 scope trim).
-- Deferred to 0.2 (lead ruling 2026-11-19): needs the Integrations provider connectors (the governed migration path is Integrations-owned); the tabular import and export (UC-WM-B30, UC-WM-B31) are built.
+- Evidence: BE `POST /workspaces/{id}/integrations/repositories/{rid}/import`, `RepositoryIssueSync.ImportAsync`, `RepositoryIssuePushSweeper.ImportAsync` · FE import button and progress on the GitHub connection · Design not applicable · Tests `RepositoryIssueSyncAppRoleTests` (application and worker logins, local fake GitHub) · Real e2e none (needs a GitHub OAuth app)
+- State: DONE
+- Lead decisions (2026-12-31, delegated by the owner): the provider is GitHub and the source is a repository that already syncs with a board. Open and closed issues are imported oldest first, pull requests are not. An issue that already has an item is skipped, also after the repository was relinked. A page and its items commit together, so a stopped import goes on from that page; it stops when the board takes no more items or the person loses the right. One import reads at most 5,000 entries.
 
 ### UC-WM-B33 Handle a stale-version write conflict
 - Capability: B BoardItem lifecycle (WM-002)

@@ -705,6 +705,22 @@ export const integrationsOperations = [
     never,
     unknown
   >({
+    id: "integrations.repositories.import",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Repositories.Import",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/integrations/repositories/:repositoryId/import",
+    async handle({ params, store }) {
+      return canManage(store, params.workspaceId) ? notFound() : forbidden();
+    },
+  }),
+  defineMockOperation<
+    { workspaceId: string; repositoryId: string },
+    never,
+    unknown
+  >({
     id: "integrations.repositories.set-sync",
     contract: {
       kind: "openapi",

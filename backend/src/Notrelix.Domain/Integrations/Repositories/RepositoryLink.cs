@@ -26,6 +26,14 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     /// <summary>GitHub asked for no calls before this time.</summary>
     public DateTimeOffset? ProviderRetryAt { get; private set; }
 
+    /// <summary>The page of issues the import reads next; null while no import runs.</summary>
+    public int? ImportPage { get; private set; }
+    public int ImportedCount { get; private set; }
+
+    /// <summary>Why the last import ended early, or null.</summary>
+    public string? ImportError { get; private set; }
+    public DateTimeOffset? ImportFinishedAt { get; private set; }
+
     private RepositoryLink() : base() { }
 
     public static RepositoryLink Create(
@@ -55,6 +63,7 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     {
         Guard.NotEmpty(by);
         var pending = PrepareAuditUpdate(by, at);
+        if (BoardId != boardId) ImportPage = null;
         BoardId = boardId;
         SyncStoppedReason = null;
         ApplyAuditUpdate(pending);
@@ -74,6 +83,7 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         ProviderHookId = providerHookId;
         // Writes run as whoever linked, who may have no rights on the old board: they choose one again. Pairs are kept.
         BoardId = null;
+        ImportPage = null;
         SyncStoppedReason = null;
         ProviderRetryAt = null;
         ApplyAuditUpdate(pending);
@@ -91,6 +101,40 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     public void DeferProvider(DateTimeOffset until)
     {
         ProviderRetryAt = until;
+        IncrementVersion();
+    }
+
+    /// <summary>Starts an import of the repository's issues; one that already runs is left as it is.</summary>
+    public void StartImport(Guid by, DateTimeOffset at)
+    {
+        Guard.NotEmpty(by);
+        if (ImportPage is not null) return;
+        var pending = PrepareAuditUpdate(by, at);
+        ImportPage = 1;
+        ImportedCount = 0;
+        ImportError = null;
+        ImportFinishedAt = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>Records one page done: the import goes on, or with <paramref name="last"/> it is finished.</summary>
+    public void AdvanceImport(int created, bool last, DateTimeOffset at)
+    {
+        if (ImportPage is not { } page) return;
+        ImportedCount += created;
+        ImportPage = last ? null : page + 1;
+        ImportFinishedAt = last ? at : null;
+        IncrementVersion();
+    }
+
+    public void StopImport(string reason, int created, DateTimeOffset at)
+    {
+        if (ImportPage is null) return;
+        ImportedCount += created;
+        ImportPage = null;
+        ImportError = reason;
+        ImportFinishedAt = at;
         IncrementVersion();
     }
 
