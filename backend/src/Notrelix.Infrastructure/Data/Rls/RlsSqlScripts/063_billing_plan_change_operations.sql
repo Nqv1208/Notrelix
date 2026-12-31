@@ -1,5 +1,5 @@
 -- =============================================================================
--- 062_billing_plan_change_operations.sql — A move to a lower plan at the period end, or its withdrawal, through one bounded function
+-- 063_billing_plan_change_operations.sql — A move to a lower plan at the period end, or its withdrawal, through one bounded function
 -- =============================================================================
 -- As in 052 the request only stores an operation and a worker makes the provider call; the subscription records the scheduled
 -- change once the provider confirmed it. The application login has no write on either table.

@@ -17,6 +17,7 @@ public static class MapAccountEndpoints
         group.MapRenameAccount();
         group.MapSetAccountLegalName();
         group.MapAccountSecurityPolicy();
+        group.MapAccountScim();
         group.MapAccountAdmin();
 
         return app;

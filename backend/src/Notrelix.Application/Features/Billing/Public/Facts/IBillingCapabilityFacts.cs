@@ -24,7 +24,10 @@ public static class BillingCapabilityCode
     public const string Sso = "SSO";
 
     /// <summary>Every capability Billing currently defines.</summary>
-    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount, ConnectionCount, Sso];
+    /// <summary>Directory provisioning (SCIM) is an Enterprise capability, yes or no.</summary>
+    public const string Scim = "SCIM";
+
+    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount, ConnectionCount, Sso, Scim];
 }
 
 /// <summary>

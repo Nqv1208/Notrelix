@@ -77,6 +77,8 @@ public sealed class PublicAndSystemPrincipalTests
             "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
             "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand", "RefreshTokenCommand",
             "RegisterCommand", "ResendEmailVerificationCommand", "ResetPasswordCommand", "ResolveSlugQuery",
+            // Directory (SCIM) call: no person; the database binds it to ONE Account from the directory token digest (RLS 062).
+            "ScimRequestCommand",
             "SendWelcomeEmailCommand",
             // Native app sign-in start: gated by the native client header at the endpoint; it only stores a pending flow and sends nothing to a provider.
             "StartNativeFlowCommand",

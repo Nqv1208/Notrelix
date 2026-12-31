@@ -79,6 +79,7 @@ public class OwnedEntityMutationVisibilityTests
         // ── Accounts ──
         "Notrelix.Domain.Accounts.Regions.AccountRegion",
         "Notrelix.Domain.Accounts.Scim.ScimSyncRun",
+        "Notrelix.Domain.Accounts.Scim.ScimUser",
     ];
 
     [Fact]

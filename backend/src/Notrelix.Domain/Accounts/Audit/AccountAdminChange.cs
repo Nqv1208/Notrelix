@@ -70,6 +70,12 @@ public static class AccountAdminChangeKinds
     public const string RouteChanged = "RouteChanged";
     public const string DomainAutoJoinChanged = "DomainAutoJoinChanged";
     public const string MemberAutoJoined = "MemberAutoJoined";
+    public const string DirectoryTokenIssued = "DirectoryTokenIssued";
+    public const string DirectoryTokenRevoked = "DirectoryTokenRevoked";
+    public const string DirectorySettingsChanged = "DirectorySettingsChanged";
+    public const string DirectoryMemberProvisioned = "DirectoryMemberProvisioned";
+    public const string DirectoryMemberDeprovisioned = "DirectoryMemberDeprovisioned";
+    public const string DirectoryWorkspaceProvisioned = "DirectoryWorkspaceProvisioned";
     public const string BillingCustomerCreated = "BillingCustomerCreated";
     public const string BillingSubscriptionChanged = "BillingSubscriptionChanged";
     public const string BillingInvoiceChanged = "BillingInvoiceChanged";

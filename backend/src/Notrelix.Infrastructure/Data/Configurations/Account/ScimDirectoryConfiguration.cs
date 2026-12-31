@@ -18,6 +18,8 @@ public class ScimDirectoryConfiguration : IEntityTypeConfiguration<ScimDirectory
         builder.Property(x => x.BearerTokenHash).HasColumnName("bearer_token_hash").HasMaxLength(255);
         builder.Property(x => x.Status).HasColumnName("status").IsRequired().HasMaxLength(32);
         builder.Property(x => x.LastSyncAt).HasColumnName("last_sync_at");
+        builder.Property(x => x.DefaultWorkspaceIds).HasColumnName("default_workspace_ids").HasColumnType("uuid[]").IsRequired();
+        builder.Property(x => x.DefaultWorkspaceRole).HasColumnName("default_workspace_role").IsRequired().HasMaxLength(16);
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.CreatedBy).HasColumnName("created_by");
@@ -25,5 +27,8 @@ public class ScimDirectoryConfiguration : IEntityTypeConfiguration<ScimDirectory
         builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
 
         builder.HasIndex(x => new { x.AccountId, x.Name }).IsUnique().HasDatabaseName("idx_scim_directories_account_name");
+        // One directory per Account, and a token names exactly one.
+        builder.HasIndex(x => x.AccountId).IsUnique().HasDatabaseName("ux_scim_directories_account");
+        builder.HasIndex(x => x.BearerTokenHash).IsUnique().HasDatabaseName("ux_scim_directories_token");
     }
 }

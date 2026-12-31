@@ -51,7 +51,7 @@ Letters A to J follow the Workspaces list in the team spec (section 4, items 1 t
 | C | Workspace update | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | D | Workspace lifecycle transition | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
 | E | Membership read | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-| F | Membership add / remove / change | 10 | 0 | 0 | 0 | 0 | 9 | 1 |
+| F | Membership add / remove / change | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | G | Invitation create | 9 | 0 | 0 | 0 | 0 | 9 | 0 |
 | H | Invitation accept / reject / revoke | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
 | I | Workspace selection / switch integration | 6 | 0 | 1 | 0 | 0 | 5 | 0 |
@@ -60,9 +60,9 @@ Letters A to J follow the Workspaces list in the team spec (section 4, items 1 t
 | L | Teams (added by this catalog) | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | M | Getting started and onboarding (added by this catalog) | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | N | Home, navigation, search and activity (added by this catalog) | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
-|  | Total | 91 | 1 | 1 | 0 | 0 | 88 | 1 |
+|  | Total | 91 | 1 | 1 | 0 | 0 | 89 | 0 |
 
-Eighty-eight use cases are DONE in the index; the other three are DEFINED (1: D06), IMPLEMENTING (1: I05) and BLOCKED (1: F10) (`make uc-counts` prints the live numbers). Four of the DONE rows (F05, G01, I04 and K01) were accepted 2026-11-02 by an independent acceptance agent (see their Evidence lines). The rest of this section predates the current index rows; the index rows and State lines are the state of record. The Real e2e column of the index names a real spec for 41 use cases, in 14 files under `frontend/e2e/real`: `workspace-read-and-lists` (B01, B04, I02, I04), `workspace-delete-restore` (D03, D04), `workspace-members` (E01, E02), `workspace-member-changes` (F02, F05), `workspace-invitations-manage` (G01, G03 to G06), `workspace-invitation-link` (H01, H03), `workspace-invitations-answer` (H02, H05, H06), `workspace-isolation` (I01), `workspace-spaces` (K01, K02, K15), `workspace-space-read` (K03), `workspace-space-manage` (K04, K06, K08, K11 to K13), `workspace-space-move` (K07), `workspace-space-trash` (K09) and `workspace-teams` (L01 to L08). The other rows name none: real e2e is not required by the 0.1.0 DoD (2026-11-19), and their proof is the tests on their State lines, with mock end-to-end specs under `frontend/e2e/mock` exercising the screens. The use cases with a producer and no frontend caller are listed in 1.3.
+Eighty-nine use cases are DONE in the index; the other two are DEFINED (1: D06) and IMPLEMENTING (1: I05) (`make uc-counts` prints the live numbers). Four of the DONE rows (F05, G01, I04 and K01) were accepted 2026-11-02 by an independent acceptance agent (see their Evidence lines). The rest of this section predates the current index rows; the index rows and State lines are the state of record. The Real e2e column of the index names a real spec for 41 use cases, in 14 files under `frontend/e2e/real`: `workspace-read-and-lists` (B01, B04, I02, I04), `workspace-delete-restore` (D03, D04), `workspace-members` (E01, E02), `workspace-member-changes` (F02, F05), `workspace-invitations-manage` (G01, G03 to G06), `workspace-invitation-link` (H01, H03), `workspace-invitations-answer` (H02, H05, H06), `workspace-isolation` (I01), `workspace-spaces` (K01, K02, K15), `workspace-space-read` (K03), `workspace-space-manage` (K04, K06, K08, K11 to K13), `workspace-space-move` (K07), `workspace-space-trash` (K09) and `workspace-teams` (L01 to L08). The other rows name none: real e2e is not required by the 0.1.0 DoD (2026-11-19), and their proof is the tests on their State lines, with mock end-to-end specs under `frontend/e2e/mock` exercising the screens. The use cases with a producer and no frontend caller are listed in 1.3.
 
 The geometry specs (`design-fidelity-*.mock.e2e.spec.ts`) cover Shell, Home, Members, Space and Command at 1440 px and some narrower sizes. The canvas draws no Workspaces screen at 1440, 1024 and 390 px in both themes, so line 3 is met by a measured diff where an artboard exists (Shell, Space) and by reviewed screenshots at all three widths in both themes where it does not.
 
@@ -76,7 +76,7 @@ The geometry specs (`design-fidelity-*.mock.e2e.spec.ts`) cover Shell, Home, Mem
 6. **Entitlement and account checks are missing or fail open.** `AddMember` now requires an active Account membership (`Workspaces_Member_NotInAccount`) and a seat (`Workspaces_Member_SeatUnavailable`) (fixed for direct add); the seat gate on acceptance is a required dependency that fails closed (LD-08, H02); creation has no plan limit (WSP-004, WSP-011; A03 DEFINED, deferred to 0.2). Gap: seat checks on direct add and on acceptance do not serialize admissions, so two concurrent admissions can exceed the seat limit by one; a separate use case.
 7. **Invitations are readable by Guests.** Fixed: `GetWorkspaceInvitations` needs `InviteMember` (lead decision 2026-11-02), so a Member and a Guest get 403 and only Owner and Admin see invited emails (section 82); the list is a cursor page.
 8. **Account-wide policy left workspace settings.** The settings write no longer accepts `EnforceMfa`; the settings read returns the Account fact `security.require-mfa` (UC-WSP-J04, UC-IDN-J05). The stored workspace column is no longer read or written.
-9. **Offboarding is incomplete.** Removing or leaving cleans Space and Team entries in the same transaction (F09 DONE; soft-deleted Spaces and Teams are not cleaned); SCIM provisioning has no principal (F10 BLOCKED); Account suspension has no effect on workspaces (D06 DEFINED, decided 2026-11-01, not built).
+9. **Offboarding is incomplete.** Removing or leaving cleans Space and Team entries in the same transaction (F09 DONE; soft-deleted Spaces and Teams are not cleaned); SCIM provisioning was added on 2026-12-30 (F10); Account suspension has no effect on workspaces (D06 DEFINED, decided 2026-11-01, not built).
 10. **Real end-to-end proof is partial and not required for 0.1.0.** The Real e2e column of the index names a real spec for 41 use cases (14 files under `frontend/e2e/real`); the other rows name none, and the 0.1.0 DoD (2026-11-19) does not require e2e. Eight operations have no frontend caller (list in 1.3).
 
 ## 1.3 Defects in shipped code
@@ -127,7 +127,7 @@ Products compared and what was taken:
 | Invite many people at once | Not stated | G09 |
 | Change the workspace address | Section 48.4 (future) | C02 |
 | Plan limit on workspaces and seats | Sections 31, 70 | A03, F01, F04, H02 |
-| SCIM provisioning into workspaces | Sections 76, 77 | F10 BLOCKED |
+| SCIM provisioning into workspaces | Sections 76, 77 | F10 DONE |
 | Admin figures overview | Section 85 | N02 |
 | Archive and restore a Team or department | Sections 43.2, 48.1 | K08, K09, L08, L09 |
 
@@ -162,7 +162,7 @@ Products compared and what was taken:
 | UC-WSP-F07 | Set my own job title | F | Any active member | yes | yes | Final-Account | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. |
 | UC-WSP-F08 | Set another member's job title | F | Owner, Admin | yes | yes | Wsp-Var-JobTitle, Wsp-Var-JobTitle-Err | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. |
 | UC-WSP-F09 | Clean a person's Space and Team entries when they leave (enterprise baseline) | F | System | no | yes | Wsp-Var-Teams-NeedLead-T | none | DONE | built and tested for leave and removal, with the 'needs a lead' state; see the Evidence line |
-| UC-WSP-F10 | Provision members from an identity directory (SCIM) | F | System principal of Accounts | no | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). Deferred to 0.2 (lead ruling 2026-11-19): needs Accounts SCIM provisioning (UC-ACC-H15, H16). Decision: system principal for provisioning and its permission. |
+| UC-WSP-F10 | Provision members from an identity directory (SCIM) | F | System principal of Accounts | yes | yes | none | none | DONE | built 2026-12-30, see the Evidence line |
 | UC-WSP-G01 | Invite a person to the workspace by email | G | Owner, Admin | yes | yes | Final-Members | workspace-invitations-manage.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line; the duplicate and retry cases are proven on the real stack only |
 | UC-WSP-G02 | Invite with initial Team and Space entries | G | Owner, Admin | yes | yes | Final-Members, Wsp-Var-Invites-Invite | none | DONE | Dialog form, picker, per-entry refusals and the inviter's Space visibility proven (see the State line). |
 | UC-WSP-G03 | List workspace invitations | G | Owner, Admin | yes | yes | Final-Members | workspace-invitations-manage.real.e2e.spec.ts | DONE | closed 2026-11-03, see the Evidence line |
@@ -624,18 +624,17 @@ The label of each part is its capability. Ids are `UC-WSP-<letter><nn>`. UI stat
 
 ### UC-WSP-F10 Provision members from an identity directory (SCIM)
 - Capability: F Membership add / remove / change
-- Actors and permission: System principal of Accounts (undefined)
-- Preconditions: Accounts SCIM directory is linked to the workspace.
-- Input: Directory user, role.
-- Output: Membership change through Workspaces rules.
-- Main flow: 1. Accounts orchestrates. 2. It calls a Workspaces action. 3. Workspaces enforces invariants.
-- No-op / rejection / concurrency / retry: BLOCKED: the execution principal and its authorization are undefined; no Workspaces provisioning action exists (only personal workspace). Security-principal choice.
-- UI states: None in Workspaces.
+- Actors and permission: the provisioning principal of one Account directory (its bearer token); Owner and SecurityAdmin choose the workspaces (`ManageAccountSecurity`).
+- Preconditions: the Account directory is on (UC-ACC-H15).
+- Input: workspaces and a role (Member or Viewer) saved on the directory; then each person the directory activates.
+- Output: active workspace membership and access grant in the chosen workspaces; audit record.
+- Main flow: 1. An administrator chooses workspaces and a role. 2. The directory creates or reactivates a person. 3. The seat gate is asked. 4. The person joins the Account and the chosen workspaces.
+- No-op / rejection / concurrency / retry: an existing active membership keeps its role; a workspace that is deleted, archived or of another Account is skipped; a refused seat writes nothing, answers the directory with a SCIM error and is listed on the settings page; a repeat is a no-op.
+- UI states: workspace list with role on the directory panel; empty (no active workspaces); recent errors.
 - Rules: [workspaces](../../product/workspaces.md) sections 76, 77; WSP-020; see [accounts](accounts.md).
-- Acceptance: Not testable until the principal model exists.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Deferred to 0.2 (lead ruling 2026-11-19): needs Accounts SCIM provisioning (UC-ACC-H15, H16: directory command, SCIM protocol endpoint, sync worker). Only the Domain exists (`ScimDirectory`, `ScimSyncRun`); there is no Application command, endpoint or worker, so there is nothing to call a Workspaces provisioning action. Decision: system principal for provisioning and its permission.
-- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
+- Acceptance: Given a directory with a chosen workspace, When it creates a person, Then they are a Member there; Given no free seat, Then nothing is written and the refusal is reported; Given the person is deactivated, Then the membership is suspended.
+- Evidence: BE `PUT /api/v1/accounts/security-policy/scim/workspaces`, `ScimRequestCommand`, `ops.scim_join_workspace` (062_scim.sql) · FE workspaces and role on the Directory provisioning panel · Design none · Tests Integration `ScimProvisioningAppRoleTests`, web `account-scim-section.component.test.tsx` · Real e2e none
+- State: DONE — Lead decisions (2026-12-30): the provisioning principal is the directory token, not a user; the membership is written by a bounded database function, because the Workspaces commands require a signed-in person with a grant; a directory gives Member or Viewer only; people already provisioned are not added to workspaces chosen later.
 
 ## G. Invitation create
 

@@ -17,6 +17,7 @@ import { identityProblem } from "../identity/auth-flow.handlers";
 import { accountPagesOperations } from "./account-pages.handlers";
 import { accountApiTokenOperations } from "./account-api-tokens.handlers";
 import { accountSecurityOperations } from "./account-security.handlers";
+import { accountScimOperations } from "./account-scim.handlers";
 import { accountSsoOperations } from "./account-sso.handlers";
 import { accountAdminOperations } from "./account-admin.handlers";
 import { auditLogOperations } from "./audit-log.handlers";
@@ -70,6 +71,7 @@ const accountPolicyOperations = [
 export const accountOperations = [
   ...accountPolicyOperations,
   ...accountSsoOperations,
+  ...accountScimOperations,
   ...accountAdminOperations,
   ...accountAdministrationOperations,
   ...accountPagesOperations,

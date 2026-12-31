@@ -19,7 +19,7 @@ public interface IBillingSubscriptionOperationStore
 
     /// <summary>
     /// A move to a lower plan (<paramref name="planCode"/>) or its withdrawal, through
-    /// <c>ops.request_billing_plan_change_operation</c> (migration 062).
+    /// <c>ops.request_billing_plan_change_operation</c> (migration 063).
     /// </summary>
     Task<RecordedSubscriptionOperation> RecordPlanChangeAsync(
         Guid accountId, Guid workspaceId, Guid userId, Guid operationId, BillingOperationKind kind, string? planCode,
