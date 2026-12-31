@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
   apiRead,
   apiWrite,
@@ -16,6 +16,14 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test.setTimeout(240_000);
 
 const editorName = /Type \/ to insert a block/;
+
+/** The editor's words without the name labels of the others' cursors. */
+const words = (editor: Locator) =>
+  editor.evaluate((node) => {
+    const copy = node.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("span.border-x").forEach((caret) => caret.remove());
+    return copy.textContent;
+  });
 
 test("two people write one page at once: both keep their words, see each other's name, and the stored page follows", async ({
   browser,
@@ -60,7 +68,10 @@ test("two people write one page at once: both keep their words, see each other's
   await theirs.click();
   await other.keyboard.press("End");
   await other.keyboard.type(" Bravo");
-  await expect(mine).toContainText("Alpha Bravo");
+  await expect(
+    page.getByRole("status").filter({ hasText: /typing|đang nhập/ }),
+  ).toBeVisible();
+  await expect.poll(() => words(mine)).toContain("Alpha Bravo");
   // The other person's caret carries their name, not only a colour.
   await expect(mine.locator("span.border-x")).toContainText(/\S/);
 
@@ -73,10 +84,10 @@ test("two people write one page at once: both keep their words, see each other's
   await other.keyboard.press("End");
   await other.keyboard.type(" Two");
   await otherContext.setOffline(false);
-  await expect(mine).toContainText("One Alpha Bravo Two", { timeout: 30_000 });
-  await expect(theirs).toContainText("One Alpha Bravo Two", {
-    timeout: 30_000,
-  });
+  for (const editor of [mine, theirs])
+    await expect
+      .poll(() => words(editor), { timeout: 30_000 })
+      .toContain("One Alpha Bravo Two");
 
   // The block rows, which search, versions and export read, show the same words.
   await expect
