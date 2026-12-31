@@ -8,6 +8,7 @@ import {
   RotateCw,
   Shield,
   TriangleAlert,
+  CreditCard,
 } from "lucide-react";
 import {
   cn,
@@ -69,6 +70,7 @@ const AREAS: readonly AccountAuditArea[] = [
   "account",
   "security",
   "roles",
+  "billing",
 ];
 const WINDOWS: readonly AccountAuditWindow[] = ["7d", "30d", "90d", "all"];
 const AREA_ICONS: Record<AccountAuditArea, React.ReactNode> = {
@@ -76,11 +78,13 @@ const AREA_ICONS: Record<AccountAuditArea, React.ReactNode> = {
   account: <Building2 aria-hidden="true" />,
   security: <Lock aria-hidden="true" />,
   roles: <Shield aria-hidden="true" />,
+  billing: <CreditCard aria-hidden="true" />,
 };
 const TAGS: Record<Exclude<AccountAuditArea, "all">, string> = {
   account: "bg-state-hover text-muted-foreground",
   security: "bg-warning-subtle text-warning-text",
   roles: "bg-brand-subtle text-link",
+  billing: "bg-state-hover text-foreground",
 };
 const ROW =
   "grid grid-cols-[112px_220px_minmax(0,1fr)] items-center gap-4 px-4 max-md:grid-cols-1 max-md:gap-1.5";
@@ -131,9 +135,10 @@ function describe(
     entry.kind === "MfaRequirementChanged" ||
     entry.kind === "SsoRequirementChanged";
   return {
-    area:
-      entry.kind === "AccountRenamed" ||
-      entry.kind === "AccountLegalNameChanged"
+    area: entry.kind.startsWith("Billing")
+      ? "billing"
+      : entry.kind === "AccountRenamed" ||
+          entry.kind === "AccountLegalNameChanged"
         ? "account"
         : "security",
     title: fill(audit.changes[entry.kind], {
@@ -459,7 +464,11 @@ export function AccountAuditSurface({
                         >
                           ?
                         </span>
-                        <span className="truncate">{audit.leftAccount}</span>
+                        <span className="truncate">
+                          {entry.source === "account" && entry.actorSource
+                            ? audit.actorSources[entry.actorSource]
+                            : audit.leftAccount}
+                        </span>
                       </span>
                     )}
                     <span className="flex min-w-0 items-start gap-2.5 text-nav leading-[1.45]">

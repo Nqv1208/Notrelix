@@ -16,7 +16,7 @@ public sealed class PostgresAccessFactsProviderTests : IAsyncLifetime
     private sealed record VerifiedRequest
         : IRequest<string>, IAuthenticatedRequest, IGlobalRequest, INoDataRequest, IRequireVerifiedEmail;
 
-    private sealed record SubscriptionRequest(string? MinimumTier)
+    private sealed record SubscriptionRequest
         : IRequest<string>, IAuthenticatedRequest, IAccountRequest, IWriteRequest, IRequireSubscription;
 
     private readonly PostgresTestContainer _database;
@@ -87,14 +87,13 @@ public sealed class PostgresAccessFactsProviderTests : IAsyncLifetime
         var snapshot = AccountSnapshot();
 
         var facts = await scope.Provider.ResolveAsync(
-            descriptor, snapshot, new SubscriptionRequest("Pro"), CancellationToken.None);
+            descriptor, snapshot, new SubscriptionRequest(), CancellationToken.None);
 
         // Billing answers the whole question; the provider adopts its boolean
-        // verbatim and forwards the account scope + requested minimum tier.
+        // verbatim and forwards the account scope.
         facts.SubscriptionRequirementSatisfied.Should().BeFalse();
         billing.CallCount.Should().Be(1);
         billing.LastAccountId.Should().Be(snapshot.AccountId);
-        billing.LastMinimumTier.Should().Be("Pro");
     }
 
     [Fact]
@@ -106,11 +105,10 @@ public sealed class PostgresAccessFactsProviderTests : IAsyncLifetime
         var snapshot = AccountSnapshot();
 
         var facts = await scope.Provider.ResolveAsync(
-            descriptor, snapshot, new SubscriptionRequest(MinimumTier: null), CancellationToken.None);
+            descriptor, snapshot, new SubscriptionRequest(), CancellationToken.None);
 
         facts.SubscriptionRequirementSatisfied.Should().BeTrue();
         billing.CallCount.Should().Be(1);
-        billing.LastMinimumTier.Should().BeNull();
     }
 
     [Fact]

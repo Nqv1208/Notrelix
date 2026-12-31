@@ -62,6 +62,5 @@ public sealed class EntitlementPermissionSeparationTests
     public sealed record GatedProbe(Guid WorkspaceId, PermissionAction Action, ResourceRef Resource)
         : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IRequireSubscription
     {
-        public string? MinimumTier => null;
     }
 }

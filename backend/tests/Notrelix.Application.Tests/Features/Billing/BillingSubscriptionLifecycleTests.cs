@@ -175,6 +175,11 @@ public class BillingSubscriptionLifecycleTests
 
     private sealed class FakeStore : IBillingLifecycleStore
     {
+        public Task<int> ExpireOverridesAsync(DateTimeOffset now, int take, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<(int Operations, int Events)> CountStuckAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult((0, 0));
+
         public List<Guid> Due { get; } = [];
         public Dictionary<Guid, BillingLifecycleOutcome?> Outcomes { get; } = [];
         public HashSet<Guid> Throws { get; } = [];

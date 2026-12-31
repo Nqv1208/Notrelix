@@ -9,8 +9,5 @@ namespace Notrelix.Infrastructure.Billing;
 /// </summary>
 public sealed class DevNullBillingSubscriptionFacts : IBillingSubscriptionFacts
 {
-    public Task<bool> SatisfiesRequirementAsync(
-        Guid accountId,
-        string? minimumTier,
-        CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> SatisfiesRequirementAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(true);
 }
