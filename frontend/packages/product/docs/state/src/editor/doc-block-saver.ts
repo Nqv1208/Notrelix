@@ -399,9 +399,7 @@ export class DocBlockSaver {
       ...(diff?.updates.map((entry) => entry.id) ?? []),
       ...(diff?.creates.map((entry) => entry.draft.id) ?? []),
     ]);
-    tell?.(
-      (this.latest ?? []).filter((draft) => ids.has(draft.id)),
-    );
+    tell?.((this.latest ?? []).filter((draft) => ids.has(draft.id)));
   }
 
   private async send(ops: readonly BlockWrite[]): Promise<void> {
