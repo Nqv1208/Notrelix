@@ -13359,6 +13359,68 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+        #[serde(
+            rename = "periodEnd",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub period_end: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "periodStart",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub period_start: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runs: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub workspaces: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesBillingUsageWorkspaceUsage>,
+        >,
+    }
+    impl NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingUsageWorkspaceUsage`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+        #[serde(
+            rename = "memberCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub member_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "storageBytes",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub storage_bytes: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub used: ::std::option::Option<i64>,
+        #[serde(
+            rename = "workspaceCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesChatAttachmentsDtOsMessageAttachmentDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -77992,6 +78054,280 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            period_end: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            period_start: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            runs: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            workspaces: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            fn default() -> Self {
+                Self {
+                    period_end: Ok(Default::default()),
+                    period_start: Ok(Default::default()),
+                    runs: Ok(Default::default()),
+                    workspaces: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            pub fn period_end<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.period_end = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for period_end: {e}")
+                    });
+                self
+            }
+            pub fn period_start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.period_start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for period_start: {e}")
+                    });
+                self
+            }
+            pub fn runs<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.runs = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for runs: {e}")
+                    });
+                self
+            }
+            pub fn workspaces<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspaces = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspaces: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    period_end: value.period_end?,
+                    period_start: value.period_start?,
+                    runs: value.runs?,
+                    workspaces: value.workspaces?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto,
+        >
+        for NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto,
+            ) -> Self {
+                Self {
+                    period_end: Ok(value.period_end),
+                    period_start: Ok(value.period_start),
+                    runs: Ok(value.runs),
+                    workspaces: Ok(value.workspaces),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            member_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            storage_bytes: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            used: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            workspace_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            fn default() -> Self {
+                Self {
+                    member_count: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    storage_bytes: Ok(Default::default()),
+                    used: Ok(Default::default()),
+                    workspace_count: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            pub fn member_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.member_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for member_count: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn storage_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.storage_bytes = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for storage_bytes: {e}")
+                    });
+                self
+            }
+            pub fn used<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.used = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for used: {e}")
+                    });
+                self
+            }
+            pub fn workspace_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for workspace_count: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+        > for super::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    member_count: value.member_count?,
+                    name: value.name?,
+                    storage_bytes: value.storage_bytes?,
+                    used: value.used?,
+                    workspace_count: value.workspace_count?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+        > for NotrelixApplicationFeaturesBillingUsageWorkspaceUsage {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingUsageWorkspaceUsage,
+            ) -> Self {
+                Self {
+                    member_count: Ok(value.member_count),
+                    name: Ok(value.name),
+                    storage_bytes: Ok(value.storage_bytes),
+                    used: Ok(value.used),
+                    workspace_count: Ok(value.workspace_count),
+                    workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesChatAttachmentsDtOsMessageAttachmentDto {
             content_type: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -132742,6 +133078,19 @@ let response = client.billing_trial_start()
     pub fn billing_trial_start(&self) -> builder::BillingTrialStart<'_> {
         builder::BillingTrialStart::new(self)
     }
+    /**Get the account's automation runs of the current month, split over its workspaces
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/usage`
+
+```ignore
+let response = client.billing_usage_get()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_usage_get(&self) -> builder::BillingUsageGet<'_> {
+        builder::BillingUsageGet::new(self)
+    }
     /**Get all boards in a workspace by workspace ID
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/boards`
@@ -180811,6 +181160,78 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "billing_trial_start",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_usage_get`]
+
+[`Client::billing_usage_get`]: super::Client::billing_usage_get*/
+    #[derive(Debug, Clone)]
+    pub struct BillingUsageGet<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingUsageGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/usage`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/usage", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_usage_get",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

@@ -584,6 +584,8 @@ export {
   type BillingCapabilitiesSurfaceProps,
   type BillingCapabilityDto,
   type BillingPlanCardState,
+  type BillingUsageDto,
+  type BillingUsageState,
 } from "./billing/billing-capabilities-surface";
 export {
   BillingOverdueBanner,

@@ -53,8 +53,8 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
-| G | BIL-007 Usage event/record contract | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
+| G | BIL-007 Usage event/record contract | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| H | BIL-008 Usage aggregation | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **9** | **3** | **3** | **9** | **70** | **1** |
+| | **All** | **95** | **6** | **2** | **3** | **9** | **74** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -84,7 +84,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 5. **An overdue account gets email, not an inbox notification.** The state, the grace, the seat stop, the recovery, the banner and the emails are built (UC-BIL-S01 to S05); the inbox notification is not.
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
-8. **Metered usage does not exist.** Only capacity (rule count) is metered through the ledger (UC-BIL-G01, H01 to H03).
+8. **Metered usage counts automation runs only.** Capacity (rule count) goes through the ledger, and successful executions are counted per month and shown, without a limit or a charge (UC-BIL-G01, H01, H02, H04).
 9. **Refusals have one reason vocabulary.** A request the plan refuses carries `planReason`: `not_included`, `limit_reached`, `on_hold` or `unavailable` (UC-BIL-E04, T03). The words name an account owner.
 10. **Plan-change safety.** Account-level plan change has no expected version, no idempotency key, and no uniqueness guard for one active subscription (see 1.4).
 
@@ -147,12 +147,12 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | IMPLEMENTING | No product request uses the marker today |
 | UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Yes | Real | No | plan-limits | DONE | A deleted file counts until it is erased (30 days) |
 | UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | DONE | Every way of joining asks the same gate; restoring a workspace is never refused, by decision |
-| UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Dom | No | No | No | DEFINED | Metering is not enabled |
+| UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Yes | No | No | No | DONE | No limit and no charge for runs |
 | UC-BIL-G02 | Correct usage with compensating evidence | G | System or billing operator (principal as in UC-BIL-D02) | No | No | No | No | DEFINED | Depends on UC-BIL-G01 |
-| UC-BIL-H01 | Read current-period usage | H | Billing managers | No | Mock | tong-quan | No | DEFINED | Backend has no metered periods |
-| UC-BIL-H02 | Close a usage period and start the next | H | System | Dom | No | No | No | DEFINED | Late-usage rule is open: decision in Part 4 |
+| UC-BIL-H01 | Read current-period usage | H | Billing managers | Yes | Real | tong-quan | No | DONE | Not opened in a browser |
+| UC-BIL-H02 | Close a usage period and start the next | H | System | Yes | No | No | No | DONE | A month closes by its end; no close job |
 | UC-BIL-H03 | Rebuild a usage aggregate from the ledger | H | System repair path | No | No | No | No | DEFINED | Needs the repair principal (see UC-BIL-D02) |
-| UC-BIL-H04 | See usage split across the account's workspaces | H | Billing managers | Part | Mock | tong-quan | No | IMPLEMENTING | Owner question: may the split name workspaces the caller does not hold, or only count them (see the use case) |
+| UC-BIL-H04 | See usage split across the account's workspaces | H | Billing managers | Yes | Real | tong-quan | No | DONE | Other workspaces are one line without names |
 | UC-BIL-I01 | Take one capacity slot for a new quota-bearing resource | I | Producer context (Automation rule creation) | Yes | No | No | No | DONE | |
 | UC-BIL-I02 | Give a capacity slot back when the resource is deleted | I | Producer context (Automation rule deletion) | Yes | No | No | No | DONE | |
 | UC-BIL-I03 | Keep committed usage when a limit shrinks | I | System | Yes | Real | No | plan-limits | DONE | Usage over a smaller limit stays; only new use is refused |
@@ -582,8 +582,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §46-§50 BIL-017, BIL-018, §93 BIL-031; spec BILREQ043-045, BILREQ091, BILREQ136.
 - Acceptance: Given a retried fact, when ingested twice, then usage grows once.
-- Evidence: BE none for metering (`UsageMetric`, `UsageMetricHistory` entities; the ledger is used only by capacity, UC-BIL-I01) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Metering is not enabled; no metric vocabulary beyond capacity codes.
+- Evidence: BE `Features/Billing/Usage/`, `Infrastructure/Billing/BillingUsageStore.cs`, consumer `AutomationRunUsageConsumer` of `automation.execution-succeeded` · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsageMeteringRealRoleTests.cs` · Real e2e none
+- Lead decision (2026-12-31): the first metric is `AUTOMATION_RUN`, one per successful execution, per account and workspace, in the calendar month (UTC). It is shown only: no plan limit, no charge, nothing is refused because of it.
+- State: DONE — Proven on the worker and application logins: the same execution reported three times at once counts once, the same id with another quantity is refused, a tenant login cannot write a metered row, and no login of the product updates or deletes a ledger row. Failed and skipped executions publish nothing.
 
 ### UC-BIL-G02 Correct usage with compensating evidence
 - Capability: G. BIL-007 Usage event/record contract
@@ -612,8 +613,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error.
 - Rules: Product §54; spec BILREQ046, BILREQ136.
 - Acceptance: Given 40 runs in the month, when read, then the meter shows 40.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` (runs meter, mock) · Design `Final-Billing.dc.html` `tong-quan` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none
-- State: DEFINED — Backend has no metered periods.
+- Evidence: BE `GetBillingUsage` (`GET .../billing/usage`) · FE `billing-capabilities-surface.tsx` (runs box) · Design `Final-Billing.dc.html` `tong-quan` (the box is drawn from the page's own parts) · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsageMeteringRealRoleTests.cs`, `billing-runs.interaction.component.test.tsx` · Real e2e none
+- State: DONE — Plans and billing shows the month's successful runs. No limit is shown because none exists. Proven over HTTP on the application login and in a component test; the page was not opened in a browser.
 
 ### UC-BIL-H02 Close a usage period and start the next
 - Capability: H. BIL-008 Usage aggregation
@@ -626,8 +627,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §55 BIL-020, §56; spec BILREQ046-048.
 - Acceptance: Given period end, when it closes twice, then one new period exists.
-- Evidence: BE none (`UsagePeriod` entity) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Late-usage rule is open: decision in Part 4.
+- Evidence: BE `UsagePeriod.Counting` · FE none · Design none · Tests `backend/tests/Notrelix.Domain.Tests/Billing/Usage/UsagePeriodTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsageMeteringRealRoleTests.cs` · Real e2e none
+- Lead decision (2026-12-31): usage that arrives after a period closed counts in the period open on arrival and keeps its original time.
+- State: DONE — A month closes when it ends: no job writes anything to close it, so two workers cannot close one period twice. A fact that arrives after its month ended counts in the month open on arrival and keeps its own time; the past month's total stays; the next month starts at zero.
 
 ### UC-BIL-H03 Rebuild a usage aggregate from the ledger
 - Capability: H. BIL-008 Usage aggregation
@@ -654,8 +656,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error.
 - Rules: Product §77, §84; spec BILREQ052, BILREQ082.
 - Acceptance: Given two workspaces, when a manager opens the overview, then both appear and the total matches.
-- Evidence: BE partial: `ops.billing_account_usage` returns account totals (seats, guests, storage bytes) used by UC-BIL-E02 · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` (mock) · Design `Final-Billing.dc.html` `tong-quan` · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsagePolicyTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: the split needs per-workspace counts for every workspace of the account, but RLS shows a Workspace-level caller only the rows of the workspaces they hold, so the read needs a definer function (a migration) like `ops.billing_account_usage`. The use case says "counts without names", which conflicts with "a caller sees workspaces they hold": may the split list the workspaces a caller does not hold, or only anonymous counts? Who may read it (Owner and Admin, interim, or a manager right from UC-BIL-J05)? Run counts also need a source: the usage ledger is capacity only today. Not built: no per-workspace read, no DTO or OpenAPI change.
+- Evidence: BE `ops.billing_usage_by_workspace` (`067_billing_usage_metering.sql`) · FE `billing-capabilities-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests `backend/tests/Notrelix.Integration.Tests/Rls/BillingUsageMeteringRealRoleTests.cs` · Real e2e none
+- Lead decision (2026-12-31): name the workspaces the caller belongs to; the rest is one combined line with a count, no names.
+- State: DONE — The reader's own workspaces are named with runs, members and stored bytes; all the others are one line with a count and their sums, without names. The read is one definer function over the monthly totals.
 
 ## I. BIL-009 Usage limit enforcement handoff
 

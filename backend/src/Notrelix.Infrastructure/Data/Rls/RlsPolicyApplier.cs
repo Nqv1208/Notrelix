@@ -72,6 +72,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.072_repository_issue_links.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.065_billing_invoice_profiles.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.066_billing_operator_invoices.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.067_billing_usage_metering.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

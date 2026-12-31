@@ -11,6 +11,8 @@ public class FeatureUsageLedger : Entity, IWorkspaceScoped
     public string? ReferenceResource { get; private set; }
     public string? Note { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
+    // The start of the month a metered fact counts in; capacity rows have none.
+    public DateTimeOffset? PeriodStart { get; private set; }
 
     private FeatureUsageLedger() : base() { }
 
