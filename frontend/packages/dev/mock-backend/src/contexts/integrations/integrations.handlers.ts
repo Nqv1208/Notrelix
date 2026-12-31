@@ -711,7 +711,8 @@ export const integrationsOperations = [
       operationId: "Integrations.Repositories.Import",
     },
     method: "POST",
-    route: "/workspaces/:workspaceId/integrations/repositories/:repositoryId/import",
+    route:
+      "/workspaces/:workspaceId/integrations/repositories/:repositoryId/import",
     async handle({ params, store }) {
       return canManage(store, params.workspaceId) ? notFound() : forbidden();
     },

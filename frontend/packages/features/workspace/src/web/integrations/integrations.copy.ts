@@ -296,13 +296,6 @@ export const en = {
       note: "The stored authorization or signing secret is revoked. Connect again to use it.",
       foot: "You can connect it again at any time.",
     },
-    importIssues: "Import existing issues",
-    importNamed: "Import the existing issues of {{name}}",
-    importing: "Importing issues: {{count}} created so far.",
-    imported: "Import finished: {{count}} items created.",
-    importStopped:
-      "Import stopped after {{count}} items. Check the board has room and your rights on it, then import again.",
-    importFailed: "The import could not be started.",
   },
   secretDialog: {
     title: "Signing secret",
@@ -381,13 +374,13 @@ export const en = {
       "Issue sync stopped: the person who connected GitHub can no longer do it.",
     syncFailed:
       "Sync was not changed. Only the person who connected GitHub, with rights to add items on that board, can turn it on.",
-    importIssues: "Nhập issue đã có",
-    importNamed: "Nhập issue đã có của {{name}}",
-    importing: "Đang nhập issue: đã tạo {{count}} item.",
-    imported: "Đã nhập xong: tạo {{count}} item.",
+    importIssues: "Import existing issues",
+    importNamed: "Import the existing issues of {{name}}",
+    importing: "Importing issues: {{count}} created so far.",
+    imported: "Import finished: {{count}} items created.",
     importStopped:
-      "Đã dừng nhập sau {{count}} item. Kiểm tra board còn chỗ và quyền của bạn trên board đó rồi nhập lại.",
-    importFailed: "Không bắt đầu nhập được.",
+      "Import stopped after {{count}} items. Check the board has room and your rights on it, then import again.",
+    importFailed: "The import could not be started.",
   },
   calendar: {
     heading: "Link a calendar",
@@ -851,6 +844,13 @@ export const vi: IntegrationsCopy = {
       "Đã ngừng đồng bộ issue: người kết nối GitHub không còn quyền thực hiện.",
     syncFailed:
       "Chưa đổi được đồng bộ. Chỉ người đã kết nối GitHub và có quyền thêm item vào board đó mới bật được.",
+    importIssues: "Nhập issue đã có",
+    importNamed: "Nhập issue đã có của {{name}}",
+    importing: "Đang nhập issue: đã tạo {{count}} item.",
+    imported: "Đã nhập xong: tạo {{count}} item.",
+    importStopped:
+      "Đã dừng nhập sau {{count}} item. Kiểm tra board còn chỗ và quyền của bạn trên board đó rồi nhập lại.",
+    importFailed: "Không bắt đầu nhập được.",
   },
   calendar: {
     heading: "Liên kết lịch",
