@@ -5573,6 +5573,30 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsOperatorOperatorCorrectUsageRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+        #[serde(
+            rename = "executionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub execution_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub quantity: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsOperatorOperatorCreditInvoiceRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -5710,6 +5734,18 @@ pub mod types {
     }
     impl NotrelixApiContractsOperatorOperatorReasonRequest {
         pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorReasonRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsOperatorOperatorRepairUsageRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorRepairUsageRequest {
             Default::default()
         }
     }
@@ -13369,6 +13405,56 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingUsageQueriesGetBillingUsageBillingUsageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingUsageUsageCorrection`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "quantityAfter",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub quantity_after: ::std::option::Option<i32>,
+        #[serde(
+            rename = "quantityBefore",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub quantity_before: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingUsageUsageDifference`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingUsageUsageDifference {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub expected: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metric: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "periodStart",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub period_start: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub stored: ::std::option::Option<f64>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingUsageUsageDifference {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingUsageUsageDifference {
             Default::default()
         }
     }
@@ -43409,6 +43495,115 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            execution_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            quantity: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            fn default() -> Self {
+                Self {
+                    execution_id: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
+                    quantity: Ok(Default::default()),
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            pub fn execution_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.execution_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for execution_id: {e}")
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+            pub fn quantity<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.quantity = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for quantity: {e}")
+                    });
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+        > for super::NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    execution_id: value.execution_id?,
+                    operation_id: value.operation_id?,
+                    quantity: value.quantity?,
+                    reason: value.reason?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+        > for NotrelixApiContractsOperatorOperatorCorrectUsageRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            ) -> Self {
+                Self {
+                    execution_id: Ok(value.execution_id),
+                    operation_id: Ok(value.operation_id),
+                    quantity: Ok(value.quantity),
+                    reason: Ok(value.reason),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
             amount: ::std::result::Result<
                 ::std::option::Option<f64>,
@@ -44071,6 +44266,54 @@ pub mod types {
                     expected_version: Ok(value.expected_version),
                     reason: Ok(value.reason),
                 }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+            fn default() -> Self {
+                Self {
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+        > for super::NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { reason: value.reason? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+        > for NotrelixApiContractsOperatorOperatorRepairUsageRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            ) -> Self {
+                Self { reason: Ok(value.reason) }
             }
         }
         #[derive(Clone, Debug)]
@@ -78098,6 +78341,230 @@ pub mod types {
                     period_start: Ok(value.period_start),
                     runs: Ok(value.runs),
                     workspaces: Ok(value.workspaces),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            quantity_after: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            quantity_before: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            fn default() -> Self {
+                Self {
+                    outcome: Ok(Default::default()),
+                    quantity_after: Ok(Default::default()),
+                    quantity_before: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn quantity_after<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.quantity_after = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for quantity_after: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn quantity_before<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.quantity_before = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for quantity_before: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingUsageUsageCorrection,
+        > for super::NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingUsageUsageCorrection,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    outcome: value.outcome?,
+                    quantity_after: value.quantity_after?,
+                    quantity_before: value.quantity_before?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingUsageUsageCorrection,
+        > for NotrelixApplicationFeaturesBillingUsageUsageCorrection {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingUsageUsageCorrection,
+            ) -> Self {
+                Self {
+                    outcome: Ok(value.outcome),
+                    quantity_after: Ok(value.quantity_after),
+                    quantity_before: Ok(value.quantity_before),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingUsageUsageDifference {
+            expected: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            metric: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            period_start: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            stored: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingUsageUsageDifference {
+            fn default() -> Self {
+                Self {
+                    expected: Ok(Default::default()),
+                    metric: Ok(Default::default()),
+                    period_start: Ok(Default::default()),
+                    stored: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingUsageUsageDifference {
+            pub fn expected<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expected: {e}")
+                    });
+                self
+            }
+            pub fn metric<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric: {e}")
+                    });
+                self
+            }
+            pub fn period_start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.period_start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for period_start: {e}")
+                    });
+                self
+            }
+            pub fn stored<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stored = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for stored: {e}")
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingUsageUsageDifference,
+        > for super::NotrelixApplicationFeaturesBillingUsageUsageDifference {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingUsageUsageDifference,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected: value.expected?,
+                    metric: value.metric?,
+                    period_start: value.period_start?,
+                    stored: value.stored?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingUsageUsageDifference,
+        > for NotrelixApplicationFeaturesBillingUsageUsageDifference {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingUsageUsageDifference,
+            ) -> Self {
+                Self {
+                    expected: Ok(value.expected),
+                    metric: Ok(value.metric),
+                    period_start: Ok(value.period_start),
+                    stored: Ok(value.stored),
+                    workspace_id: Ok(value.workspace_id),
                 }
             }
         }
@@ -137277,6 +137744,38 @@ let response = client.operator_billing_terminate()
 ```*/
     pub fn operator_billing_terminate(&self) -> builder::OperatorBillingTerminate<'_> {
         builder::OperatorBillingTerminate::new(self)
+    }
+    /**Correct one counted automation run by appending a compensating row
+
+Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/usage/corrections`
+
+```ignore
+let response = client.operator_billing_usage_correct()
+    .account_id(account_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_usage_correct(
+        &self,
+    ) -> builder::OperatorBillingUsageCorrect<'_> {
+        builder::OperatorBillingUsageCorrect::new(self)
+    }
+    /**Recompute an account's usage totals from the ledger and its rule capacity from its rules
+
+Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/usage/repair`
+
+```ignore
+let response = client.operator_billing_usage_repair()
+    .account_id(account_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_usage_repair(
+        &self,
+    ) -> builder::OperatorBillingUsageRepair<'_> {
+        builder::OperatorBillingUsageRepair::new(self)
     }
     /**Lift an account's suspension
 
@@ -206745,6 +207244,236 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_terminate",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_usage_correct`]
+
+[`Client::operator_billing_usage_correct`]: super::Client::operator_billing_usage_correct*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingUsageCorrect<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorBillingUsageCorrect<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorCorrectUsageRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorCorrectUsageRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/usage/corrections`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesBillingUsageUsageCorrection>,
+            Error<()>,
+        > {
+            let Self { client, account_id, body } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorCorrectUsageRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/accounts/{}/billing/usage/corrections", client.baseurl,
+                encode_path(& account_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_usage_correct",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_usage_repair`]
+
+[`Client::operator_billing_usage_repair`]: super::Client::operator_billing_usage_repair*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingUsageRepair<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorBillingUsageRepair<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorRepairUsageRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorRepairUsageRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/usage/repair`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesBillingUsageUsageDifference,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id, body } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorRepairUsageRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/accounts/{}/billing/usage/repair", client.baseurl,
+                encode_path(& account_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_usage_repair",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

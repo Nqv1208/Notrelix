@@ -152,6 +152,20 @@ internal sealed class BillingLifecycleService(
                 {
                     logger.LogError(ex, "Billing reconciliation pass failed");
                 }
+
+                try
+                {
+                    await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                    await scope.ServiceProvider.GetRequiredService<BillingUsageRepairRunner>().RunOnceAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Usage repair pass failed");
+                }
             }
 
             await Task.Delay(_options.Interval, stoppingToken);

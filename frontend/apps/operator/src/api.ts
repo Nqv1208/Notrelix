@@ -95,6 +95,8 @@ export type AccountDetail = Out<"Operator.Account.Get">;
 export type AccountBilling = Out<"Operator.Billing.Get">;
 export type OverrideDto = AccountBilling["overrides"][number];
 export type InvoiceDto = Out<"Operator.Billing.Invoices.List">[number];
+export type UsageDifference = Out<"Operator.Billing.Usage.Repair">[number];
+export type UsageCorrection = Out<"Operator.Billing.Usage.Correct">;
 export type PlanDto = Out<"Operator.Billing.Plans.List">[number];
 export type AuditEntry = Out<"Operator.Audit.List">[number];
 export type DeadLetter = Out<"Operator.Outbox.DeadLetters.List">[number];
@@ -191,6 +193,24 @@ export const operatorApi = {
       "POST",
       `/accounts/${enc(accountId)}/billing/invoices/${enc(invoiceId)}/credit`,
       { amount, reason, expectedVersion, operationId },
+    ),
+  repairUsage: (accountId: string, reason: string) =>
+    call<UsageDifference[]>(
+      "POST",
+      `/accounts/${enc(accountId)}/billing/usage/repair`,
+      { reason },
+    ),
+  correctUsage: (
+    accountId: string,
+    executionId: string,
+    quantity: number,
+    reason: string,
+    operationId: string,
+  ) =>
+    call<UsageCorrection>(
+      "POST",
+      `/accounts/${enc(accountId)}/billing/usage/corrections`,
+      { executionId, quantity, reason, operationId },
     ),
   plans: () => call<PlanDto[]>("GET", "/billing/plans"),
   createRevision: (input: NewRevision) =>
