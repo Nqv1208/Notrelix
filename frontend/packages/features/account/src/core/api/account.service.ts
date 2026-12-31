@@ -259,10 +259,28 @@ const SECURITY_CHANGES: readonly AccountAdminChangeKind[] = [
   "DirectoryMemberDeprovisioned",
   "DirectoryWorkspaceProvisioned",
 ];
+/** Served only to a reader who may see billing. */
+const BILLING_CHANGES: readonly AccountAdminChangeKind[] = [
+  "BillingCustomerCreated",
+  "BillingSubscriptionChanged",
+  "BillingInvoiceChanged",
+  "BillingInvoicePaymentRequested",
+  "BillingInvoiceDocumentRequested",
+  "BillingCancellationRequested",
+  "BillingResumeRequested",
+  "BillingDowngradeRequested",
+  "BillingDowngradeCancelRequested",
+  "BillingPaymentMethodChanged",
+  "BillingCheckoutRequested",
+  "BillingPortalRequested",
+  "BillingSalesRequested",
+  "BillingInvoiceProfileChanged",
+];
 const ACCOUNT_CHANGES: readonly AccountAdminChangeKind[] = [
   "AccountRenamed",
   "AccountLegalNameChanged",
   ...SECURITY_CHANGES,
+  ...BILLING_CHANGES,
 ];
 /** Which kinds of the Account trail an area asks for; `null` skips that trail. */
 const AREA_KINDS: Record<
@@ -273,6 +291,7 @@ const AREA_KINDS: Record<
   account: ["AccountRenamed", "AccountLegalNameChanged"],
   security: SECURITY_CHANGES,
   roles: null,
+  billing: BILLING_CHANGES,
 };
 const AUDIT_PAGE = 20;
 
@@ -1257,6 +1276,7 @@ export function createAccountService(
                   id?: string;
                   kind?: string;
                   actorName?: string | null;
+                  actorSource?: string | null;
                   summary?: string;
                   occurredAt?: string;
                 }[];
@@ -1281,6 +1301,11 @@ export function createAccountService(
                           id: c.id,
                           kind,
                           actorName: c.actorName ?? null,
+                          actorSource:
+                            c.actorSource === "PaymentProvider" ||
+                            c.actorSource === "Operator"
+                              ? c.actorSource
+                              : null,
                           summary: c.summary ?? "",
                           occurredAt: c.occurredAt,
                         },

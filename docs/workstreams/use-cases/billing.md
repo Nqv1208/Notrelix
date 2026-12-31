@@ -1582,7 +1582,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
   portal, sales request and card changes; `ListAccountAuditQuery` leaves them out for a reader without ViewBilling · FE the
   account audit shows the summaries · Design none · Tests `BillingAuditReadRealRoleTests` and the Billing real-role classes ·
   Real e2e none
-- State: HARDENING — Every billing change writes an account audit entry. A change made at the provider is recorded with the payment provider as its actor (`actorSource` `PaymentProvider`) and names both plans; a change the operator makes (plan, termination, override) is in the account history too, as `Operator`, and in the operator audit with the person. Missing: the web account audit page lists account, security and role changes only, so billing entries are read through `Accounts.Audit.List` and not yet on a page.
+- State: HARDENING — Every billing change writes an account audit entry. A change made at the provider is recorded with the payment provider as its actor (`actorSource` `PaymentProvider`) and names both plans; a change the operator makes (plan, termination, override) is in the account history too, as `Operator`, and in the operator audit with the person. The web account audit page lists them under a Billing area, to a reader who may see billing, and names the payment provider or the operator when no person of the account acted. Missing for DONE: the sentence that names the plans or the invoice is stored in English, so a Vietnamese page shows it in English; the page was not opened on the real backend.
 
 ### UC-BIL-X05 Coordinate Billing when an account closes
 - Capability: X. BIL-024 Hardening/security

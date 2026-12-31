@@ -264,9 +264,24 @@ export type AccountAdminChangeKind =
   | "DirectorySettingsChanged"
   | "DirectoryMemberProvisioned"
   | "DirectoryMemberDeprovisioned"
-  | "DirectoryWorkspaceProvisioned";
+  | "DirectoryWorkspaceProvisioned"
+  | "BillingCustomerCreated"
+  | "BillingSubscriptionChanged"
+  | "BillingInvoiceChanged"
+  | "BillingInvoicePaymentRequested"
+  | "BillingInvoiceDocumentRequested"
+  | "BillingCancellationRequested"
+  | "BillingResumeRequested"
+  | "BillingDowngradeRequested"
+  | "BillingDowngradeCancelRequested"
+  | "BillingPaymentMethodChanged"
+  | "BillingCheckoutRequested"
+  | "BillingPortalRequested"
+  | "BillingSalesRequested"
+  | "BillingInvoiceProfileChanged";
 
-export type AccountAuditArea = "all" | "account" | "security" | "roles";
+export type AccountAuditArea =
+  "all" | "account" | "security" | "roles" | "billing";
 
 export type AccountAuditWindow = "7d" | "30d" | "90d" | "all";
 
@@ -276,6 +291,8 @@ export interface AccountAdminChange {
   readonly id: string;
   readonly kind: AccountAdminChangeKind;
   readonly actorName: string | null;
+  /** Who acted when no person of the account did. */
+  readonly actorSource?: "PaymentProvider" | "Operator" | null;
   readonly summary: string;
   readonly occurredAt: string;
 }
