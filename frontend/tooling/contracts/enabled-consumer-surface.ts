@@ -4372,6 +4372,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.InvoiceProfile.Get",
+    operationId: "Billing.InvoiceProfile.Get",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.InvoiceProfile.Save",
+    operationId: "Billing.InvoiceProfile.Save",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Billing.PaymentMethods.List",
     operationId: "Billing.PaymentMethods.List",
     mutation: false,

@@ -55,6 +55,7 @@ public sealed class GetInvoiceQueryHandler(
                 .OrderBy(l => l.Position)
                 .Select(l => new InvoiceLineDto(l.Description, l.Quantity, l.UnitAmount, l.Amount, l.PeriodStart, l.PeriodEnd))
                 .ToList(),
-            invoice.LinesTruncated));
+            invoice.LinesTruncated,
+            invoice.CreditedAmount));
     }
 }

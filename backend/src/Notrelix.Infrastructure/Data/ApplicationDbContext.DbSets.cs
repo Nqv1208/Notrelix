@@ -278,6 +278,7 @@ public partial class ApplicationDbContext
     public DbSet<InvoiceLineItem> InvoiceLineItems => Set<InvoiceLineItem>();
     public DbSet<BillingEvent> BillingEvents => Set<BillingEvent>();
     public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
+    public DbSet<InvoiceProfile> InvoiceProfiles => Set<InvoiceProfile>();
     public DbSet<SalesRequest> SalesRequests => Set<SalesRequest>();
     public DbSet<BillingOperation> BillingOperations => Set<BillingOperation>();
     public DbSet<Entitlement> Entitlements => Set<Entitlement>();

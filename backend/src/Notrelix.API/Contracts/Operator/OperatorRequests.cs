@@ -19,3 +19,7 @@ public sealed record OperatorPlanRevisionRequest(
 
 public sealed record OperatorGrantOverrideRequest(
     string FeatureCode, bool IsUnlimited, int Limit, DateTimeOffset? ExpiresAt, string? Reason);
+
+public sealed record OperatorVoidInvoiceRequest(string? Reason, long ExpectedVersion, Guid OperationId);
+
+public sealed record OperatorCreditInvoiceRequest(decimal Amount, string? Reason, long ExpectedVersion, Guid OperationId);

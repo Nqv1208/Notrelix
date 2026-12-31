@@ -32,3 +32,24 @@ public sealed record PayProviderInvoice(string IdempotencyKey, string ProviderIn
 /// person to confirm the payment there.
 /// </summary>
 public sealed record ProviderInvoicePayment(string? ActionUrl);
+
+/// <summary>What the platform operator may ask of an issued invoice: void it, or credit part of a paid one.</summary>
+public interface IBillingInvoiceCorrectionProvider
+{
+    Task<BillingProviderResult<ProviderInvoiceState>> VoidInvoiceAsync(
+        string idempotencyKey, string providerInvoiceId, CancellationToken cancellationToken);
+
+    Task<BillingProviderResult<ProviderCreditNotes>> ListCreditNotesAsync(
+        string providerInvoiceId, CancellationToken cancellationToken);
+
+    /// <summary>Credits the amount to the customer's balance at the provider, which its next invoice uses.</summary>
+    Task<BillingProviderResult<ProviderCreditNote>> CreateCreditNoteAsync(
+        CreateProviderCreditNote request, CancellationToken cancellationToken);
+}
+
+/// <summary>Amounts are in the smallest unit of the invoice's currency.</summary>
+public sealed record ProviderCreditNote(long AmountMinor, bool Voided, Guid? OperationId);
+
+public sealed record ProviderCreditNotes(IReadOnlyList<ProviderCreditNote> Items);
+
+public sealed record CreateProviderCreditNote(string IdempotencyKey, string ProviderInvoiceId, long AmountMinor, Guid OperationId);

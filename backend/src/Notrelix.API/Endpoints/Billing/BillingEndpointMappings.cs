@@ -23,6 +23,7 @@ public static class BillingEndpointMappings
         group.MapBillingSubscriptionChanges();
         group.MapStartBillingTrial();
         group.MapPaymentMethods();
+        group.MapInvoiceProfile();
 
         // The Account-level reads of Billing name the Account in the route.
         app.MapGroup("/api/v1/accounts/{accountId:guid}/billing")

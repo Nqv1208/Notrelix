@@ -295,6 +295,9 @@ function InvoiceDetail({
         {!settled && balance !== 0
           ? row("due", d.amountDue, money(detail.amountDue), true)
           : null}
+        {detail.creditedAmount > 0
+          ? row("credited", d.credited, money(detail.creditedAmount))
+          : null}
       </div>
       {detail.linesTruncated ? (
         <p className={cn(NOTE, "text-meta-foreground")}>{d.truncated}</p>

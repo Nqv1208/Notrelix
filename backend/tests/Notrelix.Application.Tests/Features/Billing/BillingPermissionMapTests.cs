@@ -7,7 +7,7 @@ public class BillingPermissionMapTests
 {
     private static readonly string[] Views =
     [
-        "GetBillingOperationQuery", "GetInvoiceQuery", "GetWorkspaceBillingCapabilitiesQuery", "GetWorkspaceBillingPlanQuery",
+        "GetBillingOperationQuery", "GetInvoiceProfileQuery", "GetInvoiceQuery", "GetWorkspaceBillingCapabilitiesQuery", "GetWorkspaceBillingPlanQuery",
         "GetWorkspaceBillingSubscriptionQuery", "ListInvoicesQuery", "ListPaymentMethodsQuery", "PreviewSubscriptionEndQuery",
         "RequestInvoiceDocumentCommand",
     ];
@@ -15,7 +15,7 @@ public class BillingPermissionMapTests
     private static readonly string[] Changes =
     [
         "CancelDowngradeCommand", "CancelSubscriptionCommand", "ConfirmPaymentMethodSetupCommand", "OpenBillingPortalCommand", "PayInvoiceCommand",
-        "RemovePaymentMethodCommand", "RequestEnterpriseContactCommand", "ResumeSubscriptionCommand",
+        "RemovePaymentMethodCommand", "RequestEnterpriseContactCommand", "ResumeSubscriptionCommand", "SaveInvoiceProfileCommand",
         "ScheduleDowngradeCommand", "SetDefaultPaymentMethodCommand", "StartBillingCheckoutCommand", "StartBillingTrialCommand", "StartPaymentMethodSetupCommand",
     ];
 

@@ -59,6 +59,9 @@ public class Invoice : AggregateRoot, IAccountScoped
     private readonly List<InvoiceLineItem> _lines = [];
     public IReadOnlyCollection<InvoiceLineItem> Lines => _lines.AsReadOnly();
 
+    /// <summary>What the provider holds as credit against this paid invoice. The issued amounts above do not change.</summary>
+    public decimal CreditedAmount { get; private set; }
+
     /// <summary>The account can still pay it: open, or given up by the provider's automatic collection.</summary>
     public bool IsPayable => Status is InvoiceStatus.Open or InvoiceStatus.Uncollectible;
 
@@ -241,6 +244,20 @@ public class Invoice : AggregateRoot, IAccountScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new InvoiceVoidedDomainEvent(AccountId, Id, WorkspaceId, voidedAt));
+    }
+
+    /// <summary>Records the total credit the provider now holds for this invoice.</summary>
+    public void RecordCredit(decimal total, DateTimeOffset at)
+    {
+        if (Status != InvoiceStatus.Paid)
+            throw new BusinessRuleException(Billing_Invoice_CannotCreditUnpaid, "Only a paid invoice can be credited.");
+        if (total < 0 || total > Amount.Amount) throw new ArgumentOutOfRangeException(nameof(total));
+        if (total == CreditedAmount) return;
+
+        var pending = PrepareAuditUpdate(null, at);
+        CreditedAmount = total;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
     }
 
     private void RecordPaymentFailure(DateTimeOffset failedAt, DateTimeOffset recordedAt)
