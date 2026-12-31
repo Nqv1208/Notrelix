@@ -141,7 +141,9 @@ BEGIN
        SET name = p_name, updated_at = p_now, version = u.version + 1
      WHERE u.id = p_user AND u.name <> p_name
        AND EXISTS (SELECT 1 FROM account.scim_users s
-                    WHERE s.account_id = ops.scim_account() AND s.user_id = p_user AND s.created_by_directory);
+                    WHERE s.account_id = ops.scim_account() AND s.user_id = p_user AND s.created_by_directory)
+       -- Not once the person belongs to another organization: their name is that one's to manage.
+       AND EXISTS (SELECT 1 FROM ops.scim_person(u.normalized_email) p WHERE p.domain_verified AND NOT p.taken_elsewhere);
 END;
 $$;
 
@@ -238,13 +240,14 @@ BEGIN
     SELECT m.role, m.status INTO v_role, v_status
       FROM account.account_members m WHERE m.account_id = v_account AND m.user_id = p_user AND m.deleted_at IS NULL;
     -- A repeat ends nothing again: no second audit row, no sessions revoked a second time.
-    IF v_status IS NULL OR v_status = 'Removed' OR (v_status <> 'Active'
+    -- Access left behind without an active membership (a removed member, a guest) is still ended.
+    IF v_status IS DISTINCT FROM 'Active'
         AND NOT EXISTS (SELECT 1 FROM workspace.workspace_members w
                          WHERE w.account_id = v_account AND w.user_id = p_user AND w.status = 'Active')
         AND NOT EXISTS (SELECT 1 FROM authz.access_grants g
                          WHERE g.account_id = v_account AND g.user_id = p_user AND g.revoked_at IS NULL)
         AND NOT EXISTS (SELECT 1 FROM identity.api_tokens t
-                         WHERE t.account_id = v_account AND t.user_id = p_user AND t.status = 'Active')) THEN
+                         WHERE t.account_id = v_account AND t.user_id = p_user AND t.status = 'Active') THEN
         RETURN QUERY SELECT 'none'::text, '{}'::uuid[];
         RETURN;
     END IF;
@@ -316,6 +319,9 @@ BEGIN
     ELSE
         UPDATE workspace.workspace_members m SET role = p_role, status = 'Active', updated_at = p_now, version = m.version + 1
          WHERE m.workspace_id = p_workspace AND m.user_id = p_user;
+        -- The person comes back as a plain Member or Viewer: a custom role they held before does not come back with them.
+        DELETE FROM governance.member_role_assignments a
+         WHERE a.account_id = v_account AND a.workspace_id = p_workspace AND a.member_id = p_user;
     END IF;
 
     UPDATE authz.access_grants g
