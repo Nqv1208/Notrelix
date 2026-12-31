@@ -8,6 +8,29 @@ const editor = {
   readOnly: false,
 };
 
+describe("typing", () => {
+  it("passes a boolean flag and nothing else a client invents", () => {
+    const states = new Map<number, Record<string, unknown>>([
+      [1, { typing: true, note: "x" }],
+    ]);
+    rewriteAwareness({
+      states,
+      removedClients: new Set(),
+      identity: {
+        userId: "u",
+        displayName: "An",
+        color: "c1",
+        readOnly: false,
+      },
+      ownerOf: () => undefined,
+    });
+    expect(states.get(1)).toEqual({
+      user: { name: "An", color: "c1" },
+      typing: true,
+    });
+  });
+});
+
 describe("rewriteAwareness", () => {
   it("replaces the user with ticket values and keeps only cursor and selection", () => {
     const states = new Map<number, Record<string, unknown>>([

@@ -67,6 +67,11 @@ export interface DocBlockSaverOptions {
    */
   readonly onAccessLost?: (unsaved: readonly BlockDraft[]) => void;
   /**
+   * The page is now edited live and refuses this way of saving: saving stopped;
+   * these changes were never stored.
+   */
+  readonly onLiveTakeover?: (unsaved: readonly BlockDraft[]) => void;
+  /**
    * Blocks of the document changed outside the member's edits (a stored block
    * replaced a stale one, or others' changes were merged): the editor shows
    * `drafts`.
@@ -177,6 +182,14 @@ export function applyBlockWrites(
  * is replaced by the stored one (the member's text goes to `onConflict`) and
  * the rest of the save is retried.
  */
+/** The producer's `errorCode` for a classic block write on a live page. */
+export const LIVE_EDITING_CODE = "documents.page.live-editing";
+
+function errorCodeOf(error: unknown): unknown {
+  return (error as { details?: { errorCode?: unknown } } | null)?.details
+    ?.errorCode;
+}
+
 export class DocBlockSaver {
   private snapshot: BlockDraft[] = [];
   private latest: BlockDraft[] | null = null;
@@ -367,6 +380,8 @@ export class DocBlockSaver {
         }
         this.setStatus("error");
         if (status === 403 || status === 404) this.lose();
+        else if (status === 409 && errorCodeOf(error) === LIVE_EDITING_CODE)
+          this.lose(this.options.onLiveTakeover);
         return;
       }
       this.options.onSaved?.(this.snapshot);
@@ -375,7 +390,7 @@ export class DocBlockSaver {
   }
 
   /** The right to edit is gone: stop saving and hand over what was never stored. */
-  private lose(): void {
+  private lose(tell = this.options.onAccessLost): void {
     this.locked = true;
     const diff = this.latest
       ? diffBlockDrafts(this.snapshot, this.latest)
@@ -384,7 +399,7 @@ export class DocBlockSaver {
       ...(diff?.updates.map((entry) => entry.id) ?? []),
       ...(diff?.creates.map((entry) => entry.draft.id) ?? []),
     ]);
-    this.options.onAccessLost?.(
+    tell?.(
       (this.latest ?? []).filter((draft) => ids.has(draft.id)),
     );
   }

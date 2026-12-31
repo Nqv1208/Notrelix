@@ -132,6 +132,12 @@ services:
       Operator__Jwt__Audience: ${OPERATOR_JWT_AUDIENCE:-notrelix-operator-console}
       Operator__Seed__Email: ${OPERATOR_SEED_EMAIL:-}
       Operator__Seed__Password: ${OPERATOR_SEED_PASSWORD:-}
+      # Live co-editing of document pages (SYS-ADR-003), with the sidecar `backend-collab`. COLLAB_ENABLED=false
+      # turns it off and pages edit classically again. These defaults are for development only.
+      Collab__Enabled: ${COLLAB_ENABLED:-true}
+      Collab__TicketKey: ${COLLAB_TICKET_KEY:-dev-only-collab-ticket-key-change-me-0000}
+      Collab__ServiceToken: ${COLLAB_SERVICE_TOKEN:-ncs_dev-only-collab-service-token-change-me}
+      Collab__WebSocketUrl: ${COLLAB_WEBSOCKET_URL:-ws://localhost:${COLLAB_PORT:-1234}/collab}
       Frontend__AppBaseUrl: ${FRONTEND_APP_BASE_URL:-http://localhost:${FRONTEND_PORT:-3000}}
       # Stripe sandbox. While a value is empty, checkout and the billing webhook fail closed.
       Billing__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
@@ -342,7 +348,6 @@ services:
   # reachable only on the compose networks, never published; the WebSocket port is published on loopback only.
   # COLLAB_SERVICE_TOKEN must equal the value the backend is configured with; the default below is a local dev value.
   backend-collab:
-    profiles: ["collab"]
     build:
       context: ./frontend
       dockerfile: packages/runtimes/collab-server/Dockerfile

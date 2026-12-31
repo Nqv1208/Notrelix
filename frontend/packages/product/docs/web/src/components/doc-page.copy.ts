@@ -19,6 +19,13 @@ export const vi = {
   untitled: "Tài liệu chưa đặt tên",
   titlePlaceholder: "Tên tài liệu",
   blockPlaceholder: "Gõ / để chèn khối",
+  live: {
+    typing: "{{names}} đang nhập…",
+    unavailable:
+      "Không kết nối được tới phiên sửa trực tiếp. Trang đang ở chế độ chỉ đọc và sẽ tự kết nối lại.",
+    takeover:
+      "Trang đã chuyển sang sửa trực tiếp. Phần chưa lưu được giữ lại để bạn chèn lại.",
+  },
   header: {
     editedBy: "{{name}} sửa lúc {{time}}",
     editedAt: "Sửa lúc {{time}}",
@@ -1141,6 +1148,13 @@ export const en: DocPageCopy = {
   untitled: "Untitled document",
   titlePlaceholder: "Document title",
   blockPlaceholder: "Type / to insert a block",
+  live: {
+    typing: "{{names}} typing…",
+    unavailable:
+      "Live editing cannot be reached. The page is read only and reconnects by itself.",
+    takeover:
+      "This page is now edited live. What was not saved is kept so you can put it back.",
+  },
   header: {
     editedBy: "{{name}} edited {{time}}",
     editedAt: "Edited {{time}}",

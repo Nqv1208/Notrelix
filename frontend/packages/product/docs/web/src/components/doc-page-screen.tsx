@@ -1,4 +1,5 @@
 import { useDocLive } from "./use-doc-live";
+import { useCollabSession } from "../collab/use-collab-session";
 import { useDocPresence } from "./use-doc-presence";
 import { useOnline } from "./use-online";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +24,7 @@ import {
   createUseCreatePage,
   createUseDocEditor,
   createUseDocSaver,
+  createCollabApi,
   useRefreshPageBlocks,
   createUseVersionSnapshot,
   createUsePageNewestVersion,
@@ -285,6 +287,7 @@ export function createDocPageScreen({
   useHost,
 }: CreateDocPageScreenDeps) {
   const attachmentApi = createAttachmentApi(api, endpoints);
+  const collabApi = createCollabApi(api, endpoints);
   const usePageAttachments = createUsePageAttachments(api, endpoints);
   const usePageActivity = createUsePageActivity(api, endpoints);
   const useDeletePageAttachment = createUseDeletePageAttachment(api, endpoints);
@@ -732,7 +735,33 @@ export function createDocPageScreen({
     } | null>(null);
     const online = useOnline();
     const unsavedRef = useRef(false);
+    const refetchPage = pageQuery.refetch;
+    const collab = useCollabSession({
+      api: collabApi,
+      pageId,
+      ready: pageQuery.data !== undefined && !pageGone,
+      canEdit: host.canEdit,
+      isLive: pageQuery.data?.editMode === "live",
+      onEnded: () => {
+        void refetchPage();
+        refreshBlocks();
+      },
+    });
+    const liveEditing =
+      collab.status !== "classic" && collab.status !== "checking";
     const saver = useDocSaver(workspaceId, pageId, blocksQuery.data, {
+      live: liveEditing,
+      onLiveTakeover: (unsaved) => {
+        setRecoveries((current) => [
+          ...current,
+          ...unsaved.map((draft, index) => ({
+            id: `${draft.id}:${current.length + index}:${Date.now()}`,
+            draft,
+          })),
+        ]);
+        host.notify?.(copy.live.takeover);
+        void refetchPage();
+      },
       onAccessLost: (unsaved) =>
         setAccessLost({
           text: unsaved.map(draftRecoveryText).filter(Boolean).join("\n\n"),
@@ -952,9 +981,20 @@ export function createDocPageScreen({
     );
     const richEditor = useDocRichEditor({
       pageId,
-      ready: !pageQuery.isLoading && !blocksQuery.isLoading && page !== null,
+      ready:
+        !pageQuery.isLoading &&
+        !blocksQuery.isLoading &&
+        page !== null &&
+        collab.status !== "checking" &&
+        collab.status !== "connecting",
       initial: initialDrafts,
-      editable: host.canEdit && !accessLost,
+      live: collab.session,
+      onTyping: collab.noteTyping,
+      editable:
+        host.canEdit &&
+        !accessLost &&
+        collab.status !== "unavailable" &&
+        !(liveEditing && collab.viewOnly),
       placeholder: copy.blockPlaceholder,
       emptyPlaceholder: copy.blocks.emptyDoc,
       label: copy.blockPlaceholder,
@@ -1008,7 +1048,8 @@ export function createDocPageScreen({
             },
           )[0],
       },
-      onDrafts: saver.change,
+      // The shared document saves itself.
+      onDrafts: liveEditing ? () => undefined : saver.change,
     });
     richRef.current = richEditor;
     const anchoredComments = useMemo(
@@ -2121,14 +2162,27 @@ export function createDocPageScreen({
           onRestoreOpenPage: undefined,
         };
     callbacksRef.current = callbacks;
+    const blockSaveState = liveEditing
+      ? collab.pending
+        ? collab.connected
+          ? "saving"
+          : "offline"
+        : "saved"
+      : saver.saveState;
     const saveState: DocSaveState =
-      editor.saveState === "error" || saver.saveState === "error"
+      editor.saveState === "error" || blockSaveState === "error"
         ? "error"
-        : !online
+        : !online || blockSaveState === "offline"
           ? "offline"
-          : editor.saveState === "saving" || saver.saveState === "saving"
+          : editor.saveState === "saving" || blockSaveState === "saving"
             ? "saving"
             : "saved";
+    const liveNote =
+      collab.status === "unavailable"
+        ? copy.live.unavailable
+        : collab.typing.length > 0
+          ? fillDocCopy(copy.live.typing, { names: collab.typing.join(", ") })
+          : undefined;
     unsavedRef.current = saveState !== "saved";
 
     return (
@@ -2136,6 +2190,7 @@ export function createDocPageScreen({
         copy={copy}
         header={header}
         saveState={saveState}
+        liveNote={liveNote}
         editor={richEditor.editor}
         recoveries={recoveryViews}
         copiedRecoveryId={copiedRecoveryId}
