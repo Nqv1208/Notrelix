@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Documents.Collab.Commands.AppendCollabUpdate;
+using Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument;
 using Notrelix.Application.Features.Documents.Collab.Commands.AuthorizeCollabSession;
 using Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing;
 using Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket;
@@ -194,6 +195,7 @@ public sealed class ResourceLevelEnforcementMatrixTests
             (new AppendCollabUpdateCommand(page, 1, [1], [Guid.NewGuid()]), PermissionAction.UpdatePage),
             // Compaction changes no content, and the last person to leave may be a viewer, so storing is a view-level gate.
             (new StoreCollabSnapshotCommand(page, 1, 0, [1]), PermissionAction.ViewPage),
+            (new ProjectCollabDocumentCommand(page, 1, 1, []), PermissionAction.UpdatePage),
         };
 
         // The level each action needs on a page: Viewer reads, Editor edits and trashes, Manager deletes for good.

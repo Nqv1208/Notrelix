@@ -185,6 +185,39 @@ public sealed class ScimProvisioningAppRoleTests : IAsyncLifetime
         (await SendAsync(HttpMethod.Get, "/Users", _tokenA)).Status.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>The directory's word is about access, not about what it last sent: a person let back in by hand is ended again.</summary>
+    [Fact]
+    public async Task ADeactivation_EndsSomebodyAnAdministratorLetBackIn_AndARepeatEndsNothingTwice()
+    {
+        const string audits = "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND kind = 'DirectoryMemberDeprovisioned'";
+        var id = (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Body.GetProperty("id").GetString()!;
+        await SetActiveAsync(_tokenA, id, false);
+        (await SetActiveAsync(_tokenA, id, false)).Status.Should().Be(HttpStatusCode.OK);
+        (await ScalarAsync(audits, ("a", _a.AccountId))).Should().Be("1");
+
+        await ScalarAsync("UPDATE account.account_members m SET status = 'Active' FROM identity.users u WHERE u.id = m.user_id AND u.normalized_email = 'ann@acme.com'");
+        await ScalarAsync("UPDATE workspace.workspace_members m SET status = 'Active' FROM identity.users u WHERE u.id = m.user_id AND u.normalized_email = 'ann@acme.com'");
+        (await SetActiveAsync(_tokenA, id, false)).Status.Should().Be(HttpStatusCode.OK);
+
+        (await MemberAsync(_a.AccountId, "ann@acme.com")).Should().Be("Member:Suspended");
+        (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
+        (await ScalarAsync(audits, ("a", _a.AccountId))).Should().Be("2");
+    }
+
+    /// <summary>A member of the Account the directory first reports as inactive loses access, not only the link.</summary>
+    [Fact]
+    public async Task AMemberFirstReportedInactive_LosesAccess()
+    {
+        var first = (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Body.GetProperty("id").GetString()!;
+        await ScalarAsync("DELETE FROM account.scim_users WHERE id = @i::uuid", ("i", first));
+
+        var created = await SendAsync(HttpMethod.Post, "/Users", _tokenA, new { userName = "ann@acme.com", externalId = "ext-1", active = false });
+
+        created.Status.Should().Be(HttpStatusCode.Created, created.Body.ToString());
+        (await MemberAsync(_a.AccountId, "ann@acme.com")).Should().Be("Member:Suspended");
+        (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
+    }
+
     /// <summary>Anybody can register a colleague's address; until it is confirmed, that sign-in must not get the Account.</summary>
     [Fact]
     public async Task SomebodyWhoRegisteredAColleaguesAddress_WithoutConfirmingIt_IsNeverTakenIn()

@@ -179,8 +179,7 @@ public class Page : SoftDeletableAggregateRoot, IWorkspaceScoped
 
     /// <summary>
     /// Hands the page to the live co-editing path. Returns true when the mode changed, false for a page that is
-    /// already live. An archived or deleted page never goes live. There is no way back in this version: leaving
-    /// live mode needs the projection of the shared document into the block rows, which is not built yet.
+    /// already live. An archived or deleted page never goes live.
     /// </summary>
     public bool EnableLiveEditing(Guid changedBy, DateTimeOffset changedAt)
     {
@@ -194,6 +193,22 @@ public class Page : SoftDeletableAggregateRoot, IWorkspaceScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         return true;
+    }
+
+    /// <summary>
+    /// Takes the page back to classic block writes: live editing was switched off or its shared document can no
+    /// longer be edited. The block rows hold the content up to the last projection.
+    /// </summary>
+    public void DisableLiveEditing(Guid changedBy, DateTimeOffset changedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(changedBy);
+        if (EditMode == PageEditMode.Classic) return;
+
+        var pending = PrepareAuditUpdate(changedBy, changedAt);
+        EditMode = PageEditMode.Classic;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
     }
 
     /// <summary>
