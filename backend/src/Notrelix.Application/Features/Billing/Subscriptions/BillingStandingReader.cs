@@ -132,7 +132,13 @@ public sealed class BillingStandingReader(
         // The condition of ops.request_billing_subscription_operation: a period that is over has nothing left to end or keep.
         var open = SubscriptionStatusTransitions.CanScheduleCancellation(subscription.Status)
             && (subscription.CurrentPeriodEnd > now || subscription.Status == SubscriptionStatus.PastDue);
-        var may = canManage && open && pending is null;
+        // ops.request_billing_subscription_operation also waits for a move to a lower plan that has no known result.
+        var moving = await db.BillingOperations.AsNoTracking().AnyAsync(
+            o => o.AccountId == subscription.AccountId && o.SubscriptionId == subscription.Id
+                && (o.Kind == BillingOperationKind.PlanDowngrade || o.Kind == BillingOperationKind.PlanDowngradeCancel)
+                && (o.Status == BillingOperationStatus.Pending || o.Status == BillingOperationStatus.Unknown && o.RequestedAt > since),
+            cancellationToken);
+        var may = canManage && open && pending is null && !moving;
         return new BillingCancellationDto(
             canManage,
             may && !subscription.CancelAtPeriodEnd,

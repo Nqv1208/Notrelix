@@ -494,6 +494,26 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACancel_WhileAMoveToALowerPlanHasNoKnownResult_WaitsForIt()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedTeamPlanAsync();
+        (await DowngradeAsync(Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK);
+
+        var refused = await ChangeAsync("cancel", Guid.NewGuid());
+
+        refused.Status.Should().Be(HttpStatusCode.Conflict);
+        refused.Text.Should().Contain("billing.subscription.change-pending");
+        (await ReadAsync()).GetProperty("cancellation").GetProperty("canCancel").GetBoolean().Should().BeFalse();
+        (await OperationCountAsync()).Should().Be(1);
+
+        await RunOperationsAsync();
+        (await ChangeAsync("cancel", Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK, "the schedule is recorded and goes with it");
+        await RunOperationsAsync();
+        _provider.Changes[^1].ProviderScheduleId.Should().Be(Schedule);
+    }
+
+    [Fact]
     public async Task AFailedPayment_KeepsTheScheduledPlan_AndAScheduleGoneAtTheProvider_IsForgotten()
     {
         await ScheduleAsync();
