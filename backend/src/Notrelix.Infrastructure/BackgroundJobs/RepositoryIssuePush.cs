@@ -61,7 +61,7 @@ internal sealed class RepositoryIssuePushSweeper(
                 && (repository.ProviderRetryAt == null || repository.ProviderRetryAt <= now)
                 && connection.DeletedAt == null
                 && (connection.Status == IntegrationConnectionStatus.Active || connection.Status == IntegrationConnectionStatus.Error)
-                && item.Version != pair.ItemVersion
+                && item.BoardId == repository.BoardId && item.Version != pair.ItemVersion
             orderby pair.UpdatedAt, pair.Id
             select pair.Id).Take(BatchSize).ToListAsync(ct);
     }

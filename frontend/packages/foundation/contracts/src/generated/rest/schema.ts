@@ -6045,6 +6045,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the board that mirrors the repository's issues, or turn issue sync off */
+        put: operations["Integrations.Repositories.SetSync"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
         parameters: {
             query?: never;
@@ -12446,6 +12463,10 @@ export interface components {
             connectionId?: string;
             repository?: string | null;
         };
+        "Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.SetRepositorySyncRequest": {
+            /** Format: uuid */
+            boardId?: string | null;
+        };
         "Notrelix.API.Endpoints.WorkManagement.BoardFields.AddFieldOptionRequest": {
             name?: string | null;
             color?: string | null;
@@ -15187,6 +15208,9 @@ export interface components {
             events?: string[] | null;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: uuid */
+            boardId?: string | null;
+            syncStoppedReason?: string | null;
         };
         "Notrelix.Application.Features.Operators.Audit.OperatorAuditEntryDto": {
             /** Format: uuid */
@@ -32517,6 +32541,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.LinkRepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Repositories.SetSync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                repositoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.SetRepositorySyncRequest"];
             };
         };
         responses: {

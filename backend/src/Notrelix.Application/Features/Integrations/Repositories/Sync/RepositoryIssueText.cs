@@ -14,7 +14,7 @@ public static partial class RepositoryIssueText
     [GeneratedRegex(@"<!--.*?(-->|$)", RegexOptions.Singleline, 1000)]
     private static partial Regex Comments();
 
-    [GeneratedRegex(@"<(script|style)\b[^>]*>.*?(</\1\s*>|$)", RegexOptions.Singleline | RegexOptions.IgnoreCase, 1000)]
+    [GeneratedRegex(@"<(script|style)\b[^<>]*>.*?(</\1\s*>|$)", RegexOptions.Singleline | RegexOptions.IgnoreCase, 1000)]
     private static partial Regex Scripts();
 
     // Known element names only, so that "List<string>" in a code sample survives.
@@ -24,18 +24,28 @@ public static partial class RepositoryIssueText
     public static string Title(string? value, int max)
         => Cut(new string((value ?? string.Empty).Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim(), max);
 
+    /// <summary>How often removal is repeated, so a tag split by another tag cannot reassemble.</summary>
+    private const int MaxPasses = 3;
+
     public static string Body(string? value, int max)
     {
-        var text = Plain(value);
-        string before;
-        // Again until nothing changes, so a tag split by another tag cannot reassemble.
-        do
+        // Bounded before any pattern runs: the text is a stranger's and may be built to be slow to clean.
+        var text = Cut(Plain(value), max * 2);
+        try
         {
-            before = text;
-            text = Tags().Replace(Scripts().Replace(Comments().Replace(text, string.Empty), string.Empty), string.Empty);
+            for (var pass = 0; pass < MaxPasses; pass++)
+            {
+                var before = text;
+                text = Tags().Replace(Scripts().Replace(Comments().Replace(text, string.Empty), string.Empty), string.Empty);
+                if (text == before) return Cut(text.Trim(), max);
+            }
         }
-        while (text != before);
-        return Cut(text.Trim(), max);
+        catch (RegexMatchTimeoutException)
+        {
+            // Falls through to removing every bracket.
+        }
+
+        return Cut(text.Replace("<", string.Empty).Replace(">", string.Empty).Trim(), max);
     }
 
     /// <summary>True when the cleaned text holds less than the provider's, which must then never be overwritten.</summary>

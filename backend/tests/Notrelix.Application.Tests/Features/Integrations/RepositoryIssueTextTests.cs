@@ -22,6 +22,19 @@ public sealed class RepositoryIssueTextTests
     }
 
     [Fact]
+    public void DeeplyNestedInput_GetsFewPasses_ThenLosesEveryBracket()
+    {
+        const int Depth = 20_000;
+        var nested = new string('<', Depth) + string.Concat(Enumerable.Repeat("b>", Depth)) + "kept";
+
+        var cleaned = RepositoryIssueText.Body(nested, 20_000);
+
+        // Unbounded passes would peel every layer down to "kept"; bounded ones stop and drop the brackets.
+        cleaned.Should().StartWith("bbb").And.NotContain("<").And.NotContain(">");
+        RepositoryIssueText.Lossy(nested, cleaned).Should().BeTrue();
+    }
+
+    [Fact]
     public void APullRequest_IsNotAnIssue()
         => RepositoryIssueText.Read("""{"action":"opened","issue":{"number":1,"pull_request":{}}}""").Should().BeNull();
 }

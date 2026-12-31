@@ -72,7 +72,8 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         ConnectionId = connectionId;
         WebhookPath = webhookPath;
         ProviderHookId = providerHookId;
-        // Issue sync runs again, now as the person who relinked.
+        // Writes run as whoever linked, who may have no rights on the old board: they choose one again. Pairs are kept.
+        BoardId = null;
         SyncStoppedReason = null;
         ProviderRetryAt = null;
         ApplyAuditUpdate(pending);

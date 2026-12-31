@@ -10,6 +10,7 @@ using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.BoardGroups;
+using Notrelix.Domain.WorkManagement.Boards;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 
@@ -70,16 +71,16 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
         await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM integration.repository_issue_links") == 1);
         var itemId = (Guid)(await ScalarAsync("SELECT item_id FROM integration.repository_issue_links"))!;
         var item = await ItemAsync(owner, itemId);
-        item.GetProperty("title").GetString().Should().Be("Broken");
+        item.GetProperty("name").GetString().Should().Be("Broken");
         item.GetProperty("descriptionMd").GetString().Should().Be("Steps  to reproduce List<string>");
 
         // A change at GitHub applies to the item and is not sent back.
         await DeliverIssueAsync(provider, path, "edited", "Broken on save", Body, "open", "2026-01-01T11:00:00Z");
-        await WaitForAsync(async () => (await ItemAsync(owner, itemId)).GetProperty("title").GetString() == "Broken on save");
+        await WaitForAsync(async () => (await ItemAsync(owner, itemId)).GetProperty("name").GetString() == "Broken on save");
         // An older delivery arriving late changes nothing.
         await DeliverIssueAsync(provider, path, "edited", "Stale", Body, "open", "2026-01-01T10:30:00Z");
         await ProcessedAsync();
-        (await ItemAsync(owner, itemId)).GetProperty("title").GetString().Should().Be("Broken on save");
+        (await ItemAsync(owner, itemId)).GetProperty("name").GetString().Should().Be("Broken on save");
         _github.IssueWrites.Should().BeEmpty();
 
         // An edit in Notrelix is sent once; the description GitHub holds more of is never overwritten.
@@ -102,9 +103,28 @@ public sealed class RepositoryIssueSyncAppRoleTests(AppRoleTestContainer fixture
         (await AsTenantAsync(_b, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(0);
         (await AsTenantAsync(_a, "SELECT count(*) FROM integration.repository_issue_links")).Should().Be(1);
 
+        // An item moved off the chosen board is paused: nothing is sent from it and nothing is applied to it.
+        var elsewhere = Board.Create(_a.AccountId, _a.WorkspaceId, _a.User.Id, "Private", null, DateTimeOffset.UtcNow);
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var seed = fixture.CreateOwnerContext(system))
+        {
+            seed.Boards.Add(elsewhere);
+            await seed.SaveChangesAsync();
+        }
+
+        await ScalarAsync($"UPDATE work.board_items SET board_id = '{elsewhere.Id}', name = 'Secret plan', version = version + 1 WHERE id = '{itemId}' RETURNING 1");
+        await DeliverIssueAsync(provider, path, "edited", "From GitHub while away", Body, "closed", DateTimeOffset.UtcNow.AddMinutes(3).ToString("O"));
+        await ProcessedAsync();
+        await Task.Delay(TimeSpan.FromSeconds(12));
+        _github.IssueWrites.Should().HaveCount(1, "the text of an item on another board stays in Notrelix");
+        (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Secret plan'")).Should().Be(1);
+        await ScalarAsync($"UPDATE work.board_items SET board_id = '{_a.BoardId}', version = version + 1 WHERE id = '{itemId}' RETURNING 1");
+        await WaitForAsync(() => Task.FromResult(_github.IssueWrites.Count == 2));
+
         // The linker loses access: nothing is written any more, and the repository says why.
         await ScalarAsync($"UPDATE workspace.workspace_members SET status = 'Suspended' WHERE user_id = '{_a.User.Id}' RETURNING 1");
-        await DeliverIssueAsync(provider, path, "edited", "Written without rights", Body, "open", DateTimeOffset.UtcNow.AddMinutes(3).ToString("O"));
+        await DeliverIssueAsync(provider, path, "edited", "Written without rights", Body, "open", DateTimeOffset.UtcNow.AddMinutes(4).ToString("O"));
         await WaitForAsync(async () => await CountAsync(
             "SELECT count(*) FROM integration.repository_links WHERE sync_stopped_reason IS NOT NULL") == 1);
         (await CountAsync("SELECT count(*) FROM work.board_items WHERE name = 'Written without rights'")).Should().Be(0);

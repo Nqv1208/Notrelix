@@ -49,7 +49,8 @@ public sealed class RepositoryIssueSync(
             return;
         }
 
-        if (item.Archived) return;
+        // An item that left the chosen board is paused: the issue writes nothing there.
+        if (item.BoardId != boardId || item.Archived) return;
         if (await ActorAsync(repository, a => mirror.MayUpdateAsync(a, item.Id, cancellationToken), cancellationToken) is not { } actor)
             return;
 
@@ -136,6 +137,9 @@ public sealed class RepositoryIssueSync(
             link.Detach();
             return null;
         }
+
+        // Off the chosen board the item's text stays in Notrelix until it comes back.
+        if (item.BoardId != repository.BoardId) return null;
 
         var title = RepositoryIssueText.Title(item.Title, ProviderTitleMaxLength);
         var body = RepositoryIssueText.Body(item.Description, mirror.DescriptionMaxLength);
