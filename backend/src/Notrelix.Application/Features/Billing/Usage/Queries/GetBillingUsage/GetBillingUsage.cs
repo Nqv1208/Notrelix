@@ -17,7 +17,7 @@ public record GetBillingUsageQuery(Guid WorkspaceId)
     : IQuery<Result<BillingUsageDto>>, IAuthenticatedRequest, IReadRequest, IWorkspaceRequest, IRequirePermission
 {
     public PermissionAction Action => PermissionAction.ViewBilling;
-    public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.usage"), WorkspaceId, WorkspaceId);
+    public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 
 public sealed class GetBillingUsageQueryHandler(

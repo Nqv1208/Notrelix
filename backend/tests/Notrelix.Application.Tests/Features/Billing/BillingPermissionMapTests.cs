@@ -7,7 +7,7 @@ public class BillingPermissionMapTests
 {
     private static readonly string[] Views =
     [
-        "GetBillingOperationQuery", "GetInvoiceProfileQuery", "GetInvoiceQuery", "GetWorkspaceBillingCapabilitiesQuery", "GetWorkspaceBillingPlanQuery",
+        "GetBillingOperationQuery", "GetBillingUsageQuery", "GetInvoiceProfileQuery", "GetInvoiceQuery", "GetWorkspaceBillingCapabilitiesQuery", "GetWorkspaceBillingPlanQuery",
         "GetWorkspaceBillingSubscriptionQuery", "ListInvoicesQuery", "ListPaymentMethodsQuery", "PreviewSubscriptionEndQuery",
         "RequestInvoiceDocumentCommand",
     ];
