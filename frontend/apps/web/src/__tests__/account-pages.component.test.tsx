@@ -76,6 +76,7 @@ vi.mock("@notrelix/runtime-web", () => ({
           ssoDomainVerify: (id: string) =>
             `/accounts/security-policy/sso/domains/${id}/verify`,
           ssoRequire: "/accounts/security-policy/sso/require",
+          scim: "/accounts/security-policy/scim",
         },
         workspaces: {
           restore: (id: string) => `/workspaces/${id}/restore`,
@@ -754,11 +755,23 @@ describe("AccountSecurityPage container", () => {
     provider: null,
     domains: [],
   };
+  const scimSetup = {
+    on: false,
+    planIncluded: true,
+    hasVerifiedDomain: true,
+    lastSyncAt: null,
+    defaultWorkspaceIds: [],
+    defaultWorkspaceRole: "Member",
+    workspaces: [],
+    recentFailures: [],
+    baseUrl: "https://api.example/scim/v2",
+  };
   const table = {
     "/auth/me": profile,
     "/workspaces/w-1": workspace,
     "/auth/bootstrap": { accountId: "acc-1" },
     "/accounts/security-policy/sso": ssoSetup,
+    "/accounts/security-policy/scim": scimSetup,
     "/auth/security/summary": summary,
     "/auth/sessions": sessions,
     "/auth/security/activity": {
