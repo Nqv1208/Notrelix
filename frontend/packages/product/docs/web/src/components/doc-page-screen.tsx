@@ -736,13 +736,24 @@ export function createDocPageScreen({
     const online = useOnline();
     const unsavedRef = useRef(false);
     const refetchPage = pageQuery.refetch;
+    const keepUnsaved = (unsaved: readonly BlockDraft[], message: string) => {
+      setRecoveries((current) => [
+        ...current,
+        ...unsaved.map((draft, index) => ({
+          id: `${draft.id}:${current.length + index}:${Date.now()}`,
+          draft,
+        })),
+      ]);
+      host.notify?.(message);
+    };
     const collab = useCollabSession({
       api: collabApi,
       pageId,
       ready: pageQuery.data !== undefined && !pageGone,
       canEdit: host.canEdit,
       isLive: pageQuery.data?.editMode === "live",
-      onEnded: () => {
+      onEnded: (unsent) => {
+        if (unsent.length > 0) keepUnsaved(unsent, copy.live.ended);
         void refetchPage();
         refreshBlocks();
       },
@@ -752,14 +763,7 @@ export function createDocPageScreen({
     const saver = useDocSaver(workspaceId, pageId, blocksQuery.data, {
       live: liveEditing,
       onLiveTakeover: (unsaved) => {
-        setRecoveries((current) => [
-          ...current,
-          ...unsaved.map((draft, index) => ({
-            id: `${draft.id}:${current.length + index}:${Date.now()}`,
-            draft,
-          })),
-        ]);
-        host.notify?.(copy.live.takeover);
+        keepUnsaved(unsaved, copy.live.takeover);
         void refetchPage();
       },
       onAccessLost: (unsaved) =>

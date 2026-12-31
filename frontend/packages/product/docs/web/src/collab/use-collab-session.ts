@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
+import { yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
+import type { BlockDraft } from "@notrelix/docs-core";
 import type { CollabApi, CollabTicket } from "@notrelix/docs-state";
+import { docToDrafts } from "../editor/block-mapping";
+import { FRAGMENT } from "./live-extensions";
 
 /**
  * - `checking`: asking whether the page is live; the editor waits.
@@ -36,6 +40,45 @@ const LOAD_TIMEOUT_MS = 8_000;
 const TYPING_MS = 3_000;
 /** How long a closed page keeps sending what was typed offline. */
 const FLUSH_MS = 60_000;
+const RETRY_MS = 500;
+const RETRY_MAX_MS = 30_000;
+/** A session that lasted this long was a good one: the next retry is quick again. */
+const STABLE_MS = 10_000;
+
+const statusOf = (error: unknown) =>
+  (error as { status?: unknown } | null)?.status;
+
+/** The blocks this person changed and the server has not acknowledged. */
+function trackUnsent({ doc, provider }: CollabSession): () => BlockDraft[] {
+  const fragment = doc.getXmlFragment(FRAGMENT);
+  const touched = new Set<Y.XmlElement>();
+  fragment.observeDeep((events, transaction) => {
+    if (!transaction.local) return;
+    for (const event of events) {
+      const nodes =
+        event.target === fragment
+          ? [...event.changes.added].flatMap((item) =>
+              item.content.getContent(),
+            )
+          : [fragment.get(Number(event.path[0]))];
+      for (const node of nodes)
+        if (node instanceof Y.XmlElement) touched.add(node);
+    }
+  });
+  provider.on("unsyncedChanges", ({ number }: { number: number }) => {
+    if (number === 0) touched.clear();
+  });
+  return () => {
+    if (touched.size === 0) return [];
+    // Read now: the server may have given a block another id since.
+    const ids = new Set(
+      [...touched].map((node) => node.getAttribute("blockId")),
+    );
+    return docToDrafts(yXmlFragmentToProsemirrorJSON(fragment)).filter(
+      (draft) => ids.has(draft.id),
+    );
+  };
+}
 
 /** Destroys the socket once the server has every edit, or after a minute. */
 function retire({ provider, doc }: CollabSession): void {
@@ -59,8 +102,8 @@ export function useCollabSession(input: {
   readonly canEdit: boolean;
   /** The server says the page is already live. */
   readonly isLive: boolean;
-  /** The session ended (restore, lost right): reread the page. */
-  readonly onEnded?: () => void;
+  /** The session ended (restore, lost right): reread the page. These changes never reached the server. */
+  readonly onEnded?: (unsent: readonly BlockDraft[]) => void;
 }): CollabView {
   const { api, pageId, ready } = input;
   const inputRef = useRef(input);
@@ -73,6 +116,7 @@ export function useCollabSession(input: {
   const [viewOnly, setViewOnly] = useState(false);
   const [typing, setTyping] = useState<readonly string[]>([]);
   const sessionRef = useRef<CollabSession | null>(null);
+  const attempts = useRef(0);
   // A classic page that someone else turns live is joined again.
   const [wasLive, setWasLive] = useState(input.isLive);
   if (input.isLive && !wasLive) setWasLive(true);
@@ -81,17 +125,47 @@ export function useCollabSession(input: {
     if (!ready) return;
     let stopped = false;
     let opened: CollabSession | null = null;
+    let unsent = (): BlockDraft[] => [];
+    let syncedAt = 0;
     let restart: ReturnType<typeof setTimeout> | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
-    setStatus("checking");
+    // A retry keeps what is on screen until there is something better.
+    setStatus((current) =>
+      generation === 0
+        ? "checking"
+        : current === "unavailable"
+          ? current
+          : "connecting",
+    );
     setSession(null);
     setPending(false);
     setTyping([]);
 
-    const again = () => {
+    const delay = () =>
+      Math.min(RETRY_MS * 2 ** attempts.current++, RETRY_MAX_MS);
+    const retry = () => {
       if (stopped || restart) return;
-      inputRef.current.onEnded?.();
-      restart = setTimeout(() => setGeneration((n) => n + 1), 500);
+      restart = setTimeout(() => setGeneration((n) => n + 1), delay());
+    };
+    /**
+     * Ends this copy for good. It is never synced again: the server may hold a
+     * new generation (a version restore), and merging this one into it would
+     * put the whole page there twice.
+     */
+    const end = () => {
+      const ended = opened;
+      if (!ended) return;
+      opened = null;
+      const lost = unsent();
+      ended.provider.destroy();
+      if (stopped) return;
+      clearTimeout(timeout);
+      sessionRef.current = null;
+      if (syncedAt && Date.now() - syncedAt > STABLE_MS) attempts.current = 0;
+      setSession(null);
+      setStatus("connecting");
+      inputRef.current.onEnded?.(lost);
+      retry();
     };
 
     const open = async () => {
@@ -103,8 +177,9 @@ export function useCollabSession(input: {
         if (!ticket?.ticket || !ticket.webSocketUrl)
           throw new Error("no ticket");
       } catch {
-        if (!stopped)
-          setStatus(inputRef.current.isLive ? "unavailable" : "classic");
+        if (stopped) return;
+        setStatus(inputRef.current.isLive ? "unavailable" : "classic");
+        if (inputRef.current.isLive) retry();
         return;
       }
       if (stopped) return;
@@ -112,20 +187,32 @@ export function useCollabSession(input: {
       setViewOnly(ticket.mode === "view");
       const doc = new Y.Doc();
       let first: CollabTicket | null = ticket;
+      let waiting = false;
       const provider = new HocuspocusProvider({
         url: ticket.webSocketUrl,
         name: pageId,
         document: doc,
         // Every connect needs its own single-use ticket.
         token: async () => {
-          const next = first ?? (await api.ticket(pageId));
+          const given = first;
           first = null;
-          if (next.epoch !== ticket.epoch) again();
+          if (given) return given.ticket;
+          let next: CollabTicket;
+          try {
+            next = await api.ticket(pageId);
+          } catch (error) {
+            // Only a refusal ends the session; an outage is waited out.
+            const code = statusOf(error);
+            waiting = code !== 403 && code !== 404;
+            throw error;
+          }
+          if (next.epoch !== ticket.epoch) throw new Error("a new generation");
           return next.ticket;
         },
         onSynced: () => {
           if (stopped) return;
           clearTimeout(timeout);
+          syncedAt = Date.now();
           setSession(opened);
           setStatus("live");
         },
@@ -134,11 +221,20 @@ export function useCollabSession(input: {
         },
         onClose: ({ event }) => {
           // 4403: no longer allowed. 4409: the document was started again.
-          if (event?.code === 4403 || event?.code === 4409) again();
+          if (event?.code === 4403 || event?.code === 4409) end();
         },
-        onAuthenticationFailed: again,
+        onAuthenticationFailed: () => {
+          if (!waiting) return end();
+          waiting = false;
+          setTimeout(() => {
+            if (opened?.provider !== provider) return;
+            provider.disconnect();
+            void provider.connect();
+          }, delay());
+        },
       });
       opened = { doc, provider };
+      unsent = trackUnsent(opened);
       sessionRef.current = opened;
       provider.on("unsyncedChanges", ({ number }: { number: number }) => {
         if (!stopped) setPending(number > 0);

@@ -4,7 +4,7 @@ import { renderLiveCaret, renderLiveSelection } from "./live-cursors";
 import type { CollabSession } from "./use-collab-session";
 
 /** The name of the shared fragment; `COLLAB_FRAGMENT` of the sidecar's schema. */
-const FRAGMENT = "blocks";
+export const FRAGMENT = "blocks";
 
 /** Binds an editor to a shared document with the others' cursors on it. */
 export function liveExtensions({ doc, provider }: CollabSession) {

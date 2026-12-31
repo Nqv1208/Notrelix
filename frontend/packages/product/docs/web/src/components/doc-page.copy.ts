@@ -25,6 +25,8 @@ export const vi = {
       "Không kết nối được tới phiên sửa trực tiếp. Trang đang ở chế độ chỉ đọc và sẽ tự kết nối lại.",
     takeover:
       "Trang đã chuyển sang sửa trực tiếp. Phần chưa lưu được giữ lại để bạn chèn lại.",
+    ended:
+      "Trang đã được tải lại từ bản trên máy chủ. Phần chưa lưu của bạn được giữ lại để chèn lại.",
   },
   header: {
     editedBy: "{{name}} sửa lúc {{time}}",
@@ -1154,6 +1156,8 @@ export const en: DocPageCopy = {
       "Live editing cannot be reached. The page is read only and reconnects by itself.",
     takeover:
       "This page is now edited live. What was not saved is kept so you can put it back.",
+    ended:
+      "The page was reloaded from the server. What you had not saved is kept so you can put it back.",
   },
   header: {
     editedBy: "{{name}} edited {{time}}",
