@@ -49229,6 +49229,10 @@
             "type": "integer",
             "format": "int64",
             "nullable": true
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -52770,6 +52774,10 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "actorSource": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

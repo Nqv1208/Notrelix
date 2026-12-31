@@ -30,6 +30,12 @@ public sealed class BillingOperationRunner(
 
     public const string NoSubscriptionCode = "billing.operation.no-subscription";
 
+    /// <summary>The attempt's outcome was not known and the provider shows the invoice unpaid: nothing was charged.</summary>
+    public const string NotSettledCode = "billing.operation.payment-not-confirmed";
+
+    /// <summary>The attempts after which an invoice that still reads unpaid is taken as not charged.</summary>
+    private const int AsksBeforeGivingUp = 4;
+
     public async Task<BillingOperationRunSummary> RunOnceAsync(int batchSize, CancellationToken cancellationToken)
     {
         var ids = await store.ListDueAsync(clock.UtcNow, batchSize, cancellationToken);
@@ -127,6 +133,12 @@ public sealed class BillingOperationRunner(
         }
 
         string? url;
+        if (claim.Kind == BillingOperationKind.InvoicePayment && claim.Attempt > 1)
+        {
+            // An earlier attempt may have reached the provider: the money action is not sent again, the provider is asked.
+            return await ResolveInvoicePaymentAsync(claim, providerInvoiceId, cancellationToken);
+        }
+
         if (claim.Kind == BillingOperationKind.InvoicePayment)
         {
             var paid = await invoices.PayInvoiceAsync(
@@ -143,6 +155,23 @@ public sealed class BillingOperationRunner(
 
         await store.SucceedAsync(claim.Id, url, cancellationToken);
         return Step.Succeeded;
+    }
+
+    private async Task<Step> ResolveInvoicePaymentAsync(
+        ClaimedBillingOperation claim, string providerInvoiceId, CancellationToken cancellationToken)
+    {
+        var state = await invoices.GetInvoiceStateAsync(providerInvoiceId, cancellationToken);
+        if (!state.Succeeded) return await SettleFailureAsync(claim.Id, state.ErrorCode!, state.Retryable, cancellationToken);
+
+        if (state.Value!.Paid)
+        {
+            await store.SucceedAsync(claim.Id, null, cancellationToken);
+            return Step.Succeeded;
+        }
+
+        // An open invoice may still be settling at the provider for a moment.
+        return await SettleFailureAsync(
+            claim.Id, NotSettledCode, retryable: state.Value.Status == "open" && claim.Attempt < AsksBeforeGivingUp, cancellationToken);
     }
 
     /// <summary>

@@ -11359,6 +11359,8 @@ export interface components {
             reason?: string | null;
             /** Format: int64 */
             expectedVersion?: number | null;
+            /** Format: uuid */
+            operationId?: string;
         };
         "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
             reason?: string | null;
@@ -12496,6 +12498,7 @@ export interface components {
             summary?: string | null;
             /** Format: date-time */
             occurredAt?: string;
+            actorSource?: string | null;
         };
         "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto"][] | null;

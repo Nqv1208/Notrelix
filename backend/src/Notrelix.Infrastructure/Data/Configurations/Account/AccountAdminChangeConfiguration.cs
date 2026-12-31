@@ -14,6 +14,7 @@ public class AccountAdminChangeConfiguration : IEntityTypeConfiguration<AccountA
         builder.Property(x => x.AccountId).HasColumnName("account_id").IsRequired();
         builder.Property(x => x.Kind).HasColumnName("kind").IsRequired().HasMaxLength(40);
         builder.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
+        builder.Property(x => x.ActorSource).HasColumnName("actor_source").HasMaxLength(32);
         builder.Property(x => x.Summary).HasColumnName("summary").IsRequired().HasMaxLength(AccountAdminChange.MaxSummaryLength);
         builder.Property(x => x.OccurredAt).HasColumnName("occurred_at").IsRequired();
 

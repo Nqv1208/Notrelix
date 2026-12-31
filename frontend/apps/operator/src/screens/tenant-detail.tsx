@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Button,
   Input,
@@ -39,6 +39,7 @@ export function TenantDetail({ accountId }: { accountId: string }) {
   const [action, setAction] = useState<Action>(null);
   const [revoking, setRevoking] = useState<OverrideDto | null>(null);
   const [targetPlan, setTargetPlan] = useState("");
+  const planOperation = useRef<{ asked: string; id: string } | null>(null);
   // The end of the full term, once the operator has given it to the plan the tenant is on.
   const [keptUntil, setKeptUntil] = useState<string | null>(null);
 
@@ -70,11 +71,17 @@ export function TenantDetail({ accountId }: { accountId: string }) {
     chosen === b.currentPlan.planId && (b.subscription?.endsEarly ?? false);
   const suspended = a.status === "Suspended";
   const assignPlan = async (reason: string) => {
+    // One id per change asked: a second click after a lost answer repeats it instead of changing the plan twice.
+    const asked = `${chosen}:${b.subscription?.version}:${reason}`;
+    if (planOperation.current?.asked !== asked) {
+      planOperation.current = { asked, id: crypto.randomUUID() };
+    }
     const changed = await operatorApi.changePlan(
       accountId,
       chosen,
       reason,
       b.subscription?.version ?? null,
+      planOperation.current.id,
     );
     setTargetPlan("");
     await refresh();

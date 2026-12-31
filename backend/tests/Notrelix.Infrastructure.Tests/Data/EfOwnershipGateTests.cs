@@ -92,6 +92,7 @@ public sealed class EfOwnershipGateTests
         // (lead ratification 2026-11-01), so it is a technical owner and IOperatorsDbContext is not a business port.
         [typeof(OperatorAccount)] = "OperatorConsole",
         [typeof(OperatorAuditEntry)] = "OperatorConsole",
+        [typeof(OperatorOperation)] = "OperatorConsole",
 
         // Integrations physical secret persistence (M8)
         [typeof(IntegrationSecretBlob)] = "IntegrationsSecretPersistence",

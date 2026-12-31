@@ -276,7 +276,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         readable.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo(
         [
             "account.accounts", "billing.entitlements", "billing.plan_limits", "billing.plan_prices", "billing.plans",
-            "billing.sales_requests", "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit",
+            "billing.sales_requests", "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit", "operators.operator_operations",
         ], "the operator reads account identity and commercial billing state (the contact-sales requests are such state: ids and a time, no tenant content), nothing else");
     }
 
@@ -492,8 +492,11 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         using var op = As(await SignInAsync());
         var plans = await GetJsonAsync(op, "/operator/v1/billing/plans");
         var pro = plans.EnumerateArray().Single(p => p.GetProperty("familyKey").GetString() == "pro" && p.GetProperty("revision").GetInt32() == 1);
-        var change = await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { planId = pro.GetProperty("id").GetGuid(), reason = "contract 2026-11" });
+        var change = await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { operationId = Guid.NewGuid(), planId = pro.GetProperty("id").GetGuid(), reason = "contract 2026-11" });
         change.StatusCode.Should().Be(HttpStatusCode.OK, await change.Content.ReadAsStringAsync());
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            $"SELECT string_agg(actor_source || ':' || summary, '|') FROM account.account_admin_changes WHERE account_id = '{_tenant.AccountId}' AND kind = 'BillingSubscriptionChanged'"))
+            .Should().Be("Operator:Notrelix put the account on the Pro plan.");
 
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32().Should().Be(500, "the tenant now sees the Pro limit");
         using (var tenant = As(TenantToken()))
@@ -557,7 +560,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         var plan = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
             .Single(p => p.GetProperty("familyKey").GetString() == family && p.GetProperty("revision").GetInt32() == 1);
 
-        var change = await op.PutAsJsonAsync(url + "/plan", new { planId = plan.GetProperty("id").GetGuid(), reason = "contract" });
+        var change = await op.PutAsJsonAsync(url + "/plan", new { operationId = Guid.NewGuid(), planId = plan.GetProperty("id").GetGuid(), reason = "contract" });
         change.StatusCode.Should().Be(HttpStatusCode.OK, await change.Content.ReadAsStringAsync());
 
         // The month or the trial that the operator found is over, and the worker runs.
@@ -572,6 +575,27 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("isUnlimited").GetBoolean().Should().Be(family == "enterprise");
         (await OwnerScalarAsync(_fixture.OwnerConnectionString,
             $"SELECT count(*) FROM billing.subscriptions WHERE account_id = '{_tenant.AccountId}'")).Should().Be("1");
+    }
+
+    [Fact]
+    public async Task A_repeated_plan_change_with_one_operation_id_acts_once_and_answers_the_same()
+    {
+        using var op = As(await SignInAsync());
+        var pro = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
+            .Single(p => p.GetProperty("familyKey").GetString() == "pro" && p.GetProperty("revision").GetInt32() == 1);
+        var body = new { operationId = Guid.NewGuid(), planId = pro.GetProperty("id").GetGuid(), reason = "contract" };
+        var url = $"/operator/v1/accounts/{_tenant.AccountId}/billing/plan";
+
+        var first = await (await op.PutAsJsonAsync(url, body)).Content.ReadFromJsonAsync<JsonElement>();
+        var again = await op.PutAsJsonAsync(url, body);
+
+        again.StatusCode.Should().Be(HttpStatusCode.OK, await again.Content.ReadAsStringAsync());
+        (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("subscription").GetProperty("version").GetInt64()
+            .Should().Be(first.GetProperty("subscription").GetProperty("version").GetInt64());
+        (await OwnerScalarAsync(_fixture.OwnerConnectionString,
+            $"SELECT count(*) FROM operators.operator_audit WHERE account_id = '{_tenant.AccountId}' AND action = 'subscription.change-plan'"))
+            .Should().Be("1");
+        (await op.PutAsJsonAsync(url, new { body.operationId, body.planId, reason = "another" })).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -725,7 +749,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         using var op = As(await SignInAsync());
         var pro1 = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
             .Single(p => p.GetProperty("familyKey").GetString() == "pro" && p.GetProperty("revision").GetInt32() == 1);
-        await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { planId = pro1.GetProperty("id").GetGuid(), reason = "start" });
+        await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { operationId = Guid.NewGuid(), planId = pro1.GetProperty("id").GetGuid(), reason = "start" });
 
         var publish = await op.PostAsJsonAsync("/operator/v1/billing/plans", new
         {
@@ -789,7 +813,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         using var op = As(await SignInAsync());
         var pro1 = (await GetJsonAsync(op, "/operator/v1/billing/plans")).EnumerateArray()
             .Single(p => p.GetProperty("familyKey").GetString() == "pro");
-        await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { planId = pro1.GetProperty("id").GetGuid(), reason = "start" });
+        await op.PutAsJsonAsync($"/operator/v1/accounts/{_tenant.AccountId}/billing/plan", new { operationId = Guid.NewGuid(), planId = pro1.GetProperty("id").GetGuid(), reason = "start" });
 
         var deprecate = await op.PostAsJsonAsync($"/operator/v1/billing/plans/{pro1.GetProperty("id").GetGuid()}/deprecate",
             new { reason = "retired", expectedVersion = pro1.GetProperty("version").GetInt64() });
@@ -800,7 +824,7 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         overview.GetProperty("availablePlans").EnumerateArray().Select(p => p.GetProperty("code").GetString()).Should().NotContain("pro");
         (await TenantCapabilityAsync("MEMBER_SEAT")).GetProperty("limit").GetInt32().Should().Be(500);
 
-        var assign = await op.PutAsJsonAsync($"/operator/v1/accounts/{Guid.NewGuid()}/billing/plan", new { planId = pro1.GetProperty("id").GetGuid(), reason = "x" });
+        var assign = await op.PutAsJsonAsync($"/operator/v1/accounts/{Guid.NewGuid()}/billing/plan", new { operationId = Guid.NewGuid(), planId = pro1.GetProperty("id").GetGuid(), reason = "x" });
         assign.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 

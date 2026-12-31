@@ -291,6 +291,8 @@ public static class DependencyInjection
         // never carries them.
         services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorAuditTrail,
             Notrelix.Application.Features.Operators.Audit.OperatorAuditTrail>();
+        services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorOperationLedger,
+            Notrelix.Application.Features.Operators.Audit.OperatorOperationLedger>();
         services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorChangeCommit,
             Notrelix.Application.Features.Operators.Audit.OperatorChangeCommit>();
         services.AddScoped<Notrelix.Application.Features.Operators.Auth.OperatorSignInService>();

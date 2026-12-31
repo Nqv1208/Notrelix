@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Plans;
@@ -46,6 +47,8 @@ public sealed class OperatorAccountBillingService
     /// <summary>With less than this left, a plan nobody renews is about to end.</summary>
     private static readonly TimeSpan ShortTerm = TimeSpan.FromDays(365);
 
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     private readonly IBillingDbContext _context;
     private readonly BillingPlanResolver _resolver;
     private readonly IAccountMembershipFacts _accounts;
@@ -53,6 +56,8 @@ public sealed class OperatorAccountBillingService
     private readonly IOperatorChangeCommit _commit;
     private readonly ICurrentOperator _operator;
     private readonly IDateTimeProvider _clock;
+    private readonly IOperatorOperationLedger _ledger;
+    private readonly IOperatorBillingHistory _history;
 
     public OperatorAccountBillingService(
         IBillingDbContext context,
@@ -61,8 +66,12 @@ public sealed class OperatorAccountBillingService
         IOperatorAuditTrail audit,
         IOperatorChangeCommit commit,
         ICurrentOperator currentOperator,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IOperatorOperationLedger ledger,
+        IOperatorBillingHistory history)
     {
+        _ledger = ledger;
+        _history = history;
         _context = context;
         _resolver = resolver;
         _accounts = accounts;
@@ -102,10 +111,28 @@ public sealed class OperatorAccountBillingService
             overrides.Select(ToDto).ToList());
     }
 
+    private const string ChangePlanAction = "subscription.change-plan";
+
+    /// <summary>
+    /// The operation id is the idempotency key: a repeat of the same request returns the first answer, and the same id with another
+    /// request is refused.
+    /// </summary>
     public async Task<OperatorAccountBillingDto> ChangePlanAsync(
-        Guid accountId, Guid planId, string? reason, long? expectedVersion, CancellationToken cancellationToken)
+        Guid accountId, Guid planId, string? reason, long? expectedVersion, Guid operationId, CancellationToken cancellationToken)
     {
+        if (operationId == Guid.Empty)
+            throw new Notrelix.Application.Common.Exceptions.ValidationException("An operation id is required.");
         await RequireAccountAsync(accountId, cancellationToken);
+        var request = $"{accountId:D}|{planId:D}|{expectedVersion}|{reason?.Trim()}";
+        if (await _ledger.FindAsync(operationId, cancellationToken) is { } prior)
+        {
+            if (prior.Action != ChangePlanAction || prior.Request != request)
+                throw new ConflictException("This operation id is already used for another request.");
+            return prior.ResultJson is { } stored
+                ? JsonSerializer.Deserialize<OperatorAccountBillingDto>(stored, Json)!
+                : await GetAsync(accountId, cancellationToken);
+        }
+
         var plan = await _context.Plans.AsNoTracking().FirstOrDefaultAsync(p => p.Id == planId, cancellationToken)
             ?? throw new NotFoundException(nameof(Plan), planId);
 
@@ -121,7 +148,8 @@ public sealed class OperatorAccountBillingService
 
         // The provider bills this subscription and its next event would put the plan back: the plan is changed at the provider
         // (the customer's portal) or the subscription is terminated here.
-        if (live?.ProviderSubscriptionId is not null)
+        // Unpaid and Incomplete count too: an Incomplete one becomes Active only by the provider's report.
+        if (current is { ProviderSubscriptionId: not null, Status: not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired) })
             throw new ConflictException("This subscription is billed by the payment provider. Change the plan there, or terminate the subscription.");
 
         if (live is not null && live.PlanId == plan.Id && live.Tier == plan.Tier && !EndsEarly(live, now))
@@ -152,7 +180,7 @@ public sealed class OperatorAccountBillingService
         }
 
         _audit.Record(new OperatorAuditRecord(
-            "subscription.change-plan", "subscription", changed.Id, accountId, reason ?? string.Empty,
+            ChangePlanAction, "subscription", changed.Id, accountId, reason ?? string.Empty,
             before, new
             {
                 subscriptionId = changed.Id,
@@ -163,8 +191,23 @@ public sealed class OperatorAccountBillingService
                 status = changed.Status.ToString(),
                 periodEnd = changed.CurrentPeriodEnd,
             }));
+        var from = before.planId is { } planBefore
+            ? await _context.Plans.AsNoTracking().Where(p => p.Id == planBefore).Select(p => p.Name).FirstAsync(cancellationToken)
+            : null;
+        _history.Record(
+            accountId,
+            from is null ? $"Notrelix put the account on the {plan.Name} plan." : $"Notrelix moved the subscription from the {from} plan to the {plan.Name} plan.",
+            now);
+        _ledger.Record(operationId, ChangePlanAction, request);
+        return await FirstAnswerAsync(operationId, accountId, cancellationToken);
+    }
+
+    private async Task<OperatorAccountBillingDto> FirstAnswerAsync(Guid operationId, Guid accountId, CancellationToken cancellationToken)
+    {
         await _commit.CommitAsync(cancellationToken);
-        return await GetAsync(accountId, cancellationToken);
+        var answer = await GetAsync(accountId, cancellationToken);
+        await _ledger.CompleteAsync(operationId, answer, cancellationToken);
+        return answer;
     }
 
     public async Task<OperatorAccountBillingDto> TerminateSubscriptionAsync(
@@ -183,6 +226,7 @@ public sealed class OperatorAccountBillingService
 
         var before = new { subscriptionId = subscription.Id, status = subscription.Status.ToString(), planId = subscription.PlanId, version = subscription.Version };
         subscription.CancelImmediately(_operator.OperatorId, _clock.UtcNow);
+        _history.Record(accountId, "Notrelix ended the subscription.", _clock.UtcNow);
         _audit.Record(new OperatorAuditRecord(
             "subscription.terminate", "subscription", subscription.Id, accountId, reason ?? string.Empty,
             before, new { subscriptionId = subscription.Id, status = subscription.Status.ToString(), version = subscription.Version }));
@@ -211,6 +255,7 @@ public sealed class OperatorAccountBillingService
         _audit.Record(new OperatorAuditRecord(
             "entitlement.grant", "entitlement", entitlement.Id, accountId, input.Reason ?? string.Empty, null,
             new { feature = code, limit = input.IsUnlimited ? (int?)null : input.Limit, unlimited = input.IsUnlimited, expiresAt = input.ExpiresAt }));
+        _history.Record(accountId, $"Notrelix granted a limit override for {code}.", _clock.UtcNow);
         await _commit.CommitAsync(cancellationToken);
         return await GetAsync(accountId, cancellationToken);
     }
@@ -235,6 +280,7 @@ public sealed class OperatorAccountBillingService
         _audit.Record(new OperatorAuditRecord(
             "entitlement.revoke", "entitlement", entitlement.Id, entitlement.AccountId, reason ?? string.Empty,
             before, new { status = entitlement.Status.ToString(), version = entitlement.Version }));
+        _history.Record(entitlement.AccountId, $"Notrelix withdrew the limit override for {entitlement.Feature.Code}.", _clock.UtcNow);
         await _commit.CommitAsync(cancellationToken);
         return await GetAsync(entitlement.AccountId, cancellationToken);
     }

@@ -13,7 +13,8 @@ public sealed record AccountAuditEntryDto(
     Guid? ActorUserId,
     string? ActorName,
     string Summary,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    string? ActorSource = null);
 
 public sealed record AccountAuditPageDto(IReadOnlyList<AccountAuditEntryDto> Items, bool HasMore);
 
@@ -109,7 +110,8 @@ public sealed class ListAccountAuditQueryHandler
                 r.ActorUserId,
                 r.ActorUserId is { } actor ? names.GetValueOrDefault(actor) : null,
                 r.Summary,
-                r.OccurredAt)).ToList(),
+                r.OccurredAt,
+                r.ActorSource)).ToList(),
             hasMore));
     }
 

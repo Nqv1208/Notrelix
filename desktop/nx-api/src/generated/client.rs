@@ -5556,6 +5556,11 @@ pub mod types {
         )]
         pub expected_version: ::std::option::Option<i64>,
         #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
             rename = "planId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -9684,6 +9689,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub actor_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "actorSource",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub actor_source: ::std::option::Option<::std::string::String>,
         #[serde(
             rename = "actorUserId",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -43018,6 +43028,10 @@ pub mod types {
                 ::std::option::Option<i64>,
                 ::std::string::String,
             >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
             plan_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -43032,6 +43046,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     expected_version: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
                     plan_id: Ok(Default::default()),
                     reason: Ok(Default::default()),
                 }
@@ -43049,6 +43064,18 @@ pub mod types {
                         format!(
                             "error converting supplied value for expected_version: {e}"
                         )
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
                     });
                 self
             }
@@ -43086,6 +43113,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     expected_version: value.expected_version?,
+                    operation_id: value.operation_id?,
                     plan_id: value.plan_id?,
                     reason: value.reason?,
                 })
@@ -43099,6 +43127,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     expected_version: Ok(value.expected_version),
+                    operation_id: Ok(value.operation_id),
                     plan_id: Ok(value.plan_id),
                     reason: Ok(value.reason),
                 }
@@ -60688,6 +60717,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            actor_source: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             actor_user_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -60714,6 +60747,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     actor_name: Ok(Default::default()),
+                    actor_source: Ok(Default::default()),
                     actor_user_id: Ok(Default::default()),
                     id: Ok(Default::default()),
                     kind: Ok(Default::default()),
@@ -60732,6 +60766,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for actor_name: {e}")
+                    });
+                self
+            }
+            pub fn actor_source<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.actor_source = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for actor_source: {e}")
                     });
                 self
             }
@@ -60806,6 +60852,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     actor_name: value.actor_name?,
+                    actor_source: value.actor_source?,
                     actor_user_id: value.actor_user_id?,
                     id: value.id?,
                     kind: value.kind?,
@@ -60823,6 +60870,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     actor_name: Ok(value.actor_name),
+                    actor_source: Ok(value.actor_source),
                     actor_user_id: Ok(value.actor_user_id),
                     id: Ok(value.id),
                     kind: Ok(value.kind),

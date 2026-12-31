@@ -10,6 +10,7 @@ public interface IOperatorsDbContext
 {
     DbSet<OperatorAccount> OperatorAccounts { get; }
     DbSet<OperatorAuditEntry> OperatorAudit { get; }
+    DbSet<OperatorOperation> OperatorOperations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
