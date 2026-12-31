@@ -71,6 +71,7 @@ public static class BillingRegistration
         });
         services.AddScoped<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IBillingInvoiceProvider, StripeBillingProvider>();
+        services.AddScoped<IBillingInvoiceCorrectionProvider, StripeBillingProvider>();
         services.AddScoped<IBillingSubscriptionProvider, StripeBillingProvider>();
         services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
         services.AddScoped<IBillingCustomerDetailsProvider, StripeBillingProvider>();

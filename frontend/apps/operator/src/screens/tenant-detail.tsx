@@ -28,6 +28,7 @@ import {
   messageOf,
   useLoad,
 } from "../parts";
+import { Invoices } from "./invoices";
 
 type Action = "suspend" | "lift" | "plan" | "keep" | "terminate" | null;
 
@@ -185,6 +186,8 @@ export function TenantDetail({ accountId }: { accountId: string }) {
         onRevoke={setRevoking}
         accountId={accountId}
       />
+
+      <Invoices accountId={accountId} onChanged={audit.reload} />
 
       <Panel title="Recent operator actions on this tenant">
         <ErrorNote message={audit.error} />

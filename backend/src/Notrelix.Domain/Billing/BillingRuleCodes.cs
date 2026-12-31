@@ -49,4 +49,5 @@ public static class BillingRuleCodes
     public const string Billing_Invoice_CannotFailPaid = "Billing_Invoice_CannotFailPaid";
     public const string Billing_Invoice_CannotFailVoid = "Billing_Invoice_CannotFailVoid";
     public const string Billing_Invoice_CannotVoidPaid = "Billing_Invoice_CannotVoidPaid";
+    public const string Billing_Invoice_CannotCreditUnpaid = "Billing_Invoice_CannotCreditUnpaid";
 }
