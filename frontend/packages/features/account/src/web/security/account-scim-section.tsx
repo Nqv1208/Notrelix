@@ -59,8 +59,7 @@ export function AccountScimSection({
   } | null>(null);
 
   const data = query.data;
-  const forbidden =
-    query.isError && ssoFailureOf(query.error) === "forbidden";
+  const forbidden = query.isError && ssoFailureOf(query.error) === "forbidden";
 
   const run = async (call: () => Promise<void>) => {
     setBusy(true);
@@ -84,8 +83,7 @@ export function AccountScimSection({
     }
   };
 
-  const issue = () =>
-    run(async () => setToken(await service.issueScimToken()));
+  const issue = () => run(async () => setToken(await service.issueScimToken()));
   const revoke = () =>
     run(async () => {
       await service.revokeScimToken();
@@ -109,9 +107,7 @@ export function AccountScimSection({
           {t.title}
         </h3>
         {data && !forbidden ? (
-          <Tag tone={data.on ? "ok" : "neutral"}>
-            {data.on ? t.on : t.off}
-          </Tag>
+          <Tag tone={data.on ? "ok" : "neutral"}>{data.on ? t.on : t.off}</Tag>
         ) : null}
       </div>
 
@@ -330,7 +326,10 @@ export function AccountScimSection({
                     </span>
                     <ul className="m-0 flex list-none flex-col gap-1 p-0">
                       {data.recentFailures.map((failure) => (
-                        <li key={`${failure.at}${failure.message}`} className={ERROR}>
+                        <li
+                          key={`${failure.at}${failure.message}`}
+                          className={ERROR}
+                        >
                           {new Date(failure.at).toLocaleString(t.dateLocale)}
                           {" · "}
                           {failure.message}

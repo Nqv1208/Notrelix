@@ -10,7 +10,10 @@ export interface ScimSettings {
   readonly lastSyncAt: string | null;
   readonly defaultWorkspaceIds: readonly string[];
   readonly defaultWorkspaceRole: ScimWorkspaceRole;
-  readonly workspaces: readonly { readonly id: string; readonly name: string }[];
+  readonly workspaces: readonly {
+    readonly id: string;
+    readonly name: string;
+  }[];
   readonly recentFailures: readonly {
     readonly at: string;
     readonly message: string;
