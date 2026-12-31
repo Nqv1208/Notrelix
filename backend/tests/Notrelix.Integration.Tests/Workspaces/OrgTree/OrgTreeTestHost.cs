@@ -205,6 +205,14 @@ internal sealed class OrgTreeTestHost
             Notrelix.Application.Features.Documents.Pages.Services.PageSubtreeAuthorizer>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageSubtreeStore,
             Notrelix.Infrastructure.Documents.Pages.PageSubtreeStore>();
+        // A block write asks whether the page is being edited live; live editing is off here, as by default.
+        services.AddScoped<global::Notrelix.Application.Features.Documents.Collab.Services.LivePageRows>();
+        services.AddSingleton<global::Notrelix.Application.Features.Documents.Collab.Services.ICollabSettings>(
+            new global::Notrelix.Infrastructure.Documents.Collab.CollabOptions());
+        services.AddScoped<global::Notrelix.Application.Features.Documents.Collab.Services.IPageCollabWriteLock,
+            global::Notrelix.Infrastructure.Documents.Collab.PostgresPageCollabWriteLock>();
+        services.TryAddScoped<global::Notrelix.Application.Common.Realtime.IAccessChangeSignal,
+            global::Notrelix.Application.Common.Realtime.AccessChangeSignal>();
         services.AddScoped<Notrelix.Application.Features.Documents.Blocks.Services.IPageBlockWriteLock,
             Notrelix.Infrastructure.Documents.Blocks.PostgresPageBlockWriteLock>();
         services.AddScoped<Notrelix.Application.Features.Documents.Versions.Services.IPageVersionRecorder,

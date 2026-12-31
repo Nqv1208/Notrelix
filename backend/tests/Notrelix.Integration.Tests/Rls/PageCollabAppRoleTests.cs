@@ -552,22 +552,23 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
         var added = Guid.CreateVersion7();
 
         using var first = await ProjectAsync(editor, seq, Projected(added, "First"), Projected(_liveBlockId, "Seed me"));
-        first.StatusCode.Should().Be(HttpStatusCode.NoContent, await first.Content.ReadAsStringAsync());
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        (await first.Content.ReadFromJsonAsync<JsonNode>())!["refused"]!.AsArray().Should().BeEmpty();
         (await BlockTextsAsync()).Should().Be("First|Seed me");
         var versions = await OwnerScalarAsync($"select string_agg(version::text, ',' order by id) from docs.blocks where page_id = '{_livePage}'");
 
         using var again = await ProjectAsync(editor, seq, Projected(added, "First"), Projected(_liveBlockId, "Seed me"));
-        again.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
         (await OwnerScalarAsync($"select string_agg(version::text, ',' order by id) from docs.blocks where page_id = '{_livePage}'"))
             .Should().Be(versions);
 
         using var removed = await ProjectAsync(editor, seq, Projected(added, "First, edited"));
-        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        removed.StatusCode.Should().Be(HttpStatusCode.OK);
         (await BlockTextsAsync()).Should().Be("First, edited");
 
         // Undo in the shared document brings the block back under its own id.
         using var undone = await ProjectAsync(editor, seq, Projected(added, "First, edited"), Projected(_liveBlockId, "Seed me"));
-        undone.StatusCode.Should().Be(HttpStatusCode.NoContent, await undone.Content.ReadAsStringAsync());
+        undone.StatusCode.Should().Be(HttpStatusCode.OK, await undone.Content.ReadAsStringAsync());
         (await BlockTextsAsync()).Should().Be("First, edited|Seed me");
     }
 
