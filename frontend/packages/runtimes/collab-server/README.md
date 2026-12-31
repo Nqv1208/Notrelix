@@ -7,7 +7,7 @@ It is stateless apart from memory. Every read and write of stored state goes thr
 ## Run
 
 Needs the backend with live editing on (`Collab__Enabled=true`, `Collab__TicketKey`, `Collab__ServiceToken` starting
-with `ncs_`, and the same `ServiceToken` here). In the dev compose: `docker compose -f docker-compose.dev.yml --profile collab up backend-collab`.
+with `ncs_`, and the same `ServiceToken` here). The dev compose starts it with the stack and turns live editing on.
 
 | Variable               | Meaning                                                              |
 | ---------------------- | -------------------------------------------------------------------- |

@@ -120,6 +120,8 @@ export interface DocPageScreenSurfaceProps {
   readonly copy: DocPageCopy;
   readonly header: DocHeaderView;
   readonly saveState: DocSaveState;
+  /** Who is typing, or why live editing is off; said aloud politely. */
+  readonly liveNote?: string;
   readonly chips: readonly DocChip[];
   readonly why: string | null;
   readonly blocks: readonly DocBlockView[];
@@ -280,6 +282,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
   const {
     header,
     saveState,
+    liveNote,
     chips,
     why,
     blocks,
@@ -445,6 +448,12 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
             callbacks={callbacks}
           />
         )}
+        <p
+          role="status"
+          className="px-4 text-crumb text-meta-foreground empty:hidden"
+        >
+          {liveNote}
+        </p>
         {focusMode ? (
           <button
             type="button"

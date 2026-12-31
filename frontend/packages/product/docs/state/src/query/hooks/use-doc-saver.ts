@@ -45,6 +45,10 @@ export interface DocSaverOptions {
   readonly onConflict?: (conflict: BlockConflict) => void;
   /** The member lost the right to edit: saving stopped; these changes were never stored. */
   readonly onAccessLost?: (unsaved: readonly BlockDraft[]) => void;
+  /** The page went live under the member: these changes were never stored. */
+  readonly onLiveTakeover?: (unsaved: readonly BlockDraft[]) => void;
+  /** The page is edited live: nothing is saved or merged from here. */
+  readonly live?: boolean;
   /** The stored document changed outside the member's edits: show `drafts`. */
   readonly onRebased?: (drafts: readonly BlockDraft[]) => void;
 }
@@ -79,16 +83,20 @@ export function createUseDocSaver(
     const loadedRef = useRef<string | null>(null);
     const staleRef = useRef(false);
 
-    if (!saverRef.current || saverRef.current.pageId !== pageId) {
+    // Leaving live editing starts a new saver from the stored blocks.
+    const saverKey = options.live ? `${pageId}:live` : pageId;
+    if (!saverRef.current || saverRef.current.pageId !== saverKey) {
       saverRef.current?.saver.dispose();
       const key = docsQueryKeys.blocks(workspaceId, pageId);
       saverRef.current = {
-        pageId,
+        pageId: saverKey,
         saver: new DocBlockSaver(createBatchBlockWriter(blockApi, pageId), {
           onStatus: setStatus,
           onConflict: (conflict) => optionsRef.current.onConflict?.(conflict),
           onRebased: (drafts) => optionsRef.current.onRebased?.(drafts),
           onAccessLost: (unsaved) => optionsRef.current.onAccessLost?.(unsaved),
+          onLiveTakeover: (unsaved) =>
+            optionsRef.current.onLiveTakeover?.(unsaved),
           onSaved: (drafts) => {
             const known = new Map(
               (queryClient.getQueryData<Block[]>(key) ?? []).map((block) => [
@@ -112,7 +120,8 @@ export function createUseDocSaver(
     // The stored document is the baseline when the page's blocks first arrive;
     // later refetches merge only what the member is not editing.
     useEffect(() => {
-      if (!blocks) return;
+      // Rows lag the shared document: they never go back into a live editor.
+      if (!blocks || options.live) return;
       const stored = [...blocks]
         .sort((a, b) => a.position - b.position)
         .map(draftOfBlock);
@@ -122,7 +131,7 @@ export function createUseDocSaver(
         return;
       }
       staleRef.current = !saver.mergeStored(stored);
-    }, [blocks, pageId, saver]);
+    }, [blocks, pageId, saver, options.live]);
 
     // Others' changes that had to wait for the member's pending edits merge
     // once the saver is idle.

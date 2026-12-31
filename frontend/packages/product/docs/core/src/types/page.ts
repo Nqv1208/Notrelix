@@ -55,6 +55,8 @@ export interface Page {
   spaceId?: ID | null;
   /** Whether the caller may edit the page, as the server decides it for a write; absent when it did not say. */
   canEdit?: boolean;
+  /** `live` once the page is edited in a shared document. */
+  editMode?: "classic" | "live";
   /** When the page went to the trash; absent for an active page. */
   trashedAt?: string;
   /** Whether the caller may restore the trashed page; absent when the server did not say. */
