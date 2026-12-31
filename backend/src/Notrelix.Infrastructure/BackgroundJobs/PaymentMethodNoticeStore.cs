@@ -1,4 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
+using Notrelix.Application.Features.Collaboration.Public.Notifications;
+using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Application.Features.Billing.PaymentMethods;
 using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Payments;
@@ -20,7 +22,7 @@ internal sealed class PaymentMethodNoticeStore(
     IEmailOutboxWriter outbox,
     IOptions<FrontendOptions> frontend,
     BillingManagerReader managers,
-    ILogger<PaymentMethodNoticeStore> logger) : IPaymentMethodNoticeStore
+    ILogger<PaymentMethodNoticeStore> logger, IBillingNotificationIntents inbox) : IPaymentMethodNoticeStore
 {
     private static readonly SystemOperationReason NoticeReason =
         new("Billing", "Warn the billing managers about a payment method that expires or was declined");
@@ -113,6 +115,13 @@ internal sealed class PaymentMethodNoticeStore(
                     TemplateKey: "billing.payment-method-notice"),
                 cancellationToken);
         }
+
+        await inbox.AddAsync(
+            new BillingNotification(
+                card.AccountId, card.WorkspaceId, card.Id, NotificationTypes.BillingCardAttentionProducedType,
+                $"{card.Id:N}:{noticeKey}", headline, $"{BrandName(card.Brand)} •{card.Last4}", now),
+            recipients.Select(r => r.UserId).ToList(),
+            cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

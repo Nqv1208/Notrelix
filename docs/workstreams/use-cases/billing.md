@@ -57,7 +57,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | H | BIL-008 Usage aggregation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
-| K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
+| K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 0 | 0 | 0 | 1 | 4 | 1 |
 | M | BIL-013 Payment lifecycle | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | X | BIL-024 Hardening/security | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
-| | **All** | **95** | **0** | **1** | **1** | **10** | **82** | **1** |
+| | **All** | **95** | **0** | **1** | **0** | **11** | **82** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -167,7 +167,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | DONE | Cards only; a bank transfer waits for invoicing |
 | UC-BIL-K03 | Replace the default payment method | K | Billing managers | Yes | Real | No | Refusal only | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-K04 | Remove a payment method | K | Billing managers | Yes | Real | No | Refusal only | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | Banner only | INTEGRATING | No real run of the email or a decline; no Collaboration inbox notification |
+| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | Banner only | HARDENING | No real decline or mailbox run |
 | UC-BIL-L01 | List invoices | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | No board for the empty, waiting and failed states |
 | UC-BIL-L02 | Open an invoice | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | The payment method and the buyer's address are not on the page (not stored) |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | Yes | Real | hoa-don | No | DONE | Sandbox run 2026-12-30 |
@@ -200,8 +200,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S02 | Block only new members while overdue | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | The grace length is a recorded lead decision (14 days); the owner may change the setting |
 | UC-BIL-S03 | Recover from past due when payment settles | S | System | Yes | Real | No | billing-overdue-and-cancel | DONE | No fact leaves the context yet (UC-BIL-U01) |
 | UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
-| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
+| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email not seen in a real mailbox |
+| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Billing managers | Yes | Real | tong-quan | feature-availability | DONE | Loading, error, forbidden, offline and conflict proven |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | DONE | The dialog says how many can join; an invitation takes no seat |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | DONE | A plan refusal names an account owner; a missing permission names who can grant access |
@@ -880,7 +880,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §29; enterprise baseline (Stripe, Atlassian), Part 5.
 - Acceptance: Given a card expiring next month, when the worker runs twice, then one notice is sent.
 - Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `BillingManagerReader`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `ProviderCardSync` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per billing manager per period) · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the banner of a card that expires next month)
-- State: INTEGRATING — Notices are an email and the in-app banner; no Collaboration inbox notification was written because no billing intent contract exists there (see Lane decisions). The email and a declined payment were not driven on the real stack, and the banner is not measured against `qua-han`.
+- State: HARDENING — Built: the billing managers get an email, an Inbox notice and the page banner, once per card and period. Proven with the real worker on the application database: each email has its Inbox notice, once. Not run: a real decline or a real mailbox (needs a live provider check).
 
 ## L. BIL-012 Invoice lifecycle
 
@@ -1358,7 +1358,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §29; enterprise baseline (Stripe retries and emails), Part 5.
 - Acceptance: Given a failure, when the schedule runs, then notices go at day 0, 3 and 7.
 - Evidence: BE `BillingReminderRunner` (email through the email outbox, one per subscription, failure and step), run by `PaymentMethodNoticeService`; recipients `BillingManagerReader` · FE the overdue banner on Plans and billing · Design none · Tests Integration `BillingReminderRealRoleTests` (worker login) · Real e2e none
-- State: HARDENING — Built: email on the day of the failure, then 3 and 7 days later, and the banner on the page. Not built: a Collaboration inbox notification (no billing intent contract there). The email was not driven on the real stack.
+- State: HARDENING — Built: email and Inbox notice on the day the payment fails, then 3 and 7 days later, and the page banner. Proven with the real worker on the application database: each email has its Inbox notice, once. The email was not seen in a real mailbox.
 
 ### UC-BIL-S06 Remind before a trial ends (enterprise baseline)
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1372,7 +1372,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §28; enterprise baseline (Stripe `trial_will_end`), Part 5.
 - Acceptance: Given a trial ending in 3 days, when the worker runs twice, then one reminder is sent.
 - Evidence: BE `BillingReminderRunner` · FE Plans and billing shows the trial end · Design none · Tests Integration `BillingReminderRealRoleTests` · Real e2e none
-- State: HARDENING — Built: one email to the billing managers 3 days before a trial ends. The email was not driven on the real stack.
+- State: HARDENING — Built: email and Inbox notice once, 3 days before the trial ends, and the trial date on the page. Proven with the real worker on the application database: each email has its Inbox notice, once. The email was not seen in a real mailbox.
 
 ## T. BIL-020 Billing frontend
 

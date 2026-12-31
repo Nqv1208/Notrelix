@@ -154,6 +154,10 @@ export const en = {
     formResponse: "New response to {{form}} in {{title}}",
     formResponsePlain: "New form response in {{title}}",
     connectionExpired: "{{title}} needs to be authorized again",
+    billingOverdue:
+      "A payment for your plan failed on {{detail}}. Open Plans and billing.",
+    billingTrial: "Your trial ends on {{detail}}. Open Plans and billing.",
+    billingCard: "The card {{detail}} needs attention. Open Plans and billing.",
     overduePlain: "{{title}} is overdue",
     system: "{{excerpt}}",
     systemPlain: "You have a new notification",
@@ -383,6 +387,11 @@ export const vi: WorkspaceInboxCopy = {
     formResponse: "Có phản hồi mới cho {{form}} trong {{title}}",
     formResponsePlain: "Có phản hồi biểu mẫu mới trong {{title}}",
     connectionExpired: "{{title}} cần được uỷ quyền lại",
+    billingOverdue:
+      "Thanh toán gói đã thất bại ngày {{detail}}. Hãy mở Gói và thanh toán.",
+    billingTrial:
+      "Bản dùng thử kết thúc ngày {{detail}}. Hãy mở Gói và thanh toán.",
+    billingCard: "Thẻ {{detail}} cần được xử lý. Hãy mở Gói và thanh toán.",
     overduePlain: "{{title}} đã quá hạn",
     system: "{{excerpt}}",
     systemPlain: "Bạn có một thông báo mới",

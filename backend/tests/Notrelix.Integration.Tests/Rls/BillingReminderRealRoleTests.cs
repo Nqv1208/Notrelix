@@ -94,6 +94,19 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         return (long)(await command.ExecuteScalarAsync())!;
     }
 
+    private async Task<long> NoticesAsync(string type)
+    {
+        await using var connection = new NpgsqlConnection(_fixture.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM notifications.notification_items i JOIN notifications.notification_recipients r ON r.notification_id = i.id " +
+            "WHERE i.notification_type = @t AND i.workspace_id = @w AND r.recipient_user_id = @u", connection);
+        command.Parameters.AddWithValue("t", type);
+        command.Parameters.AddWithValue("w", _a.WorkspaceId);
+        command.Parameters.AddWithValue("u", _a.User.Id);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     [Fact]
     public async Task AnOverduePayment_IsTold_OnDay0_3_And7_AndNoMore()
     {
@@ -108,6 +121,7 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
             await RunAsync();
             (await RunAsync()).Should().Be(0, "each step is sent once");
             (await EmailsAsync("billing.overdue:", _a.WorkspaceId)).Should().Be(total, $"day {day}");
+            (await NoticesAsync("billing.payment.overdue")).Should().Be(total, $"the Inbox is told with the email, day {day}");
         }
 
         (await EmailsAsync("billing.overdue:", _b.WorkspaceId)).Should().Be(0);
@@ -149,5 +163,6 @@ public sealed class BillingReminderRealRoleTests : IAsyncLifetime
         (await RunAsync()).Should().Be(1);
         (await RunAsync()).Should().Be(0);
         (await EmailsAsync("billing.trial-ending:", _a.WorkspaceId)).Should().Be(1);
+        (await NoticesAsync("billing.trial.ending")).Should().Be(1);
     }
 }

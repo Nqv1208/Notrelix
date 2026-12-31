@@ -85,6 +85,15 @@ public static class NotificationTypes
     /// <summary>The resource kind of a connection notice: the Integrations connection.</summary>
     public const string IntegrationConnectionResourceKind = "integrations.connection";
 
+    /// <summary>A billing manager's plan payment failed and is still unpaid; maps to <see cref="Assigned"/>.</summary>
+    public const string BillingPaymentOverdueProducedType = "billing.payment.overdue";
+
+    /// <summary>The account's trial ends within days; maps to <see cref="Assigned"/>.</summary>
+    public const string BillingTrialEndingProducedType = "billing.trial.ending";
+
+    /// <summary>The card on file expires, has expired or was declined; maps to <see cref="Assigned"/>.</summary>
+    public const string BillingCardAttentionProducedType = "billing.card.attention";
+
     /// <summary>A person was mentioned in a chat message; maps to <see cref="Mention"/>.</summary>
     public const string ChatMentionProducedType = "chat.mention";
 
@@ -113,7 +122,8 @@ public static class NotificationTypes
         ChatThreadReplyProducedType => Watching,
         ItemAssignedProducedType or AutomationProducedType or ItemReminderProducedType or ExportReadyProducedType
             or FormSubmissionCreatedProducedType
-        or IntegrationConnectionExpiredProducedType => Assigned,
+        or IntegrationConnectionExpiredProducedType
+        or BillingPaymentOverdueProducedType or BillingTrialEndingProducedType or BillingCardAttentionProducedType => Assigned,
         ItemDueTomorrowProducedType or ItemOverdueProducedType or ItemDueReminderProducedType => Overdue,
         ApprovalRequestedProducedType or ApprovalApprovedProducedType or ApprovalRejectedProducedType => Approval,
         ItemAssigneeAddedProducedType or ItemStatusChangedProducedType or ItemCommentedProducedType

@@ -101,6 +101,12 @@ function templateFor(entry: InboxEntryDto): Template {
       };
     case "connection_expired":
       return { template: f.connectionExpired, strong: ["title"] };
+    case "billing_overdue":
+      return { template: f.billingOverdue, strong: [] };
+    case "billing_trial":
+      return { template: f.billingTrial, strong: [] };
+    case "billing_card":
+      return { template: f.billingCard, strong: [] };
     case "chat_mention":
       return pick(f.chatMention, f.chatMentionPlain);
     case "chat_direct":
@@ -198,6 +204,7 @@ export function toInboxRows(
         excerpt: entry.excerpt ?? "",
         status: entry.excerpt ?? "",
         form: entry.excerpt ?? "",
+        detail: entry.excerpt ?? "",
       },
       strong,
     );
