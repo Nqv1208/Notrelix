@@ -72,7 +72,8 @@ END;
 $$;
 
 -- What the directory may know about an address: only for a domain the Account has Verified. taken_elsewhere means the
--- person is a member of another organisation's Account (their own personal Account does not count).
+-- person is a member of another organisation's Account (their own personal Account does not count). user_active is false
+-- for an unconfirmed address too: anybody can register a colleague's address, so it is never linked (as in SSO sign-in).
 CREATE OR REPLACE FUNCTION ops.scim_person(p_email text)
 RETURNS TABLE (domain_verified boolean, user_id uuid, user_active boolean, taken_elsewhere boolean)
 LANGUAGE plpgsql
@@ -92,7 +93,7 @@ BEGIN
         RETURN;
     END IF;
 
-    SELECT u.id, (u.status = 'Active' AND u.deleted_at IS NULL) AS active INTO v_user
+    SELECT u.id, (u.status = 'Active' AND u.deleted_at IS NULL AND u.email_confirmed) AS active INTO v_user
       FROM identity.users u WHERE u.normalized_email = lower(btrim(p_email));
     IF NOT FOUND THEN
         RETURN QUERY SELECT true, NULL::uuid, false, false;
@@ -173,7 +174,8 @@ BEGIN
     IF v_account IS NULL OR p_user IS NULL THEN
         RETURN 'denied';
     END IF;
-    SELECT u.normalized_email INTO v_email FROM identity.users u WHERE u.id = p_user AND u.deleted_at IS NULL;
+    SELECT u.normalized_email INTO v_email FROM identity.users u
+     WHERE u.id = p_user AND u.deleted_at IS NULL AND u.email_confirmed;
     IF v_email IS NULL OR NOT EXISTS (SELECT 1 FROM ops.scim_person(v_email) p WHERE p.domain_verified AND NOT p.taken_elsewhere) THEN
         RETURN 'denied';
     END IF;

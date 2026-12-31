@@ -185,6 +185,36 @@ public sealed class ScimProvisioningAppRoleTests : IAsyncLifetime
         (await SendAsync(HttpMethod.Get, "/Users", _tokenA)).Status.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Anybody can register a colleague's address; until it is confirmed, that sign-in must not get the Account.</summary>
+    [Fact]
+    public async Task SomebodyWhoRegisteredAColleaguesAddress_WithoutConfirmingIt_IsNeverTakenIn()
+    {
+        var squatter = await AppRoleUsers.AddAsync(_fixture, "ann@acme.com", "Squatter", _hash);
+        await ScalarAsync("UPDATE identity.users SET email_confirmed = false, email_confirmed_at = NULL WHERE id = @u", ("u", squatter.Id));
+
+        (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await MemberAsync(_a.AccountId, "ann@acme.com")).Should().BeEmpty();
+
+        await ScalarAsync("UPDATE identity.users SET email_confirmed = true WHERE id = @u", ("u", squatter.Id));
+        (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Status.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task ABodyOverTheLimit_IsRefused_EvenWithoutADeclaredLength()
+    {
+        using var client = Factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/scim/v2/Users")
+        {
+            Content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { userName = new string('a', 70_000) })))),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _tokenA);
+        request.Headers.TransferEncodingChunked = true;
+        (await client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+
+        var malformed = await SendAsync(HttpMethod.Patch, $"/Users/{Guid.NewGuid()}", _tokenA, new { Operations = new[] { new { op = 1 } } });
+        malformed.Status.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task ASeatRefusal_WritesNobody_AndALostPlanStillRemoves()
     {

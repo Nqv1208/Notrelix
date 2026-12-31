@@ -3443,6 +3443,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "workspaceIds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_ids: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -8276,23 +8293,6 @@ pub mod types {
     }
     impl NotrelixApiContractsWorkspacesWorkspacesRequestsUpdateWorkspaceProfileRequest {
         pub fn builder() -> builder::NotrelixApiContractsWorkspacesWorkspacesRequestsUpdateWorkspaceProfileRequest {
-            Default::default()
-        }
-    }
-    ///`NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub role: ::std::option::Option<::std::string::String>,
-        #[serde(
-            rename = "workspaceIds",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub workspace_ids: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
-    }
-    impl NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-        pub fn builder() -> builder::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
             Default::default()
         }
     }
@@ -33831,6 +33831,79 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            workspace_ids: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn default() -> Self {
+                Self {
+                    role: Ok(Default::default()),
+                    workspace_ids: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+            pub fn workspace_ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_ids = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_ids: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    role: value.role?,
+                    workspace_ids: value.workspace_ids?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> Self {
+                Self {
+                    role: Ok(value.role),
+                    workspace_ids: Ok(value.workspace_ids),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest {
             required: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -54783,79 +54856,6 @@ pub mod types {
                     description: Ok(value.description),
                     expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-            role: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            workspace_ids: ::std::result::Result<
-                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-            fn default() -> Self {
-                Self {
-                    role: Ok(Default::default()),
-                    workspace_ids: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-            pub fn role<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.role = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for role: {e}")
-                    });
-                self
-            }
-            pub fn workspace_ids<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<
-                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
-                >,
-                T::Error: ::std::fmt::Display,
-            {
-                self.workspace_ids = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for workspace_ids: {e}")
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
-        > for super::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    role: value.role?,
-                    workspace_ids: value.workspace_ids?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
-        > for NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest {
-            fn from(
-                value: super::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
-            ) -> Self {
-                Self {
-                    role: Ok(value.role),
-                    workspace_ids: Ok(value.workspace_ids),
                 }
             }
         }
@@ -138324,7 +138324,7 @@ pub mod builder {
     pub struct AccountsSetScimWorkspaces<'a> {
         client: &'a super::Client,
         body: Result<
-            types::builder::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
+            types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
             String,
         >,
     }
@@ -138338,10 +138338,10 @@ pub mod builder {
         pub fn body<V>(mut self, value: V) -> Self
         where
             V: std::convert::TryInto<
-                types::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
             >,
             <V as std::convert::TryInto<
-                types::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
             >>::Error: std::fmt::Display,
         {
             self.body = value
@@ -138349,7 +138349,7 @@ pub mod builder {
                 .map(From::from)
                 .map_err(|s| {
                     format!(
-                        "conversion to `NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest` for body failed: {}",
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest` for body failed: {}",
                         s
                     )
                 });
@@ -138358,8 +138358,8 @@ pub mod builder {
         pub fn body_map<F>(mut self, f: F) -> Self
         where
             F: std::ops::FnOnce(
-                types::builder::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
-            ) -> types::builder::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest,
+                types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
         {
             self.body = self.body.map(f);
             self
@@ -138369,7 +138369,7 @@ pub mod builder {
             let Self { client, body } = self;
             let body = body
                 .and_then(|v| {
-                    types::NotrelixApiEndpointsAccountsCommandsSetScimWorkspacesRequest::try_from(
+                    types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest::try_from(
                             v,
                         )
                         .map_err(|e| e.to_string())

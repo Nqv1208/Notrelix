@@ -149,7 +149,7 @@ public sealed class ScimRequestCommandHandler : IRequestHandler<ScimRequestComma
         if (person.TakenElsewhere)
             throw new ScimError(409, "This person belongs to another organization.", "uniqueness");
         if (person is { UserId: not null, UserActive: false })
-            throw new ScimError(403, "This person's sign-in is disabled.");
+            throw new ScimError(403, "This person's sign-in is disabled, or their email address is not confirmed yet.");
 
         var active = input.Active ?? true;
         var userId = person.UserId ?? Guid.CreateVersion7();

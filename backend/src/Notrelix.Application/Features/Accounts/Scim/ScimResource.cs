@@ -60,10 +60,10 @@ public sealed record ScimUserInput
         var input = new ScimUserInput();
         foreach (var operation in operations.EnumerateArray())
         {
-            var op = operation.ValueKind == JsonValueKind.Object && TryGet(operation, "op", out var o) ? o.GetString()?.ToLowerInvariant() : null;
+            var op = operation.ValueKind == JsonValueKind.Object && TryGet(operation, "op", out var o) ? Text(o)?.ToLowerInvariant() : null;
             if (op is not ("add" or "replace" or "remove"))
                 throw new ScimError(400, "A patch operation is add, replace or remove.", "invalidSyntax");
-            var path = TryGet(operation, "path", out var p) ? p.GetString() : null;
+            var path = TryGet(operation, "path", out var p) ? Text(p) : null;
             var hasValue = TryGet(operation, "value", out var value);
             if (op == "remove")
             {

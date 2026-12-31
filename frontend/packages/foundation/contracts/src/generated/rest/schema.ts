@@ -10711,6 +10711,10 @@ export interface components {
         "Notrelix.API.Contracts.Accounts.Requests.SetAccountMfaPolicyRequest": {
             required?: boolean;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest": {
+            workspaceIds?: string[] | null;
+            role?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
         };
@@ -12117,10 +12121,6 @@ export interface components {
             description?: string | null;
             /** Format: int64 */
             expectedVersion?: number;
-        };
-        "Notrelix.API.Endpoints.Accounts.Commands.SetScimWorkspacesRequest": {
-            workspaceIds?: string[] | null;
-            role?: string | null;
         };
         "Notrelix.API.Endpoints.Analytics.Dashboards.Snapshots.DashboardSnapshotsCapturedResponse": {
             /** Format: int32 */
@@ -17249,7 +17249,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Notrelix.API.Endpoints.Accounts.Commands.SetScimWorkspacesRequest"];
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest"];
             };
         };
         responses: {

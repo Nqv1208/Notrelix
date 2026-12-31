@@ -55,11 +55,14 @@ public static class MapScimEndpoints
         JsonElement? body = null;
         if (operation is ScimOperation.Create or ScimOperation.Replace or ScimOperation.Patch)
         {
-            if (http.Request.ContentLength is > MaxBodyBytes)
+            // Counted while reading: a chunked request declares no length.
+            var buffer = new byte[MaxBodyBytes + 1];
+            var length = await http.Request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, http.RequestAborted);
+            if (length > MaxBodyBytes)
                 return Write(new ScimResponse(413, ScimError.Body(413, "The request is too large.")));
             try
             {
-                using var document = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: http.RequestAborted);
+                using var document = JsonDocument.Parse(buffer.AsMemory(0, length));
                 body = document.RootElement.Clone();
             }
             catch (JsonException)
