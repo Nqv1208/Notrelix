@@ -39,7 +39,7 @@ public sealed class OperatorInvoiceService(
     {
         var request = $"{invoiceId:D}|{expectedVersion}|{reason?.Trim()}";
         var (invoice, done) = await BeginAsync(
-            accountId, invoiceId, VoidAction, request, expectedVersion, operationId,
+            accountId, invoiceId, VoidAction, request, reason, expectedVersion, operationId,
             i => i.IsPayable ? null : "Only an invoice that is not paid can be voided. Credit a paid one.",
             cancellationToken);
         if (done) return ToDto(invoice);
@@ -68,7 +68,7 @@ public sealed class OperatorInvoiceService(
     {
         var request = $"{invoiceId:D}|{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{expectedVersion}|{reason?.Trim()}";
         var (invoice, done) = await BeginAsync(
-            accountId, invoiceId, CreditAction, request, expectedVersion, operationId,
+            accountId, invoiceId, CreditAction, request, reason, expectedVersion, operationId,
             i => i.Status != InvoiceStatus.Paid ? "Only a paid invoice can be credited. Void one that is not paid."
                 : amount <= 0 || amount > i.Amount.Amount - i.CreditedAmount ? "The amount must be above zero and at most what is not yet credited."
                 : null,
@@ -82,6 +82,19 @@ public sealed class OperatorInvoiceService(
         var credited = notes.Sum(n => n.AmountMinor);
         if (notes.All(n => n.OperationId != operationId))
         {
+            // Nothing is sent on an invoice that is not as the operator saw it, not even for a repeat.
+            if (invoice.Version != expectedVersion)
+                throw new ConflictException("The invoice was changed by someone else. Reload and retry.");
+            if (unit.ToMajor(credited) != invoice.CreditedAmount)
+            {
+                // An earlier credit whose answer was lost, or one made at the provider: show it, and let the operator decide again.
+                invoice.RecordCredit(unit.ToMajor(credited), clock.UtcNow);
+                history.RecordInvoiceChange(accountId, $"The credit on invoice {invoice.Number} was updated from the payment provider.", clock.UtcNow);
+                await commit.CommitAsync(cancellationToken);
+                throw new ConflictException(
+                    "The payment provider already holds credit for this invoice that was not shown here. Nothing was sent. Reload and check the credited amount.");
+            }
+
             if (unit.ToMajor(credited + minor) > invoice.Amount.Amount)
                 throw new ConflictException("The payment provider already holds credit that leaves less than this amount.");
             var created = Require(await corrections.CreateCreditNoteAsync(
@@ -105,11 +118,13 @@ public sealed class OperatorInvoiceService(
     /// without an answer. A first try is checked against what the operator saw; a repeat only finishes what it started.
     /// </summary>
     private async Task<(Invoice Invoice, bool Done)> BeginAsync(
-        Guid accountId, Guid invoiceId, string action, string request, long expectedVersion, Guid operationId,
+        Guid accountId, Guid invoiceId, string action, string request, string? reason, long expectedVersion, Guid operationId,
         Func<Invoice, string?> refusal, CancellationToken cancellationToken)
     {
         if (operationId == Guid.Empty)
             throw new Notrelix.Application.Common.Exceptions.ValidationException("An operation id is required.");
+        // Before the provider is called: the audit refuses a bad reason, and by then the money would have moved.
+        OperatorAuditRecord.EnsureReason(reason);
 
         var prior = await ledger.FindAsync(operationId, cancellationToken);
         if (prior is not null && (prior.Action != action || prior.Request != request))
