@@ -13,7 +13,8 @@ public sealed record BoardItemCreatedIntegrationEventV2(
     Guid CorrelationId,
     Guid? ActorUserId = null,
     Guid? CausationId = null,
-    DateTimeOffset OccurredAt = default
+    DateTimeOffset OccurredAt = default,
+    bool IsImport = false
 ) : IntegrationEvent(
     eventId: EventId,
     messageName: "board.item.created",

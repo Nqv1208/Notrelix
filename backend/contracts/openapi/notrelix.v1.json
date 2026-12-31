@@ -26258,6 +26258,55 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/import": {
+      "post": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "Import the repository's issues into its board; an issue that already has an item is skipped",
+        "operationId": "Integrations.Repositories.Import",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
       "delete": {
         "tags": [
@@ -60869,6 +60918,22 @@
           },
           "syncStoppedReason": {
             "type": "string",
+            "nullable": true
+          },
+          "importing": {
+            "type": "boolean"
+          },
+          "importedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "importError": {
+            "type": "string",
+            "nullable": true
+          },
+          "importFinishedAt": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         },

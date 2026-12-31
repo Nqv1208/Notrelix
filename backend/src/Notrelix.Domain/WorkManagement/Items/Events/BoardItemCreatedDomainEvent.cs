@@ -12,5 +12,6 @@ public sealed record BoardItemCreatedDomainEvent(
     DateTimeOffset OccurredAt,
     Guid? ParentItemId,
     int ItemLevel,
-    long Version
+    long Version,
+    bool IsImport = false
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);
