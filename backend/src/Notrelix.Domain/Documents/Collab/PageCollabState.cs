@@ -50,6 +50,31 @@ public class PageCollabState : IWorkspaceScoped
     /// <summary>True until the first snapshot (the seed) is stored: the state then carries no shared document yet.</summary>
     public bool NeedsSeed => Snapshot is null && LastSeq == 0;
 
+    /// <summary>
+    /// Throws the shared document away and starts a new generation that is seeded again from the block rows: the
+    /// rows were written by something other than the shared document. Sessions of the old generation are refused.
+    /// </summary>
+    public void Reset(int schemaVersion, DateTimeOffset now)
+    {
+        Guard.Positive(schemaVersion);
+        Epoch++;
+        Snapshot = null;
+        SnapshotSeq = 0;
+        LastSeq = 0;
+        LastProjectedSeq = 0;
+        StateBytes = 0;
+        SchemaVersion = schemaVersion;
+        Health = PageCollabHealth.Ok;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Records that the block rows now show the shared document up to <paramref name="seq"/>.</summary>
+    public void MarkProjected(long seq, DateTimeOffset now)
+    {
+        LastProjectedSeq = seq;
+        UpdatedAt = now;
+    }
+
     /// <summary>Allocates the next sequence number for an appended update of <paramref name="bytes"/> bytes.</summary>
     public long AppendUpdate(int bytes, DateTimeOffset now)
     {

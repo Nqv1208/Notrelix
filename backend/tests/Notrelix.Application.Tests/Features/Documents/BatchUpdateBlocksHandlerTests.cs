@@ -204,7 +204,7 @@ public sealed class BatchUpdateBlocksHandlerTests
         context.Setup(c => c.Blocks).Returns(TestDbSet.Create(stored).Object);
         var requestContext = new FakeCurrentRequestContext().AsUser(UserId);
         requestContext.Tenant.SetWorkspace(AccountId, WorkspaceId, UserId);
-        var sut = new BatchUpdateBlocksCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock());
+        var sut = new BatchUpdateBlocksCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock(), ClassicPagesOnly.Rows);
         var newId = Guid.CreateVersion7();
         var batch = new BatchUpdateBlocksCommand(page.Id,
         [
@@ -368,7 +368,7 @@ public sealed class BatchUpdateBlocksHandlerTests
         context.Setup(c => c.Blocks).Returns(blockSet.Object);
         var requestContext = new FakeCurrentRequestContext().AsUser(UserId);
         requestContext.Tenant.SetWorkspace(AccountId, WorkspaceId, UserId);
-        return (new BatchUpdateBlocksCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock()), page, blocks, added);
+        return (new BatchUpdateBlocksCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock(), ClassicPagesOnly.Rows), page, blocks, added);
     }
 
     private sealed class FixedClock : IDateTimeProvider

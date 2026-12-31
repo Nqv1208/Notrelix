@@ -301,6 +301,20 @@ Method: Hocuspocus 4.9.0 server and provider, yjs 13.6.33, tiptap 3.31.4 with `@
 - Additive migration for the collab state table, the update log table and the page mode column (not in this change).
 - New internal HTTP contract between the collab service and the API (not public, service-token only).
 
+## Implementation notes
+
+Recorded on 2026-12-30 while building the block row projection. They refine the decision; they do not change it.
+
+- **The collab server sends the whole document, the API writes the difference.** `POST /internal/collab/pages/{id}/projection` takes the top-level nodes in order; the API compares them with the rows, so the service keeps no projection state and a retry or a restart is harmless. A node the schema cannot represent is sent with its id only and its stored block is kept.
+- **Read before write.** Before projecting, a collab server applies what is in the log and not yet in its document, so two instances holding one page never drop each other's work. Live delivery between instances still needs sharding by page id.
+- **A large removal is recorded, not refused.** When a page of more than 20 blocks loses more than half of them, an automatic history entry is written first and the change is applied. Refusing it would freeze the rows after a deliberate select-all delete.
+- **Classic writes.** A live page refuses block writes with `documents.page.live-editing`. With the kill switch off, or an unhealthy shared document, the same write returns the page to classic mode; enabling live editing again seeds a new generation from the rows. Text typed in the last seconds before the switch may be missing from the rows.
+- **Version restore replaces the generation.** The rows are restored as before, then the shared document is dropped and seeded again, and everyone on the page reloads. No server-edit adapter is needed.
+- **A block is never left out silently.** An id another page holds is answered back and the collab server gives the block a new one, stored like any edit, then projects again. The projected mark moves only when the rows show the whole document.
+- **A generation the rows never showed is kept.** When the shared document is replaced (back to live after classic, or a version restore) while the log holds more than was projected, its snapshot and updates stay in the update log under the old epoch. Refusing the reset instead would strand the page: it is classic by then, and projecting the old document would overwrite the classic edits. Recovery is by hand: apply those rows in order with Yjs. Only the newest kept generation of a page stays, so repeated resets cannot grow without end, and there is no retention job; purging the page removes it with the state row.
+- **Acting user.** Text people typed is stored only in the name of one of its authors; when none of them may edit any more it is not stored and the document reloads. The server's own changes (new block ids), the projection and the snapshot, which carry only accepted text, go as the first person the API still accepts, and reads as anyone connected.
+- **Contributors on versions are not built.** A projection is attributed to the person it runs as.
+
 ## Supersedes
 
 `None`

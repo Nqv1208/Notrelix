@@ -73,3 +73,9 @@ public static class CollabAuditActions
     public const string SnapshotStored = "collab.snapshot.stored";
     public const string SeedStored = "collab.seed.stored";
 }
+
+/// <summary>
+/// One top-level node of the shared document, in the wire shape of a block write. A node the editor cannot
+/// represent comes with no type: its stored block stays exactly as it is.
+/// </summary>
+public sealed record CollabBlock(Guid Id, string? Type, System.Text.Json.JsonElement? Content, System.Text.Json.JsonElement? Properties);
