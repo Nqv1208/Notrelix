@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.SystemOperations;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Billing.Usage;
 using Notrelix.Infrastructure.Data;
 
@@ -23,7 +24,7 @@ public sealed class BillingUsageRepairRunner(
             () => context.Database
                 .SqlQuery<Guid>($"""
                     SELECT account_id AS "Value" FROM billing.usage_metrics
-                    UNION SELECT account_id FROM billing.workspace_feature_usages WHERE feature_code = 'AUTOMATION_RULE'
+                    UNION SELECT account_id FROM billing.workspace_feature_usages WHERE feature_code = {BillingCapabilityCode.AutomationRule}
                     """)
                 .ToListAsync(cancellationToken),
             cancellationToken);
