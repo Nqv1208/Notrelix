@@ -134,8 +134,10 @@ BEGIN
     END IF;
 END $$;
 
--- A change the operator makes to an account's billing also shows in that account's history; the operator only adds rows.
-SELECT ops.create_policy('account', 'account_admin_changes', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL, 'true');
+-- A change the operator makes to an account's billing also shows in that account's history; the operator only adds rows, and
+-- only as the operator, never in the name of a person.
+SELECT ops.create_policy('account', 'account_admin_changes', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL,
+    'actor_user_id IS NULL AND actor_source = ''Operator''');
 
 -- Existing tables: add the operator's policies next to the tenant ones (the earlier scripts drop and recreate
 -- every policy of these tables, so this script, applied last, restores them).
