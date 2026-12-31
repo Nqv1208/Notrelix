@@ -21,6 +21,10 @@ import {
   useBillingApi,
   useBillingLinks,
 } from "./billing/use-billing";
+import {
+  integrationsKeys,
+  useIntegrationsApi,
+} from "./integrations/use-integrations";
 
 /**
  * Automations of the workspace setup (Owner and Admin): the rules of every board and the rules of no board, and the
@@ -46,6 +50,13 @@ export function AutomationsPage() {
   const ruleLimit = capabilities.data?.find(
     (row) => row.code === "AUTOMATION_RULE",
   );
+  const integrations = useIntegrationsApi();
+  const repositories = useQuery({
+    queryKey: integrationsKeys.repositories(workspaceId),
+    queryFn: () => integrations.listRepositories(workspaceId),
+    enabled: admin,
+    retry: false,
+  });
   const boardChoices = useMemo(
     () =>
       (boards.data ?? []).map((board) => ({ id: board.id, name: board.title })),
@@ -72,6 +83,11 @@ export function AutomationsPage() {
           onCreate={automations.createWebhookRule}
           onCreateSlack={automations.createSlackRule}
           slackConnections={automations.slackConnections}
+          providerEvents={(repositories.data ?? []).map((link) => ({
+            repositoryId: link.id,
+            repository: link.repository,
+            events: link.events,
+          }))}
           integrationsHref={`/workspaces/${encodeURIComponent(workspaceId)}/integrations`}
           onSetEnabled={async (rule, enabled) => {
             const result = await automations.setEnabled(rule, enabled);

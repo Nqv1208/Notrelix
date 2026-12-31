@@ -21,7 +21,8 @@ public class IntegrationProviderGrantRevokerTests
         IntegrationProvider provider,
         Func<HttpResponseMessage> answer,
         string? refresh = Refresh,
-        Exception? fail = null)
+        Exception? fail = null,
+        IntegrationsOptions? options = null)
     {
         var calls = new List<Sent>();
         var handler = new StubHandler(request =>
@@ -36,7 +37,7 @@ public class IntegrationProviderGrantRevokerTests
         });
         var log = new CapturingLogger();
         var revoker = new IntegrationProviderGrantRevoker(
-            new IntegrationProviderSettings(Microsoft.Extensions.Options.Options.Create(new IntegrationsOptions())), new HttpClient(handler), log);
+            new IntegrationProviderSettings(Microsoft.Extensions.Options.Options.Create(options ?? new IntegrationsOptions())), new HttpClient(handler), log);
 
         var result = await revoker.RevokeAsync(provider, Access, refresh, CancellationToken.None);
         return (result, calls, log);
@@ -55,6 +56,33 @@ public class IntegrationProviderGrantRevokerTests
         call.Method.Should().Be(HttpMethod.Post);
         call.Url.Should().Be("https://oauth2.googleapis.com/revoke");
         call.Body.Should().Be("token=" + Uri.EscapeDataString(Refresh));
+    }
+
+    /// <summary>Deleting the grant instead would cut the same person's connections in other workspaces.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, ProviderCleanupOutcome.Success)]
+    [InlineData(HttpStatusCode.NotFound, ProviderCleanupOutcome.Success)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, ProviderCleanupOutcome.Retryable)]
+    public async Task GitHub_RevokesOnlyThisToken_NotTheWholeGrant(HttpStatusCode answer, ProviderCleanupOutcome expected)
+    {
+        var (result, calls, log) = await Revoke(
+            IntegrationProvider.Github, () => new HttpResponseMessage(answer), refresh: null,
+            options: new IntegrationsOptions
+            {
+                GitHub = new IntegrationProviderOptions
+                {
+                    ClientId = "app",
+                    ClientSecret = "not-a-secret",
+                    ApiEndpoint = "https://api.github.com",
+                },
+            });
+
+        result.Outcome.Should().Be(expected);
+        var call = calls.Should().ContainSingle().Which;
+        call.Method.Should().Be(HttpMethod.Delete);
+        call.Url.Should().Be("https://api.github.com/applications/app/token");
+        call.Body.Should().Contain(Access);
+        log.Text.Should().NotContain(Access);
     }
 
     [Fact]

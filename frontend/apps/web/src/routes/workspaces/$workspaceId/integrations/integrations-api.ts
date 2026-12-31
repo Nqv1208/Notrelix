@@ -79,6 +79,18 @@ const calendarRoot = (workspaceId: string) =>
 const binding = (integrationId: string) =>
   `/calendar-integrations/${encodeURIComponent(integrationId)}`;
 
+export interface RepositoryLink {
+  readonly id: string;
+  readonly connectionId: string;
+  readonly repository: string;
+  /** False when the connection behind it can no longer run. */
+  readonly listening: boolean;
+  readonly events: readonly string[];
+}
+
+const repositories = (workspaceId: string) =>
+  `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/integrations/repositories`;
+
 export function createIntegrationsApi(api: IntegrationsApiClient) {
   const act = (workspaceId: string, connectionId: string, verb: string) =>
     api.post<IntegrationConnection>(
@@ -227,6 +239,25 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
     },
     unlinkCalendar(integrationId: string) {
       return api.delete<void>(binding(integrationId), QUIET);
+    },
+    /** The linked GitHub repositories and the event types each one delivers. */
+    listRepositories(workspaceId: string) {
+      return api.get<RepositoryLink[]>(repositories(workspaceId), QUIET);
+    },
+    linkRepository(
+      workspaceId: string,
+      input: { connectionId: string; repository: string },
+    ) {
+      return api.post<RepositoryLink>(repositories(workspaceId), input, {
+        ...QUIET,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    },
+    unlinkRepository(workspaceId: string, repositoryId: string) {
+      return api.delete<void>(
+        `${repositories(workspaceId)}/${encodeURIComponent(repositoryId)}`,
+        QUIET,
+      );
     },
   };
 }

@@ -272,7 +272,15 @@ export type WorkspaceRuleInvalidArea =
   | "slack-not-granted";
 
 /** The triggers a rule that belongs to no board can use: each fires on a fact from any board of the workspace. */
-export type WorkspaceWideTrigger = "ItemCreated" | "ItemAssigned";
+export type WorkspaceWideTrigger =
+  "ItemCreated" | "ItemAssigned" | "ProviderEvent";
+
+/** A linked GitHub repository and the event types its webhook delivers. */
+export interface ProviderEventSource {
+  readonly repositoryId: string;
+  readonly repository: string;
+  readonly events: readonly string[];
+}
 
 /** One rule on the workspace Automation page, which lists the rules of every board and the rules that have none. */
 export interface WorkspaceWideRuleDto {
@@ -297,6 +305,11 @@ export interface CreateWorkspaceWebhookRuleInput {
   readonly name: string;
   readonly trigger: WorkspaceWideTrigger;
   readonly webhookPath: string;
+  /** For `ProviderEvent`: which repository and event. */
+  readonly providerEvent?: {
+    readonly repositoryId: string;
+    readonly event: string;
+  };
 }
 
 /** The most characters of a Slack message (the server refuses more). */
@@ -306,6 +319,10 @@ export const SLACK_MESSAGE_MAX_LENGTH = 3000;
 export interface CreateWorkspaceSlackRuleInput {
   readonly name: string;
   readonly trigger: WorkspaceWideTrigger;
+  readonly providerEvent?: {
+    readonly repositoryId: string;
+    readonly event: string;
+  };
   readonly connectionId: string;
   /** A channel ID or name, a leading # allowed. */
   readonly channel: string;

@@ -75,7 +75,8 @@ public sealed class PublicAndSystemPrincipalTests
             // Provider webhook: anonymous by nature; the signature over the raw body is its only credential, checked before anything is stored.
             "HandleBillingWebhookCommand",
             "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
-            "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand", "RefreshTokenCommand",
+            "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand",
+            "ReceiveRepositoryWebhookCommand", "RefreshTokenCommand",
             "RegisterCommand", "ResendEmailVerificationCommand", "ResetPasswordCommand", "ResolveSlugQuery",
             // Directory (SCIM) call: no person; the database binds it to ONE Account from the directory token digest (RLS 062).
             "ScimRequestCommand",

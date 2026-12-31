@@ -17,7 +17,7 @@ public class IntegrationCatalogUnlistedProviderTests
     [Fact]
     public void TheCatalog_ListsOnlyTheFirstPartyProviders()
     {
-        IntegrationCatalog.All.Select(e => e.Key).Should().Equal(["google-calendar", "slack", "webhook"]);
+        IntegrationCatalog.All.Select(e => e.Key).Should().Equal(["google-calendar", "slack", "github", "webhook"]);
     }
 
     [Theory]

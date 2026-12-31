@@ -28,6 +28,7 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
     public DbSet<CalendarIntegration> CalendarIntegrations { get; set; } = null!;
     DbSet<CalendarEvent> IIntegrationDbContext.CalendarEvents => null!;
     public DbSet<CalendarEventLink> CalendarEventLinks { get; set; } = null!;
+    public DbSet<Notrelix.Domain.Integrations.Repositories.RepositoryLink> RepositoryLinks { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

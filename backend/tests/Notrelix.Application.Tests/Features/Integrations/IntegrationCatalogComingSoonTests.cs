@@ -35,7 +35,7 @@ public class IntegrationCatalogComingSoonTests
         planned.Select(c => c.Provider).Should().BeEquivalentTo(Planned);
         planned.Should().OnlyContain(c => !c.Configured, "a provider with no adapter is never configured");
         list.Data.Catalog.Where(c => !c.ComingSoon).Select(c => c.Provider)
-            .Should().Equal(["google-calendar", "slack", "webhook"], "the providers that exist are unchanged");
+            .Should().Equal(["google-calendar", "slack", "github", "webhook"], "the providers that exist are unchanged");
     }
 
     [Theory]

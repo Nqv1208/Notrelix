@@ -456,6 +456,9 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         {
           name: input.name,
           triggerEvent: input.trigger,
+          ...(input.providerEvent
+            ? { triggerConfiguration: json(input.providerEvent) }
+            : {}),
           actions: [
             {
               type: "Webhook",
@@ -479,6 +482,9 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         {
           name: input.name,
           triggerEvent: input.trigger,
+          ...(input.providerEvent
+            ? { triggerConfiguration: json(input.providerEvent) }
+            : {}),
           actions: [
             {
               type: "SlackMessage",

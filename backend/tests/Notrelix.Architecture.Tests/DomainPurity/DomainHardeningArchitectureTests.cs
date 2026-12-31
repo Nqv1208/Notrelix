@@ -20,6 +20,12 @@ public class DomainHardeningArchitectureTests
 
     private static readonly Dictionary<string, AllowlistEntry> InfrastructureTermAllowlist = new()
     {
+        ["RepositoryLink.cs:Repository"] = new(
+            "RepositoryLink",
+            AllowlistClassification.FalsePositive,
+            "A GitHub repository is the provider's resource, not a persistence repository.",
+            "Notrelix.Domain.Integrations.Repositories",
+            "Keep the provider's word."),
         ["WebhookSubscription.cs:Endpoint"] = new(
             "WebhookSubscription",
             AllowlistClassification.FalsePositive,
