@@ -124,6 +124,7 @@ public partial class ApplicationDbContext
     public DbSet<AccountIdentityProvider> AccountIdentityProviders => Set<AccountIdentityProvider>();
     public DbSet<ScimDirectory> ScimDirectories => Set<ScimDirectory>();
     public DbSet<ScimSyncRun> ScimSyncRuns => Set<ScimSyncRun>();
+    public DbSet<ScimUser> ScimUsers => Set<ScimUser>();
     public DbSet<WorkspaceRoute> WorkspaceRoutes => Set<WorkspaceRoute>();
 
     // Identity

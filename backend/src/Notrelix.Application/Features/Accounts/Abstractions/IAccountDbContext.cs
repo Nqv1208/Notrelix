@@ -23,6 +23,7 @@ public interface IAccountDbContext
     DbSet<AccountIdentityProvider> AccountIdentityProviders { get; }
     DbSet<ScimDirectory> ScimDirectories { get; }
     DbSet<ScimSyncRun> ScimSyncRuns { get; }
+    DbSet<ScimUser> ScimUsers { get; }
     DbSet<WorkspaceRoute> WorkspaceRoutes { get; }
 
     /// <summary>Writes what the request has changed so far, for the one place that must answer a unique violation itself.</summary>

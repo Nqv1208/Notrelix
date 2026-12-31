@@ -31,6 +31,14 @@ public interface IIdentityUserAccess
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Rejects every access token and realtime connection already issued to the person. The caller has revoked the sessions.
+    /// </summary>
+    Task CutIssuedTokensAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>A password hash no password matches, for a person who is created without one.</summary>
+    string UnusablePasswordHash();
+
+    /// <summary>
     /// Removes every second factor and recovery code of the person, ends every session (so a remembered device
     /// cannot refresh), cuts off issued access tokens, records the activity and operator audit lines and mails
     /// the person. The workspace Owner path has spent the step-up proof; who may reset whom is decided again by

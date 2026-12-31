@@ -258,7 +258,13 @@ export type AccountAdminChangeKind =
   | "SsoProviderRemoved"
   | "SsoDomainAdded"
   | "SsoDomainVerified"
-  | "SsoDomainRemoved";
+  | "SsoDomainRemoved"
+  | "DirectoryTokenIssued"
+  | "DirectoryTokenRevoked"
+  | "DirectorySettingsChanged"
+  | "DirectoryMemberProvisioned"
+  | "DirectoryMemberDeprovisioned"
+  | "DirectoryWorkspaceProvisioned";
 
 export type AccountAuditArea = "all" | "account" | "security" | "roles";
 

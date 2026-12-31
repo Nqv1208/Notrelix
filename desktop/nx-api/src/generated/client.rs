@@ -3443,6 +3443,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "workspaceIds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_ids: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -33930,6 +33947,79 @@ pub mod types {
             ) -> Self {
                 Self {
                     required: Ok(value.required),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            workspace_ids: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn default() -> Self {
+                Self {
+                    role: Ok(Default::default()),
+                    workspace_ids: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+            pub fn workspace_ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_ids = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_ids: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    role: value.role?,
+                    workspace_ids: value.workspace_ids?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> Self {
+                Self {
+                    role: Ok(value.role),
+                    workspace_ids: Ok(value.workspace_ids),
                 }
             }
         }
@@ -124096,6 +124186,57 @@ let response = client.accounts_set_mfa_policy()
     pub fn accounts_set_mfa_policy(&self) -> builder::AccountsSetMfaPolicy<'_> {
         builder::AccountsSetMfaPolicy::new(self)
     }
+    /**Read the account's directory provisioning setup (never returns the token)
+
+Sends a `GET` request to `/api/v1/accounts/security-policy/scim`
+
+```ignore
+let response = client.accounts_get_scim()
+    .send()
+    .await;
+```*/
+    pub fn accounts_get_scim(&self) -> builder::AccountsGetScim<'_> {
+        builder::AccountsGetScim::new(self)
+    }
+    /**Turn directory provisioning on, or rotate its token; the token is returned once
+
+Sends a `POST` request to `/api/v1/accounts/security-policy/scim/token`
+
+```ignore
+let response = client.accounts_issue_scim_token()
+    .send()
+    .await;
+```*/
+    pub fn accounts_issue_scim_token(&self) -> builder::AccountsIssueScimToken<'_> {
+        builder::AccountsIssueScimToken::new(self)
+    }
+    /**Revoke the directory token
+
+Sends a `DELETE` request to `/api/v1/accounts/security-policy/scim/token`
+
+```ignore
+let response = client.accounts_revoke_scim_token()
+    .send()
+    .await;
+```*/
+    pub fn accounts_revoke_scim_token(&self) -> builder::AccountsRevokeScimToken<'_> {
+        builder::AccountsRevokeScimToken::new(self)
+    }
+    /**Choose the workspaces and role of provisioned people
+
+Sends a `PUT` request to `/api/v1/accounts/security-policy/scim/workspaces`
+
+```ignore
+let response = client.accounts_set_scim_workspaces()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_scim_workspaces(
+        &self,
+    ) -> builder::AccountsSetScimWorkspaces<'_> {
+        builder::AccountsSetScimWorkspaces::new(self)
+    }
     /**Read the account's single sign-on setup (Owner only; never returns the client secret)
 
 Sends a `GET` request to `/api/v1/accounts/security-policy/sso`
@@ -138702,6 +138843,215 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_set_mfa_policy",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_get_scim`]
+
+[`Client::accounts_get_scim`]: super::Client::accounts_get_scim*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsGetScim<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsGetScim<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/security-policy/scim`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_get_scim",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_issue_scim_token`]
+
+[`Client::accounts_issue_scim_token`]: super::Client::accounts_issue_scim_token*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsIssueScimToken<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsIssueScimToken<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/security-policy/scim/token`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/token", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.post(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_issue_scim_token",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_revoke_scim_token`]
+
+[`Client::accounts_revoke_scim_token`]: super::Client::accounts_revoke_scim_token*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsRevokeScimToken<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsRevokeScimToken<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `DELETE` request to `/api/v1/accounts/security-policy/scim/token`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/token", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_revoke_scim_token",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_scim_workspaces`]
+
+[`Client::accounts_set_scim_workspaces`]: super::Client::accounts_set_scim_workspaces*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetScimWorkspaces<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetScimWorkspaces<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/security-policy/scim/workspaces`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/workspaces", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_scim_workspaces",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

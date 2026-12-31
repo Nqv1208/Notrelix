@@ -595,6 +595,102 @@
         ]
       }
     },
+    "/api/v1/accounts/security-policy/scim": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Read the account's directory provisioning setup (never returns the token)",
+        "operationId": "Accounts.GetScim",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/security-policy/scim/token": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Turn directory provisioning on, or rotate its token; the token is returned once",
+        "operationId": "Accounts.IssueScimToken",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Revoke the directory token",
+        "operationId": "Accounts.RevokeScimToken",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/security-policy/scim/workspaces": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Choose the workspaces and role of provisioned people",
+        "operationId": "Accounts.SetScimWorkspaces",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/members": {
       "get": {
         "tags": [
@@ -47215,6 +47311,24 @@
         "properties": {
           "required": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest": {
+        "type": "object",
+        "properties": {
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
