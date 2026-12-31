@@ -54,6 +54,18 @@ public sealed class BillingUsageReader : IBillingUsageReader
         return rows.SingleOrDefault() ?? throw NotReturned();
     }
 
+    public async Task<decimal> GetCapacityUsedAsync(
+        Guid accountId, Guid? workspaceId, string capabilityCode, CancellationToken cancellationToken)
+    {
+        var rows = await _context.Database
+            .SqlQuery<decimal?>($"SELECT ops.billing_capacity_used({accountId}, {workspaceId}, {capabilityCode}) AS \"Value\"")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault() ?? throw NotReturned();
+    }
+
+    public Task LockCapacityAdmissionAsync(Guid accountId, CancellationToken cancellationToken) =>
+        LockAdmissionAsync("capacity", accountId, cancellationToken);
+
     // No answer means the caller may not ask. Reading that as "nothing is used" would admit everything.
     private static InvalidOperationException NotReturned() =>
         new("The usage of the account was not returned: the caller holds neither the workspace nor the account.");

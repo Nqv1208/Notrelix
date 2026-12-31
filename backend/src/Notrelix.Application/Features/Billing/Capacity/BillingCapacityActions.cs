@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Billing.Abstractions;
+using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Public;
 using Notrelix.Application.Features.Billing.Public.Capacity;
 using Notrelix.Application.Features.Billing.Public.Facts;
@@ -9,10 +10,12 @@ using Notrelix.Domain.Billing.Usage;
 namespace Notrelix.Application.Features.Billing.Capacity;
 
 /// <summary>
-/// Billing-owned hard-capacity action. The WorkspaceFeatureUsage row owns the
-/// capacity invariant (optimistic concurrency on the aggregate version makes
-/// the last-slot race safe); the ledger records every consume/release effect
-/// and provides the global LogicalOperationId dedup identity. Read/execute
+/// Billing-owned hard-capacity action. The plan's limit holds for the account:
+/// a consume takes the account's capacity lock and counts the ledger of all its
+/// workspaces. The WorkspaceFeatureUsage row counts one workspace and caps it
+/// (a grant for one workspace applies there); the ledger records every
+/// consume/release effect and provides the global LogicalOperationId dedup
+/// identity. Read/execute
 /// must run inside the caller's request transaction (the data session) so the
 /// capacity effect commits atomically with the quota-bearing resource mutation.
 /// </summary>
@@ -21,12 +24,19 @@ public sealed class BillingCapacityActions : IBillingCapacityActions
     private readonly IBillingDbContext _context;
     private readonly IBillingCapabilityFacts _capabilityFacts;
 
+    private readonly IBillingUsageReader _usage;
+    private readonly BillingLimitResolver _limits;
+
     public BillingCapacityActions(
         IBillingDbContext context,
-        IBillingCapabilityFacts capabilityFacts)
+        IBillingCapabilityFacts capabilityFacts,
+        IBillingUsageReader usage,
+        BillingLimitResolver limits)
     {
         _context = context;
         _capabilityFacts = capabilityFacts;
+        _usage = usage;
+        _limits = limits;
     }
 
     public async Task<ConsumeCapacityResult> ConsumeAsync(
@@ -52,6 +62,9 @@ public sealed class BillingCapacityActions : IBillingCapacityActions
             throw new CapacityOperationConflictException(op.LogicalOperationId);
         }
 
+        // The count and the slot share one transaction: take the account's lock first.
+        await _usage.LockCapacityAdmissionAsync(op.AccountId, cancellationToken);
+
         var usage = await LoadOrCreateUsageAsync(op, cancellationToken);
 
         try
@@ -68,6 +81,8 @@ public sealed class BillingCapacityActions : IBillingCapacityActions
                 BillingRefusalReasons.Details(usage.HardLimit > 0 ? BillingRefusal.LimitReached : BillingRefusal.NotIncluded));
         }
 
+        await EnsureAccountHasRoomAsync(op, usage.HardLimit, cancellationToken);
+
         _context.FeatureUsageLedger.Add(FeatureUsageLedger.Create(
             op.AccountId,
             op.WorkspaceId,
@@ -80,6 +95,29 @@ public sealed class BillingCapacityActions : IBillingCapacityActions
             logicalOperationId: op.LogicalOperationId));
 
         return new ConsumeCapacityResult(AlreadyConsumed: false, Remaining: RemainingOf(usage));
+    }
+
+    /// <summary>
+    /// The account's own limit (its grant, or its plan) counts every workspace. Only a workspace granted more than that may
+    /// go past it, up to its grant; a grant at or below it caps the workspace and adds nothing to the account.
+    /// </summary>
+    private async Task EnsureAccountHasRoomAsync(
+        BillingCapacityOperationIdentity op, decimal? workspaceLimit, CancellationToken cancellationToken)
+    {
+        var account = await _limits.ResolveAsync(op.AccountId, Guid.Empty, op.CapabilityCode, cancellationToken);
+        var limit = account.IsIncluded ? account.Max : account.Max ?? 0;
+        if (limit is null || workspaceLimit is null || workspaceLimit > limit)
+            return;
+
+        var used = await _usage.GetCapacityUsedAsync(
+            op.AccountId, op.WorkspaceId, NormalizeCode(op.CapabilityCode), cancellationToken);
+        if (used + op.Amount <= limit)
+            return;
+
+        throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
+            BillingRuleCodes.Billing_Usage_FeatureLimitExceeded,
+            $"Feature usage limit exceeded for '{NormalizeCode(op.CapabilityCode)}'. Limit: {limit}, Requested total: {used + op.Amount}.",
+            BillingRefusalReasons.Details(limit > 0 ? BillingRefusal.LimitReached : BillingRefusal.NotIncluded));
     }
 
     public async Task<ReleaseCapacityResult> ReleaseAsync(

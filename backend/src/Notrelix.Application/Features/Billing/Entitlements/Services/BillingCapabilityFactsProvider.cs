@@ -61,8 +61,9 @@ public sealed class BillingCapabilityFactsProvider : IBillingCapabilityFacts
 
     /// <summary>
     /// Used authority per capability. Automation rules are metered by the usage
-    /// ledger (every state, summed across the account's workspaces so the limit is
-    /// account-wide); seats and storage are counted live across the account.
+    /// ledger, summed across the account's workspaces that are not deleted (the
+    /// caller's row visibility would stop at its own); seats and storage are
+    /// counted live across the account.
     /// Storage is reported in whole GB, rounded up.
     /// </summary>
     private async Task<int> UsedAsync(
@@ -82,6 +83,9 @@ public sealed class BillingCapabilityFactsProvider : IBillingCapabilityFacts
             case BillingCapabilityCode.StorageGb:
                 var bytes = await _usageReader.GetStorageBytesAsync(accountId, asker, cancellationToken);
                 return (int)Math.Ceiling(bytes / (double)BytesPerGb);
+            case BillingCapabilityCode.AutomationRule:
+                return (int)await _usageReader.GetCapacityUsedAsync(
+                    accountId, asker, BillingCapabilityCode.AutomationRule, cancellationToken);
             default:
                 var ledger = await _context.FeatureUsageLedger
                     .Where(f => f.AccountId == accountId && f.FeatureCode == capabilityCode)
