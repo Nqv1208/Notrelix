@@ -6079,6 +6079,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import the repository's issues into its board; an issue that already has an item is skipped */
+        post: operations["Integrations.Repositories.Import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
         parameters: {
             query?: never;
@@ -15250,6 +15267,12 @@ export interface components {
             /** Format: uuid */
             boardId?: string | null;
             syncStoppedReason?: string | null;
+            importing?: boolean;
+            /** Format: int32 */
+            importedCount?: number;
+            importError?: string | null;
+            /** Format: date-time */
+            importFinishedAt?: string | null;
         };
         "Notrelix.Application.Features.Operators.Audit.OperatorAuditEntryDto": {
             /** Format: uuid */
@@ -32631,6 +32654,29 @@ export interface operations {
                 "application/json": components["schemas"]["Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.SetRepositorySyncRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Repositories.Import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                repositoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

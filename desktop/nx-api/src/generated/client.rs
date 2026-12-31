@@ -18035,6 +18035,25 @@ pub mod types {
         pub events: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "importError",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub import_error: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "importFinishedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub import_finished_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "importedCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub imported_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub importing: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub listening: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -98669,6 +98688,22 @@ pub mod types {
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
+            import_error: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            import_finished_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            imported_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            importing: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             listening: ::std::result::Result<
                 ::std::option::Option<bool>,
                 ::std::string::String,
@@ -98691,6 +98726,10 @@ pub mod types {
                     created_at: Ok(Default::default()),
                     events: Ok(Default::default()),
                     id: Ok(Default::default()),
+                    import_error: Ok(Default::default()),
+                    import_finished_at: Ok(Default::default()),
+                    imported_count: Ok(Default::default()),
+                    importing: Ok(Default::default()),
                     listening: Ok(Default::default()),
                     repository: Ok(Default::default()),
                     sync_stopped_reason: Ok(Default::default()),
@@ -98760,6 +98799,60 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for id: {e}"));
                 self
             }
+            pub fn import_error<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.import_error = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for import_error: {e}")
+                    });
+                self
+            }
+            pub fn import_finished_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.import_finished_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for import_finished_at: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn imported_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.imported_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for imported_count: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn importing<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.importing = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for importing: {e}")
+                    });
+                self
+            }
             pub fn listening<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<bool>>,
@@ -98813,6 +98906,10 @@ pub mod types {
                     created_at: value.created_at?,
                     events: value.events?,
                     id: value.id?,
+                    import_error: value.import_error?,
+                    import_finished_at: value.import_finished_at?,
+                    imported_count: value.imported_count?,
+                    importing: value.importing?,
                     listening: value.listening?,
                     repository: value.repository?,
                     sync_stopped_reason: value.sync_stopped_reason?,
@@ -98831,6 +98928,10 @@ pub mod types {
                     created_at: Ok(value.created_at),
                     events: Ok(value.events),
                     id: Ok(value.id),
+                    import_error: Ok(value.import_error),
+                    import_finished_at: Ok(value.import_finished_at),
+                    imported_count: Ok(value.imported_count),
+                    importing: Ok(value.importing),
                     listening: Ok(value.listening),
                     repository: Ok(value.repository),
                     sync_stopped_reason: Ok(value.sync_stopped_reason),
@@ -135397,6 +135498,22 @@ let response = client.integrations_repositories_unlink()
         &self,
     ) -> builder::IntegrationsRepositoriesUnlink<'_> {
         builder::IntegrationsRepositoriesUnlink::new(self)
+    }
+    /**Import the repository's issues into its board; an issue that already has an item is skipped
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/import`
+
+```ignore
+let response = client.integrations_repositories_import()
+    .workspace_id(workspace_id)
+    .repository_id(repository_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_import(
+        &self,
+    ) -> builder::IntegrationsRepositoriesImport<'_> {
+        builder::IntegrationsRepositoriesImport::new(self)
     }
     /**Choose the board that mirrors the repository's issues, or turn issue sync off
 
@@ -195010,6 +195127,94 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_import`]
+
+[`Client::integrations_repositories_import`]: super::Client::integrations_repositories_import*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesImport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        repository_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsRepositoriesImport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                repository_id: Err("repository_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn repository_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.repository_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for repository_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/import`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, repository_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let repository_id = repository_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories/{}/import", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                repository_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_import",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

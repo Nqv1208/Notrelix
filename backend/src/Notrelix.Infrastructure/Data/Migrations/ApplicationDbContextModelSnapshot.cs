@@ -7929,6 +7929,23 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
 
+                    b.Property<string>("ImportError")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("import_error");
+
+                    b.Property<DateTimeOffset?>("ImportFinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("import_finished_at");
+
+                    b.Property<int?>("ImportPage")
+                        .HasColumnType("integer")
+                        .HasColumnName("import_page");
+
+                    b.Property<int>("ImportedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("imported_count");
+
                     b.Property<long>("ProviderHookId")
                         .HasColumnType("bigint")
                         .HasColumnName("provider_hook_id");
