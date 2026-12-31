@@ -19,4 +19,6 @@ public sealed record AutomationTriggerContext(
     Guid? ItemId = null,
     Guid? GroupId = null,
     Guid? FromGroupId = null,
-    Guid? ScheduledOccurrenceId = null);
+    Guid? ScheduledOccurrenceId = null,
+    Guid? RepositoryId = null,
+    string? ProviderEvent = null);

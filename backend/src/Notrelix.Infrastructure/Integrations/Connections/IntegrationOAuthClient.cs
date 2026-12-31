@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
 using Notrelix.Application.Features.Integrations.Abstractions;
@@ -84,6 +85,8 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
         {
             Content = new FormUrlEncodedContent(form),
         };
+        // GitHub answers form-encoded unless asked for JSON.
+        request.Headers.TryAddWithoutValidation("Accept", "application/json");
 
         try
         {
@@ -115,7 +118,14 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
             var scopes = root.TryGetProperty("scope", out var scope) && scope.GetString() is { } granted
                 ? granted.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
                 : options.Scopes;
-            var (account, accountName) = provider == IntegrationProvider.Slack ? SlackTeam(root) : GoogleAccount(root);
+            var (account, accountName) = provider switch
+            {
+                IntegrationProvider.Slack => SlackTeam(root),
+                IntegrationProvider.Github => await GitHubAccountAsync(options, access, cancellationToken),
+                _ => GoogleAccount(root),
+            };
+            // A GitHub grant that cannot name its account cannot be told apart from another one, so it is not taken.
+            if (provider == IntegrationProvider.Github && account is null) return null;
             return new IntegrationOAuthTokens(access, refresh, account, scopes, accountName, ExpiresIn(root));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
@@ -217,6 +227,20 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
         {
             return null;
         }
+    }
+
+    private async Task<(string? Id, string? Name)> GitHubAccountAsync(
+        IntegrationProviderOptions options, string accessToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, options.ApiEndpoint.TrimEnd('/') + "/user");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.TryAddWithoutValidation("User-Agent", "Notrelix");
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode) return (null, null);
+        using var user = await ParseOrNullAsync(response, cancellationToken);
+        return user is { RootElement: var root } && root.TryGetProperty("id", out var id) && id.TryGetInt64(out var value)
+            ? (value.ToString(CultureInfo.InvariantCulture), root.TryGetProperty("login", out var login) ? login.GetString() : null)
+            : (null, null);
     }
 
     private static (string? Id, string? Name) SlackTeam(JsonElement root)

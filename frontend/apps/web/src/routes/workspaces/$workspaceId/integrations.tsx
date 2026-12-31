@@ -17,6 +17,7 @@ import {
   IntegrationDisconnectDialog,
   IntegrationRegenerateDialog,
   IntegrationSecretDialog,
+  RepositorySection,
   FeatureUnavailableSurface,
   IntegrationsListSurface,
   WorkspaceSetupFrame,
@@ -535,6 +536,31 @@ function AvailableIntegrationsPage() {
     },
   });
 
+  const isGitHub = connection?.provider === "github";
+  const repositories = useQuery({
+    queryKey: integrationsKeys.repositories(workspaceId),
+    queryFn: () => api.listRepositories(workspaceId),
+    enabled: isGitHub && canManage,
+    retry: false,
+  });
+  const reloadRepositories = () =>
+    queryClient.invalidateQueries({
+      queryKey: integrationsKeys.repositories(workspaceId),
+    });
+  const linkRepository = useMutation({
+    mutationFn: (repository: string) =>
+      api.linkRepository(workspaceId, {
+        connectionId: itemKey ?? "",
+        repository,
+      }),
+    onSuccess: reloadRepositories,
+  });
+  const unlinkRepository = useMutation({
+    mutationFn: (id: string) => api.unlinkRepository(workspaceId, id),
+    onSuccess: reloadRepositories,
+    onError: () => toast.error(copy.repositories.failed),
+  });
+
   const body = itemKey ? (
     <IntegrationDetailSurface
       copy={copy}
@@ -563,6 +589,36 @@ function AvailableIntegrationsPage() {
         : {})}
       onReloadDeliveries={() => void log.refetch()}
       onMoreDeliveries={() => void log.fetchNextPage()}
+      {...(isGitHub && canManage
+        ? {
+            calendar: (
+              <RepositorySection
+                copy={copy}
+                state={
+                  repositories.data
+                    ? {
+                        status: "ready",
+                        rows: repositories.data.filter(
+                          (row) => row.connectionId === itemKey,
+                        ),
+                      }
+                    : {
+                        status: repositories.isError ? "error" : "loading",
+                      }
+                }
+                busy={linkRepository.isPending || unlinkRepository.isPending}
+                onLink={(repository) =>
+                  linkRepository.mutateAsync(repository).then(
+                    () => true,
+                    () => false,
+                  )
+                }
+                onUnlink={(id) => unlinkRepository.mutate(id)}
+                onReload={() => void repositories.refetch()}
+              />
+            ),
+          }
+        : {})}
       {...(isCalendar && canManage && (!needsPermission || bound)
         ? {
             calendar: (

@@ -101,6 +101,10 @@ public static class IntegrationsRegistration
         {
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        services.AddScoped<IRepositoryWebhookBinding, Notrelix.Infrastructure.Integrations.GitHub.RepositoryWebhookBinding>();
+        services.AddScoped<IRepositoryWebhookSecrets, Notrelix.Infrastructure.Integrations.GitHub.RepositoryWebhookSecrets>();
+        services.AddHttpClient<IGitHubClient, Notrelix.Infrastructure.Integrations.GitHub.GitHubClient>(client =>
+            client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<ICalendarProviderClient, Notrelix.Infrastructure.Integrations.Calendar.GoogleCalendarProviderClient>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(20);

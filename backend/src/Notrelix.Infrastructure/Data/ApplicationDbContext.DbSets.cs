@@ -204,6 +204,7 @@ public partial class ApplicationDbContext
 
     // Calendar / Integration
     public DbSet<CalendarIntegration> CalendarIntegrations => Set<CalendarIntegration>();
+    public DbSet<Notrelix.Domain.Integrations.Repositories.RepositoryLink> RepositoryLinks => Set<Notrelix.Domain.Integrations.Repositories.RepositoryLink>();
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<CalendarEventLink> CalendarEventLinks => Set<CalendarEventLink>();
     public DbSet<IntegrationConnection> IntegrationConnections => Set<IntegrationConnection>();

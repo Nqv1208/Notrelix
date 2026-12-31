@@ -8921,6 +8921,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+        #[serde(
+            rename = "connectionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+        pub fn builder() -> builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsWorkManagementBoardFieldsAddFieldOptionRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -17977,6 +17994,34 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesListConnectionDeliveryLogOutboundDeliveryLogEntryDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesListConnectionDeliveryLogOutboundDeliveryLogEntryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+        #[serde(
+            rename = "connectionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub events: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub listening: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
             Default::default()
         }
     }
@@ -57798,6 +57843,79 @@ pub mod types {
                     ),
                     theme: Ok(value.theme),
                     timezone: Ok(value.timezone),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            connection_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            repository: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            fn default() -> Self {
+                Self {
+                    connection_id: Ok(Default::default()),
+                    repository: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            pub fn connection_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.connection_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for connection_id: {e}")
+                    });
+                self
+            }
+            pub fn repository<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for repository: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        >
+        for super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    connection_id: value.connection_id?,
+                    repository: value.repository?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        >
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            fn from(
+                value: super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> Self {
+                Self {
+                    connection_id: Ok(value.connection_id),
+                    repository: Ok(value.repository),
                 }
             }
         }
@@ -98453,6 +98571,156 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            connection_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            events: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            listening: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            repository: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            fn default() -> Self {
+                Self {
+                    connection_id: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    events: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    listening: Ok(Default::default()),
+                    repository: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            pub fn connection_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.connection_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for connection_id: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn events<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.events = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for events: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn listening<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.listening = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for listening: {e}")
+                    });
+                self
+            }
+            pub fn repository<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for repository: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    connection_id: value.connection_id?,
+                    created_at: value.created_at?,
+                    events: value.events?,
+                    id: value.id?,
+                    listening: value.listening?,
+                    repository: value.repository?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+        > for NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            ) -> Self {
+                Self {
+                    connection_id: Ok(value.connection_id),
+                    created_at: Ok(value.created_at),
+                    events: Ok(value.events),
+                    id: Ok(value.id),
+                    listening: Ok(value.listening),
+                    repository: Ok(value.repository),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesOperatorsAuditOperatorAuditEntryDto {
             account_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
@@ -130215,6 +130483,21 @@ let response = client.integrations_calendar_handle_webhook()
     ) -> builder::IntegrationsCalendarHandleWebhook<'_> {
         builder::IntegrationsCalendarHandleWebhook::new(self)
     }
+    /**Signed GitHub webhook intake
+
+Sends a `POST` request to `/api/v1/integrations/github/webhooks/{webhookPath}`
+
+```ignore
+let response = client.integrations_repositories_handle_webhook()
+    .webhook_path(webhook_path)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_handle_webhook(
+        &self,
+    ) -> builder::IntegrationsRepositoriesHandleWebhook<'_> {
+        builder::IntegrationsRepositoriesHandleWebhook::new(self)
+    }
     /**Where the provider sends the member back; redirects to the app with the outcome
 
 Sends a `GET` request to `/api/v1/integrations/{provider}/callback`
@@ -134950,6 +135233,53 @@ let response = client.integrations_connections_list()
         &self,
     ) -> builder::IntegrationsConnectionsList<'_> {
         builder::IntegrationsConnectionsList::new(self)
+    }
+    /**The GitHub repositories the workspace listens to, with the event types each delivers
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+
+```ignore
+let response = client.integrations_repositories_list()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_list(
+        &self,
+    ) -> builder::IntegrationsRepositoriesList<'_> {
+        builder::IntegrationsRepositoriesList::new(self)
+    }
+    /**Listen to a repository of the connected GitHub account and register its webhook
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+
+```ignore
+let response = client.integrations_repositories_link()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_link(
+        &self,
+    ) -> builder::IntegrationsRepositoriesLink<'_> {
+        builder::IntegrationsRepositoriesLink::new(self)
+    }
+    /**Stop listening to a repository
+
+Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}`
+
+```ignore
+let response = client.integrations_repositories_unlink()
+    .workspace_id(workspace_id)
+    .repository_id(repository_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_unlink(
+        &self,
+    ) -> builder::IntegrationsRepositoriesUnlink<'_> {
+        builder::IntegrationsRepositoriesUnlink::new(self)
     }
     /**Connect an outgoing webhook; the generated signing secret is returned once
 
@@ -166502,6 +166832,72 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::integrations_repositories_handle_webhook`]
+
+[`Client::integrations_repositories_handle_webhook`]: super::Client::integrations_repositories_handle_webhook*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesHandleWebhook<'a> {
+        client: &'a super::Client,
+        webhook_path: Result<::std::string::String, String>,
+    }
+    impl<'a> IntegrationsRepositoriesHandleWebhook<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                webhook_path: Err("webhook_path was not initialized".to_string()),
+            }
+        }
+        pub fn webhook_path<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.webhook_path = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for webhook_path failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/integrations/github/webhooks/{webhookPath}`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, webhook_path } = self;
+            let webhook_path = webhook_path.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/integrations/github/webhooks/{}", client.baseurl,
+                encode_path(& webhook_path.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_handle_webhook",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::integrations_connections_callback`]
 
 [`Client::integrations_connections_callback`]: super::Client::integrations_connections_callback*/
@@ -194218,6 +194614,268 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_list`]
+
+[`Client::integrations_repositories_list`]: super::Client::integrations_repositories_list*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsRepositoriesList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_link`]
+
+[`Client::integrations_repositories_link`]: super::Client::integrations_repositories_link*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesLink<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsRepositoriesLink<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_link",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_unlink`]
+
+[`Client::integrations_repositories_unlink`]: super::Client::integrations_repositories_unlink*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesUnlink<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        repository_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsRepositoriesUnlink<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                repository_id: Err("repository_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn repository_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.repository_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for repository_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, workspace_id, repository_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let repository_id = repository_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& repository_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_unlink",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

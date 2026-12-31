@@ -1,3 +1,4 @@
+using Notrelix.Domain.Automation.RulesEngine;
 using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Automation.Abstractions;
@@ -559,6 +560,10 @@ public sealed class N8nAutomationRuleEvaluator
     private static bool PassesTriggerFilter(AutomationRule rule, AutomationTriggerContext trigger)
     {
         var configuration = rule.Configuration.Trigger.Configuration;
+        // UC-AUT-B08: fails closed; only the chosen event of the chosen repository matches.
+        if (trigger.TriggerType == ProviderEventTrigger.Type)
+            return ProviderEventTrigger.TryParse(configuration, out var repositoryId, out var eventKind)
+                && repositoryId == trigger.RepositoryId && eventKind == trigger.ProviderEvent;
         if (string.IsNullOrWhiteSpace(configuration)) return true;
         try
         {

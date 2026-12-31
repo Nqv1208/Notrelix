@@ -494,6 +494,15 @@ export const workspaceRulesEn = {
     triggers: {
       ItemCreated: "An item is created on any board",
       ItemAssigned: "A person is assigned to an item on any board",
+      ProviderEvent: "Something happens in a linked GitHub repository",
+    },
+    providerEvent: "GitHub {{repository}}: {{event}}",
+    providerEvents: {
+      "issue.opened": "an issue is opened",
+      "issue.edited": "an issue is edited",
+      "issue.closed": "an issue is closed",
+      "issue.reopened": "an issue is reopened",
+      "comment.created": "a comment is added to an issue",
     },
     actionWebhook: "call the n8n webhook “{{path}}”",
     actionSlack: "post a Slack message to {{channel}}",
@@ -1014,6 +1023,15 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     triggers: {
       ItemCreated: "Một việc được tạo ở bất kỳ bảng nào",
       ItemAssigned: "Một người được giao một việc ở bất kỳ bảng nào",
+      ProviderEvent: "Có sự kiện ở một kho GitHub đã liên kết",
+    },
+    providerEvent: "GitHub {{repository}}: {{event}}",
+    providerEvents: {
+      "issue.opened": "một issue được mở",
+      "issue.edited": "một issue được sửa",
+      "issue.closed": "một issue được đóng",
+      "issue.reopened": "một issue được mở lại",
+      "comment.created": "một bình luận được thêm vào issue",
     },
     actionWebhook: "gọi webhook n8n “{{path}}”",
     actionSlack: "gửi tin nhắn Slack tới {{channel}}",

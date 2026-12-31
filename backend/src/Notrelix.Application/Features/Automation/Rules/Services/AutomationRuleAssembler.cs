@@ -26,10 +26,14 @@ public static class AutomationRuleAssembler
             throw Invalid("A rule needs at least one action.");
 
         var isSchedule = string.Equals(triggerEvent, "ScheduleTrigger", StringComparison.OrdinalIgnoreCase);
+        var isProvider = string.Equals(triggerEvent, ProviderEventTrigger.Type, StringComparison.OrdinalIgnoreCase);
+        // UC-AUT-B08: a provider event has no board item, so the rule is a workspace rule with integration actions.
+        if (isProvider && boardId is not null)
+            throw Invalid("A provider event rule belongs to the workspace, not to a board.");
         // A rule without a board keeps the single configuration both its trigger and action read, except a schedule,
         // whose trigger configuration is always its own.
         var trigger = AutomationTriggerDefinition.Create(
-            triggerEvent, boardId is null && !isSchedule ? actions[0].Configuration : triggerConfiguration);
+            triggerEvent, boardId is null && !isSchedule && !isProvider ? actions[0].Configuration : triggerConfiguration);
         // AIREQ024: a trigger nothing fires yet is refused here, never saved to wait forever.
         if (!AutomationTriggerKinds.HasConsumer(trigger.Type))
             throw new DomainBusinessRuleException(
@@ -68,6 +72,9 @@ public static class AutomationRuleAssembler
             if (!string.IsNullOrWhiteSpace(conditions))
                 throw Invalid("A scheduled rule cannot have conditions; conditions read an item.");
         }
+
+        if (isProvider && definitions.Any(d => AutomationActionConfigs.ActsOnItem(d.Type)))
+            throw Invalid("A provider event rule can only send webhooks or Slack messages; item actions need an item.");
 
         AutomationConditionDefinition? condition = null;
         if (!string.IsNullOrWhiteSpace(conditions))

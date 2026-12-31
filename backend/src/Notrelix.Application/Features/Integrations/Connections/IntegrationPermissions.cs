@@ -14,6 +14,7 @@ public static class IntegrationPermissions
     public const string ListCalendars = "list-calendars";
     public const string ReadEvents = "read-events";
     public const string SendMessages = "send-messages";
+    public const string WriteIssues = "write-issues";
 
     private const string Google = "https://www.googleapis.com/auth/";
 
@@ -25,6 +26,7 @@ public static class IntegrationPermissions
         (IntegrationProvider.Google, ReadEvents,
             [Google + "calendar.events", Google + "calendar.events.readonly", Google + "calendar.readonly", Google + "calendar"]),
         (IntegrationProvider.Slack, SendMessages, ["chat:write"]),
+        (IntegrationProvider.Github, WriteIssues, ["repo"]),
     ];
 
     /// <summary>The permissions of the provider that none of the granted scopes gives.</summary>
