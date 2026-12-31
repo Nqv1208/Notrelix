@@ -5,6 +5,7 @@ using Notrelix.Application.Features.Accounts.Operator;
 using Notrelix.Application.Features.Analytics.Operator;
 using Notrelix.Application.Features.Automation.Operator;
 using Notrelix.Application.Features.Billing.Operator;
+using Notrelix.Application.Features.Billing.Usage;
 using Notrelix.Application.Features.Identity.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
@@ -92,6 +93,18 @@ public static class OperatorEndpointMappings
             .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
             .WithName("Operator.Billing.Invoices.Credit").WithSummary("Credit part or all of a paid invoice to the customer's balance")
             .Produces<OperatorInvoiceDto>();
+
+        group.MapOperatorPost("/accounts/{accountId:guid}/billing/usage/repair", async (Guid accountId, OperatorRepairUsageRequest request, OperatorUsageService usage, CancellationToken ct) =>
+                Results.Ok(await usage.RepairAsync(accountId, request.Reason, ct)))
+            .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
+            .WithName("Operator.Billing.Usage.Repair").WithSummary("Recompute an account's usage totals from the ledger and its rule capacity from its rules")
+            .Produces<IReadOnlyList<UsageDifference>>();
+
+        group.MapOperatorPost("/accounts/{accountId:guid}/billing/usage/corrections", async (Guid accountId, OperatorCorrectUsageRequest request, OperatorUsageService usage, CancellationToken ct) =>
+                Results.Ok(await usage.CorrectAsync(accountId, request.ExecutionId, request.Quantity, request.Reason, request.OperationId, ct)))
+            .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
+            .WithName("Operator.Billing.Usage.Correct").WithSummary("Correct one counted automation run by appending a compensating row")
+            .Produces<UsageCorrection>();
 
         group.MapOperatorPost("/accounts/{accountId:guid}/billing/terminate", async (Guid accountId, OperatorReasonRequest request, OperatorAccountBillingService billing, CancellationToken ct) =>
                 Results.Ok(await billing.TerminateSubscriptionAsync(accountId, request.Reason, request.ExpectedVersion, ct)))
