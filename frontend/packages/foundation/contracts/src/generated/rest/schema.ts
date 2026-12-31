@@ -13210,6 +13210,16 @@ export interface components {
             /** Format: int32 */
             remaining?: number | null;
         };
+        "Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileBody": {
+            company?: string | null;
+            taxId?: string | null;
+            addressLine?: string | null;
+            city?: string | null;
+            country?: string | null;
+            billingEmail?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileDto": {
             profile?: components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileFields"];
             /** Format: int64 */
@@ -13223,16 +13233,6 @@ export interface components {
             city?: string | null;
             country?: string | null;
             billingEmail?: string | null;
-        };
-        "Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody": {
-            company?: string | null;
-            taxId?: string | null;
-            addressLine?: string | null;
-            city?: string | null;
-            country?: string | null;
-            billingEmail?: string | null;
-            /** Format: int64 */
-            expectedVersion?: number;
         };
         "Notrelix.Application.Features.Billing.Invoices.Commands.PayInvoice.PayInvoiceBody": {
             /** Format: uuid */
@@ -20722,7 +20722,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody"];
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileBody"];
             };
         };
         responses: {

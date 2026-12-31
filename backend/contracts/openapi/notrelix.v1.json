@@ -6943,7 +6943,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody"
+                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileBody"
               }
             }
           },
@@ -54842,6 +54842,40 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileBody": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxId": {
+            "type": "string",
+            "nullable": true
+          },
+          "addressLine": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "billingEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.InvoiceProfiles.InvoiceProfileDto": {
         "type": "object",
         "properties": {
@@ -54884,40 +54918,6 @@
           "billingEmail": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Notrelix.Application.Features.Billing.InvoiceProfiles.SaveInvoiceProfileBody": {
-        "type": "object",
-        "properties": {
-          "company": {
-            "type": "string",
-            "nullable": true
-          },
-          "taxId": {
-            "type": "string",
-            "nullable": true
-          },
-          "addressLine": {
-            "type": "string",
-            "nullable": true
-          },
-          "city": {
-            "type": "string",
-            "nullable": true
-          },
-          "country": {
-            "type": "string",
-            "nullable": true
-          },
-          "billingEmail": {
-            "type": "string",
-            "nullable": true
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "format": "int64"
           }
         },
         "additionalProperties": false

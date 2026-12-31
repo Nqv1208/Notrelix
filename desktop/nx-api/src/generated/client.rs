@@ -11769,6 +11769,42 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+        #[serde(
+            rename = "addressLine",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub address_line: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "billingEmail",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub billing_email: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub city: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub company: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub country: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "taxId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub tax_id: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingInvoiceProfilesInvoiceProfileDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -11818,42 +11854,6 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingInvoiceProfilesInvoiceProfileFields {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingInvoiceProfilesInvoiceProfileFields {
-            Default::default()
-        }
-    }
-    ///`NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-        #[serde(
-            rename = "addressLine",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub address_line: ::std::option::Option<::std::string::String>,
-        #[serde(
-            rename = "billingEmail",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub billing_email: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub city: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub company: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub country: ::std::option::Option<::std::string::String>,
-        #[serde(
-            rename = "expectedVersion",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub expected_version: ::std::option::Option<i64>,
-        #[serde(
-            rename = "taxId",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub tax_id: ::std::option::Option<::std::string::String>,
-    }
-    impl NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
             Default::default()
         }
     }
@@ -70616,6 +70616,176 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            address_line: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            billing_email: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            city: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            company: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            country: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            tax_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            fn default() -> Self {
+                Self {
+                    address_line: Ok(Default::default()),
+                    billing_email: Ok(Default::default()),
+                    city: Ok(Default::default()),
+                    company: Ok(Default::default()),
+                    country: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                    tax_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            pub fn address_line<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.address_line = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for address_line: {e}")
+                    });
+                self
+            }
+            pub fn billing_email<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.billing_email = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for billing_email: {e}")
+                    });
+                self
+            }
+            pub fn city<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.city = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for city: {e}")
+                    });
+                self
+            }
+            pub fn company<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.company = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for company: {e}")
+                    });
+                self
+            }
+            pub fn country<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.country = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for country: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn tax_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tax_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for tax_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
+        >
+        for super::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    address_line: value.address_line?,
+                    billing_email: value.billing_email?,
+                    city: value.city?,
+                    company: value.company?,
+                    country: value.country?,
+                    expected_version: value.expected_version?,
+                    tax_id: value.tax_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
+        >
+        for NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
+            ) -> Self {
+                Self {
+                    address_line: Ok(value.address_line),
+                    billing_email: Ok(value.billing_email),
+                    city: Ok(value.city),
+                    company: Ok(value.company),
+                    country: Ok(value.country),
+                    expected_version: Ok(value.expected_version),
+                    tax_id: Ok(value.tax_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingInvoiceProfilesInvoiceProfileDto {
             can_manage: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -70855,175 +71025,6 @@ pub mod types {
                     city: Ok(value.city),
                     company: Ok(value.company),
                     country: Ok(value.country),
-                    tax_id: Ok(value.tax_id),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-            address_line: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            billing_email: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            city: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            company: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            country: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            expected_version: ::std::result::Result<
-                ::std::option::Option<i64>,
-                ::std::string::String,
-            >,
-            tax_id: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-            fn default() -> Self {
-                Self {
-                    address_line: Ok(Default::default()),
-                    billing_email: Ok(Default::default()),
-                    city: Ok(Default::default()),
-                    company: Ok(Default::default()),
-                    country: Ok(Default::default()),
-                    expected_version: Ok(Default::default()),
-                    tax_id: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-            pub fn address_line<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.address_line = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for address_line: {e}")
-                    });
-                self
-            }
-            pub fn billing_email<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.billing_email = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for billing_email: {e}")
-                    });
-                self
-            }
-            pub fn city<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.city = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for city: {e}")
-                    });
-                self
-            }
-            pub fn company<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.company = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for company: {e}")
-                    });
-                self
-            }
-            pub fn country<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.country = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for country: {e}")
-                    });
-                self
-            }
-            pub fn expected_version<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<i64>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.expected_version = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!(
-                            "error converting supplied value for expected_version: {e}"
-                        )
-                    });
-                self
-            }
-            pub fn tax_id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.tax_id = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for tax_id: {e}")
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
-        >
-        for super::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    address_line: value.address_line?,
-                    billing_email: value.billing_email?,
-                    city: value.city?,
-                    company: value.company?,
-                    country: value.country?,
-                    expected_version: value.expected_version?,
-                    tax_id: value.tax_id?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
-        > for NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody {
-            fn from(
-                value: super::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
-            ) -> Self {
-                Self {
-                    address_line: Ok(value.address_line),
-                    billing_email: Ok(value.billing_email),
-                    city: Ok(value.city),
-                    company: Ok(value.company),
-                    country: Ok(value.country),
-                    expected_version: Ok(value.expected_version),
                     tax_id: Ok(value.tax_id),
                 }
             }
@@ -177656,7 +177657,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         body: Result<
-            types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
+            types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
             String,
         >,
     }
@@ -177682,10 +177683,10 @@ pub mod builder {
         pub fn body<V>(mut self, value: V) -> Self
         where
             V: std::convert::TryInto<
-                types::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
+                types::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
             >,
             <V as std::convert::TryInto<
-                types::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
+                types::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
             >>::Error: std::fmt::Display,
         {
             self.body = value
@@ -177693,7 +177694,7 @@ pub mod builder {
                 .map(From::from)
                 .map_err(|s| {
                     format!(
-                        "conversion to `NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody` for body failed: {}",
+                        "conversion to `NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody` for body failed: {}",
                         s
                     )
                 });
@@ -177702,8 +177703,8 @@ pub mod builder {
         pub fn body_map<F>(mut self, f: F) -> Self
         where
             F: std::ops::FnOnce(
-                types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
-            ) -> types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody,
+                types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody,
         {
             self.body = self.body.map(f);
             self
@@ -177714,7 +177715,7 @@ pub mod builder {
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
-                    types::NotrelixApplicationFeaturesBillingInvoiceProfilesSaveInvoiceProfileBody::try_from(
+                    types::NotrelixApplicationFeaturesBillingInvoiceProfilesCommandsSaveInvoiceProfileSaveInvoiceProfileBody::try_from(
                             v,
                         )
                         .map_err(|e| e.to_string())
