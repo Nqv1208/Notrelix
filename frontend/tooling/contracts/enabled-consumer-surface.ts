@@ -2596,6 +2596,24 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Documents",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCollabApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/collab.api.ts",
+    capability: "Documents.Collab.EnableLiveEditing",
+    operationId: "Documents.Collab.EnableLiveEditing",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCollabApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/collab.api.ts",
+    capability: "Documents.Collab.IssueTicket",
+    operationId: "Documents.Collab.IssueTicket",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createPageApi",
     consumerFile: "frontend/packages/product/docs/state/src/api/page.api.ts",
     capability: "Documents.Pages.GetPage",
@@ -4434,6 +4452,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Subscription.ScheduleDowngrade",
+    operationId: "Billing.Subscription.ScheduleDowngrade",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Subscription.CancelDowngrade",
+    operationId: "Billing.Subscription.CancelDowngrade",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Billing.Subscription.Cancel",
     operationId: "Billing.Subscription.Cancel",
     mutation: true,
@@ -6196,6 +6234,46 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     pathTemplate: pathTemplate as string,
     mutation: mutation as boolean,
   })),
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Read the directory provisioning setup",
+    operationId: "Accounts.GetScim",
+    mutation: false,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Issue or rotate the directory token",
+    operationId: "Accounts.IssueScimToken",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Revoke the directory token",
+    operationId: "Accounts.RevokeScimToken",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Choose the workspaces of provisioned people",
+    operationId: "Accounts.SetScimWorkspaces",
+    mutation: true,
+  },
   {
     context: "Account",
     classification: "CANONICAL_MOCKED",

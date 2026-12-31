@@ -10,6 +10,8 @@ import {
   type ContextHolder,
   type DocEditorContext,
 } from "./extensions";
+import { liveExtensions } from "../collab/live-extensions";
+import type { CollabSession } from "../collab/use-collab-session";
 
 export interface UseDocRichEditorInput {
   /** The page the editor belongs to; another page builds another editor. */
@@ -28,6 +30,10 @@ export interface UseDocRichEditorInput {
   readonly context: DocEditorContext;
   /** The editor's blocks after every change. */
   readonly onDrafts: (drafts: BlockDraft[]) => void;
+  /** The shared document to edit; its content replaces `initial`. */
+  readonly live?: CollabSession | null;
+  /** This person changed the shared document. */
+  readonly onTyping?: () => void;
 }
 
 export interface DocRichEditor {
@@ -75,20 +81,28 @@ export function useDocRichEditor(input: UseDocRichEditorInput): DocRichEditor {
   const onDraftsRef = useRef(input.onDrafts);
   onDraftsRef.current = input.onDrafts;
 
-  const extensions = useMemo(
-    () =>
-      createDocExtensions({
-        context: holder,
-        placeholder: input.placeholder,
-        emptyPlaceholder: input.emptyPlaceholder,
-      }),
-    [holder, input.placeholder, input.emptyPlaceholder],
-  );
+  const live = input.live ?? null;
+  const onTypingRef = useRef(input.onTyping);
+  onTypingRef.current = input.onTyping;
+  const extensions = useMemo(() => {
+    const options = {
+      context: holder,
+      placeholder: input.placeholder,
+      emptyPlaceholder: input.emptyPlaceholder,
+    };
+    return live
+      ? [
+          ...createDocExtensions({ ...options, live: true }),
+          ...liveExtensions(live),
+        ]
+      : createDocExtensions(options);
+  }, [holder, input.placeholder, input.emptyPlaceholder, live]);
 
   const editor = useEditor(
     {
       extensions,
-      content: input.ready ? draftsToDoc(initialRef.current) : undefined,
+      content:
+        input.ready && !live ? draftsToDoc(initialRef.current) : undefined,
       editable: input.editable,
       immediatelyRender: false,
       shouldRerenderOnTransaction: false,
@@ -105,6 +119,8 @@ export function useDocRichEditor(input: UseDocRichEditorInput): DocRichEditor {
       },
       onUpdate: ({ editor: current, transaction }) => {
         if (!transaction.docChanged) return;
+        // The meta y-tiptap puts on a change that came from the shared document.
+        if (live && !transaction.getMeta("y-sync$")) onTypingRef.current?.();
         onDraftsRef.current(docToDrafts(current.getJSON()));
       },
     },

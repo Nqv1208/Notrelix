@@ -92,6 +92,9 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
     {
         public List<PayProviderInvoice> Payments { get; } = [];
         public List<string> Documents { get; } = [];
+
+        public Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(string providerInvoiceId, CancellationToken cancellationToken) =>
+            Task.FromResult(BillingProviderResult<ProviderInvoiceState>.Success(new("open")));
         public BillingProviderResult<ProviderInvoicePayment> Payment { get; set; } = BillingProviderResult<ProviderInvoicePayment>.Success(new(null));
 
         public Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(PayProviderInvoice request, CancellationToken cancellationToken)

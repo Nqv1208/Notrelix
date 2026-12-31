@@ -4,7 +4,6 @@ import {
   BILLING_FIXTURE_COPY as copy,
   BILLING_FIXTURE_FORMATTERS as formatters,
   BILLING_FIXTURE_LINKS as links,
-  DOWNGRADE_FIXTURE,
   INVITE_EMAILS,
   INVOICES_FIXTURE,
   INVOICE_DETAIL_FIXTURE,
@@ -15,8 +14,8 @@ import {
   overviewFixture,
 } from "../../verification/workspace-billing-fixtures";
 import { BillingSeatInviteDialog } from "./billing-dialogs";
-import { BillingCompareSurface } from "./billing-compare-surface";
 import { BillingDowngradeSurface } from "./billing-downgrade-surface";
+import { BillingCompareSurface } from "./billing-compare-surface";
 import { BillingInvoicesSurface } from "./billing-invoices-surface";
 import { BillingOverviewSurface } from "./billing-overview-surface";
 import type { BillingOverviewDto } from "./billing-models";
@@ -175,12 +174,42 @@ export const Downgrade: Story = {
       <BillingDowngradeSurface
         copy={copy}
         formatters={formatters}
-        links={links}
-        state={{ status: "ready", data: DOWNGRADE_FIXTURE }}
-        saving={false}
+        back={links.overview}
+        state={{
+          status: "ready",
+          data: {
+            currentName: "Pro",
+            periodEnd: "2027-01-01T00:00:00Z",
+            option: {
+              planCode: "team",
+              planName: "Team",
+              priceAmount: 49000,
+              currency: "VND",
+            },
+          },
+        }}
+        preview={{
+          status: "ready",
+          data: {
+            planName: "Team",
+            effects: [
+              {
+                code: "AUTOMATION_RULE",
+                limit: 20,
+                used: 23,
+                items: {
+                  names: ["Nhắc hạn", "Gán người", "Đóng việc"],
+                  more: 0,
+                  hidden: 0,
+                },
+              },
+            ],
+          },
+        }}
+        change="idle"
         onConfirm={noop}
-        onCancelRequest={noop}
         onRetry={noop}
+        onRetryPreview={noop}
       />
     </Page>
   ),

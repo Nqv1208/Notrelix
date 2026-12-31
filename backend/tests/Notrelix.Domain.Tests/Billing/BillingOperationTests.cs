@@ -110,6 +110,25 @@ public class BillingOperationTests
         operation.Status.Should().Be(BillingOperationStatus.Unknown);
     }
 
+    [Theory]
+    [InlineData(BillingOperationKind.InvoicePayment)]
+    [InlineData(BillingOperationKind.SubscriptionCancel)]
+    public void AnOperationThatMovesMoneyOrTheSubscription_IsNeverGivenUp_AndIsAskedAboutAtMostHourly(BillingOperationKind kind)
+    {
+        var operation = BillingOperation.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), kind, null, null, T0, Guid.NewGuid(), Guid.NewGuid());
+        var now = T0;
+        for (var i = 0; i < BillingOperation.MaxAttempts * 6; i++)
+        {
+            operation.TryClaim(now).Should().BeTrue();
+            operation.RetryLater("billing.provider.unavailable", now);
+            (operation.LeaseUntil!.Value - now).Should().BeLessThanOrEqualTo(BillingOperation.LongestWait);
+            now = operation.LeaseUntil.Value;
+        }
+
+        operation.Status.Should().Be(BillingOperationStatus.Pending);
+    }
+
     [Fact]
     public void ASettledOperation_NeverChangesAgain()
     {

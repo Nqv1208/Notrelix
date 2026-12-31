@@ -13,7 +13,7 @@ const fieldOk = (v: unknown) =>
 
 /**
  * Rewrites an inbound awareness update in place: identity comes from the
- * ticket, only cursor and selection survive, read-only connections publish
+ * ticket, only cursor, selection and the typing flag survive, read-only connections publish
  * nothing, and a connection cannot speak for another user's client id.
  */
 export function rewriteAwareness(input: {
@@ -43,6 +43,7 @@ export function rewriteAwareness(input: {
     };
     if (fieldOk(state.cursor)) next.cursor = state.cursor;
     if (fieldOk(state.selection)) next.selection = state.selection;
+    if (typeof state.typing === "boolean") next.typing = state.typing;
     states.set(clientId, next);
   }
 }

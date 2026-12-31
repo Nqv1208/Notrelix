@@ -230,6 +230,7 @@ public static class EndpointRouteBuilderExtensions
 
         // Platform operator console (own scheme, own database login)
         app.MapOperatorEndpoints();
+        Notrelix.API.Endpoints.Accounts.MapScimEndpoints.MapScim(app);
 
         return app;
     }

@@ -58,6 +58,11 @@ export {
   mapBlock,
   parseProperties,
 } from "./model/block.mapper";
+export {
+  createCollabApi,
+  type CollabApi,
+  type CollabTicket,
+} from "./api/collab.api";
 export { mapComment } from "./model/comment.mapper";
 
 export { createPageApi } from "./api/page.api";

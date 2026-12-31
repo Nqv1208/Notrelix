@@ -4,6 +4,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { accountAdminLinks } from "../admin-links";
 import {
   AccountSecuritySurface,
+  AccountScimSection,
   AccountSsoSection,
   createUseProfile,
   createUseSecurity,
@@ -738,15 +739,26 @@ export function AccountSecurityPage() {
       onSetTwoFactor={(enabled) => void setTwoFactor(enabled)}
       onSetAccountMfaPolicy={(required) => void setAccountMfaPolicy(required)}
       ssoSlot={
-        <AccountSsoSection
-          copy={copy}
-          service={service}
-          plans={{
-            href: accountAdminLinks(workspaceId).billing,
-            open: () =>
-              void navigate({ href: accountAdminLinks(workspaceId).billing }),
-          }}
-        />
+        <>
+          <AccountSsoSection
+            copy={copy}
+            service={service}
+            plans={{
+              href: accountAdminLinks(workspaceId).billing,
+              open: () =>
+                void navigate({ href: accountAdminLinks(workspaceId).billing }),
+            }}
+          />
+          <AccountScimSection
+            copy={copy}
+            service={service}
+            plans={{
+              href: accountAdminLinks(workspaceId).billing,
+              open: () =>
+                void navigate({ href: accountAdminLinks(workspaceId).billing }),
+            }}
+          />
+        </>
       }
       onSubmitCode={(code) => void submitCode(code)}
       onSubmitPassword={(password) => void submitPassword(password)}

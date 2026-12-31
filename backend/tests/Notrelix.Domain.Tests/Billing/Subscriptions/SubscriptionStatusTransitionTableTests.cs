@@ -133,7 +133,11 @@ public class SubscriptionStatusTransitionTableTests
         switch (to)
         {
             case SubscriptionStatus.Active:
-                sub.Renew(Now.AddDays(30), Now.AddDays(60), Actor, Now);
+                // Incomplete is activated by the provider's report of the first payment, never by a renewal.
+                if (sub.Status == SubscriptionStatus.Incomplete)
+                    sub.ApplyProviderState(SubscriptionStatus.Active, (Now.AddDays(30), Now.AddDays(60)), false, Actor, Now, Now);
+                else
+                    sub.Renew(Now.AddDays(30), Now.AddDays(60), Actor, Now);
                 break;
             case SubscriptionStatus.PastDue:
                 sub.MarkPastDue(Actor, Now);

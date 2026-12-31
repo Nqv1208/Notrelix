@@ -9,7 +9,9 @@ type CounterName =
   | "oversize"
   | "flushes"
   | "flushFailures"
-  | "snapshots";
+  | "snapshots"
+  | "projections"
+  | "projectionFailures";
 
 const COUNTERS: Record<CounterName, [string, string, string[]]> = {
   authFailures: [
@@ -44,6 +46,12 @@ const COUNTERS: Record<CounterName, [string, string, string[]]> = {
     [],
   ],
   snapshots: ["collab_snapshots_total", "Compaction snapshots stored", []],
+  projections: ["collab_projections_total", "Block row refreshes", []],
+  projectionFailures: [
+    "collab_projection_failures_total",
+    "Block row refreshes that failed",
+    [],
+  ],
 };
 
 export interface GaugeSources {

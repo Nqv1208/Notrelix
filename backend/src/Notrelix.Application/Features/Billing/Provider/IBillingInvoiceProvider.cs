@@ -10,9 +10,19 @@ public interface IBillingInvoiceProvider
     Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(
         PayProviderInvoice request, CancellationToken cancellationToken);
 
+    /// <summary>What the invoice says now. Reads only: it is how an attempt with no known outcome is resolved.</summary>
+    Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(
+        string providerInvoiceId, CancellationToken cancellationToken);
+
     /// <summary>A fresh link to the document (PDF) the provider produced for an issued invoice.</summary>
     Task<BillingProviderResult<ProviderHostedSession>> GetInvoiceDocumentAsync(
         string providerInvoiceId, CancellationToken cancellationToken);
+}
+
+/// <summary>The provider's status of an invoice (<c>open</c>, <c>paid</c>, <c>void</c>, <c>uncollectible</c>).</summary>
+public sealed record ProviderInvoiceState(string Status)
+{
+    public bool Paid => Status == "paid";
 }
 
 public sealed record PayProviderInvoice(string IdempotencyKey, string ProviderInvoiceId);

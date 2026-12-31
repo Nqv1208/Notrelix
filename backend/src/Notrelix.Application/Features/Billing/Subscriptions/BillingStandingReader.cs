@@ -3,6 +3,7 @@ using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Invoices;
 using Notrelix.Application.Features.Billing.PaymentMethods;
 using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelSubscription;
 using Notrelix.Domain.Billing.Operations;
 using Notrelix.Domain.Billing.Payments;
@@ -18,6 +19,21 @@ namespace Notrelix.Application.Features.Billing.Subscriptions;
 /// </summary>
 public sealed record BillingCancellationDto(
     bool CanManage, bool CanCancel, bool CanResume, DateTimeOffset? ScheduledAt, string? PendingChange, Guid? PendingOperationId);
+
+/// <summary>A lower paid plan of the catalog, priced per member and period.</summary>
+public sealed record BillingPlanOptionDto(string PlanCode, string PlanName, decimal PriceAmount, string Currency);
+
+/// <summary>A move to a lower plan the payment provider confirmed, and when it happens.</summary>
+public sealed record BillingScheduledPlanDto(string PlanCode, string PlanName, decimal PriceAmount, string Currency, DateTimeOffset At);
+
+/// <summary>
+/// Moving to a lower paid plan as the reader may act on it. <see cref="Options"/> is empty when a request would not be accepted now
+/// or there is no lower plan to move to. <see cref="PendingChange"/> is <c>Schedule</c> or <c>Cancel</c> while the provider has not
+/// answered yet.
+/// </summary>
+public sealed record BillingDowngradeDto(
+    IReadOnlyList<BillingPlanOptionDto> Options, BillingScheduledPlanDto? Scheduled, bool CanCancel, string? PendingChange,
+    Guid? PendingOperationId);
 
 /// <summary>
 /// An account whose payment is overdue. Everything keeps working; from <see cref="RestrictedFrom"/> on, no new member or guest can
@@ -48,8 +64,56 @@ public sealed class BillingStandingReader(
     IAccessFactsProvider factsProvider,
     IAccessPolicyEvaluator policy,
     IExecutionContextReader executionContext,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    BillingPlanCatalogReader catalog,
+    IBillingSubscriptionProvider provider)
 {
+    public async Task<BillingDowngradeDto> DowngradeAsync(
+        Subscription? subscription, Guid workspaceId, CancellationToken cancellationToken)
+    {
+        var none = new BillingDowngradeDto([], null, false, null, null);
+        if (subscription is not { ProviderSubscriptionId: not null }
+            || subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired)
+            return none;
+
+        BillingScheduledPlanDto? scheduled = null;
+        if (subscription.ScheduledPlanId is { } planId
+            && await catalog.FindByIdAsync(planId, cancellationToken) is { } plan)
+            scheduled = new(plan.Code, plan.Name, plan.PriceAmount, plan.Currency, subscription.ScheduledPlanAt!.Value);
+        if (!await CanManageAsync(workspaceId, cancellationToken)) return none with { Scheduled = scheduled };
+
+        var now = clock.UtcNow;
+        var since = now - BillingOperation.SettlementWait;
+        // The condition of ops.request_billing_plan_change_operation: a request without a known result is waited for.
+        var pending = await db.BillingOperations.AsNoTracking()
+            .Where(o => o.AccountId == subscription.AccountId && o.SubscriptionId == subscription.Id
+                && (o.Kind == BillingOperationKind.PlanDowngrade || o.Kind == BillingOperationKind.PlanDowngradeCancel)
+                && (o.Status == BillingOperationStatus.Pending
+                    || o.Status == BillingOperationStatus.Unknown && o.RequestedAt > since))
+            .OrderByDescending(o => o.RequestedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        var active = subscription.Status == SubscriptionStatus.Active && subscription.CurrentPeriodEnd > now;
+
+        IReadOnlyList<BillingPlanOptionDto> options = [];
+        if (pending is null && active && !subscription.CancelAtPeriodEnd
+            && await catalog.FindByIdAsync(subscription.PlanId, cancellationToken) is { } current)
+            options = [.. LowerPlans.Of(current, await catalog.ListSellableAsync(cancellationToken), provider)
+                .Where(p => p.Code != scheduled?.PlanCode)
+                .Select(p => new BillingPlanOptionDto(p.Code, p.Name, p.PriceAmount, p.Currency))];
+
+        return new BillingDowngradeDto(
+            options,
+            scheduled,
+            pending is null && scheduled is not null && (active || subscription.Status == SubscriptionStatus.PastDue),
+            pending?.Kind switch
+            {
+                BillingOperationKind.PlanDowngrade => "Schedule",
+                BillingOperationKind.PlanDowngradeCancel => "Cancel",
+                _ => null,
+            },
+            pending?.Id);
+    }
+
     public async Task<BillingCancellationDto> CancellationAsync(
         Subscription? subscription, Guid workspaceId, CancellationToken cancellationToken)
     {
@@ -68,7 +132,13 @@ public sealed class BillingStandingReader(
         // The condition of ops.request_billing_subscription_operation: a period that is over has nothing left to end or keep.
         var open = SubscriptionStatusTransitions.CanScheduleCancellation(subscription.Status)
             && (subscription.CurrentPeriodEnd > now || subscription.Status == SubscriptionStatus.PastDue);
-        var may = canManage && open && pending is null;
+        // ops.request_billing_subscription_operation also waits for a move to a lower plan that has no known result.
+        var moving = await db.BillingOperations.AsNoTracking().AnyAsync(
+            o => o.AccountId == subscription.AccountId && o.SubscriptionId == subscription.Id
+                && (o.Kind == BillingOperationKind.PlanDowngrade || o.Kind == BillingOperationKind.PlanDowngradeCancel)
+                && (o.Status == BillingOperationStatus.Pending || o.Status == BillingOperationStatus.Unknown && o.RequestedAt > since),
+            cancellationToken);
+        var may = canManage && open && pending is null && !moving;
         return new BillingCancellationDto(
             canManage,
             may && !subscription.CancelAtPeriodEnd,

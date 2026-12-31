@@ -12,7 +12,11 @@ namespace Notrelix.Domain.Billing.Operations;
 /// </summary>
 public sealed class BillingOperation : Entity, IAccountScoped
 {
-    /// <summary>Attempts after which a provider call that never settled is given up as <see cref="BillingOperationStatus.Unknown"/>.</summary>
+    /// <summary>
+    /// Attempts after which the call for a hosted link that never settled is given up as <see cref="BillingOperationStatus.Unknown"/>.
+    /// A link moves no money and changes nothing; every other operation is asked about until its outcome is known
+    /// (<see cref="ResolvesByAsking"/>).
+    /// </summary>
     public const int MaxAttempts = 5;
 
     /// <summary>How long a worker claim holds an operation before another pass may take it.</summary>
@@ -27,6 +31,9 @@ public sealed class BillingOperation : Entity, IAccountScoped
     /// an invoice only once.
     /// </summary>
     public static readonly TimeSpan SettlementWait = TimeSpan.FromHours(1);
+
+    /// <summary>The longest wait between two attempts.</summary>
+    public static readonly TimeSpan LongestWait = TimeSpan.FromHours(1);
 
     public Guid AccountId { get; private set; }
     public Guid OriginWorkspaceId { get; private set; }
@@ -55,6 +62,12 @@ public sealed class BillingOperation : Entity, IAccountScoped
     public DateTimeOffset RequestedAt { get; private set; }
     public DateTimeOffset? SettledAt { get; private set; }
 
+    /// <summary>
+    /// True for an operation that moves money or changes the subscription: it is never given up with an unknown outcome. It stays
+    /// Pending, which also keeps a second request from being made, until the provider says what happened.
+    /// </summary>
+    public bool ResolvesByAsking => Kind is not (BillingOperationKind.Checkout or BillingOperationKind.Portal or BillingOperationKind.InvoiceDocument);
+
     private BillingOperation() { }
 
     public static BillingOperation Create(
@@ -71,8 +84,14 @@ public sealed class BillingOperation : Entity, IAccountScoped
         }
         if (kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
             Guard.NotEmpty(invoiceId ?? Guid.Empty);
-        if (kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
+        if (kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume
+            or BillingOperationKind.PlanDowngrade or BillingOperationKind.PlanDowngradeCancel)
             Guard.NotEmpty(subscriptionId ?? Guid.Empty);
+        if (kind == BillingOperationKind.PlanDowngrade)
+        {
+            Guard.NotEmpty(planId ?? Guid.Empty);
+            Guard.NotNullOrWhiteSpace(planFamily);
+        }
 
         return new BillingOperation(
             id, accountId, workspaceId, requestedBy, kind, planId, planFamily, requestedAt, invoiceId, subscriptionId);
@@ -135,7 +154,7 @@ public sealed class BillingOperation : Entity, IAccountScoped
     public bool TryClaim(DateTimeOffset now)
     {
         if (Status != BillingOperationStatus.Pending || LeaseUntil is { } lease && lease > now) return false;
-        if (Attempts >= MaxAttempts)
+        if (Attempts >= MaxAttempts && !ResolvesByAsking)
         {
             MarkUnknown(now);
             return false;
@@ -151,13 +170,13 @@ public sealed class BillingOperation : Entity, IAccountScoped
     {
         if (Status != BillingOperationStatus.Pending) return;
         ErrorCode = errorCode;
-        if (Attempts >= MaxAttempts)
+        if (Attempts >= MaxAttempts && !ResolvesByAsking)
         {
             MarkUnknown(now);
             return;
         }
 
-        LeaseUntil = now + TimeSpan.FromSeconds(15 * Attempts * Attempts);
+        LeaseUntil = now + TimeSpan.FromSeconds(Math.Min(15d * Attempts * Attempts, LongestWait.TotalSeconds));
     }
 
     /// <summary>

@@ -45,6 +45,21 @@ public class BillingOperationRunnerTests
 
         public Task SucceedAsync(Guid operationId, string? url, CancellationToken ct) { Calls.Add("succeed"); SuccessUrl = url; return Task.CompletedTask; }
 
+        public ProviderScheduledChange? Recorded { get; private set; }
+
+        public Task SucceedDowngradeAsync(Guid operationId, ProviderScheduledChange change, CancellationToken ct)
+        {
+            Calls.Add("downgrade");
+            Recorded = change;
+            return Task.CompletedTask;
+        }
+
+        public Task SucceedScheduleReleasedAsync(Guid operationId, CancellationToken ct)
+        {
+            Calls.Add("released");
+            return Task.CompletedTask;
+        }
+
         public Task FailAsync(Guid operationId, string code, CancellationToken ct) { Calls.Add("fail"); FailureCode = code; return Task.CompletedTask; }
 
         public Task RetryLaterAsync(Guid operationId, string code, CancellationToken ct) { Calls.Add("retry"); RetryCode = code; return Task.CompletedTask; }
@@ -86,6 +101,15 @@ public class BillingOperationRunnerTests
             BillingProviderResult<ProviderHostedSession>.Success(new("https://pay.stripe.com/invoice/acct_1/test_1/pdf?s=ap"));
         public List<PayProviderInvoice> Payments { get; } = [];
         public List<string> Documents { get; } = [];
+        public List<string> Asked { get; } = [];
+        public BillingProviderResult<ProviderInvoiceState> State { get; set; } =
+            BillingProviderResult<ProviderInvoiceState>.Success(new("paid"));
+
+        public Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(string providerInvoiceId, CancellationToken ct)
+        {
+            Asked.Add(providerInvoiceId);
+            return Task.FromResult(State);
+        }
 
         public Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(PayProviderInvoice request, CancellationToken ct)
         {
@@ -114,8 +138,51 @@ public class BillingOperationRunnerTests
             return Task.FromResult(Result ?? BillingProviderResult<ProviderSubscriptionTerms>.Success(new(request.CancelAtPeriodEnd)));
         }
 
-        public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(string providerSubscriptionId, int quantity, CancellationToken ct) =>
+        public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
+            string providerSubscriptionId, int quantity, CancellationToken ct, string? providerScheduleId = null) =>
             throw new NotSupportedException();
+
+        public bool CanSell(string planFamily) => true;
+        public List<SchedulePlanChange> Schedules { get; } = [];
+        public List<string> Releases { get; } = [];
+        public BillingProviderResult<ProviderScheduledChange>? Scheduled { get; set; }
+
+        public Task<BillingProviderResult<ProviderScheduledChange>> SchedulePlanChangeAsync(SchedulePlanChange request, CancellationToken ct)
+        {
+            Schedules.Add(request);
+            return Task.FromResult(Scheduled ?? BillingProviderResult<ProviderScheduledChange>.Success(new("sub_sched_1", DateTimeOffset.UnixEpoch)));
+        }
+
+        public Task<BillingProviderResult<ProviderScheduleReleased>> ReleaseScheduleAsync(string providerScheduleId, CancellationToken ct)
+        {
+            Releases.Add(providerScheduleId);
+            return Task.FromResult(BillingProviderResult<ProviderScheduleReleased>.Success(new(providerScheduleId)));
+        }
+    }
+
+    [Fact]
+    public async Task ADowngrade_IsRecordedOnlyWhenTheProviderConfirmedIt_AndItsCancellationReleasesTheSchedule()
+    {
+        var claim = Claimed(BillingOperationKind.PlanDowngrade, "team") with { ProviderSubscriptionId = "sub_1" };
+        var store = new FakeStore { Claim = claim };
+        var subscriptions = new FakeSubscriptions
+        {
+            Scheduled = BillingProviderResult<ProviderScheduledChange>.Failure(BillingProviderErrors.Unavailable, retryable: true),
+        };
+
+        (await Runner(store, new FakeProvider(), subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None)).Retrying.Should().Be(1);
+        store.Recorded.Should().BeNull("an answer that never came confirms nothing");
+
+        subscriptions.Scheduled = null;
+        await Runner(store, new FakeProvider(), subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None);
+        store.Recorded!.ScheduleId.Should().Be("sub_sched_1");
+        subscriptions.Schedules.Should().HaveCount(2).And.OnlyContain(r => r == new SchedulePlanChange(
+            "notrelix-billing-operation-" + claim.Id.ToString("D"), "sub_1", "team"), "a retry reaches the provider with the same key");
+
+        store.Claim = claim with { Kind = BillingOperationKind.PlanDowngradeCancel, ProviderScheduleId = "sub_sched_1" };
+        await Runner(store, new FakeProvider(), subscriptions: subscriptions).RunOnceAsync(10, CancellationToken.None);
+        subscriptions.Releases.Should().Equal("sub_sched_1");
+        store.Calls[^1].Should().Be("released");
     }
 
     private static ClaimedBillingOperation OfInvoice(BillingOperationKind kind, string? providerInvoiceId = "in_1") =>
@@ -258,8 +325,27 @@ public class BillingOperationRunnerTests
         public Task<string?> FindCustomerAsync(Guid accountId, CancellationToken ct) => inner.FindCustomerAsync(accountId, ct);
         public Task<string> StoreCustomerOnceAsync(Guid accountId, string customerId, DateTimeOffset at, CancellationToken ct) => inner.StoreCustomerOnceAsync(accountId, customerId, at, ct);
         public Task SucceedAsync(Guid operationId, string? url, CancellationToken ct) => inner.SucceedAsync(operationId, url, ct);
+        public Task SucceedDowngradeAsync(Guid operationId, ProviderScheduledChange change, CancellationToken ct) => inner.SucceedDowngradeAsync(operationId, change, ct);
+        public Task SucceedScheduleReleasedAsync(Guid operationId, CancellationToken ct) => inner.SucceedScheduleReleasedAsync(operationId, ct);
         public Task FailAsync(Guid operationId, string code, CancellationToken ct) => inner.FailAsync(operationId, code, ct);
         public Task RetryLaterAsync(Guid operationId, string code, CancellationToken ct) => inner.RetryLaterAsync(operationId, code, ct);
+    }
+
+    [Theory]
+    [InlineData("paid", 2, "succeed")]
+    [InlineData("open", 2, "retry")]
+    [InlineData("open", 4, "fail")]
+    [InlineData("void", 2, "fail")]
+    public async Task APaymentWithNoKnownOutcome_IsResolvedByAskingTheProvider_NeverBySendingItAgain(string status, int attempt, string settled)
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoicePayment) with { Attempt = attempt } };
+        var invoices = new FakeInvoices { State = BillingProviderResult<ProviderInvoiceState>.Success(new(status)) };
+
+        await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        invoices.Payments.Should().BeEmpty();
+        invoices.Asked.Should().Equal("in_1");
+        store.Calls[^1].Should().Be(settled);
     }
 
     [Fact]

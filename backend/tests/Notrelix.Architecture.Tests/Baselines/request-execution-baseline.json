@@ -575,6 +575,131 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Accounts.Scim.Commands.IssueScimTokenCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Scim.Commands.IssueScimTokenCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Accounts.Scim.Commands.RevokeScimTokenCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Scim.Commands.RevokeScimTokenCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Accounts.Scim.Commands.ScimRequestCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Scim.Commands.ScimRequestCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Accounts.Scim.Commands.SetScimWorkspacesCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Scim.Commands.SetScimWorkspacesCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Accounts.Scim.Queries.GetScimDirectoryQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Scim.Queries.GetScimDirectoryQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Accounts.Security.Commands.SetAccountMfaPolicy.SetAccountMfaPolicyCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -2500,6 +2625,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelDowngrade.CancelDowngradeCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelDowngrade.CancelDowngradeCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelSubscription.CancelSubscriptionCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -2547,6 +2697,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Billing.Subscriptions.Commands.ResumeSubscription.ResumeSubscriptionCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Commands.ScheduleDowngrade.ScheduleDowngradeCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Commands.ScheduleDowngrade.ScheduleDowngradeCommandHandler"
     ]
   },
   {
@@ -5972,6 +6147,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.IssueCollabTicketCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument.ProjectCollabDocumentCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument.ProjectCollabDocumentCommandHandler"
     ]
   },
   {

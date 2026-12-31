@@ -229,27 +229,6 @@ export type BillingPaymentUi =
   | "notPayable"
   | "failed";
 
-export interface BillingDowngradeDto {
-  readonly from: BillingPlanTier;
-  readonly to: BillingPlanTier;
-  readonly effectiveAt: string;
-  readonly periodEnd: string;
-  readonly newUnitPrice: number;
-  readonly asOf: string;
-  readonly workspaces: readonly string[];
-  readonly pending: boolean;
-  readonly runs: { from: number; to: number; used: number };
-  readonly reports: { names: readonly string[] };
-  readonly webhooks: { names: readonly string[] };
-  readonly storage: {
-    fromGb: number;
-    toGb: number;
-    usedGb: number;
-    overGb: number;
-  };
-  readonly kept: { seatsOwned: number };
-}
-
 export interface BillingSeatSummaryDto {
   readonly used: number;
   readonly total: number;
@@ -266,7 +245,8 @@ export interface BillingLinks {
   readonly compare: BillingLink;
   readonly invoices: BillingLink;
   readonly invoice: (invoiceId: string) => BillingLink;
-  readonly downgrade: BillingLink;
+  /** The page of a move to a lower plan. */
+  readonly downgrade: (planCode: string) => BillingLink;
   /** Integrations has no page yet: `null` draws the link inert. */
   readonly integrations: BillingLink | null;
 }

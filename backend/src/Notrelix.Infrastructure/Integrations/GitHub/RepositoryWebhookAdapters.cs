@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Infrastructure.Data.Rls;

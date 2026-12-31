@@ -4,7 +4,6 @@ using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Integrations.Repositories;
 using Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook;
 using Notrelix.Domain.Automation.RulesEngine;
-using Notrelix.Domain.Common.Exceptions;
 
 namespace Notrelix.Application.Tests.Features.Integrations;
 

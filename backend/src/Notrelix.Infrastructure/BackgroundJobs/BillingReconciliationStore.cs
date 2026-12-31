@@ -20,7 +20,7 @@ internal sealed class BillingReconciliationStore(
     private sealed record Row(
         Guid AccountId, string ProviderCustomerId, Guid SubscriptionId, string? ProviderSubscriptionId, string Status,
         bool CancelAtPeriodEnd, DateTimeOffset CurrentPeriodStart, DateTimeOffset CurrentPeriodEnd, int? BilledQuantity,
-        string? PlanFamily, DateTimeOffset? LastAppliedProviderCreatedAt);
+        string? PlanFamily, DateTimeOffset? LastAppliedProviderCreatedAt, string? ProviderScheduleId, bool HasScheduledPlan);
 
     public async Task<IReadOnlyList<ReconciliationCandidate>> ListAsync(Guid afterAccountId, int take, CancellationToken cancellationToken)
     {
@@ -32,7 +32,8 @@ internal sealed class BillingReconciliationStore(
                 SELECT DISTINCT ON (s.account_id)
                        s.account_id, c.provider_customer_id, s.id AS subscription_id, s.provider_subscription_id, s.status,
                        s.cancel_at_period_end, s.current_period_start, s.current_period_end, s.billed_quantity,
-                       p.family_key AS plan_family, s.last_applied_provider_created_at
+                       p.family_key AS plan_family, s.last_applied_provider_created_at,
+                       s.provider_schedule_id, s.scheduled_plan_id IS NOT NULL AS has_scheduled_plan
                   FROM billing.subscriptions s
                   JOIN billing.billing_customers c ON c.account_id = s.account_id
                   LEFT JOIN billing.plans p ON p.id = s.plan_id
@@ -46,7 +47,7 @@ internal sealed class BillingReconciliationStore(
         return rows.ConvertAll(r => new ReconciliationCandidate(
             r.AccountId, r.ProviderCustomerId, r.SubscriptionId, r.ProviderSubscriptionId,
             Enum.Parse<SubscriptionStatus>(r.Status), r.CancelAtPeriodEnd, r.CurrentPeriodStart, r.CurrentPeriodEnd,
-            r.BilledQuantity, r.PlanFamily, r.LastAppliedProviderCreatedAt));
+            r.BilledQuantity, r.PlanFamily, r.LastAppliedProviderCreatedAt, r.ProviderScheduleId, r.HasScheduledPlan));
     }
 
     public string? FamilyOfPrice(string priceId) => stripe.CurrentValue.Prices

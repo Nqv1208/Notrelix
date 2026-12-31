@@ -49,6 +49,14 @@ public sealed class BillingReconciliationRealRoleTests : IAsyncLifetime
 
     private sealed class FakeProvider : IBillingSubscriptionProvider
     {
+        public bool CanSell(string planFamily) => true;
+
+        public Task<BillingProviderResult<ProviderScheduledChange>> SchedulePlanChangeAsync(SchedulePlanChange request, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<BillingProviderResult<ProviderScheduleReleased>> ReleaseScheduleAsync(string providerScheduleId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public string[] Held { get; set; } = [];
 
         public Task<BillingProviderResult<ProviderSubscriptions>> ListSubscriptionsAsync(string providerCustomerId, CancellationToken cancellationToken) =>
@@ -59,7 +67,7 @@ public sealed class BillingReconciliationRealRoleTests : IAsyncLifetime
             SetProviderCancellation request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
-            string providerSubscriptionId, int quantity, CancellationToken cancellationToken) => throw new NotSupportedException();
+            string providerSubscriptionId, int quantity, CancellationToken cancellationToken, string? providerScheduleId = null) => throw new NotSupportedException();
     }
 
     private WebApplicationFactory<Program> Host(Clock clock) =>

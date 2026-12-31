@@ -8,6 +8,8 @@ export interface CollabConfig {
   schemaVersion: number;
   recheckIntervalMs: number;
   flushIntervalMs: number;
+  /** How long after a stored batch the block rows are refreshed. */
+  projectIntervalMs?: number;
 }
 
 function int(env: NodeJS.ProcessEnv, key: string, fallback: number): number {

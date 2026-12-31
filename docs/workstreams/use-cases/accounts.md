@@ -48,10 +48,10 @@ Letters follow the Accounts list in the team spec (section 4).
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| H | Account-level administration integration | 20 | 0 | 0 | 0 | 0 | 18 | 2 |
-|  | Total | 41 | 0 | 0 | 0 | 0 | 39 | 2 |
+| H | Account-level administration integration | 20 | 0 | 0 | 0 | 0 | 20 | 0 |
+|  | Total | 41 | 0 | 0 | 0 | 0 | 41 | 0 |
 
-39 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
+All 41 use cases are DONE (the index below is the source; the table above is recounted from it). H15 and H16 (SCIM) were built on 2026-12-30. Account deletion (D05) is out of scope for this release.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -149,12 +149,12 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
 | UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
-| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
-| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. Enterprise plan only; the plan capability is added together with the feature. |
+| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | built 2026-12-30, see the Evidence line |
+| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | yes | yes | none | none | DONE | built 2026-12-30, see the Evidence line |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | yes | yes | none | none | DONE | Region from the supported list with version and audit; Workspace read waits for a Workspace region field |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | yes | yes | none | none | DONE | Routes with ownership check, one default and unique slug; slug of a deleted route stays reserved |
 | UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
-| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | yes | yes | none | none | DONE | none for SSO; provisioning does not exist yet (H15, H16) |
+| UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | yes | yes | none | none | DONE | none |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
 
@@ -410,7 +410,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: IAREQ035; NRX-004, NRX-009.
 - Acceptance: Given a message for Account A, When it runs, Then it cannot read or write Account B rows.
 - Evidence: BE `TenantContextConsumeFilter` (Infrastructure messaging), `AccountInvitationExpirySweep` (one Account per transaction, bound to that Account id) and `AccountAdminStore.ExpireInvitationsAsync` (an empty Account id fails closed) · FE none · Design none · Tests `TenantContextConsumeFilterScopedEventTests`, `WorkerPrincipalTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `TheExpirySweep_ExpiresOnlyTheNamedAccountsInvitations_AndRefusesAnEmptyAccountId` · Real e2e none
-- State: DONE — the Accounts worker (the invitation expiry sweep) acts on one Account id per transaction, every statement is bound to it, and an empty Account id is refused ("null means all Accounts" cannot happen); consumer messages without an Account id already fail to the dead-letter path (`TenantContextConsumeFilter`). The SCIM worker (H16) stays BLOCKED with SCIM.
+- State: DONE — the Accounts worker (the invitation expiry sweep) acts on one Account id per transaction, every statement is bound to it, and an empty Account id is refused ("null means all Accounts" cannot happen); consumer messages without an Account id already fail to the dead-letter path (`TenantContextConsumeFilter`). SCIM (H16) applies each call in the request, bound to its own Account; there is no SCIM worker.
 
 ## F. Account switch / transition behavior
 
@@ -695,9 +695,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success (token shown once), validation error, permission denied, conflict.
 - Rules: accounts sections 38 to 41, ACC-011, ACC-012, section 85; R-ACC-SCIM.
 - Acceptance: Given a created directory, When the token is rotated, Then calls with the old token fail. Given a later read, When the screen loads, Then the token is not returned.
-- Evidence: BE `ScimDirectory.Create`, `Enable`, `Disable`, `UpdateCredentials`, `MarkError` (no command) · FE none · Design none · Tests `ScimDirectoryTests` · Real e2e none
-- State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
-- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
+- Evidence: BE `Features/Accounts/Scim/ScimAdmin.cs` (`GET /api/v1/accounts/security-policy/scim`, `POST` and `DELETE .../scim/token`, `ManageAccountSecurity`, audit `DirectoryTokenIssued`/`DirectoryTokenRevoked`), token stored as SHA-256 only · FE Directory provisioning panel under Account security · Design none · Tests Integration `ScimProvisioningAppRoleTests` (application login), web `account-scim-section.component.test.tsx` · Real e2e none
+- State: DONE — one directory per Account: turning it on needs the Enterprise plan and a Verified domain; the token is returned by the issuing call only, rotating replaces it at once and revoking ends all directory calls; a later read never carries it. Lead decisions (2026-12-30): one directory per Account, no separate name or identity-provider link; the bearer is looked up only by `/scim/v2`, by digest, in a database scope bound to that directory; rotating stays possible without the plan so that deprovisioning keeps working.
 
 ### UC-ACC-H16 Run a SCIM sync and deprovision people
 - Capability: H Account-level administration integration
@@ -710,9 +709,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success, partial failure, error, empty (no runs).
 - Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM. Plan: Enterprise only; whoever builds it adds the plan capability together with the feature, and deprovisioning is never refused by a plan (H20).
 - Acceptance: Given a deactivation in the directory, When the run completes, Then the member is Suspended, their sessions end, and their content stays. Given the last Owner is deactivated, When the run executes, Then that item fails and others still apply.
-- Evidence: BE `ScimSyncRun.Start`, `Complete`, `Fail`, `Cancel`; `ScimDirectory.RecordSync` (no caller) · FE none · Design none · Tests `ScimSyncRunTests`, `ScimDirectoryTests` · Real e2e none
-- State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
-- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
+- Evidence: BE `/scim/v2` (ServiceProviderConfig, ResourceTypes, Schemas, Users with `userName eq` and `externalId eq`, paging, create, replace, patch, delete), `ScimRequestCommand`, functions of `062_scim.sql` · FE last change and recent errors on the panel · Design none · Tests Integration `ScimProvisioningAppRoleTests` (application login: provision, deprovision ends sessions and access, other Account and unverified domain refused, last Owner kept, seat refusal writes nobody, lost plan still removes) · Real e2e none, no run against a real directory
+- State: DONE — a directory adds people of Verified domains as Member (never Owner or Admin) and deactivates them: Account and workspace memberships suspended, grants, API tokens of this Account and every session revoked, content kept, last Owner refused. Lead decisions (2026-12-30): each changing call is one sync run (Succeeded or Failed) with its counts; Groups are not offered; `userName` is the email address and cannot change; a person who belongs to another organization is refused; the person’s Identity account is not disabled (their personal account stays theirs).
 
 ### UC-ACC-H17 Set the default data region
 - Capability: H Account-level administration integration

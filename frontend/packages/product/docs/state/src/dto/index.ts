@@ -14,6 +14,7 @@ export type PageDtoApi = {
   spaceId?: string | null;
   /** Whether the caller may edit the page (the decision a write gets); the single-page read only. */
   canEdit?: boolean | null;
+  editMode?: string | null;
   /** When the page went to the trash; absent for an active page. A trashed page stays readable. */
   trashedAt?: string | null;
   /** Whether the caller may take the trashed page out of the trash; sent for a trashed page only. */

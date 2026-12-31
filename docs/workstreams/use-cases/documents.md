@@ -57,9 +57,9 @@ Letters follow the Documents list in the team spec (section 4): A Page lifecycle
 | H      | Editor state reconciliation      | 8         | 0       | 0            | 2           | 5         | 1    | 0       |
 | I      | Document permissions             | 7         | 1       | 0            | 1           | 2         | 3    | 0       |
 | J      | Document events and activity     | 8         | 0       | 0            | 2           | 4         | 2    | 0       |
-| K      | Document realtime                | 3         | 1 | 0            | 0           | 2         | 0    | 0 |
+| K      | Document realtime                | 3         | 0       | 0            | 0           | 2         | 1    | 0 |
 | L      | Recovery and conflict hardening  | 5         | 1       | 0            | 1           | 3         | 0    | 0       |
-|        | Total                            | 82        | 4 | 0            | 17          | 25        | 34   | 2 |
+|        | Total                            | 82        | 3       | 0            | 17          | 25        | 35   | 2 |
 
 The table above is counted from the rows below (recounted 2026-11-30); a use case is DONE only when the owner has checked it. History: on 2026-11-09 no use case was DONE, and 20 were HARDENING because a `frontend/e2e/real` spec drives them against the real backend: `documents.real.e2e.spec.ts` (create, write a block, rename, reload, share, guest sees it only after sharing), `documents-trash-links.real.e2e.spec.ts` (trash, restore, delete for good, page reference and backlink) and `documents-structure.real.e2e.spec.ts` (move a page under another with its version, a stale or circular move refused, trash with children and restore, reorder and delete a block against its version; this spec calls the routes, it does not click the screens). Everything else that has both backend and frontend code is INTEGRATING. On 2026-11-09 six more moved to HARDENING on code reading alone (E02, E03, F03, H06, H08, K02); no e2e was run for them, and their State lines say so. The same day nine more moved to HARDENING on tests (B03, B05, D03, D05, F01, I02, I04, L02, L03): the Application tests were run, the integration tests were written for CI, and no e2e was run.
 
@@ -109,7 +109,7 @@ Compared with Notion, Confluence and Google Docs (public help pages; features be
 | Page-level restrictions shown on the page (Confluence page information)                                                                                                               | yes     | Share dialog through Governance (UC-DCT-I03)                                                                 |
 | Templates managed by an owner                                                                                                                                                         | yes     | Create and use only (UC-DCT-A12)                                                                             |
 | Search inside page text                                                                                                                                                               | yes     | Title only (UC-DCT-G07)                                                                                      |
-| Live co-editing                                                                                                                                                                       | yes     | Not offered; block versions arbitrate (UC-DCT-K03)                                                           |
+| Live co-editing                                                                                                                                                                       | yes | Shared document (SYS-ADR-003), cursors and typing (UC-DCT-K03, UC-COL-E04) |
 
 Table-stakes use cases added from this comparison: UC-DCT-A12, A14 (subtree and workspace part), G06, G07, J07.
 
@@ -195,7 +195,7 @@ Capability letters: see section 1.1. Columns BE and FE say whether code exists: 
 | UC-DCT-J08 | Read page activity | J | Viewer | yes | yes | none | none | DONE | Activity feed proven (#879); empty history route retired; header reads the newest activity |
 | UC-DCT-K01 | See other people's changes on an open page                 | K          | Viewer                                          | yes     | yes     | none                    | none     | DONE | Page stream authorized by ViewPage; a block save announces page:<id>; accepted under the 2026-11-19 DoD |
 | UC-DCT-K02 | Recover after a dropped connection                         | K          | Viewer                                          | partial | yes     | none                    | none     | DONE | Reconnect refetches the stored blocks; unit-tested |
-| UC-DCT-K03 | Edit together with live cursors                            | K          | Editor                                          | none    | none    | none                    | none     | DEFINED | Decision 2026-12-11 (register 9): live co-editing is a separate Yjs (CRDT) project, scheduled after the Billing money path, not before. |
+| UC-DCT-K03 | Edit together with live cursors                            | K          | Editor                                          | yes | yes | code | real e2e | DONE | Two editors write one page at once through a shared document; the stored page follows it. |
 | UC-DCT-L01 | Restore a version with the guard                           | L          | Editor                                          | yes     | yes     | Doc-Ver                 | real     | DONE | Restore checks today's schema and replays once per key (block already DONE) |
 | UC-DCT-L02 | Refuse a stale block write                                 | L          | Editor                                          | yes     | yes     | none                    | none     | DONE | Stale 412 for update, delete, reorder, batch and restore; nothing changed |
 | UC-DCT-L03 | Apply a batch completely or not at all                     | L          | Editor                                          | yes     | yes     | none                    | none     | DONE | Batch rolls back as a whole on PostgreSQL |
@@ -1433,14 +1433,14 @@ Team capability 11 (team id DCT-011). Requirements `DCREQ030`, `DCREQ031`. Realt
 - Actors and permission: Editors of one page.
 - Preconditions: none.
 - Input: simultaneous typing in the same block.
-- Output: not offered. Block versions arbitrate (decision 3); presence is ephemeral and never concurrency truth (product doc section 35).
-- Main flow: not defined.
-- No-op / rejection / concurrency / retry: not defined.
-- UI states: not applicable.
+- Output: one shared document per page; every editor sees the others' words and named cursors; the block rows follow the document.
+- Main flow: an editor who opens a page hands it to live editing (`collab/enable`), takes a single-use ticket and joins the collab server; the editor binds to the Yjs document; rows are projected from it (SYS-ADR-003).
+- No-op / rejection / concurrency / retry: offline typing merges on reconnect; a viewer reads and cannot write; losing the right ends the session; a classic save on a live page is refused and the unsent text is handed back; with live editing off or unreachable the page is classic, or read only when it is already live, and says so.
+- UI states: connecting, live, offline, read only with the reason, named cursors, typing line.
 - Rules: product doc sections 33, 34 (product rule DCT-012); `DCREQ031`.
-- Acceptance: not writable until an ADR defines authority, merge, offline and history.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 9): approved as a separate Yjs (CRDT) project, scheduled after the Billing money path, not before. The ADR it needs is not written yet; no code exists.
+- Acceptance: Given two editors on one page, when both type at once or one is away for a while, then both keep every word and see the other's named cursor, and the stored page shows the same words.
+- Evidence: BE collab tickets and contract, `ProjectCollabDocument`, `LivePageRows` · FE `useCollabSession`, `liveExtensions`, collab-server · Design none · Tests `PageCollabAppRoleTests`, `projection.integration.test.ts`, `live-editing.component.test.tsx` · Real e2e `live-editing.real.e2e.spec.ts` (REAL_E2E_COLLAB=1)
+- State: DONE — two people write one page at once with named cursors and the stored page follows (`live-editing.real.e2e.spec.ts`); offline merge, restart and two instances are proven against a stub API (`projection.integration.test.ts`). Not built: a copy on disk for typing done offline and then reloaded, contributors on versions, staging and production wiring of the collab server.
 
 ## Capability L: Recovery and conflict hardening
 
@@ -1641,3 +1641,5 @@ Text that `docs/product/documents.md` and the authority documents named must abs
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
 
 - 2026-12-13, UC-DCT-K03: not built and stays DEFINED; build order is (1) the ADR that fixes authority (the server holds the one Yjs document per page, edit permission re-read at each connect), merge (Yjs state is the live truth, a saved block version is a snapshot of it), offline (updates queue in the client and merge on reconnect) and history (version restore writes a new update, never rewrites one), (2) the Yjs document server on the realtime gateway with persisted updates under the same RLS as blocks, (3) the editor binding and the migration of existing block content into a Yjs document, (4) live cursors through UC-COL-E04. Reason: the owner approved co-editing as a separate Yjs project scheduled after the Billing money path (register 9), that path has not started, and the live truth moves from block versions to a CRDT, so the ADR must be accepted before any code.
+- 2026-12-30, UC-DCT-K03: the collab server is its own service as SYS-ADR-003 decided, not a part of the realtime gateway; the block rows are written from the whole shared document and only the difference is stored; with live editing switched off a live page returns to classic on its next write. Reason: recorded in the implementation notes of SYS-ADR-003.
+- 2026-12-31, UC-DCT-K03: no offline copy on the device; offline typing stays in the open tab and merges on reconnect. Reason: a stored copy would keep page text on a shared machine after sign-out.

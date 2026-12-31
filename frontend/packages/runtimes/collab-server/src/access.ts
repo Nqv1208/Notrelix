@@ -108,6 +108,8 @@ export class AccessController {
       api: DotnetApi;
       metrics: Metrics;
       log: Logger;
+      /** The shared document was reset on the server: this copy is stale. */
+      onEpoch?: (pageId: string, epoch: number) => void;
     },
   ) {
     this.api = o.api;
@@ -170,7 +172,10 @@ export class AccessController {
     for (let i = 0; i < userIds.length; i += MAX_RECHECK_USERS) {
       const chunk = userIds.slice(i, i + MAX_RECHECK_USERS);
       try {
-        const { revoked, downgraded } = await this.api.recheck(pageId, chunk);
+        const { revoked, downgraded, epoch } = await this.api.recheck(
+          pageId,
+          chunk,
+        );
         for (const c of conns) {
           if (!chunk.includes(c.context.userId)) continue;
           if (revoked.includes(c.context.userId)) {
@@ -181,6 +186,7 @@ export class AccessController {
             this.o.metrics.count("forcedCloses", { reason: "downgraded" });
           }
         }
+        if (epoch !== undefined) this.o.onEpoch?.(pageId, epoch);
       } catch (e) {
         // A failed recheck must not revoke anyone; the next tick tries again.
         this.o.log.warn("recheck failed", {

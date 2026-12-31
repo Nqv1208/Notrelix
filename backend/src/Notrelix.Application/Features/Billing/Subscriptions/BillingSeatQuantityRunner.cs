@@ -3,7 +3,8 @@ using Notrelix.Application.Features.Billing.Provider;
 namespace Notrelix.Application.Features.Billing.Subscriptions;
 
 /// <summary>A subscription the provider bills for another number of members than the account has.</summary>
-public sealed record SeatQuantityMismatch(Guid SubscriptionId, string ProviderSubscriptionId, int MemberSeats);
+public sealed record SeatQuantityMismatch(
+    Guid SubscriptionId, string ProviderSubscriptionId, int MemberSeats, string? ProviderScheduleId = null);
 
 public interface IBillingSeatQuantityStore
 {
@@ -28,7 +29,8 @@ public sealed class BillingSeatQuantityRunner(
         var settled = 0;
         foreach (var item in await store.ListMismatchedAsync(batchSize, cancellationToken))
         {
-            var result = await provider.SetQuantityAsync(item.ProviderSubscriptionId, item.MemberSeats, cancellationToken);
+            var result = await provider.SetQuantityAsync(
+                item.ProviderSubscriptionId, item.MemberSeats, cancellationToken, item.ProviderScheduleId);
             if (result.Succeeded)
             {
                 settled++;

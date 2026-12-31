@@ -16,6 +16,9 @@ public class OwnedEntityMutationVisibilityTests
         // a checkout or portal operation has its own lifecycle (stored per request, settled by the billing worker); no aggregate owns it
         "Notrelix.Domain.Billing.Operations.BillingOperation",
 
+        // ── Operators ── an operator command's ledger row (one per operation id) stores its first answer; no aggregate owns it
+        "Notrelix.Domain.Operators.OperatorOperation",
+
         // ── Integrations ── a delivery log row has its own identity (the delivery id), no aggregate owns it, and the
         // dispatch consumer writes it as the attempts happen
         "Notrelix.Domain.Integrations.Webhooks.OutboundDeliveryLogEntry",
@@ -76,6 +79,7 @@ public class OwnedEntityMutationVisibilityTests
         // ── Accounts ──
         "Notrelix.Domain.Accounts.Regions.AccountRegion",
         "Notrelix.Domain.Accounts.Scim.ScimSyncRun",
+        "Notrelix.Domain.Accounts.Scim.ScimUser",
     ];
 
     [Fact]

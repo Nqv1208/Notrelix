@@ -8,13 +8,16 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
     public Guid AccountId { get; private set; }
     public string Kind { get; private set; } = null!;
     public Guid? ActorUserId { get; private set; }
+
+    /// <summary>Who acted when no person of the account did: one of <see cref="AccountAdminChangeSources"/>, or null.</summary>
+    public string? ActorSource { get; private set; }
     public string Summary { get; private set; } = null!;
     public DateTimeOffset OccurredAt { get; private set; }
 
     private AccountAdminChange() : base() { }
 
     public static AccountAdminChange Record(
-        Guid accountId, string kind, Guid? actorUserId, string summary, DateTimeOffset occurredAt)
+        Guid accountId, string kind, Guid? actorUserId, string summary, DateTimeOffset occurredAt, string? actorSource = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotNullOrWhiteSpace(kind);
@@ -27,10 +30,18 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
             AccountId = accountId,
             Kind = kind,
             ActorUserId = actorUserId,
+            ActorSource = actorSource,
             Summary = text.Length > MaxSummaryLength ? text[..MaxSummaryLength] : text,
             OccurredAt = occurredAt,
         };
     }
+}
+
+/// <summary>The actors of an account change that are not people of the account.</summary>
+public static class AccountAdminChangeSources
+{
+    public const string PaymentProvider = "PaymentProvider";
+    public const string Operator = "Operator";
 }
 
 public static class AccountAdminChangeKinds
@@ -59,6 +70,12 @@ public static class AccountAdminChangeKinds
     public const string RouteChanged = "RouteChanged";
     public const string DomainAutoJoinChanged = "DomainAutoJoinChanged";
     public const string MemberAutoJoined = "MemberAutoJoined";
+    public const string DirectoryTokenIssued = "DirectoryTokenIssued";
+    public const string DirectoryTokenRevoked = "DirectoryTokenRevoked";
+    public const string DirectorySettingsChanged = "DirectorySettingsChanged";
+    public const string DirectoryMemberProvisioned = "DirectoryMemberProvisioned";
+    public const string DirectoryMemberDeprovisioned = "DirectoryMemberDeprovisioned";
+    public const string DirectoryWorkspaceProvisioned = "DirectoryWorkspaceProvisioned";
     public const string BillingCustomerCreated = "BillingCustomerCreated";
     public const string BillingSubscriptionChanged = "BillingSubscriptionChanged";
     public const string BillingInvoiceChanged = "BillingInvoiceChanged";
@@ -66,6 +83,8 @@ public static class AccountAdminChangeKinds
     public const string BillingInvoiceDocumentRequested = "BillingInvoiceDocumentRequested";
     public const string BillingCancellationRequested = "BillingCancellationRequested";
     public const string BillingResumeRequested = "BillingResumeRequested";
+    public const string BillingDowngradeRequested = "BillingDowngradeRequested";
+    public const string BillingDowngradeCancelRequested = "BillingDowngradeCancelRequested";
     public const string BillingPaymentMethodChanged = "BillingPaymentMethodChanged";
     public const string BillingCheckoutRequested = "BillingCheckoutRequested";
     public const string BillingPortalRequested = "BillingPortalRequested";
@@ -75,7 +94,7 @@ public static class AccountAdminChangeKinds
     public static readonly IReadOnlyList<string> Billing =
     [
         BillingCustomerCreated, BillingSubscriptionChanged, BillingInvoiceChanged, BillingInvoicePaymentRequested,
-        BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested,
+        BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
     ];
 
@@ -85,7 +104,7 @@ public static class AccountAdminChangeKinds
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
         MemberRoleChanged, OwnershipTransferred, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
         BillingInvoiceChanged, BillingInvoicePaymentRequested, BillingInvoiceDocumentRequested,
-        BillingCancellationRequested, BillingResumeRequested,
+        BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
     ];
 

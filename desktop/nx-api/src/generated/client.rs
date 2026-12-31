@@ -3443,6 +3443,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "workspaceIds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_ids: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -5538,6 +5555,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(
             rename = "planId",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -8853,6 +8875,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+        #[serde(
+            rename = "connectionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+        pub fn builder() -> builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsWorkManagementBoardFieldsAddFieldOptionRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9667,6 +9706,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub actor_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "actorSource",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub actor_source: ::std::option::Option<::std::string::String>,
         #[serde(
             rename = "actorUserId",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -12614,6 +12658,41 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+        #[serde(
+            rename = "canCancel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_cancel: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub options: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+            >,
+        >,
+        #[serde(
+            rename = "pendingChange",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub pending_change: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "pendingOperationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub pending_operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub scheduled: ::std::option::Option<
+            NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+        >,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingSubscriptionsBillingOverdueCardDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -12707,6 +12786,87 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub currency: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "planCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "planName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "priceAmount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub price_amount: ::std::option::Option<f64>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub currency: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "planCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "planName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "priceAmount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub price_amount: ::std::option::Option<f64>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "planCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_code: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -12757,6 +12917,10 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub cancellation: ::std::option::Option<
             NotrelixApplicationFeaturesBillingSubscriptionsBillingCancellationDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub downgrade: ::std::option::Option<
+            NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
         >,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub managers: ::std::option::Option<
@@ -17600,6 +17764,34 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesListConnectionDeliveryLogOutboundDeliveryLogEntryDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesListConnectionDeliveryLogOutboundDeliveryLogEntryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+        #[serde(
+            rename = "connectionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub events: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub listening: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
             Default::default()
         }
     }
@@ -33814,6 +34006,79 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            workspace_ids: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn default() -> Self {
+                Self {
+                    role: Ok(Default::default()),
+                    workspace_ids: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+            pub fn workspace_ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_ids = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_ids: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    role: value.role?,
+                    workspace_ids: value.workspace_ids?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        > for NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> Self {
+                Self {
+                    role: Ok(value.role),
+                    workspace_ids: Ok(value.workspace_ids),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest {
             required: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -42808,6 +43073,10 @@ pub mod types {
                 ::std::option::Option<i64>,
                 ::std::string::String,
             >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
             plan_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -42822,6 +43091,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     expected_version: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
                     plan_id: Ok(Default::default()),
                     reason: Ok(Default::default()),
                 }
@@ -42839,6 +43109,18 @@ pub mod types {
                         format!(
                             "error converting supplied value for expected_version: {e}"
                         )
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
                     });
                 self
             }
@@ -42876,6 +43158,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     expected_version: value.expected_version?,
+                    operation_id: value.operation_id?,
                     plan_id: value.plan_id?,
                     reason: value.reason?,
                 })
@@ -42889,6 +43172,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     expected_version: Ok(value.expected_version),
+                    operation_id: Ok(value.operation_id),
                     plan_id: Ok(value.plan_id),
                     reason: Ok(value.reason),
                 }
@@ -57130,6 +57414,79 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            connection_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            repository: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            fn default() -> Self {
+                Self {
+                    connection_id: Ok(Default::default()),
+                    repository: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            pub fn connection_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.connection_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for connection_id: {e}")
+                    });
+                self
+            }
+            pub fn repository<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for repository: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        >
+        for super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    connection_id: value.connection_id?,
+                    repository: value.repository?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        >
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest {
+            fn from(
+                value: super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> Self {
+                Self {
+                    connection_id: Ok(value.connection_id),
+                    repository: Ok(value.repository),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiEndpointsWorkManagementBoardFieldsAddFieldOptionRequest {
             category: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -60478,6 +60835,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            actor_source: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             actor_user_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -60504,6 +60865,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     actor_name: Ok(Default::default()),
+                    actor_source: Ok(Default::default()),
                     actor_user_id: Ok(Default::default()),
                     id: Ok(Default::default()),
                     kind: Ok(Default::default()),
@@ -60522,6 +60884,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for actor_name: {e}")
+                    });
+                self
+            }
+            pub fn actor_source<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.actor_source = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for actor_source: {e}")
                     });
                 self
             }
@@ -60596,6 +60970,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     actor_name: value.actor_name?,
+                    actor_source: value.actor_source?,
                     actor_user_id: value.actor_user_id?,
                     id: value.id?,
                     kind: value.kind?,
@@ -60613,6 +60988,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     actor_name: Ok(value.actor_name),
+                    actor_source: Ok(value.actor_source),
                     actor_user_id: Ok(value.actor_user_id),
                     id: Ok(value.id),
                     kind: Ok(value.kind),
@@ -74251,6 +74627,154 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            can_cancel: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            options: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            pending_change: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            pending_operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            scheduled: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            fn default() -> Self {
+                Self {
+                    can_cancel: Ok(Default::default()),
+                    options: Ok(Default::default()),
+                    pending_change: Ok(Default::default()),
+                    pending_operation_id: Ok(Default::default()),
+                    scheduled: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            pub fn can_cancel<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_cancel = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_cancel: {e}")
+                    });
+                self
+            }
+            pub fn options<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.options = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for options: {e}")
+                    });
+                self
+            }
+            pub fn pending_change<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pending_change = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for pending_change: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn pending_operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pending_operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for pending_operation_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn scheduled<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.scheduled = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for scheduled: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+        > for super::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    can_cancel: value.can_cancel?,
+                    options: value.options?,
+                    pending_change: value.pending_change?,
+                    pending_operation_id: value.pending_operation_id?,
+                    scheduled: value.scheduled?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+        > for NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+            ) -> Self {
+                Self {
+                    can_cancel: Ok(value.can_cancel),
+                    options: Ok(value.options),
+                    pending_change: Ok(value.pending_change),
+                    pending_operation_id: Ok(value.pending_operation_id),
+                    scheduled: Ok(value.scheduled),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingOverdueCardDto {
             brand: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -74703,6 +75227,337 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            currency: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            plan_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            plan_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            price_amount: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            fn default() -> Self {
+                Self {
+                    currency: Ok(Default::default()),
+                    plan_code: Ok(Default::default()),
+                    plan_name: Ok(Default::default()),
+                    price_amount: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            pub fn currency<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.currency = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for currency: {e}")
+                    });
+                self
+            }
+            pub fn plan_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_code: {e}")
+                    });
+                self
+            }
+            pub fn plan_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_name: {e}")
+                    });
+                self
+            }
+            pub fn price_amount<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.price_amount = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for price_amount: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    currency: value.currency?,
+                    plan_code: value.plan_code?,
+                    plan_name: value.plan_name?,
+                    price_amount: value.price_amount?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+        > for NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsBillingPlanOptionDto,
+            ) -> Self {
+                Self {
+                    currency: Ok(value.currency),
+                    plan_code: Ok(value.plan_code),
+                    plan_name: Ok(value.plan_name),
+                    price_amount: Ok(value.price_amount),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            currency: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            plan_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            plan_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            price_amount: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            fn default() -> Self {
+                Self {
+                    at: Ok(Default::default()),
+                    currency: Ok(Default::default()),
+                    plan_code: Ok(Default::default()),
+                    plan_name: Ok(Default::default()),
+                    price_amount: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            pub fn at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for at: {e}"));
+                self
+            }
+            pub fn currency<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.currency = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for currency: {e}")
+                    });
+                self
+            }
+            pub fn plan_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_code: {e}")
+                    });
+                self
+            }
+            pub fn plan_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_name: {e}")
+                    });
+                self
+            }
+            pub fn price_amount<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.price_amount = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for price_amount: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    at: value.at?,
+                    currency: value.currency?,
+                    plan_code: value.plan_code?,
+                    plan_name: value.plan_name?,
+                    price_amount: value.price_amount?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+        > for NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsBillingScheduledPlanDto,
+            ) -> Self {
+                Self {
+                    at: Ok(value.at),
+                    currency: Ok(value.currency),
+                    plan_code: Ok(value.plan_code),
+                    plan_name: Ok(value.plan_name),
+                    price_amount: Ok(value.price_amount),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            plan_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
+                    plan_code: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+            pub fn plan_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_code: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+        > for super::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    operation_id: value.operation_id?,
+                    plan_code: value.plan_code?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+        > for NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    operation_id: Ok(value.operation_id),
+                    plan_code: Ok(value.plan_code),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingSubscriptionsQueriesGetWorkspaceBillingSubscriptionBillingManagerDto {
             is_owner: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -74900,6 +75755,12 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            downgrade: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+                >,
+                ::std::string::String,
+            >,
             managers: ::std::result::Result<
                 ::std::option::Option<
                     ::std::vec::Vec<
@@ -74971,6 +75832,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(Default::default()),
                     cancellation: Ok(Default::default()),
+                    downgrade: Ok(Default::default()),
                     managers: Ok(Default::default()),
                     next_change: Ok(Default::default()),
                     overdue: Ok(Default::default()),
@@ -75015,6 +75877,22 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for cancellation: {e}")
+                    });
+                self
+            }
+            pub fn downgrade<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesBillingSubscriptionsBillingDowngradeDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.downgrade = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for downgrade: {e}")
                     });
                 self
             }
@@ -75214,6 +76092,7 @@ pub mod types {
                 Ok(Self {
                     cancel_at_period_end: value.cancel_at_period_end?,
                     cancellation: value.cancellation?,
+                    downgrade: value.downgrade?,
                     managers: value.managers?,
                     next_change: value.next_change?,
                     overdue: value.overdue?,
@@ -75240,6 +76119,7 @@ pub mod types {
                 Self {
                     cancel_at_period_end: Ok(value.cancel_at_period_end),
                     cancellation: Ok(value.cancellation),
+                    downgrade: Ok(value.downgrade),
                     managers: Ok(value.managers),
                     next_change: Ok(value.next_change),
                     overdue: Ok(value.overdue),
@@ -96360,6 +97240,156 @@ pub mod types {
                     skip_reason: Ok(value.skip_reason),
                     status: Ok(value.status),
                     updated_at: Ok(value.updated_at),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            connection_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            events: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            listening: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            repository: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            fn default() -> Self {
+                Self {
+                    connection_id: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    events: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    listening: Ok(Default::default()),
+                    repository: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            pub fn connection_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.connection_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for connection_id: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn events<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.events = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for events: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn listening<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.listening = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for listening: {e}")
+                    });
+                self
+            }
+            pub fn repository<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for repository: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    connection_id: value.connection_id?,
+                    created_at: value.created_at?,
+                    events: value.events?,
+                    id: value.id?,
+                    listening: value.listening?,
+                    repository: value.repository?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+        > for NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            ) -> Self {
+                Self {
+                    connection_id: Ok(value.connection_id),
+                    created_at: Ok(value.created_at),
+                    events: Ok(value.events),
+                    id: Ok(value.id),
+                    listening: Ok(value.listening),
+                    repository: Ok(value.repository),
                 }
             }
         }
@@ -123472,6 +124502,57 @@ let response = client.accounts_set_mfa_policy()
     pub fn accounts_set_mfa_policy(&self) -> builder::AccountsSetMfaPolicy<'_> {
         builder::AccountsSetMfaPolicy::new(self)
     }
+    /**Read the account's directory provisioning setup (never returns the token)
+
+Sends a `GET` request to `/api/v1/accounts/security-policy/scim`
+
+```ignore
+let response = client.accounts_get_scim()
+    .send()
+    .await;
+```*/
+    pub fn accounts_get_scim(&self) -> builder::AccountsGetScim<'_> {
+        builder::AccountsGetScim::new(self)
+    }
+    /**Turn directory provisioning on, or rotate its token; the token is returned once
+
+Sends a `POST` request to `/api/v1/accounts/security-policy/scim/token`
+
+```ignore
+let response = client.accounts_issue_scim_token()
+    .send()
+    .await;
+```*/
+    pub fn accounts_issue_scim_token(&self) -> builder::AccountsIssueScimToken<'_> {
+        builder::AccountsIssueScimToken::new(self)
+    }
+    /**Revoke the directory token
+
+Sends a `DELETE` request to `/api/v1/accounts/security-policy/scim/token`
+
+```ignore
+let response = client.accounts_revoke_scim_token()
+    .send()
+    .await;
+```*/
+    pub fn accounts_revoke_scim_token(&self) -> builder::AccountsRevokeScimToken<'_> {
+        builder::AccountsRevokeScimToken::new(self)
+    }
+    /**Choose the workspaces and role of provisioned people
+
+Sends a `PUT` request to `/api/v1/accounts/security-policy/scim/workspaces`
+
+```ignore
+let response = client.accounts_set_scim_workspaces()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_scim_workspaces(
+        &self,
+    ) -> builder::AccountsSetScimWorkspaces<'_> {
+        builder::AccountsSetScimWorkspaces::new(self)
+    }
     /**Read the account's single sign-on setup (Owner only; never returns the client secret)
 
 Sends a `GET` request to `/api/v1/accounts/security-policy/sso`
@@ -128075,6 +129156,21 @@ let response = client.integrations_calendar_handle_webhook()
     ) -> builder::IntegrationsCalendarHandleWebhook<'_> {
         builder::IntegrationsCalendarHandleWebhook::new(self)
     }
+    /**Signed GitHub webhook intake
+
+Sends a `POST` request to `/api/v1/integrations/github/webhooks/{webhookPath}`
+
+```ignore
+let response = client.integrations_repositories_handle_webhook()
+    .webhook_path(webhook_path)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_handle_webhook(
+        &self,
+    ) -> builder::IntegrationsRepositoriesHandleWebhook<'_> {
+        builder::IntegrationsRepositoriesHandleWebhook::new(self)
+    }
     /**Where the provider sends the member back; redirects to the app with the outcome
 
 Sends a `GET` request to `/api/v1/integrations/{provider}/callback`
@@ -130428,13 +131524,46 @@ let response = client.billing_subscription_cancel()
     pub fn billing_subscription_cancel(&self) -> builder::BillingSubscriptionCancel<'_> {
         builder::BillingSubscriptionCancel::new(self)
     }
-    /**Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing
+    /**Ask for a lower paid plan from the end of the period and return the operation to poll; it shows once the provider confirmed it
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade`
+
+```ignore
+let response = client.billing_subscription_schedule_downgrade()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_subscription_schedule_downgrade(
+        &self,
+    ) -> builder::BillingSubscriptionScheduleDowngrade<'_> {
+        builder::BillingSubscriptionScheduleDowngrade::new(self)
+    }
+    /**Take back a scheduled move to a lower plan before the period ends and return the operation to poll
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade/cancel`
+
+```ignore
+let response = client.billing_subscription_cancel_downgrade()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_subscription_cancel_downgrade(
+        &self,
+    ) -> builder::BillingSubscriptionCancelDowngrade<'_> {
+        builder::BillingSubscriptionCancelDowngrade::new(self)
+    }
+    /**Compare what the account uses now with the plan it falls back to when its paid plan ends, or with the lower plan named; changes nothing
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/end-preview`
 
 ```ignore
 let response = client.billing_subscription_preview_end()
     .workspace_id(workspace_id)
+    .plan_code(plan_code)
     .send()
     .await;
 ```*/
@@ -132735,6 +133864,53 @@ let response = client.integrations_connections_list()
         &self,
     ) -> builder::IntegrationsConnectionsList<'_> {
         builder::IntegrationsConnectionsList::new(self)
+    }
+    /**The GitHub repositories the workspace listens to, with the event types each delivers
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+
+```ignore
+let response = client.integrations_repositories_list()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_list(
+        &self,
+    ) -> builder::IntegrationsRepositoriesList<'_> {
+        builder::IntegrationsRepositoriesList::new(self)
+    }
+    /**Listen to a repository of the connected GitHub account and register its webhook
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+
+```ignore
+let response = client.integrations_repositories_link()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_link(
+        &self,
+    ) -> builder::IntegrationsRepositoriesLink<'_> {
+        builder::IntegrationsRepositoriesLink::new(self)
+    }
+    /**Stop listening to a repository
+
+Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}`
+
+```ignore
+let response = client.integrations_repositories_unlink()
+    .workspace_id(workspace_id)
+    .repository_id(repository_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_unlink(
+        &self,
+    ) -> builder::IntegrationsRepositoriesUnlink<'_> {
+        builder::IntegrationsRepositoriesUnlink::new(self)
     }
     /**Connect an outgoing webhook; the generated signing secret is returned once
 
@@ -138045,6 +139221,215 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_set_mfa_policy",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_get_scim`]
+
+[`Client::accounts_get_scim`]: super::Client::accounts_get_scim*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsGetScim<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsGetScim<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/security-policy/scim`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_get_scim",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_issue_scim_token`]
+
+[`Client::accounts_issue_scim_token`]: super::Client::accounts_issue_scim_token*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsIssueScimToken<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsIssueScimToken<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/security-policy/scim/token`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/token", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.post(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_issue_scim_token",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_revoke_scim_token`]
+
+[`Client::accounts_revoke_scim_token`]: super::Client::accounts_revoke_scim_token*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsRevokeScimToken<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsRevokeScimToken<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `DELETE` request to `/api/v1/accounts/security-policy/scim/token`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/token", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_revoke_scim_token",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_scim_workspaces`]
+
+[`Client::accounts_set_scim_workspaces`]: super::Client::accounts_set_scim_workspaces*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetScimWorkspaces<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetScimWorkspaces<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/security-policy/scim/workspaces`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetScimWorkspacesRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/scim/workspaces", client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_scim_workspaces",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -164029,6 +165414,72 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::integrations_repositories_handle_webhook`]
+
+[`Client::integrations_repositories_handle_webhook`]: super::Client::integrations_repositories_handle_webhook*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesHandleWebhook<'a> {
+        client: &'a super::Client,
+        webhook_path: Result<::std::string::String, String>,
+    }
+    impl<'a> IntegrationsRepositoriesHandleWebhook<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                webhook_path: Err("webhook_path was not initialized".to_string()),
+            }
+        }
+        pub fn webhook_path<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.webhook_path = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for webhook_path failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/integrations/github/webhooks/{webhookPath}`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, webhook_path } = self;
+            let webhook_path = webhook_path.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/integrations/github/webhooks/{}", client.baseurl,
+                encode_path(& webhook_path.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_handle_webhook",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::integrations_connections_callback`]
 
 [`Client::integrations_connections_callback`]: super::Client::integrations_connections_callback*/
@@ -177426,19 +178877,24 @@ pub mod builder {
             }
         }
     }
-    /**Builder for [`Client::billing_subscription_preview_end`]
+    /**Builder for [`Client::billing_subscription_schedule_downgrade`]
 
-[`Client::billing_subscription_preview_end`]: super::Client::billing_subscription_preview_end*/
+[`Client::billing_subscription_schedule_downgrade`]: super::Client::billing_subscription_schedule_downgrade*/
     #[derive(Debug, Clone)]
-    pub struct BillingSubscriptionPreviewEnd<'a> {
+    pub struct BillingSubscriptionScheduleDowngrade<'a> {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            String,
+        >,
     }
-    impl<'a> BillingSubscriptionPreviewEnd<'a> {
+    impl<'a> BillingSubscriptionScheduleDowngrade<'a> {
         pub fn new(client: &'a super::Client) -> Self {
             Self {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
             }
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
@@ -177452,6 +178908,246 @@ pub mod builder {
                 });
             self
         }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingSubscriptionsDowngradeBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/subscription/downgrade", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_subscription_schedule_downgrade",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_subscription_cancel_downgrade`]
+
+[`Client::billing_subscription_cancel_downgrade`]: super::Client::billing_subscription_cancel_downgrade*/
+    #[derive(Debug, Clone)]
+    pub struct BillingSubscriptionCancelDowngrade<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody,
+            String,
+        >,
+    }
+    impl<'a> BillingSubscriptionCancelDowngrade<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade/cancel`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingSubscriptionsSubscriptionChangeBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/subscription/downgrade/cancel", client
+                .baseurl, encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_subscription_cancel_downgrade",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_subscription_preview_end`]
+
+[`Client::billing_subscription_preview_end`]: super::Client::billing_subscription_preview_end*/
+    #[derive(Debug, Clone)]
+    pub struct BillingSubscriptionPreviewEnd<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        plan_code: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> BillingSubscriptionPreviewEnd<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                plan_code: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn plan_code<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.plan_code = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for plan_code failed"
+                        .to_string()
+                });
+            self
+        }
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/subscription/end-preview`
         pub async fn send(
             self,
@@ -177461,8 +179157,9 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id } = self;
+            let Self { client, workspace_id, plan_code } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let plan_code = plan_code.map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/workspaces/{}/billing/subscription/end-preview", client
                 .baseurl, encode_path(& workspace_id.to_string()),
@@ -177483,6 +179180,7 @@ pub mod builder {
                     ::reqwest::header::ACCEPT,
                     ::reqwest::header::HeaderValue::from_static("application/json"),
                 )
+                .query(&QueryParam::new("planCode", &plan_code))
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {
@@ -191250,6 +192948,268 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_list`]
+
+[`Client::integrations_repositories_list`]: super::Client::integrations_repositories_list*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsRepositoriesList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_link`]
+
+[`Client::integrations_repositories_link`]: super::Client::integrations_repositories_link*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesLink<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsRepositoriesLink<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+            ) -> types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsLinkRepositoryRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_link",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_unlink`]
+
+[`Client::integrations_repositories_unlink`]: super::Client::integrations_repositories_unlink*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesUnlink<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        repository_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsRepositoriesUnlink<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                repository_id: Err("repository_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn repository_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.repository_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for repository_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, workspace_id, repository_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let repository_id = repository_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& repository_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_unlink",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

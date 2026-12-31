@@ -9,6 +9,8 @@ using Notrelix.Domain.Documents.Rules;
 using Notrelix.Domain.Documents.Versions;
 using Notrelix.Domain.SharedKernel.Ordering;
 
+using Notrelix.Application.Features.Documents.Collab.Services;
+
 namespace Notrelix.Application.Features.Documents.Versions.Commands.RestorePageVersion;
 
 /// <summary>
@@ -33,9 +35,12 @@ public class RestorePageVersionCommandHandler : IRequestHandler<RestorePageVersi
     private readonly IPageVersionRecorder _recorder;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly LivePageRows _live;
 
-    public RestorePageVersionCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, IPageVersionRecorder recorder, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    public RestorePageVersionCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, IPageVersionRecorder recorder, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider,
+        LivePageRows live)
     {
+        _live = live;
         _context = context;
         _writeLock = writeLock;
         _recorder = recorder;
@@ -129,6 +134,7 @@ public class RestorePageVersionCommandHandler : IRequestHandler<RestorePageVersi
         var restored = await _recorder.AddAsync(
             page, set.All, userId, DocumentVersionKind.Restore, $"Restored from version {version.VersionNumber}", now, ct);
         page.RecordBlocksSaved(userId, now, []);
+        await _live.ReplacedByRowsAsync(page, userId, now, ct);
 
         var blocks = PageVersionSnapshot.InTreeOrder(set.All)
             .Select(ordered => DocumentDtoMapper.ToBlockDto(set.Find(ordered.Id)!))

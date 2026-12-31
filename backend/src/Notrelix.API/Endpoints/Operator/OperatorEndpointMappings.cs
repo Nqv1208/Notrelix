@@ -71,7 +71,8 @@ public static class OperatorEndpointMappings
             .Produces<OperatorAccountBillingDto>();
 
         group.MapOperatorPut("/accounts/{accountId:guid}/billing/plan", async (Guid accountId, OperatorChangePlanRequest request, OperatorAccountBillingService billing, CancellationToken ct) =>
-                Results.Ok(await billing.ChangePlanAsync(accountId, request.PlanId, request.Reason, request.ExpectedVersion, ct)))
+                Results.Ok(await billing.ChangePlanAsync(accountId, request.PlanId, request.Reason, request.ExpectedVersion, request.OperationId, ct)))
+            .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
             .WithName("Operator.Billing.ChangePlan").WithSummary("Move an account to a catalog plan revision")
             .Produces<OperatorAccountBillingDto>();
 

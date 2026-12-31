@@ -30,6 +30,12 @@ public sealed class BillingOperationRunner(
 
     public const string NoSubscriptionCode = "billing.operation.no-subscription";
 
+    /// <summary>The attempt's outcome was not known and the provider shows the invoice unpaid: nothing was charged.</summary>
+    public const string NotSettledCode = "billing.operation.payment-not-confirmed";
+
+    /// <summary>The attempts after which an invoice that still reads unpaid is taken as not charged.</summary>
+    private const int AsksBeforeGivingUp = 4;
+
     public async Task<BillingOperationRunSummary> RunOnceAsync(int batchSize, CancellationToken cancellationToken)
     {
         var ids = await store.ListDueAsync(clock.UtcNow, batchSize, cancellationToken);
@@ -77,6 +83,8 @@ public sealed class BillingOperationRunner(
             return await ProcessInvoiceAsync(claim, cancellationToken);
         if (claim.Kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
             return await ProcessSubscriptionAsync(claim, cancellationToken);
+        if (claim.Kind is BillingOperationKind.PlanDowngrade or BillingOperationKind.PlanDowngradeCancel)
+            return await ProcessDowngradeAsync(claim, cancellationToken);
 
         var customerId = await store.FindCustomerAsync(claim.AccountId, cancellationToken);
         if (customerId is null)
@@ -125,6 +133,12 @@ public sealed class BillingOperationRunner(
         }
 
         string? url;
+        if (claim.Kind == BillingOperationKind.InvoicePayment && claim.Attempt > 1)
+        {
+            // An earlier attempt may have reached the provider: the money action is not sent again, the provider is asked.
+            return await ResolveInvoicePaymentAsync(claim, providerInvoiceId, cancellationToken);
+        }
+
         if (claim.Kind == BillingOperationKind.InvoicePayment)
         {
             var paid = await invoices.PayInvoiceAsync(
@@ -143,6 +157,23 @@ public sealed class BillingOperationRunner(
         return Step.Succeeded;
     }
 
+    private async Task<Step> ResolveInvoicePaymentAsync(
+        ClaimedBillingOperation claim, string providerInvoiceId, CancellationToken cancellationToken)
+    {
+        var state = await invoices.GetInvoiceStateAsync(providerInvoiceId, cancellationToken);
+        if (!state.Succeeded) return await SettleFailureAsync(claim.Id, state.ErrorCode!, state.Retryable, cancellationToken);
+
+        if (state.Value!.Paid)
+        {
+            await store.SucceedAsync(claim.Id, null, cancellationToken);
+            return Step.Succeeded;
+        }
+
+        // An open invoice may still be settling at the provider for a moment.
+        return await SettleFailureAsync(
+            claim.Id, NotSettledCode, retryable: state.Value.Status == "open" && claim.Attempt < AsksBeforeGivingUp, cancellationToken);
+    }
+
     /// <summary>
     /// The end of a subscription with its period, or its withdrawal. The subscription does not change here, whatever the provider
     /// answers: its cancel flag follows the provider's own event, like a change made on the provider's billing page.
@@ -157,11 +188,46 @@ public sealed class BillingOperationRunner(
 
         var changed = await subscriptions.SetCancelAtPeriodEndAsync(
             new SetProviderCancellation(
-                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel),
+                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel,
+                claim.ProviderScheduleId),
             cancellationToken);
         if (!changed.Succeeded) return await SettleFailureAsync(claim.Id, changed.ErrorCode!, changed.Retryable, cancellationToken);
 
-        await store.SucceedAsync(claim.Id, null, cancellationToken);
+        if (claim.ProviderScheduleId is null) await store.SucceedAsync(claim.Id, null, cancellationToken);
+        else await store.SucceedScheduleReleasedAsync(claim.Id, cancellationToken);
+        return Step.Succeeded;
+    }
+
+    /// <summary>
+    /// A move to a lower plan at the period end, or its withdrawal. The plan does not change here; the subscription records only the
+    /// scheduled change the provider confirmed, and moves when the provider reports the new price.
+    /// </summary>
+    private async Task<Step> ProcessDowngradeAsync(ClaimedBillingOperation claim, CancellationToken cancellationToken)
+    {
+        if (claim.ProviderSubscriptionId is not { } providerSubscriptionId)
+        {
+            await store.FailAsync(claim.Id, NoSubscriptionCode, cancellationToken);
+            return Step.Failed;
+        }
+
+        if (claim.Kind == BillingOperationKind.PlanDowngrade)
+        {
+            var scheduled = await subscriptions.SchedulePlanChangeAsync(
+                new SchedulePlanChange(OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.PlanFamily!),
+                cancellationToken);
+            if (!scheduled.Succeeded) return await SettleFailureAsync(claim.Id, scheduled.ErrorCode!, scheduled.Retryable, cancellationToken);
+
+            await store.SucceedDowngradeAsync(claim.Id, scheduled.Value!, cancellationToken);
+            return Step.Succeeded;
+        }
+
+        if (claim.ProviderScheduleId is { } scheduleId)
+        {
+            var released = await subscriptions.ReleaseScheduleAsync(scheduleId, cancellationToken);
+            if (!released.Succeeded) return await SettleFailureAsync(claim.Id, released.ErrorCode!, released.Retryable, cancellationToken);
+        }
+
+        await store.SucceedScheduleReleasedAsync(claim.Id, cancellationToken);
         return Step.Succeeded;
     }
 

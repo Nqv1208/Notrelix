@@ -110,6 +110,17 @@ internal sealed class StripeBillingProvider(
             : BillingProviderResult<ProviderInvoicePayment>.Failure(page.ErrorCode!, page.Retryable);
     }
 
+    public Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(
+        string providerInvoiceId, CancellationToken cancellationToken) =>
+        IsInvoiceId(providerInvoiceId)
+            ? GetAsync(
+                $"v1/invoices/{providerInvoiceId}", "an invoice", root =>
+                    IsObject(root, "invoice") && root.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+                        ? new ProviderInvoiceState(status.GetString()!)
+                        : null,
+                cancellationToken)
+            : Task.FromResult(Refused<ProviderInvoiceState>(BillingProviderErrors.Rejected));
+
     public Task<BillingProviderResult<ProviderHostedSession>> GetInvoiceDocumentAsync(
         string providerInvoiceId, CancellationToken cancellationToken) =>
         IsInvoiceId(providerInvoiceId)
@@ -123,6 +134,13 @@ internal sealed class StripeBillingProvider(
         if (!IsIdOf("sub_", request.ProviderSubscriptionId))
             return BillingProviderResult<ProviderSubscriptionTerms>.Failure(BillingProviderErrors.Rejected, retryable: false);
 
+        // The provider refuses the flag while a schedule holds the subscription, so the schedule (and its plan change) goes first.
+        if (request.ProviderScheduleId is { } scheduleId)
+        {
+            var released = await ReleaseScheduleAsync(scheduleId, cancellationToken);
+            if (!released.Succeeded) return BillingProviderResult<ProviderSubscriptionTerms>.Failure(released.ErrorCode!, released.Retryable);
+        }
+
         var terms = await PostFormAsync(
             $"v1/subscriptions/{request.ProviderSubscriptionId}", request.IdempotencyKey, "a subscription change",
             [new("cancel_at_period_end", request.CancelAtPeriodEnd ? "true" : "false")],
@@ -134,11 +152,209 @@ internal sealed class StripeBillingProvider(
             : terms;
     }
 
+    public bool CanSell(string planFamily) => PriceOf(planFamily) is not null;
+
+    private string? PriceOf(string planFamily) =>
+        options.CurrentValue.Prices.TryGetValue(planFamily, out var price) && price.StartsWith("price_", StringComparison.Ordinal)
+            ? price
+            : null;
+
+    /// <summary>
+    /// A change at the period end is a subscription schedule, the provider's own mechanism for it: the first phase repeats the
+    /// running period as it is, the second bills the new price from the boundary, and the schedule then releases the subscription.
+    /// Nothing is prorated or charged before the boundary. An existing schedule is rewritten, so a later choice replaces an earlier one.
+    /// </summary>
+    public async Task<BillingProviderResult<ProviderScheduledChange>> SchedulePlanChangeAsync(
+        SchedulePlanChange request, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("sub_", request.ProviderSubscriptionId))
+            return Refused<ProviderScheduledChange>(BillingProviderErrors.Rejected);
+        if (PriceOf(request.PlanFamily) is not { } price)
+            return Refused<ProviderScheduledChange>(BillingProviderErrors.PlanNotMapped);
+
+        var subscription = await GetAsync(
+            $"v1/subscriptions/{request.ProviderSubscriptionId}", "a subscription", ReadScheduling, cancellationToken);
+        if (!subscription.Succeeded)
+            return BillingProviderResult<ProviderScheduledChange>.Failure(subscription.ErrorCode!, subscription.Retryable);
+        // Ended with its period (possibly on the provider's own page): a schedule would bring it back.
+        if (subscription.Value!.Ending) return Refused<ProviderScheduledChange>(BillingProviderErrors.NotApplied);
+
+        var schedule = subscription.Value.ScheduleId is { } attached
+            ? await GetAsync($"v1/subscription_schedules/{attached}", "a subscription schedule", ReadSchedule, cancellationToken)
+            : await PostFormAsync(
+                "v1/subscription_schedules", request.IdempotencyKey + ":schedule", "a new subscription schedule",
+                [new("from_subscription", request.ProviderSubscriptionId)],
+                ReadSchedule, cancellationToken);
+        if (!schedule.Succeeded) return BillingProviderResult<ProviderScheduledChange>.Failure(schedule.ErrorCode!, schedule.Retryable);
+        if (schedule.Value!.Current is not { } current)
+            return Refused<ProviderScheduledChange>(BillingProviderErrors.NotApplied);
+
+        var quantity = current.Quantity.ToString(CultureInfo.InvariantCulture);
+        // shortcut: the catalog sells monthly periods only; send the plan's period when it sells another.
+        // shortcut: phase settings the product never sets (discounts, tax rates) are not carried over; add them if it ever does.
+        var held = await PostFormAsync(
+            $"v1/subscription_schedules/{schedule.Value.Id}", $"{request.IdempotencyKey}:phases:{quantity}", "a scheduled plan change",
+            [
+                new("end_behavior", "release"),
+                new("proration_behavior", "none"),
+                new("phases[0][items][0][price]", current.PriceId),
+                new("phases[0][items][0][quantity]", quantity),
+                new("phases[0][start_date]", Unix(current.Start)),
+                new("phases[0][end_date]", Unix(current.End)),
+                new("phases[1][items][0][price]", price),
+                new("phases[1][items][0][quantity]", quantity),
+                new("phases[1][duration][interval]", "month"),
+                new("phases[1][duration][interval_count]", "1"),
+                new("phases[1][proration_behavior]", "none"),
+            ],
+            // Only an answer that holds the new price from the end of the running period is a success.
+            root => ReadSchedule(root) is { } answer && answer.Next.Any(p => p.PriceId == price && p.Start == current.End)
+                ? new ProviderScheduledChange(answer.Id, DateTimeOffset.FromUnixTimeSeconds(current.End))
+                : null,
+            cancellationToken);
+        // A schedule made here and then refused would only block later changes of the subscription.
+        if (!held.Succeeded && !held.Retryable && subscription.Value.ScheduleId is null)
+            await ReleaseScheduleAsync(schedule.Value.Id, cancellationToken);
+        return held;
+    }
+
+    public async Task<BillingProviderResult<ProviderScheduleReleased>> ReleaseScheduleAsync(
+        string providerScheduleId, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("sub_sched_", providerScheduleId)) return Refused<ProviderScheduleReleased>(BillingProviderErrors.Rejected);
+
+        var released = await PostFormAsync(
+            $"v1/subscription_schedules/{providerScheduleId}/release", Guid.NewGuid().ToString("D"), "a schedule release", [],
+            root => IsObject(root, "subscription_schedule") ? new ProviderScheduleReleased(providerScheduleId) : null,
+            cancellationToken);
+        if (released.ErrorCode != BillingProviderErrors.Rejected) return released;
+
+        // Releasing twice is refused: a schedule that is over already is what was asked for.
+        var schedule = await GetAsync(
+            $"v1/subscription_schedules/{providerScheduleId}", "a subscription schedule", ReadSchedule, cancellationToken);
+        return schedule is { Succeeded: true, Value.Over: true }
+            ? BillingProviderResult<ProviderScheduleReleased>.Success(new ProviderScheduleReleased(providerScheduleId))
+            : released;
+    }
+
+    /// <summary>
+    /// The member number of a subscription a schedule holds. A change made on the subscription alone would be undone at the next
+    /// phase, so every current and coming phase gets it; a schedule with no coming change is released instead. Null when the
+    /// subscription is to be changed directly.
+    /// </summary>
+    private async Task<BillingProviderResult<ProviderSubscriptionQuantity>?> SetScheduledQuantityAsync(
+        string providerScheduleId, int quantity, CancellationToken cancellationToken)
+    {
+        if (!IsIdOf("sub_sched_", providerScheduleId)) return Refused<ProviderSubscriptionQuantity>(BillingProviderErrors.Rejected);
+        var schedule = await GetAsync(
+            $"v1/subscription_schedules/{providerScheduleId}", "a subscription schedule", ReadSchedule, cancellationToken);
+        if (!schedule.Succeeded) return BillingProviderResult<ProviderSubscriptionQuantity>.Failure(schedule.ErrorCode!, schedule.Retryable);
+        if (schedule.Value!.Over) return null;
+        if (schedule.Value.Current is not { } current || schedule.Value.Next.Count == 0)
+        {
+            var released = await ReleaseScheduleAsync(providerScheduleId, cancellationToken);
+            return released.Succeeded
+                ? null
+                : BillingProviderResult<ProviderSubscriptionQuantity>.Failure(released.ErrorCode!, released.Retryable);
+        }
+
+        var number = quantity.ToString(CultureInfo.InvariantCulture);
+        List<KeyValuePair<string, string>> form =
+        [
+            new("end_behavior", "release"),
+            new("proration_behavior", "create_prorations"),
+            new("phases[0][items][0][price]", current.PriceId),
+            new("phases[0][items][0][quantity]", number),
+            new("phases[0][start_date]", Unix(current.Start)),
+            new("phases[0][end_date]", Unix(current.End)),
+        ];
+        for (var i = 0; i < schedule.Value.Next.Count; i++)
+        {
+            var phase = schedule.Value.Next[i];
+            var at = $"phases[{(i + 1).ToString(CultureInfo.InvariantCulture)}]";
+            form.Add(new($"{at}[items][0][price]", phase.PriceId));
+            form.Add(new($"{at}[items][0][quantity]", number));
+            form.Add(new($"{at}[end_date]", Unix(phase.End)));
+            form.Add(new($"{at}[proration_behavior]", "none"));
+        }
+
+        return await PostFormAsync(
+            $"v1/subscription_schedules/{providerScheduleId}", Guid.NewGuid().ToString("D"), "a scheduled member quantity", form,
+            root => ReadSchedule(root)?.Current is { } held && held.Quantity == quantity ? new ProviderSubscriptionQuantity(quantity) : null,
+            cancellationToken);
+    }
+
+    private sealed record SchedulingFacts(string? ScheduleId, bool Ending);
+
+    private static SchedulingFacts? ReadScheduling(JsonElement root) =>
+        ReadTerms(root) is { } terms
+            ? new SchedulingFacts(
+                root.TryGetProperty("schedule", out var schedule) && schedule.ValueKind == JsonValueKind.String
+                && IsIdOf("sub_sched_", schedule.GetString()!)
+                    ? schedule.GetString()
+                    : null,
+                terms.CancelAtPeriodEnd)
+            : null;
+
+    private sealed record Phase(long Start, long End, string PriceId, int Quantity);
+
+    private sealed record Schedule(string Id, bool Over, Phase? Current, IReadOnlyList<Phase> Next);
+
+    /// <summary>A schedule with its running phase and the ones after it; past phases are left out.</summary>
+    private static Schedule? ReadSchedule(JsonElement root)
+    {
+        if (!IsObject(root, "subscription_schedule")
+            || !root.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || !IsIdOf("sub_sched_", id.GetString()!)
+            || !root.TryGetProperty("status", out var status) || status.ValueKind != JsonValueKind.String)
+            return null;
+        if (status.GetString() is "released" or "completed" or "canceled")
+            return new Schedule(id.GetString()!, true, null, []);
+
+        if (!root.TryGetProperty("phases", out var list) || list.ValueKind != JsonValueKind.Array
+            || !root.TryGetProperty("current_phase", out var now) || now.ValueKind != JsonValueKind.Object
+            || ReadNumber(now, "start_date") is not { } start)
+            return null;
+
+        Phase? current = null;
+        var next = new List<Phase>();
+        foreach (var item in list.EnumerateArray())
+        {
+            if (ReadPhase(item) is not { } phase) return null;
+            if (phase.Start == start) current = phase;
+            else if (phase.Start > start) next.Add(phase);
+        }
+
+        return current is null ? null : new Schedule(id.GetString()!, false, current, next);
+    }
+
+    private static Phase? ReadPhase(JsonElement phase) =>
+        phase.ValueKind == JsonValueKind.Object
+        && ReadNumber(phase, "start_date") is { } start && ReadNumber(phase, "end_date") is { } end
+        && phase.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array && items.GetArrayLength() == 1
+        && items[0].ValueKind == JsonValueKind.Object
+        && items[0].TryGetProperty("price", out var price) && price.ValueKind == JsonValueKind.String
+        && IsIdOf("price_", price.GetString()!)
+        && ReadQuantity(items[0]) is { } quantity
+            ? new Phase(start, end, price.GetString()!, quantity)
+            : null;
+
+    private static long? ReadNumber(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
+            ? number
+            : null;
+
+    private static string Unix(long seconds) => seconds.ToString(CultureInfo.InvariantCulture);
+
+    private static BillingProviderResult<T> Refused<T>(string code) => BillingProviderResult<T>.Failure(code, retryable: false);
+
     public async Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
-        string providerSubscriptionId, int quantity, CancellationToken cancellationToken)
+        string providerSubscriptionId, int quantity, CancellationToken cancellationToken, string? providerScheduleId = null)
     {
         if (!IsIdOf("sub_", providerSubscriptionId) || quantity < 1)
             return BillingProviderResult<ProviderSubscriptionQuantity>.Failure(BillingProviderErrors.Rejected, retryable: false);
+        if (providerScheduleId is not null
+            && await SetScheduledQuantityAsync(providerScheduleId, quantity, cancellationToken) is { } scheduled)
+            return scheduled;
 
         var item = await GetAsync($"v1/subscriptions/{providerSubscriptionId}", "a subscription", ReadOnlyItem, cancellationToken);
         if (!item.Succeeded) return BillingProviderResult<ProviderSubscriptionQuantity>.Failure(item.ErrorCode!, item.Retryable);

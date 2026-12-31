@@ -2,9 +2,12 @@ import { getSchema } from "@tiptap/core";
 import {
   blocksFromWire,
   draftOfBlock,
+  encodeContent,
+  encodeProperties,
   type BlockDraft,
   type BlockWireDto,
 } from "@notrelix/docs-core";
+import { toProducerBlockType } from "@notrelix/docs-state/block-mapper";
 import { docPageCopy } from "../components/doc-page.copy";
 import { docToDrafts, draftsToDoc } from "../editor/block-mapping";
 import {
@@ -57,6 +60,24 @@ export function getCollabSchema() {
 /** Editor JSON of the page's blocks as the REST blocks list sends them. */
 export function wireBlocksToDoc(dtos: readonly BlockWireDto[]) {
   return draftsToDoc(blocksFromWire(dtos).map(draftOfBlock));
+}
+
+/**
+ * The page's blocks in the wire shape of a block write, in document order. A
+ * block this schema cannot represent carries its id only, so the server keeps
+ * the stored one.
+ */
+export function docToWireBlocks(doc: Parameters<typeof docToDrafts>[0]) {
+  return docToDrafts(doc).map((draft) =>
+    draft.type === "unsupported"
+      ? { id: draft.id }
+      : {
+          id: draft.id,
+          type: toProducerBlockType(draft.type),
+          content: encodeContent(draft),
+          properties: encodeProperties(draft),
+        },
+  );
 }
 
 export { docToDrafts, draftsToDoc };

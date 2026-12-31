@@ -30,6 +30,8 @@ export interface LoadedPage {
   contiguousSeq: number;
   rowsSinceSnapshot: number;
   bytesSinceSnapshot: number;
+  /** Highest seq the block rows already show. */
+  projectedSeq: number;
 }
 
 /**
@@ -58,6 +60,7 @@ export async function loadPage(o: {
           contiguousSeq: 0,
           rowsSinceSnapshot: 0,
           bytesSinceSnapshot: 0,
+          projectedSeq: 0,
         };
       } catch (e) {
         if (e instanceof DotnetHttpError && e.status === 409) {
@@ -92,6 +95,7 @@ export async function loadPage(o: {
       contiguousSeq: Math.max(state.snapshotSeq, lastSeq),
       rowsSinceSnapshot: frames.length,
       bytesSinceSnapshot: bytes,
+      projectedSeq: state.lastProjectedSeq,
     };
   }
   throw new Error("could not load or seed the page");

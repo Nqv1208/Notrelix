@@ -13,9 +13,13 @@ using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Domain.Billing.Customers;
+using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Governance.Roles;
+using Notrelix.Domain.Common;
+using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Infrastructure.BackgroundJobs;
@@ -39,6 +43,7 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
     private const string Function = "ops.request_billing_subscription_operation(uuid,uuid,uuid,uuid,text,bigint,timestamptz)";
     private const string Customer = "cus_end_a";
     private const string Sub = "sub_end_a";
+    private const string Schedule = "sub_sched_end_a";
     private static readonly DateTimeOffset T0 = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset PeriodEnd = T0.AddDays(29);
 
@@ -64,6 +69,8 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
             [BillingOperationProcessingOptions.SectionName + ":Enabled"] = "false",
             [BillingEventProcessingOptions.SectionName + ":Enabled"] = "false",
             [BillingLifecycleOptions.SectionName + ":Enabled"] = "false",
+            ["Billing:Stripe:Prices:pro"] = "price_pro",
+            ["Billing:Stripe:Prices:team"] = "price_team",
         }).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IBillingSubscriptionProvider>();
@@ -99,10 +106,28 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
         }
 
         public List<(string Id, int Quantity)> Quantities { get; } = [];
+        public List<string?> QuantitySchedules { get; } = [];
+        public List<SchedulePlanChange> Schedules { get; } = [];
+        public List<string> Releases { get; } = [];
+
+        public bool CanSell(string planFamily) => planFamily is "pro" or "team";
+
+        public Task<BillingProviderResult<ProviderScheduledChange>> SchedulePlanChangeAsync(SchedulePlanChange request, CancellationToken cancellationToken)
+        {
+            lock (Schedules) Schedules.Add(request);
+            return Task.FromResult(BillingProviderResult<ProviderScheduledChange>.Success(new(Schedule, PeriodEnd)));
+        }
+
+        public Task<BillingProviderResult<ProviderScheduleReleased>> ReleaseScheduleAsync(string providerScheduleId, CancellationToken cancellationToken)
+        {
+            Releases.Add(providerScheduleId);
+            return Task.FromResult(BillingProviderResult<ProviderScheduleReleased>.Success(new(providerScheduleId)));
+        }
 
         public Task<BillingProviderResult<ProviderSubscriptionQuantity>> SetQuantityAsync(
-            string providerSubscriptionId, int quantity, CancellationToken cancellationToken)
+            string providerSubscriptionId, int quantity, CancellationToken cancellationToken, string? providerScheduleId = null)
         {
+            QuantitySchedules.Add(providerScheduleId);
             Quantities.Add((providerSubscriptionId, quantity));
             return Task.FromResult(BillingProviderResult<ProviderSubscriptionQuantity>.Success(new(quantity)));
         }
@@ -152,13 +177,14 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
 
     private Task SubscriptionEventAsync(
         string eventId, DateTimeOffset created, bool ends, string status = "active", string type = "customer.subscription.updated",
-        DateTimeOffset? periodEnd = null, int quantity = 1) =>
+        DateTimeOffset? periodEnd = null, int quantity = 1, string price = "price_pro", string? schedule = null) =>
         ReceiveAsync(type, eventId, created, Sub, new
         {
             @object = "subscription",
             id = Sub,
             customer = Customer,
             status,
+            schedule,
             cancel_at_period_end = ends,
             items = new
             {
@@ -167,6 +193,7 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
                     new
                     {
                         quantity,
+                        price = new { id = price },
                         current_period_start = (periodEnd ?? PeriodEnd).AddDays(-30).ToUnixTimeSeconds(),
                         current_period_end = (periodEnd ?? PeriodEnd).ToUnixTimeSeconds(),
                     },
@@ -343,6 +370,167 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
             (SELECT string_agg(b::text, '' ORDER BY b.id) FROM work.boards b),
             (SELECT string_agg(p::text, '' ORDER BY p.id) FROM docs.pages p)))
         """);
+
+    // ───────────────────────── A lower plan at the period end ─────────────────────────
+
+    private async Task SeedTeamPlanAsync()
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
+        var team = Plan.Create("team", 1, "Team", SubscriptionTier.Pro, Money.Create(49_000, "VND"), BillingPeriod.Monthly, T0.AddDays(-60));
+        team.AddLimit(FeatureCode.Create(BillingCapabilityCode.AutomationRule), 20, T0.AddDays(-60));
+        ((IHasDomainEvents)team).ClearDomainEvents();
+        owner.Plans.Add(team);
+        await owner.SaveChangesAsync();
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body, string Text)> DowngradeAsync(
+        Guid operation, string plan = "team", User? who = null) =>
+        await SendAsync(who ?? _a.User, HttpMethod.Post, $"{Billing(_a)}/subscription/downgrade",
+            new { operationId = operation, expectedVersion = await VersionAsync(), planCode = plan });
+
+    private async Task ScheduleAsync()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedTeamPlanAsync();
+        (await DowngradeAsync(Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK);
+        (await RunOperationsAsync()).Succeeded.Should().Be(1);
+    }
+
+    private async Task<string?> ScheduledPlanAsync() => await OwnerScalarAsync<string>(
+        "SELECT COALESCE((SELECT p.family_key FROM billing.subscriptions s JOIN billing.plans p ON p.id = s.scheduled_plan_id WHERE s.account_id = @a AND s.provider_subscription_id = @s), '')",
+        ("a", _a.AccountId), ("s", Sub)) is { Length: > 0 } family ? family : null;
+
+    [Fact]
+    public async Task ALowerPlan_ShowsOnlyOnceTheProviderConfirmed_AndTakesEffectOnceAtTheBoundary()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedSubscriptionAsync(_b, providerId: null);
+        (await ReadAsync()).GetProperty("downgrade").GetProperty("options").GetArrayLength()
+            .Should().Be(0, "the catalog holds no lower paid plan yet");
+        await SeedTeamPlanAsync();
+        var offered = (await ReadAsync()).GetProperty("downgrade").GetProperty("options").EnumerateArray().Single();
+        offered.GetProperty("planCode").GetString().Should().Be("team");
+        var preview = await SendAsync(_a.User, HttpMethod.Get, $"{Billing(_a)}/subscription/end-preview?planCode=team");
+        preview.Body.GetProperty("planName").GetString().Should().Be("Team", preview.Text);
+        (await DowngradeAsync(Guid.NewGuid(), "enterprise")).Text.Should().Contain("billing.subscription.not-a-lower-plan");
+        (await DowngradeAsync(Guid.NewGuid(), "free")).Text.Should().Contain("billing.subscription.not-a-lower-plan");
+
+        var operation = Guid.NewGuid();
+        (await DowngradeAsync(operation)).Status.Should().Be(HttpStatusCode.OK);
+        (await ScheduledPlanAsync()).Should().BeNull("the provider has not answered yet");
+        (await ReadAsync()).GetProperty("downgrade").GetProperty("pendingChange").GetString().Should().Be("Schedule");
+        (await RunOperationsAsync()).Succeeded.Should().Be(1);
+
+        var shown = (await ReadAsync()).GetProperty("downgrade");
+        shown.GetProperty("scheduled").GetProperty("planCode").GetString().Should().Be("team");
+        shown.GetProperty("scheduled").GetProperty("at").GetDateTimeOffset().Should().Be(PeriodEnd);
+        shown.GetProperty("canCancel").GetBoolean().Should().BeTrue();
+        shown.GetProperty("options").GetArrayLength().Should().Be(0, "it is already the choice");
+
+        // A report that still names the old price keeps the schedule.
+        await SubscriptionEventAsync("evt_down_1", T0.AddMinutes(1), ends: false, schedule: Schedule);
+        await ApplyEventsAsync();
+        (await ScheduledPlanAsync()).Should().Be("team");
+        (await ReadAsync()).GetProperty("planCode").GetString().Should().Be("pro");
+
+        _clock.UtcNow = PeriodEnd.AddMinutes(1);
+        await SubscriptionEventAsync(
+            "evt_down_2", PeriodEnd, ends: false, price: "price_team", schedule: Schedule, periodEnd: PeriodEnd.AddDays(30));
+        (await Task.WhenAll(ApplyEventsAsync(), ApplyEventsAsync())).Sum(p => p.Applied).Should().Be(1);
+
+        var after = await ReadAsync();
+        after.GetProperty("planCode").GetString().Should().Be("team");
+        after.GetProperty("downgrade").GetProperty("scheduled").ValueKind.Should().Be(JsonValueKind.Null);
+        (await OwnerScalarAsync<string>(
+            "SELECT actor_source || ':' || summary FROM account.account_admin_changes WHERE account_id = @a AND summary LIKE 'A provider update moved%'",
+            ("a", _a.AccountId))).Should().Be("PaymentProvider:A provider update moved the subscription from the Pro plan to the Team plan.");
+        (await OwnerScalarAsync<long>(
+            "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND summary = 'The scheduled move to a lower plan took effect.'",
+            ("a", _a.AccountId))).Should().Be(1);
+        (await AuditCountAsync("BillingDowngradeRequested")).Should().Be(1);
+        (await OwnerScalarAsync<long>(
+            "SELECT count(*) FROM billing.subscriptions WHERE account_id = @b AND scheduled_plan_id IS NOT NULL", ("b", _b.AccountId)))
+            .Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AScheduledLowerPlan_IsCancelledThroughTheProvider_AndOnlyByWhoManagesBilling()
+    {
+        await ScheduleAsync();
+        var admin = await AppRoleMembers.AddAsync(_fixture, _a, "Adm", WorkspaceRole.Admin, WorkspaceMemberStatus.Active, "hash");
+        foreach (var who in new[] { admin, _b.User })
+        {
+            (await DowngradeAsync(Guid.NewGuid(), who: who)).Status.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+            (await ChangeAsync("downgrade/cancel", Guid.NewGuid(), who: who)).Status
+                .Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+        }
+
+        (await ChangeAsync("downgrade/cancel", Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK);
+        (await ScheduledPlanAsync()).Should().Be("team", "the provider has not answered yet");
+        await RunOperationsAsync();
+
+        _provider.Releases.Should().Equal(Schedule);
+        (await ScheduledPlanAsync()).Should().BeNull();
+        (await ChangeAsync("downgrade/cancel", Guid.NewGuid())).Body.GetProperty("alreadyInPlace").GetBoolean().Should().BeTrue();
+        (await AuditCountAsync("BillingDowngradeCancelRequested")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AnEndOfTheSubscription_AndAMemberChange_WhileALowerPlanIsScheduled_GoThroughItsSchedule()
+    {
+        await ScheduleAsync();
+        await SubscriptionEventAsync("evt_q_1", T0.AddMinutes(1), ends: false, schedule: Schedule, quantity: 3);
+        await ApplyEventsAsync();
+        await BillMembersAsync();
+        _provider.QuantitySchedules.Should().Equal(Schedule);
+
+        (await ChangeAsync("cancel", Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK);
+        await RunOperationsAsync();
+        _provider.Changes[^1].ProviderScheduleId.Should().Be(Schedule);
+        (await ScheduledPlanAsync()).Should().BeNull("the provider released the schedule to take the end");
+
+        await SubscriptionEventAsync("evt_q_2", T0.AddMinutes(2), ends: true);
+        await ApplyEventsAsync();
+        (await DowngradeAsync(Guid.NewGuid())).Text.Should().Contain("billing.subscription.ending");
+    }
+
+    [Fact]
+    public async Task ACancel_WhileAMoveToALowerPlanHasNoKnownResult_WaitsForIt()
+    {
+        await SeedSubscriptionAsync(_a);
+        await SeedTeamPlanAsync();
+        (await DowngradeAsync(Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK);
+
+        var refused = await ChangeAsync("cancel", Guid.NewGuid());
+
+        refused.Status.Should().Be(HttpStatusCode.Conflict);
+        refused.Text.Should().Contain("billing.subscription.change-pending");
+        (await ReadAsync()).GetProperty("cancellation").GetProperty("canCancel").GetBoolean().Should().BeFalse();
+        (await OperationCountAsync()).Should().Be(1);
+
+        await RunOperationsAsync();
+        (await ChangeAsync("cancel", Guid.NewGuid())).Status.Should().Be(HttpStatusCode.OK, "the schedule is recorded and goes with it");
+        await RunOperationsAsync();
+        _provider.Changes[^1].ProviderScheduleId.Should().Be(Schedule);
+    }
+
+    [Fact]
+    public async Task AFailedPayment_KeepsTheScheduledPlan_AndAScheduleGoneAtTheProvider_IsForgotten()
+    {
+        await ScheduleAsync();
+        await SubscriptionEventAsync("evt_f_1", T0.AddMinutes(1), ends: false, status: "past_due", schedule: Schedule);
+        await ApplyEventsAsync();
+        (await ScheduledPlanAsync()).Should().Be("team");
+        var overdue = (await ReadAsync()).GetProperty("downgrade");
+        overdue.GetProperty("canCancel").GetBoolean().Should().BeTrue();
+        (await DowngradeAsync(Guid.NewGuid(), "pro")).Text.Should().Contain("billing.subscription.not-managed");
+
+        await SubscriptionEventAsync("evt_f_2", T0.AddMinutes(2), ends: false, status: "past_due");
+        await ApplyEventsAsync();
+        (await ScheduledPlanAsync()).Should().BeNull();
+    }
 
     // ───────────────────────── Ending and keeping the subscription ─────────────────────────
 

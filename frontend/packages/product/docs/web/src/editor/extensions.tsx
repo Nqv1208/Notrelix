@@ -186,6 +186,9 @@ export const BlockId = Extension.create({
         key: BLOCK_ID_KEY,
         appendTransaction: (transactions, _old, state) => {
           if (!transactions.some((t) => t.docChanged)) return null;
+          // A change from the shared document is never rewritten locally: the
+          // sidecar gives repeated ids a new one for everybody.
+          if (transactions.some((t) => t.getMeta("y-sync$"))) return null;
           const seen = new Set<string>();
           let tr = state.tr;
           let changed = false;
@@ -906,15 +909,19 @@ export interface DocExtensionOptions {
   placeholder: string;
   /** The hint when the whole page is empty. */
   emptyPlaceholder: string;
+  /** Bound to a shared document, which keeps its own undo. */
+  live?: boolean;
 }
 
 export function createDocExtensions({
   context,
   placeholder,
   emptyPlaceholder,
+  live,
 }: DocExtensionOptions) {
   return [
     StarterKit.configure({
+      ...(live ? { undoRedo: false as const } : {}),
       blockquote: false,
       bulletList: false,
       orderedList: false,

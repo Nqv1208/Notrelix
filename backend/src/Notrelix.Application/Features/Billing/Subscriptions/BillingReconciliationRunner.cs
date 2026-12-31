@@ -19,7 +19,9 @@ public sealed record ReconciliationCandidate(
     DateTimeOffset CurrentPeriodEnd,
     int? BilledQuantity,
     string? PlanFamily,
-    DateTimeOffset? LastAppliedProviderCreatedAt);
+    DateTimeOffset? LastAppliedProviderCreatedAt,
+    string? ProviderScheduleId = null,
+    bool HasScheduledPlan = false);
 
 public interface IBillingReconciliationStore
 {
@@ -77,11 +79,27 @@ public sealed class BillingReconciliationRunner(
 
                 if (Difference(row, answer.Value!.Objects) is { } receipt && await store.RecordAsync(receipt, cancellationToken))
                     recorded++;
+                else if (SpentSchedule(row, answer.Value.Objects) is { } schedule)
+                {
+                    // The change it held took effect: while it stays attached, the provider's own billing page cannot change the plan.
+                    var released = await provider.ReleaseScheduleAsync(schedule, cancellationToken);
+                    if (!released.Succeeded)
+                        logger.LogWarning(
+                            "The spent schedule of subscription {SubscriptionId} could not be released ({ErrorCode})",
+                            row.SubscriptionId, released.ErrorCode);
+                }
             }
 
             if (page.Count < batchSize) return recorded;
         }
     }
+
+    /// <summary>The schedule this system created, still attached at the provider although no change is waited for.</summary>
+    private static string? SpentSchedule(ReconciliationCandidate row, IReadOnlyList<string> objects) =>
+        !row.HasScheduledPlan && row.ProviderScheduleId is { } schedule
+        && objects.Select(FactsOf).Any(f => f.SubscriptionId == row.ProviderSubscriptionId && f.ScheduleId == schedule)
+            ? schedule
+            : null;
 
     /// <summary>The event that would bring the row to the provider's state; null when the two already agree.</summary>
     private BillingEvent? Difference(ReconciliationCandidate row, IReadOnlyList<string> objects)
@@ -124,6 +142,7 @@ public sealed class BillingReconciliationRunner(
         if (status != row.Status) differs.Add($"status {row.Status} to {status}");
         if (status is not (SubscriptionStatus.Canceled or SubscriptionStatus.Expired))
         {
+            if (row.HasScheduledPlan && facts.ScheduleId is null) differs.Add("schedule");
             if (facts.CancelAtPeriodEnd is { } cancel && cancel != row.CancelAtPeriodEnd) differs.Add("cancellation");
             // A past due row keeps its period, whatever the provider says.
             if (status != SubscriptionStatus.PastDue && facts.Period is { } period

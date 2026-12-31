@@ -236,6 +236,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/security-policy/scim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the account's directory provisioning setup (never returns the token) */
+        get: operations["Accounts.GetScim"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/security-policy/scim/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn directory provisioning on, or rotate its token; the token is returned once */
+        post: operations["Accounts.IssueScimToken"];
+        /** Revoke the directory token */
+        delete: operations["Accounts.RevokeScimToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/security-policy/scim/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the workspaces and role of provisioned people */
+        put: operations["Accounts.SetScimWorkspaces"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/members": {
         parameters: {
             query?: never;
@@ -1608,7 +1660,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing */
+        /** Compare what the account uses now with the plan it falls back to when its paid plan ends, or with the lower plan named; changes nothing */
         get: operations["Billing.Subscription.PreviewEnd"];
         put?: never;
         post?: never;
@@ -1646,6 +1698,40 @@ export interface paths {
         put?: never;
         /** Take back a scheduled end of the subscription before its period is over and return the operation to poll */
         post: operations["Billing.Subscription.Resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a lower paid plan from the end of the period and return the operation to poll; it shows once the provider confirmed it */
+        post: operations["Billing.Subscription.ScheduleDowngrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a scheduled move to a lower plan before the period ends and return the operation to poll */
+        post: operations["Billing.Subscription.CancelDowngrade"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10711,6 +10797,10 @@ export interface components {
         "Notrelix.API.Contracts.Accounts.Requests.SetAccountMfaPolicyRequest": {
             required?: boolean;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest": {
+            workspaceIds?: string[] | null;
+            role?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
         };
@@ -11321,6 +11411,8 @@ export interface components {
             reason?: string | null;
             /** Format: int64 */
             expectedVersion?: number | null;
+            /** Format: uuid */
+            operationId?: string;
         };
         "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
             reason?: string | null;
@@ -12463,6 +12555,7 @@ export interface components {
             summary?: string | null;
             /** Format: date-time */
             occurredAt?: string;
+            actorSource?: string | null;
         };
         "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto"][] | null;
@@ -13432,6 +13525,14 @@ export interface components {
             /** Format: uuid */
             pendingOperationId?: string | null;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingDowngradeDto": {
+            options?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingPlanOptionDto"][] | null;
+            scheduled?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingScheduledPlanDto"];
+            canCancel?: boolean;
+            pendingChange?: string | null;
+            /** Format: uuid */
+            pendingOperationId?: string | null;
+        };
         "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto": {
             brand?: string | null;
             last4?: string | null;
@@ -13461,6 +13562,29 @@ export interface components {
             currency?: string | null;
             paymentPending?: boolean;
             canPay?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingPlanOptionDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            /** Format: double */
+            priceAmount?: number;
+            currency?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.BillingScheduledPlanDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            /** Format: double */
+            priceAmount?: number;
+            currency?: string | null;
+            /** Format: date-time */
+            at?: string;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.DowngradeBody": {
+            /** Format: uuid */
+            operationId?: string;
+            /** Format: int64 */
+            expectedVersion?: number;
+            planCode?: string | null;
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto": {
             /** Format: uuid */
@@ -13495,6 +13619,7 @@ export interface components {
             cancellation?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingCancellationDto"];
             overdue?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueDto"];
             managers?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"][] | null;
+            downgrade?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.BillingDowngradeDto"];
         };
         "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto": {
             planCode?: string | null;
@@ -17198,6 +17323,82 @@ export interface operations {
             };
         };
     };
+    "Accounts.GetScim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.IssueScimToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.RevokeScimToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.SetScimWorkspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "Accounts.ListMembers": {
         parameters: {
             query?: {
@@ -20124,7 +20325,9 @@ export interface operations {
     };
     "Billing.Subscription.PreviewEnd": {
         parameters: {
-            query?: never;
+            query?: {
+                planCode?: string;
+            };
             header?: never;
             path: {
                 workspaceId: string;
@@ -20171,6 +20374,58 @@ export interface operations {
         };
     };
     "Billing.Subscription.Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.ScheduleDowngrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.DowngradeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.CancelDowngrade": {
         parameters: {
             query?: never;
             header?: never;

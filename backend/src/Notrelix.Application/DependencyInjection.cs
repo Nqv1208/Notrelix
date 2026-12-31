@@ -198,6 +198,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Identity.Security.Services.SecurityNoticeService>();
         services.AddScoped<Notrelix.Application.Features.Identity.Public.ApiTokens.IIdentityApiTokens,
             Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider>();
+        services.AddScoped<Notrelix.Application.Features.Accounts.Scim.Services.ScimScope>();
         services.AddScoped<Notrelix.Application.Features.Identity.Public.Access.IIdentityUserAccess,
             Notrelix.Application.Features.Identity.Users.Services.IdentityUserAccessProvider>();
         services.AddScoped<IAccountMembershipFacts, AccountMembershipFactsProvider>();
@@ -270,6 +271,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Documents.Pages.Services.PageEditAccess>();
         services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabAccessResolver>();
         services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabStateLoader>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.LivePageRows>();
         services.AddScoped<Notrelix.Application.Features.Documents.Versions.Services.IPageVersionRecorder,
             Notrelix.Application.Features.Documents.Versions.Services.PageVersionRecorder>();
         services.AddScoped<Notrelix.Application.Features.Governance.Public.Access.IResourceAccessSummary,
@@ -289,6 +291,8 @@ public static class DependencyInjection
         // never carries them.
         services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorAuditTrail,
             Notrelix.Application.Features.Operators.Audit.OperatorAuditTrail>();
+        services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorOperationLedger,
+            Notrelix.Application.Features.Operators.Audit.OperatorOperationLedger>();
         services.AddScoped<Notrelix.Application.Features.Operators.Public.Audit.IOperatorChangeCommit,
             Notrelix.Application.Features.Operators.Audit.OperatorChangeCommit>();
         services.AddScoped<Notrelix.Application.Features.Operators.Auth.OperatorSignInService>();

@@ -6,10 +6,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
-using Notrelix.Application.Features.Identity.Auth.Sessions;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Integration.Tests.Containers;
-using Notrelix.Testing.Core;
 
 namespace Notrelix.Integration.Tests.Rls;
 

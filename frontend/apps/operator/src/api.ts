@@ -135,11 +135,13 @@ export const operatorApi = {
     planId: string,
     reason: string,
     expectedVersion: number | null,
+    operationId: string,
   ) =>
     call<AccountBilling>("PUT", `/accounts/${enc(id)}/billing/plan`, {
       planId,
       reason,
       expectedVersion,
+      operationId,
     }),
   terminate: (id: string, reason: string, expectedVersion: number) =>
     call<AccountBilling>("POST", `/accounts/${enc(id)}/billing/terminate`, {
@@ -204,4 +206,5 @@ export const FEATURE_CODES = [
   "WORKSPACE_COUNT",
   "CONNECTION_COUNT",
   "SSO",
+  "SCIM",
 ] as const;

@@ -15,6 +15,8 @@ public sealed class NonAuthenticatedWriteSuspensionReviewTests
     /// <summary>Short request name to the reviewed treatment of a suspended Account.</summary>
     private static readonly Dictionary<string, string> Reviewed = new()
     {
+        ["ScimRequestCommand"] =
+            "Refused for additions: a suspended or closed Account adds nobody (enter_scim_scope says operating); removals stay possible (ScimProvisioningAppRoleTests).",
         ["SubmitPublicFormCommand"] =
             "Refused: PublicFormScope reads IAccountStatusFacts (PublicFormAppRoleTests, AccountSuspensionAppRoleTests).",
         ["AcceptInvitationCommand"] =
@@ -25,7 +27,8 @@ public sealed class NonAuthenticatedWriteSuspensionReviewTests
             "Allowed: it changes only the invitee's own invitation row and adds nothing to the Account.",
         ["HandleBillingWebhookCommand"] =
             "Allowed: a verified provider delivery is stored as a billing receipt only; it changes no Account content, no membership and no subscription state (state application is a later lane).",
-        ["ReceiveRepositoryWebhookCommand"] = "Allowed: it stores a signed GitHub delivery as an Integrations receipt; rules it starts skip a suspended Account.",         ["HandleCalendarWebhookCommand"] =
+        ["ReceiveRepositoryWebhookCommand"] = "Allowed: it stores a signed GitHub delivery as an Integrations receipt; rules it starts skip a suspended Account.",
+        ["HandleCalendarWebhookCommand"] =
             "Allowed: it writes the Integrations receipt and the calendar link bookkeeping (sync hash, ETag), never a work item or a page.",
         ["HandleCallMediaWebhookCommand"] =
             "Allowed: the media provider reports a call ending or a participant leaving; it reconciles the call's own state and creates no member content.",

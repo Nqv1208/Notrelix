@@ -6,6 +6,8 @@ using Notrelix.Application.Features.Documents.Common;
 using Notrelix.Application.Features.Documents.DTOs;
 using Notrelix.Domain.Documents.Rules;
 
+using Notrelix.Application.Features.Documents.Collab.Services;
+
 namespace Notrelix.Application.Features.Documents.Blocks.Commands.BatchUpdateBlocks;
 
 /// <summary>
@@ -60,9 +62,11 @@ public class BatchUpdateBlocksCommandHandler : IRequestHandler<BatchUpdateBlocks
     private readonly IPageBlockWriteLock _writeLock;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly LivePageRows _live;
 
-    public BatchUpdateBlocksCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    public BatchUpdateBlocksCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, LivePageRows live)
     {
+        _live = live;
         _context = context;
         _writeLock = writeLock;
         _requestContext = requestContext;
@@ -80,6 +84,7 @@ public class BatchUpdateBlocksCommandHandler : IRequestHandler<BatchUpdateBlocks
         var accountId = _requestContext.RequireAccountId();
         var userId = _requestContext.UserId;
         var now = _dateTimeProvider.UtcNow;
+        await _live.EnsureClassicWriteAsync(page, userId, now, ct);
 
         var live = await _context.Blocks
             .Where(b => b.PageId == request.PageId && b.DeletedAt == null)

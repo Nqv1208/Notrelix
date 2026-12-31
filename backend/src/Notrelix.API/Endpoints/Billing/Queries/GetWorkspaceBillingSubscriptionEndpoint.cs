@@ -25,7 +25,7 @@ public static class GetWorkspaceBillingSubscriptionEndpoint
         group.MapWorkspaceGet("/subscription/end-preview", PreviewEndAsync)
             .WithName("Billing.Subscription.PreviewEnd")
             .WithTags("Billing")
-            .WithSummary("Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing")
+            .WithSummary("Compare what the account uses now with the plan it falls back to when its paid plan ends, or with the lower plan named; changes nothing")
             .Produces<SubscriptionEndPreviewDto>();
         return group;
     }
@@ -33,8 +33,8 @@ public static class GetWorkspaceBillingSubscriptionEndpoint
     private static async Task<IResult> ManagersAsync(Guid workspaceId, ISender sender) =>
         (await sender.Send(new ListBillingManagersQuery(workspaceId))).ToApiResult();
 
-    private static async Task<IResult> PreviewEndAsync(Guid workspaceId, ISender sender) =>
-        (await sender.Send(new PreviewSubscriptionEndQuery(workspaceId))).ToApiResult();
+    private static async Task<IResult> PreviewEndAsync(Guid workspaceId, string? planCode, ISender sender) =>
+        (await sender.Send(new PreviewSubscriptionEndQuery(workspaceId, planCode))).ToApiResult();
 
     private static async Task<IResult> HandleAsync(Guid workspaceId, ISender sender)
     {

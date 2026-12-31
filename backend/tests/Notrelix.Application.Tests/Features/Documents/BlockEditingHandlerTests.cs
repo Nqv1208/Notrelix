@@ -339,7 +339,7 @@ public sealed class BlockEditingHandlerTests
         context.Setup(c => c.Blocks).Returns(blockSet.Object);
         var requestContext = new FakeCurrentRequestContext().AsUser(UserId);
         requestContext.Tenant.SetWorkspace(AccountId, WorkspaceId, UserId);
-        return (new CreateBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock()), recorded);
+        return (new CreateBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), requestContext, new FixedClock(), ClassicPagesOnly.Rows), recorded);
     }
 
     private static UpdateBlockCommandHandler CreateUpdateSut(List<Block> blocks, Page page)
@@ -349,7 +349,7 @@ public sealed class BlockEditingHandlerTests
         context.Setup(c => c.Pages).Returns(TestDbSet.Create([page]).Object);
         var user = new Mock<ICurrentUser>();
         user.Setup(u => u.UserId).Returns(UserId);
-        return new UpdateBlockCommandHandler(context.Object, user.Object, new FixedClock());
+        return new UpdateBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), user.Object, new FixedClock(), ClassicPagesOnly.Rows);
     }
 
     private sealed class FixedClock : IDateTimeProvider

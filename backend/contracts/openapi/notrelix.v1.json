@@ -595,6 +595,102 @@
         ]
       }
     },
+    "/api/v1/accounts/security-policy/scim": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Read the account's directory provisioning setup (never returns the token)",
+        "operationId": "Accounts.GetScim",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/security-policy/scim/token": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Turn directory provisioning on, or rotate its token; the token is returned once",
+        "operationId": "Accounts.IssueScimToken",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Revoke the directory token",
+        "operationId": "Accounts.RevokeScimToken",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/security-policy/scim/workspaces": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Choose the workspaces and role of provisioned people",
+        "operationId": "Accounts.SetScimWorkspaces",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/members": {
       "get": {
         "tags": [
@@ -6111,7 +6207,7 @@
           "Billing",
           "Billing"
         ],
-        "summary": "Compare what the account uses now with the plan it falls back to when its paid plan ends; changes nothing",
+        "summary": "Compare what the account uses now with the plan it falls back to when its paid plan ends, or with the lower plan named; changes nothing",
         "operationId": "Billing.Subscription.PreviewEnd",
         "parameters": [
           {
@@ -6121,6 +6217,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "planCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -6205,6 +6308,108 @@
         ],
         "summary": "Take back a scheduled end of the subscription before its period is over and return the operation to poll",
         "operationId": "Billing.Subscription.Resume",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade": {
+      "post": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Ask for a lower paid plan from the end of the period and return the operation to poll; it shows once the provider confirmed it",
+        "operationId": "Billing.Subscription.ScheduleDowngrade",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.DowngradeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.SubscriptionChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/billing/subscription/downgrade/cancel": {
+      "post": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Take back a scheduled move to a lower plan before the period ends and return the operation to poll",
+        "operationId": "Billing.Subscription.CancelDowngrade",
         "parameters": [
           {
             "name": "workspaceId",
@@ -47274,6 +47479,24 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Contracts.Accounts.Requests.SetScimWorkspacesRequest": {
+        "type": "object",
+        "properties": {
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
         "type": "object",
         "properties": {
@@ -49170,6 +49393,10 @@
             "type": "integer",
             "format": "int64",
             "nullable": true
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -52725,6 +52952,10 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "actorSource": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -55473,6 +55704,34 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingDowngradeDto": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingPlanOptionDto"
+            },
+            "nullable": true
+          },
+          "scheduled": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingScheduledPlanDto"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "pendingChange": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingOperationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.Subscriptions.BillingOverdueCardDto": {
         "type": "object",
         "properties": {
@@ -55553,6 +55812,72 @@
           },
           "canPay": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingPlanOptionDto": {
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.BillingScheduledPlanDto": {
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Subscriptions.DowngradeBody": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "planCode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -55659,6 +55984,9 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingManagerDto"
             },
             "nullable": true
+          },
+          "downgrade": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Subscriptions.BillingDowngradeDto"
           }
         },
         "additionalProperties": false

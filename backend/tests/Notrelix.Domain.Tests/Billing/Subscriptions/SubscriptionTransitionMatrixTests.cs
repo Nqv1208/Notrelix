@@ -410,4 +410,21 @@ public class SubscriptionTransitionMatrixTests
         sub10.Expire(Actor, Now);
         sub10.Status.Should().Be(SubscriptionStatus.Expired);
     }
+
+    [Fact]
+    public void AnIncompleteSubscription_IsNotActivatedByARenewal_OnlyByTheProvidersReport()
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var subscription = Subscription.Create(Guid.NewGuid(), Guid.NewGuid(), SubscriptionTier.Pro, at, at.AddMonths(1), null, at);
+        typeof(Subscription).GetProperty(nameof(Subscription.Status))!.GetSetMethod(nonPublic: true)!
+            .Invoke(subscription, [SubscriptionStatus.Incomplete]);
+
+        var renew = () => subscription.Renew(at.AddMonths(1), at.AddMonths(2), Guid.NewGuid(), at);
+
+        renew.Should().Throw<Notrelix.Domain.Common.Exceptions.BusinessRuleException>();
+        subscription.Status.Should().Be(SubscriptionStatus.Incomplete);
+        subscription.ApplyProviderState(SubscriptionStatus.Active, (at, at.AddMonths(1)), false, null, at, at);
+        subscription.Status.Should().Be(SubscriptionStatus.Active);
+    }
+
 }
