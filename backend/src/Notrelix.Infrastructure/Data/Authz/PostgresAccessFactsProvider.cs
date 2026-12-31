@@ -167,14 +167,14 @@ public sealed class PostgresAccessFactsProvider : IAccessFactsProvider
         // when the request actually carries a subscription gate.
         if (descriptor.Access.RequiresSubscription)
         {
-            var requirement = request as IRequireSubscription
-                ?? throw new SecurityMisconfigurationException(
+            if (request is not IRequireSubscription)
+                throw new SecurityMisconfigurationException(
                     $"{descriptor.RequestType.Name} declares RequiresSubscription but does not implement {nameof(IRequireSubscription)}.");
             var accountId = context.AccountId
                 ?? throw new SecurityMisconfigurationException(
                     $"{descriptor.RequestType.Name} requires account context to evaluate the subscription gate.");
             var satisfied = await _billingSubscriptionFacts.SatisfiesRequirementAsync(
-                accountId, requirement.MinimumTier, cancellationToken);
+                accountId, cancellationToken);
             facts = facts with { SubscriptionRequirementSatisfied = satisfied };
         }
 

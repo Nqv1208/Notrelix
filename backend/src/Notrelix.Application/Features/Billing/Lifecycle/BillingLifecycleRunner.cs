@@ -29,6 +29,12 @@ public interface IBillingLifecycleStore
     /// row, and changes it. Returns null when another worker holds the row.
     /// </summary>
     Task<BillingLifecycleOutcome?> ApplyAsync(Guid subscriptionId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Marks up to <paramref name="take"/> manual overrides whose expiry has passed as Expired, publishing the fact.</summary>
+    Task<int> ExpireOverridesAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
+
+    /// <summary>Provider calls still pending and provider events still unapplied that are older than <paramref name="before"/>.</summary>
+    Task<(int Operations, int Events)> CountStuckAsync(DateTimeOffset before, CancellationToken cancellationToken);
 }
 
 public sealed record BillingLifecycleRunSummary(int Created, int TrialsEnded, int Renewed, int Expired, int Failed, int Canceled = 0)
@@ -43,10 +49,20 @@ public sealed record BillingLifecycleRunSummary(int Created, int TrialsEnded, in
 /// </summary>
 public sealed class BillingLifecycleRunner(IBillingLifecycleStore store, IDateTimeProvider clock, ILogger<BillingLifecycleRunner> logger)
 {
+    public static readonly TimeSpan StuckAfter = TimeSpan.FromMinutes(15);
+
     public async Task<BillingLifecycleRunSummary> RunOnceAsync(int batchSize, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
         var created = await store.EnsureDefaultSubscriptionsAsync(now, batchSize, cancellationToken);
+        var overrides = await store.ExpireOverridesAsync(now, batchSize, cancellationToken);
+        if (overrides > 0) logger.LogInformation("{Count} manual entitlement overrides expired", overrides);
+        var stuck = await store.CountStuckAsync(now - StuckAfter, cancellationToken);
+        // The signal an alert rule reads: nothing should wait this long while the workers run.
+        if (stuck.Operations > 0 || stuck.Events > 0)
+            logger.LogError(
+                "Billing is behind: {Operations} provider calls and {Events} provider events have waited more than {Minutes} minutes",
+                stuck.Operations, stuck.Events, StuckAfter.TotalMinutes);
         var ids = await store.ListDueAsync(now, batchSize, cancellationToken);
         var ended = 0; var renewed = 0; var expired = 0; var canceled = 0; var failed = 0;
 

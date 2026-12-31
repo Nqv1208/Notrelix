@@ -2,6 +2,9 @@ using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Entitlements;
+using Notrelix.Domain.Billing.Operations;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
 
@@ -79,6 +82,37 @@ internal sealed class BillingLifecycleStore(
         {
             return false;
         }
+    }
+
+    public async Task<int> ExpireOverridesAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        using var system = new SystemContextScope(tenant, logger, "billing-lifecycle.expire-overrides", LifecycleReason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+        var due = await context.Entitlements
+            .Where(e => e.Source == EntitlementSource.Manual && e.Status == EntitlementStatus.Active && e.ExpiresAt <= now)
+            .OrderBy(e => e.ExpiresAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+        foreach (var entitlement in due) entitlement.MarkExpired(now);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        context.ChangeTracker.Clear();
+        return due.Count;
+    }
+
+    public async Task<(int Operations, int Events)> CountStuckAsync(DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        using var system = new SystemContextScope(tenant, logger, "billing-lifecycle.count-stuck", LifecycleReason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+        var operations = await context.BillingOperations
+            .CountAsync(o => o.Status == BillingOperationStatus.Pending && o.RequestedAt < before, cancellationToken);
+        var events = await context.BillingEvents
+            .CountAsync(e => e.Status == BillingEventStatus.Received && e.ReceivedAt < before, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (operations, events);
     }
 
     public async Task<IReadOnlyList<Guid>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)

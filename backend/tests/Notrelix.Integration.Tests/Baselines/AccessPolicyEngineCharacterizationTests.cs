@@ -969,7 +969,7 @@ public sealed class AccessPolicyEngineCharacterizationTests
             resourceKind is null ? null : ResourceRef.Create(resourceKind.Value, Guid.NewGuid()),
             Guid.NewGuid());
 
-    private sealed record SubscriptionRequestFixture(string? MinimumTier) : IRequireSubscription;
+    private sealed record SubscriptionRequestFixture(string? Unused) : IRequireSubscription;
 
     private sealed record FeatureRequestFixture(string FeatureCode) : IRequireFeature
     {

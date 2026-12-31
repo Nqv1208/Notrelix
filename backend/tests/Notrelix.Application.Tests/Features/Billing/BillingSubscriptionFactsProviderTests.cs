@@ -56,79 +56,19 @@ public class BillingSubscriptionFactsProviderTests
     {
         SetupSubscriptions();
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
         satisfied.Should().BeFalse("no subscription means the requirement is unmet");
     }
 
     [Fact]
-    public async Task ActiveSubscription_NoMinimumTier_Allows()
+    public async Task AnActiveSubscriptionOfAnyTier_Allows()
     {
         SetupSubscriptions(Active(SubscriptionTier.Free));
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, minimumTier: null, CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
-        satisfied.Should().BeTrue("any active subscription is sufficient when no tier is required");
-    }
-
-    [Fact]
-    public async Task ActiveSubscription_EmptyMinimumTier_Allows()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Free));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, string.Empty, CancellationToken.None);
-
-        satisfied.Should().BeTrue("an empty minimum tier is treated as no tier requirement");
-    }
-
-    [Fact]
-    public async Task ActiveLowerTier_RequiresHigher_Denies()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Free));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
-
-        satisfied.Should().BeFalse("Free is below the required Pro tier");
-    }
-
-    [Fact]
-    public async Task ActiveExactTier_Allows()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Pro));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
-
-        satisfied.Should().BeTrue("meeting the exact required tier satisfies the gate");
-    }
-
-    [Fact]
-    public async Task ActiveHigherTier_Allows()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Enterprise));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
-
-        satisfied.Should().BeTrue("a tier above the requirement satisfies the gate");
-    }
-
-    [Fact]
-    public async Task UnknownMinimumTier_Denies()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Enterprise));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Platinum", CancellationToken.None);
-
-        satisfied.Should().BeFalse("an unknown tier fails closed — no implicit grant");
-    }
-
-    [Fact]
-    public async Task MinimumTier_IsCaseInsensitive()
-    {
-        SetupSubscriptions(Active(SubscriptionTier.Pro));
-
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "pro", CancellationToken.None);
-
-        satisfied.Should().BeTrue("tier matching ignores case at the Billing boundary");
+        satisfied.Should().BeTrue("the tier decides nothing");
     }
 
     [Fact]
@@ -136,7 +76,7 @@ public class BillingSubscriptionFactsProviderTests
     {
         SetupSubscriptions(Expired(SubscriptionTier.Enterprise));
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
         satisfied.Should().BeFalse("a subscription past its current period end is not active");
     }
@@ -146,7 +86,7 @@ public class BillingSubscriptionFactsProviderTests
     {
         SetupSubscriptions(Canceled(SubscriptionTier.Enterprise));
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
         satisfied.Should().BeFalse("a canceled subscription is not active");
     }
@@ -156,7 +96,7 @@ public class BillingSubscriptionFactsProviderTests
     {
         SetupSubscriptions(Active(SubscriptionTier.Enterprise, account: OtherAccountId));
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Pro", CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
         satisfied.Should().BeFalse("subscription scope is the account under evaluation");
     }
@@ -166,7 +106,7 @@ public class BillingSubscriptionFactsProviderTests
     {
         SetupSubscriptions(Active(SubscriptionTier.Free), Active(SubscriptionTier.Enterprise));
 
-        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, "Enterprise", CancellationToken.None);
+        var satisfied = await _sut.SatisfiesRequirementAsync(AccountId, CancellationToken.None);
 
         satisfied.Should().BeTrue("the decision considers all active subscriptions, not an arbitrary row");
     }
