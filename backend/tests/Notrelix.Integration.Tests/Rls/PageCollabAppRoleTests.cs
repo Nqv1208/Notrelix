@@ -485,6 +485,13 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
         properties = new { },
     };
 
+    private async Task<long> SeedAndAppendAsync(HttpClient client)
+    {
+        using var seeded = await client.PostAsync($"/internal/collab/pages/{_livePage}/snapshot?epoch=1&upToSeq=0", Bytes(9));
+        seeded.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        return await AppendAsync(client, 1, [1, 2, 3]);
+    }
+
     private Task<HttpResponseMessage> ProjectAsync(HttpClient client, long seq, params object[] blocks) =>
         client.PostAsJsonAsync($"/internal/collab/pages/{_livePage}/projection?epoch=1&seq={seq}", new { blocks });
 
@@ -495,7 +502,7 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
     public async Task TheRowsFollowTheSharedDocument_AndARepeatChangesNothing()
     {
         using var editor = ServiceClient(_a.User);
-        var seq = await AppendAsync(editor, 1, [1, 2, 3]);
+        var seq = await SeedAndAppendAsync(editor);
         var added = Guid.CreateVersion7();
 
         using var first = await ProjectAsync(editor, seq, Projected(added, "First"), Projected(_liveBlockId, "Seed me"));
@@ -522,7 +529,7 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
     public async Task AViewerOrAnotherAccount_CannotChangeTheRows()
     {
         using var editor = ServiceClient(_a.User);
-        var seq = await AppendAsync(editor, 1, [1]);
+        var seq = await SeedAndAppendAsync(editor);
 
         using var viewer = ServiceClient(_viewer);
         using var asViewer = await ProjectAsync(viewer, seq, Projected(_liveBlockId, "Viewer"));
