@@ -5,9 +5,6 @@
  *
  *   billing.overview          — GET    /workspaces/:workspaceId/billing
  *   billing.plans             — GET    /workspaces/:workspaceId/billing/plans
- *   billing.downgradePreview  — GET    /workspaces/:workspaceId/billing/downgrade-preview
- *   billing.downgradeConfirm  — POST   /workspaces/:workspaceId/billing/downgrade
- *   billing.downgradeCancel   — DELETE /workspaces/:workspaceId/billing/downgrade
  *   billing.seatSummary       — GET    /workspaces/:workspaceId/seat-summary
  *
  * and what the producer serves (real contracts, not gaps):
@@ -629,6 +626,13 @@ function subscriptionOverview(store: MockStore) {
       pendingOperationId: pending?.id ?? null,
     },
     overdue,
+    // The mock catalog sells one paid plan, so there is no lower one to move to.
+    downgrade: {
+      options: [] as unknown[],
+      scheduled: null as unknown,
+      canCancel: false,
+      pendingChange: null as string | null,
+    },
     managers: [
       { userId: "usr_owner", name: "Lan Phạm", isOwner: true, since: null },
     ],
@@ -745,6 +749,36 @@ export const billingOperations = [
       },
     }),
   ),
+
+  defineMockOperation<Ws, never, unknown>({
+    id: "billing.subscription.downgrade",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.Subscription.ScheduleDowngrade",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/subscription/downgrade",
+    async handle({ store }) {
+      if (!isManager(store)) return forbidden();
+      return validationError({
+        planCode: ["This is not a lower paid plan of the one you are on."],
+      });
+    },
+  }),
+
+  defineMockOperation<Ws, never, unknown>({
+    id: "billing.subscription.downgrade-cancel",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.Subscription.CancelDowngrade",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/subscription/downgrade/cancel",
+    async handle({ store }) {
+      if (!isManager(store)) return forbidden();
+      return ok({ alreadyInPlace: true, operation: null });
+    },
+  }),
 
   defineMockOperation<Ws, { planCode?: string }, unknown>({
     id: "billing.trial.start",
@@ -964,62 +998,6 @@ export const billingOperations = [
         params.invoiceId,
         body?.operationId,
       );
-    },
-  }),
-
-  defineMockOperation<Ws, never, unknown>({
-    id: "billing.downgradePreview",
-    contract: gap,
-    method: "GET",
-    route: "/workspaces/:workspaceId/billing/downgrade-preview",
-    async handle({ store }) {
-      if (!isManager(store)) return forbidden();
-      return ok({
-        from: "business",
-        to: "pro",
-        effectiveAt: "2027-01-01",
-        periodEnd: BILLING_PERIOD_END,
-        newUnitPrice: 89_000,
-        asOf: store.getClock().offsetMinutes(-3),
-        workspaces: WORKSPACES.map(({ name }) => name),
-        pending: store.billing.pendingDowngrade() === "pro",
-        runs: { from: RUNS_TOTAL, to: 5000, used: 4210 },
-        reports: {
-          names: [
-            "Tổng quan triển khai ERP Q4",
-            "Đóng sổ tháng 10",
-            "Báo cáo tuần Ban giám đốc",
-          ],
-        },
-        webhooks: { names: ["Trạng thái việc sang ERP cũ"] },
-        storage: { fromGb: 1000, toGb: 250, usedGb: 312, overGb: 62 },
-        kept: { seatsOwned: store.billing.seatsTotal() },
-      });
-    },
-  }),
-
-  defineMockOperation<Ws, { to?: string }, unknown>({
-    id: "billing.downgradeConfirm",
-    contract: gap,
-    method: "POST",
-    route: "/workspaces/:workspaceId/billing/downgrade",
-    async handle({ body, store }) {
-      if (!isManager(store)) return forbidden();
-      if (body?.to !== "pro") return validationError({ to: ["unsupported"] });
-      store.billing.setDowngrade("pro");
-      return ok(overviewOf(store));
-    },
-  }),
-
-  defineMockOperation<Ws, never, unknown>({
-    id: "billing.downgradeCancel",
-    contract: gap,
-    method: "DELETE",
-    route: "/workspaces/:workspaceId/billing/downgrade",
-    async handle({ store }) {
-      if (!isManager(store)) return forbidden();
-      store.billing.setDowngrade(null);
-      return noContent();
     },
   }),
 

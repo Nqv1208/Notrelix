@@ -14,9 +14,9 @@ public class BillingPermissionMapTests
 
     private static readonly string[] Changes =
     [
-        "CancelSubscriptionCommand", "ConfirmPaymentMethodSetupCommand", "OpenBillingPortalCommand", "PayInvoiceCommand",
+        "CancelDowngradeCommand", "CancelSubscriptionCommand", "ConfirmPaymentMethodSetupCommand", "OpenBillingPortalCommand", "PayInvoiceCommand",
         "RemovePaymentMethodCommand", "RequestEnterpriseContactCommand", "ResumeSubscriptionCommand",
-        "SetDefaultPaymentMethodCommand", "StartBillingCheckoutCommand", "StartBillingTrialCommand", "StartPaymentMethodSetupCommand",
+        "ScheduleDowngradeCommand", "SetDefaultPaymentMethodCommand", "StartBillingCheckoutCommand", "StartBillingTrialCommand", "StartPaymentMethodSetupCommand",
     ];
 
     [Fact]

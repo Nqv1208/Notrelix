@@ -237,7 +237,14 @@ BEGIN
     PERFORM 1 FROM account.accounts a WHERE a.id = v_account FOR UPDATE;
     SELECT m.role, m.status INTO v_role, v_status
       FROM account.account_members m WHERE m.account_id = v_account AND m.user_id = p_user AND m.deleted_at IS NULL;
-    IF v_status IS NULL OR v_status = 'Removed' THEN
+    -- A repeat ends nothing again: no second audit row, no sessions revoked a second time.
+    IF v_status IS NULL OR v_status = 'Removed' OR (v_status <> 'Active'
+        AND NOT EXISTS (SELECT 1 FROM workspace.workspace_members w
+                         WHERE w.account_id = v_account AND w.user_id = p_user AND w.status = 'Active')
+        AND NOT EXISTS (SELECT 1 FROM authz.access_grants g
+                         WHERE g.account_id = v_account AND g.user_id = p_user AND g.revoked_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM identity.api_tokens t
+                         WHERE t.account_id = v_account AND t.user_id = p_user AND t.status = 'Active')) THEN
         RETURN QUERY SELECT 'none'::text, '{}'::uuid[];
         RETURN;
     END IF;

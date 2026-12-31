@@ -49,7 +49,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 |---|---|---|---|---|---|---|---|---|
 | A | BIL-001 Plan/catalog model | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
-| C | BIL-003 Subscription transition policy | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
+| C | BIL-003 Subscription transition policy | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 | D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
@@ -64,23 +64,23 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | O | BIL-015 Provider webhook verification | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | BIL-016 Provider webhook idempotency | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | BIL-017 Provider state reconciliation | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 2 | 0 | 1 | 6 | 0 |
+| R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 0 | 0 | 2 | 7 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 1 | 3 | 0 |
-| | **All** | **95** | **12** | **7** | **3** | **5** | **67** | **1** |
+| | **All** | **95** | **12** | **4** | **3** | **7** | **68** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
 ## 1.3 The ten most important gaps
 
-1. **The real product is mock-only.** Seat quote and purchase, and a downgrade to a lower paid plan have no backend endpoint (UC-BIL-R04; nobody buys seats, see part 6.1). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
+1. **The real product is mock-only.** Seat quote and purchase have no backend endpoint (nobody buys seats, see part 6.1). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **Billing is one permission pair, not a role of its own.** Reads need `ViewBilling` and changes `ManageBilling`: an active account Owner holds both, and a custom role (Enterprise) delegates them when an account Owner says so (UC-BIL-J02, J05); no workspace role gives them. A tenant has no plan switch; the platform operator changes the plan.
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05); what is left for DONE is a run against Stripe test mode and the design measurement. Invoices and payments are built from the provider's events (UC-BIL-L01 to L04, M01 to M03); a payment that succeeds and the invoice document still need a run against Stripe test mode. Void and credit (L05), tax rules (L06) and reconciliation (Q) are not built.
-4. **A scheduled downgrade cannot be applied.** Free renewal, trial end, expiry and cancellation run (UC-BIL-B04 to B06, R08); the downgrade waits for its own work (UC-BIL-R03 to R05, C02).
+4. **A scheduled downgrade is not proven against the provider.** It is built (UC-BIL-R04, R05, C02) and needs a Stripe test-mode run.
 5. **An overdue account gets email, not an inbox notification.** The state, the grace, the seat stop, the recovery, the banner and the emails are built (UC-BIL-S01 to S05); the inbox notification is not.
 6. **Storage and seats are enforced.** An upload asks for room (UC-BIL-F03) and seats are asked on every way of joining (UC-BIL-F01, F04). Profile pictures, import files and exports are not counted.
 7. **Entitlements are worked out when they are read.** An active grant wins, otherwise the plan revision of the subscription gives the limit (UC-BIL-D01). There are no derived rows, no lineage and no version, so caches and propagation cannot exist (UC-BIL-U02).
@@ -135,7 +135,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-B05 | Renew a subscription at period end | B | System | Yes | No | No | No | DONE | The worker renews Free only; a paid renewal is a provider event; no invoice (L04) |
 | UC-BIL-B06 | Expire a subscription | B | System | Yes | Real | No | No | DONE | Worker expires platform-managed paid terms; provider-owned rows and scheduled cancellations are not its |
 | UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | HARDENING | Provider events and requests go through the closed table. Owner question: may Incomplete recover to Active, or only cancel or expire? |
-| UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Part | Real | No | billing-overdue-and-cancel | IMPLEMENTING | Cancellation is applied; the scheduled downgrade is not built (R03 to R05) |
+| UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Yes | Real | No | billing-overdue-and-cancel | HARDENING | Cancellation and lower plan; live provider check left |
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Yes | No | No | billing-plan | DONE | Worked out on each read; no lineage or version |
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
 | UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
@@ -189,9 +189,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-R01 | Move an account to another plan (platform operator) | R | Platform operator | Yes | Real | so-sanh-goi | billing-plan | DONE | Design not diffed (no operator artboard); the tenant page does not say who changed the plan |
 | UC-BIL-R02 | Upgrade to a paid plan with payment | R | Billing managers | Yes | Real | so-sanh-goi | billing-payment | DONE | Not run against Stripe test mode (no key); no board for the confirming note |
-| UC-BIL-R03 | Preview a downgrade | R | Billing managers | Yes | Real | ha-goi | No | HARDENING | Real for the end of a paid plan; the drawn page for a lower paid plan is mock-only until UC-BIL-R04 |
-| UC-BIL-R04 | Schedule a downgrade for the period end | R | Billing managers | No | Mock | ha-goi | No | IMPLEMENTING | Mock-only |
-| UC-BIL-R05 | Cancel a scheduled downgrade | R | Billing managers | No | Mock | tong-quan | No | IMPLEMENTING | Mock-only |
+| UC-BIL-R03 | Preview a downgrade | R | Billing managers | Yes | Real | ha-goi | No | DONE | End of plan and lower plan |
+| UC-BIL-R04 | Schedule a downgrade for the period end | R | Billing managers | Yes | Real | ha-goi | No | HARDENING | Live provider check left |
+| UC-BIL-R05 | Cancel a scheduled downgrade | R | Billing managers | Yes | Real | tong-quan | No | HARDENING | Live provider check left |
 | UC-BIL-R06 | Schedule cancellation at the period end | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-R07 | Resume a scheduled cancellation | R | Billing managers | Yes | Real | No | billing-overdue-and-cancel | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-R08 | Apply cancellation at the period end | R | System | Yes | Real | No | billing-overdue-and-cancel | DONE | A lost end message is found by the reconciliation of UC-BIL-Q01 |
@@ -407,7 +407,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §31, §32, §33; spec BILREQ015, BILREQ022, BILREQ023.
 - Acceptance: Given a downgrade scheduled for 2027-01-01, when the worker runs after that time twice, then the plan is lower once.
 - Evidence: BE `BillingEventStore` (`customer.subscription.deleted`), `BillingLifecycleDecider` (`BillingLifecycleAction.Cancel`), `BillingLifecycleStore` · FE `billing-subscription-surface.tsx` (the pending end and its date) · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AScheduledEndNoProviderKnows_...`, `AnEndIsAskedAtTheProvider_...`) · Real e2e `frontend/e2e/real/billing-overdue-and-cancel.real.e2e.spec.ts`
-- State: IMPLEMENTING — Built: a scheduled cancellation is applied once at the boundary, by the provider's report or, for a subscription no provider bills, by the lifecycle worker; a second or concurrent run changes nothing. Not built: a scheduled downgrade (UC-BIL-R03 to R05). Its place is a new action of `BillingLifecycleDecider` next to Cancel.
+- State: HARDENING — Built: a scheduled cancellation is applied once at the boundary, by the provider's report or, for a subscription no provider bills, by the lifecycle worker. A scheduled lower plan is applied by the provider at the boundary and followed once from its report (a second or concurrent pass changes nothing); a report without the schedule withdraws it here, and reconciliation reads again if the report was lost and releases a spent schedule. Only a subscription the provider bills can have a lower plan scheduled. Missing: not run against Stripe test mode.
 
 ## D. BIL-004 Entitlement model
 
@@ -1192,8 +1192,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error.
 - Rules: Product §102; spec BILREQ023.
 - Acceptance: Given a downgrade to Pro, then the page shows the date and the features that go.
-- Evidence: BE `GET /workspaces/{workspaceId}/billing/subscription/end-preview` (`Billing.Subscription.PreviewEnd`, `ViewBilling`), `PreviewSubscriptionEndQueryHandler`, `BillingLimitResolver.ResolveOnPlanAsync` · FE `billing-end-effects.tsx` in `billing-subscription-surface.tsx`, `billing/billing-api.ts` (`endPreview`) · Design `Final-Billing.dc.html` `ha-goi` (mock page `billing-downgrade-surface.tsx`) · Tests Application `PreviewSubscriptionEndQueryHandlerTests` (over, exactly at the limit, a lost capability, a grant that outlives the plan, a usage read that fails), Integration `BillingNonMemberDisclosureTests` (outsiders get one answer), component `billing-subscription.interaction.component.test.tsx` (`cancel-over-limit`, `cancel-fits`, `cancel-checking`, `cancel-check-failed`) · Real e2e `billing-overdue-and-cancel.real.e2e.spec.ts` (everything fits; with a second workspace, two against one; written, not run yet)
-- State: HARDENING — Built: the preview of the one downgrade a tenant has, the end of its paid plan (UC-BIL-I05, UC-BIL-R06). Missing: the drawn page `ha-goi` is for a lower paid plan and stays mock-only until such a change can be scheduled (UC-BIL-R04, waits for the owner).
+- Evidence: BE `GET .../billing/subscription/end-preview?planCode=` (`Billing.Subscription.PreviewEnd`, `ViewBilling`), `LowerPlans`, `PreviewSubscriptionEndQueryHandler` · FE `?view=downgrade&plan=` (`billing-downgrade-surface.tsx`, `billing-end-effects.tsx`) · Design `Final-Billing.dc.html` `ha-goi` · Tests Integration `BillingOverdueAndCancelRealRoleTests` (`ALowerPlan_ShowsOnlyOnce...`), Application `PreviewSubscriptionEndQueryHandlerTests` · Real e2e none for a lower plan
+- State: DONE — The page of a lower paid plan shows the day it takes effect, the price per member and what is over the lower plan today, with the names of UC-BIL-I05; a plan that is not lower, not sold by self-service or has no provider price is refused. With today's catalog (one self-service paid plan) there is no lower paid plan, so no control leads to the page; the end of a paid plan is previewed as before (UC-BIL-I05, R06).
 
 ### UC-BIL-R04 Schedule a downgrade for the period end
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1206,8 +1206,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Destructive confirmation, pending, success, error.
 - Rules: Product §33, §34 BIL-012; spec BILREQ022, BILREQ023.
 - Acceptance: Given a confirmed downgrade, then the plan is unchanged until 2027-01-01 and the page says so.
-- Evidence: BE none (`POST .../billing/downgrade` not built) · FE `billing/billing-api.ts` (`confirmDowngrade`), `frontend/packages/features/workspace/src/web/billing/``billing-downgrade-surface.tsx` · Design `Final-Billing.dc.html` `ha-goi` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only; applies at boundary needs UC-BIL-C02.
+- Evidence: BE `POST .../billing/subscription/downgrade` (`Billing.Subscription.ScheduleDowngrade`, `ManageBilling`), `ops.request_billing_plan_change_operation` (062), `BillingOperationRunner`, `StripeBillingProvider.SchedulePlanChangeAsync` · FE `billing-downgrade-surface.tsx`, `billing-subscription-surface.tsx` · Design `Final-Billing.dc.html` `ha-goi` · Tests Infrastructure `StripeBillingProviderTests`, Application `BillingOperationRunnerTests`, Integration `BillingOverdueAndCancelRealRoleTests` · Real e2e none
+- State: HARDENING — Built: a billing manager schedules a lower paid plan for the period end; the provider holds it as a subscription schedule (the running phase unchanged, the new price from the boundary, no proration, then released); the subscription records it only after the provider confirmed it, the page shows it, and the request is audited. Decisions: only an Active subscription the provider bills; refused while it ends with its period; another choice replaces the schedule; a cancellation releases the schedule first and drops the move; a failed payment keeps it; a member change updates the running and the coming phase; while it is scheduled the provider's portal cannot change the plan, so a manager keeps the current plan first. Missing: not run against Stripe test mode (schedule creation, the phase change and the portal behaviour need a live check).
 
 ### UC-BIL-R05 Cancel a scheduled downgrade
 - Capability: R. BIL-018 Upgrade/downgrade/cancel
@@ -1220,8 +1220,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Success, error.
 - Rules: Product §27 BIL-010; spec BILREQ019.
 - Acceptance: Given a pending downgrade, when cancelled, then the page shows no pending change.
-- Evidence: BE none (`DELETE .../billing/downgrade` not built) · FE `billing/billing-api.ts` (`cancelDowngrade`) · Design `Final-Billing.dc.html` `tong-quan` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `POST .../billing/subscription/downgrade/cancel` (`Billing.Subscription.CancelDowngrade`, `ManageBilling`), schedule release · FE `billing-subscription-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan` · Tests Integration `BillingOverdueAndCancelRealRoleTests` (`AScheduledLowerPlan_IsCancelled...`), component `billing-subscription.interaction.component.test.tsx` · Real e2e none
+- State: HARDENING — Built: a billing manager keeps the current plan before the period ends; the provider releases the schedule and the pending move disappears; nothing scheduled is a no-op; audited. Missing: not run against Stripe test mode.
 
 ### UC-BIL-R06 Schedule cancellation at the period end
 - Capability: R. BIL-018 Upgrade/downgrade/cancel

@@ -40,6 +40,10 @@ public sealed record BillingOperationDto(
             "billing.subscription.stale", "The subscription changed. Reload and try again.", ApplicationErrorType.Conflict)),
         BillingOperationRequestOutcome.SubscriptionNotManaged => Result<BillingOperationDto>.Failure(new ApplicationError(
             "billing.subscription.not-managed", "The account has no running subscription that can be changed here.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.SubscriptionEnding => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.subscription.ending", "The subscription ends with its period. Keep it first.", ApplicationErrorType.Conflict)),
+        BillingOperationRequestOutcome.NotALowerPlan => Result<BillingOperationDto>.Failure(new ApplicationError(
+            "billing.subscription.not-a-lower-plan", "This is not a lower paid plan of the one you are on.", ApplicationErrorType.Validation, "planCode")),
         _ => Result<BillingOperationDto>.Failure(new ApplicationError(
             "billing.operation.plan-not-purchasable", "This plan cannot be bought online.", ApplicationErrorType.Validation, "planId")),
     };

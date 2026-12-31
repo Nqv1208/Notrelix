@@ -71,8 +71,14 @@ public sealed class BillingOperation : Entity, IAccountScoped
         }
         if (kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
             Guard.NotEmpty(invoiceId ?? Guid.Empty);
-        if (kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
+        if (kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume
+            or BillingOperationKind.PlanDowngrade or BillingOperationKind.PlanDowngradeCancel)
             Guard.NotEmpty(subscriptionId ?? Guid.Empty);
+        if (kind == BillingOperationKind.PlanDowngrade)
+        {
+            Guard.NotEmpty(planId ?? Guid.Empty);
+            Guard.NotNullOrWhiteSpace(planFamily);
+        }
 
         return new BillingOperation(
             id, accountId, workspaceId, requestedBy, kind, planId, planFamily, requestedAt, invoiceId, subscriptionId);

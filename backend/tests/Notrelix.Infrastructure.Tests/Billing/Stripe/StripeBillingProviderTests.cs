@@ -47,7 +47,7 @@ public class StripeBillingProviderTests
             new Monitor(new StripeBillingOptions
             {
                 SecretKey = secretKey,
-                Prices = new(StringComparer.OrdinalIgnoreCase) { ["pro"] = "price_test_pro" },
+                Prices = new(StringComparer.OrdinalIgnoreCase) { ["pro"] = "price_test_pro", ["team"] = "price_test_team" },
             }),
             Microsoft.Extensions.Options.Options.Create(new FrontendOptions { AppBaseUrl = appBase ?? new Uri("https://app.example.test/") }),
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<StripeBillingProvider>.Instance);
@@ -496,4 +496,81 @@ public class StripeBillingProviderTests
         (await provider.ListSubscriptionsAsync("cus_1&status=x", CancellationToken.None)).ErrorCode
             .Should().Be(BillingProviderErrors.Rejected);
     }
+
+    // ───────────────────────── A change at the period end (subscription schedules) ─────────────────────────
+
+    private const long PeriodStart = 1_796_000_000;
+    private const long PeriodEnd = 1_798_600_000;
+
+    private static string PhaseOf(long start, long end, string price, int quantity) =>
+        $$"""{"start_date":{{start}},"end_date":{{end}},"items":[{"price":"{{price}}","quantity":{{quantity}}}]}""";
+
+    private static string ScheduleOf(string status, params string[] phases) =>
+        $$"""{"id":"sub_sched_1","object":"subscription_schedule","status":"{{status}}","current_phase":{"start_date":{{PeriodStart}}},"phases":[{{string.Join(',', phases)}}]}""";
+
+    private static string SubscriptionWith(string schedule, bool ending = false) =>
+        $$"""{"id":"sub_1","object":"subscription","cancel_at_period_end":{{(ending ? "true" : "false")}},"schedule":{{schedule}}}""";
+
+    private static readonly string Running = PhaseOf(PeriodStart, PeriodEnd, "price_test_pro", 3);
+    private static readonly string Coming = PhaseOf(PeriodEnd, PeriodEnd + 2_592_000, "price_test_team", 3);
+
+    [Fact]
+    public async Task AScheduledChange_RepeatsTheRunningPeriod_AndBillsTheNewPriceFromTheBoundary_WithoutProration()
+    {
+        var (provider, transport) = Build(request => Json(HttpStatusCode.OK, request.RequestUri!.AbsolutePath switch
+        {
+            "/v1/subscriptions/sub_1" => SubscriptionWith("null"),
+            "/v1/subscription_schedules" => ScheduleOf("active", Running),
+            _ => ScheduleOf("active", Running, Coming),
+        }));
+
+        var result = await provider.SchedulePlanChangeAsync(new SchedulePlanChange("key-1", "sub_1", "team"), CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderScheduledChange("sub_sched_1", DateTimeOffset.FromUnixTimeSeconds(PeriodEnd)));
+        Decode(transport.Bodies[1]).Should().Be("from_subscription=sub_1");
+        Decode(transport.Bodies[2]).Should().Contain("end_behavior=release").And.Contain("proration_behavior=none")
+            .And.Contain($"phases[0][end_date]={PeriodEnd}").And.Contain("phases[0][items][0][price]=price_test_pro")
+            .And.Contain("phases[1][items][0][price]=price_test_team").And.Contain("phases[1][items][0][quantity]=3");
+        transport.Requests[1].Headers.GetValues("Idempotency-Key").Should().Equal("key-1:schedule");
+        transport.Requests[2].Headers.GetValues("Idempotency-Key").Should().Equal("key-1:phases:3");
+    }
+
+    [Fact]
+    public async Task ASubscriptionThatIsEnding_OrAnUnmappedPlan_SchedulesNothing()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, SubscriptionWith("null", ending: true)));
+
+        (await provider.SchedulePlanChangeAsync(new SchedulePlanChange("k", "sub_1", "team"), CancellationToken.None))
+            .ErrorCode.Should().Be(BillingProviderErrors.NotApplied);
+        (await provider.SchedulePlanChangeAsync(new SchedulePlanChange("k", "sub_1", "unknown"), CancellationToken.None))
+            .ErrorCode.Should().Be(BillingProviderErrors.PlanNotMapped);
+        transport.Requests.Should().ContainSingle("only the subscription was read");
+    }
+
+    [Fact]
+    public async Task ReleasingAScheduleThatIsOverAlready_IsASuccess()
+    {
+        var (provider, _) = Build(request => request.Method == HttpMethod.Post
+            ? Json(HttpStatusCode.BadRequest, "{\"error\":{\"type\":\"invalid_request_error\"}}")
+            : Json(HttpStatusCode.OK, ScheduleOf("released")));
+
+        (await provider.ReleaseScheduleAsync("sub_sched_1", CancellationToken.None)).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AMemberChangeOnAScheduledSubscription_ReachesEveryPhase()
+    {
+        var now = PhaseOf(PeriodStart, PeriodEnd, "price_test_pro", 5);
+        var (provider, transport) = Build(request => Json(HttpStatusCode.OK, request.Method == HttpMethod.Get
+            ? ScheduleOf("active", Running, Coming)
+            : ScheduleOf("active", now, PhaseOf(PeriodEnd, PeriodEnd + 2_592_000, "price_test_team", 5))));
+
+        var result = await provider.SetQuantityAsync("sub_1", 5, CancellationToken.None, "sub_sched_1");
+
+        result.Value!.Quantity.Should().Be(5);
+        Decode(transport.Bodies[1]).Should().Contain("phases[0][items][0][quantity]=5").And.Contain("phases[1][items][0][quantity]=5")
+            .And.Contain("proration_behavior=create_prorations");
+        transport.Requests.Should().NotContain(r => r.RequestUri!.AbsolutePath.StartsWith("/v1/subscription_items", StringComparison.Ordinal));
+    }
+
 }

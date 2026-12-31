@@ -162,6 +162,8 @@ public sealed class ScimRequestCommandHandler : IRequestHandler<ScimRequestComma
             await _store.CreatePersonAsync(userId, userName, name, _identity.UnusablePasswordHash(), now, ct);
         if (active)
             await JoinAsync(principal, userId, now, ct);
+        else if (person.UserId is not null)
+            await EndAsync(userId, now, ct);
 
         var user = ScimUser.Create(principal.AccountId, userId, userName, externalId, name,
             input.GivenName, input.FamilyName, createdByDirectory: person.UserId is null, now);
@@ -189,10 +191,11 @@ public sealed class ScimRequestCommandHandler : IRequestHandler<ScimRequestComma
         var now = _clock.UtcNow;
         var active = input.Active ?? user.Active;
         var disabled = 0;
-        if (user.Active && !active)
+        if (input.Active == false)
         {
-            await EndAsync(user.UserId, now, ct);
-            disabled = 1;
+            // Asked of the membership, not of the link: an administrator may have reactivated the person in the meantime.
+            var ended = await EndAsync(user.UserId, now, ct);
+            disabled = ended || user.Active ? 1 : 0;
         }
         else if (active)
         {
@@ -211,7 +214,7 @@ public sealed class ScimRequestCommandHandler : IRequestHandler<ScimRequestComma
         var name = renamed ? DisplayNameOf(input with { GivenName = given, FamilyName = family }, user.DisplayName) : user.DisplayName;
         var external = input.ExternalId is null ? user.ExternalId : input.ExternalId.Length == 0 ? null : input.ExternalId;
 
-        var changed = active != user.Active || name != user.DisplayName || given != user.GivenName
+        var changed = disabled == 1 || active != user.Active || name != user.DisplayName || given != user.GivenName
             || family != user.FamilyName || external != user.ExternalId;
         if (changed)
         {
@@ -264,15 +267,17 @@ public sealed class ScimRequestCommandHandler : IRequestHandler<ScimRequestComma
                 _access.WorkspacePerson(workspaceId, userId);
     }
 
-    private async Task EndAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
+    /// <summary>False when the person had no access left to end.</summary>
+    private async Task<bool> EndAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
     {
         var ended = await _store.EndMemberAsync(userId, now, ct);
         if (ended.Outcome == "last-owner")
             throw new ScimError(403, "The last account owner cannot be deactivated. Make another person an owner first.");
-        if (ended.Outcome != "ended") return;
+        if (ended.Outcome != "ended") return false;
         await _identity.CutIssuedTokensAsync(userId, ct);
         foreach (var workspaceId in ended.WorkspaceIds)
             _access.WorkspacePerson(workspaceId, userId);
+        return true;
     }
 
     private static string DisplayNameOf(ScimUserInput input, string fallback)

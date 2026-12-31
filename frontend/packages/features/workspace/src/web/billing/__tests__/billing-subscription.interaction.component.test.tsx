@@ -36,6 +36,12 @@ const FREE: BillingSubscriptionDto = {
     pendingChange: null,
   },
   overdue: null,
+  downgrade: {
+    options: [],
+    scheduled: null,
+    canCancel: false,
+    pendingChange: null,
+  },
   managers: [],
 };
 
@@ -67,6 +73,12 @@ function draw(
 ) {
   return renderPureUi(
     <BillingSubscriptionSurface
+      lowerPlanLink={(code) => ({
+        href: `?plan=${code}`,
+        onNavigate: () => {},
+      })}
+      onKeepPlan={() => {}}
+      money="{{amount}} VND"
       copy={copy.subscription}
       formatters={formatters}
       state={{ status: "ready", data }}
@@ -195,6 +207,12 @@ describe("Billing subscription", () => {
     const onRetry = vi.fn();
     renderPureUi(
       <BillingSubscriptionSurface
+        lowerPlanLink={(code) => ({
+          href: `?plan=${code}`,
+          onNavigate: () => {},
+        })}
+        onKeepPlan={() => {}}
+        money="{{amount}} VND"
         copy={copy.subscription}
         formatters={formatters}
         state={{ status: "error" }}
@@ -409,6 +427,12 @@ describe("Billing subscription", () => {
     fireEvent.click(screen.getByRole("button", { name: end.action }));
     rerender(
       <BillingSubscriptionSurface
+        lowerPlanLink={(code) => ({
+          href: `?plan=${code}`,
+          onNavigate: () => {},
+        })}
+        onKeepPlan={() => {}}
+        money="{{amount}} VND"
         copy={copy.subscription}
         formatters={formatters}
         state={{ status: "ready", data: PRO }}
@@ -461,5 +485,46 @@ describe("Billing subscription", () => {
     draw(FREE);
     expect(screen.queryByRole("button", { name: end.action })).toBeNull();
     expect(screen.queryByText(end.askOwner)).toBeNull();
+  });
+});
+
+describe("Billing subscription: a lower plan", () => {
+  const TEAM = {
+    planCode: "team",
+    planName: "Team",
+    priceAmount: 49000,
+    currency: "VND",
+  };
+
+  it("offers nothing when the catalog holds no lower paid plan", () => {
+    draw(PRO);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("links to the page of each lower plan", () => {
+    draw({ ...PRO, downgrade: { ...PRO.downgrade, options: [TEAM] } });
+    expect(screen.getByRole("link").getAttribute("href")).toBe("?plan=team");
+  });
+
+  it("names the scheduled move and says the cancellation drops it", () => {
+    draw({
+      ...PRO,
+      downgrade: {
+        options: [],
+        scheduled: { ...TEAM, at: "2027-01-01T00:00:00Z" },
+        canCancel: true,
+        pendingChange: null,
+      },
+    });
+    screen.getByRole("button", {
+      name: copy.subscription.end.lower.keep.replace("{{plan}}", "Pro"),
+    });
+    expect(screen.getByRole("status").textContent).toContain("Team");
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.subscription.end.action }),
+    );
+    screen.getByText(
+      copy.subscription.end.lower.dropped.replace("{{plan}}", "Team"),
+    );
   });
 });

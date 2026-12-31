@@ -129,6 +129,7 @@ internal sealed class BillingEventStore(
                         row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
                     var tierBefore = row.Tier;
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
+                    var scheduleEnd = await FollowScheduleAsync(row, receipt, facts, now, cancellationToken);
                     var billedBefore = row.BilledQuantity;
                     var membersChanged = facts.Quantity is { } quantity && row.ApplyProviderQuantity(quantity, now) && billedBefore is not null;
                     receipt.MarkProcessed(null, now);
@@ -152,6 +153,12 @@ internal sealed class BillingEventStore(
                             null,
                             SummaryOf(before, row),
                             now));
+                    }
+
+                    if (scheduleEnd is not null)
+                    {
+                        context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                            row.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, null, scheduleEnd, now));
                     }
 
                     if (membersChanged)
@@ -205,6 +212,39 @@ internal sealed class BillingEventStore(
             "Billing provider event {ProviderEventId} ({EventType}) settled {Outcome}, operation {OperationId}",
             receipt.ProviderEventId, receipt.ProviderEventType, outcome, BillingOperationTrace.OperationIdOf(receipt.RawData.Value));
         return outcome;
+    }
+
+    /// <summary>
+    /// Keeps the scheduled plan change in step with what the provider reports: it took effect when the subscription is on that plan,
+    /// and it is gone when the subscription ended or a report made after it was confirmed carries no schedule. Returns the words of
+    /// the account's history, or null when nothing changed.
+    /// </summary>
+    private async Task<string?> FollowScheduleAsync(
+        Subscription row, BillingEvent receipt, ProviderEventFacts facts, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var ended = row.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired;
+        var state = BillingEventDecider.CarriesState(receipt.Type);
+        if (row.ScheduledPlanId is not { } scheduled)
+        {
+            // Released after the change took effect: nothing is left to release.
+            if (ended || state && facts.ScheduleId is null) row.ClearScheduledPlan(scheduleGone: true, null, now);
+            return null;
+        }
+
+        var families = await context.Plans.AsNoTracking()
+            .Where(p => p.Id == row.PlanId || p.Id == scheduled)
+            .Select(p => p.FamilyKey).Distinct().CountAsync(cancellationToken);
+        if (!ended && families == 1)
+        {
+            row.ClearScheduledPlan(scheduleGone: state && facts.ScheduleId is null, null, now);
+            return "The scheduled move to a lower plan took effect.";
+        }
+
+        // The report is dated to the second, so one made in the second of the confirmation counts as made before it.
+        var withdrawn = state && facts.ScheduleId is null && receipt.ProviderCreatedAt > row.ScheduledPlanSetAt;
+        if (!ended && !withdrawn) return null;
+        row.ClearScheduledPlan(scheduleGone: true, null, now);
+        return "The scheduled move to a lower plan was withdrawn at the payment provider.";
     }
 
     /// <summary>What a provider update did to the subscription, in the words of the account's history.</summary>

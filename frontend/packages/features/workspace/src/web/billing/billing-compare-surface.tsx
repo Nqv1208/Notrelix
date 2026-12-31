@@ -10,7 +10,6 @@ import {
   BillingGlyph,
   BOX,
   BOX_TEXT,
-  NavAnchor,
   PageHead,
   Tag,
 } from "./billing-parts";
@@ -349,13 +348,7 @@ export function BillingCompareSurface(props: BillingCompareProps) {
                   </td>
                 );
               }
-              return (
-                <td key={row.tier} className={base}>
-                  <NavAnchor link={links.downgrade} className={BILLING_BTN_SM}>
-                    {c.seeDowngrade}
-                  </NavAnchor>
-                </td>
-              );
+              return <td key={row.tier} className={base} />;
             })}
           </tr>
         </tfoot>

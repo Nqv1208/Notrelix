@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
+  BillingDowngradeSurface,
   BillingOverdueBanner,
   BillingPaymentMethodsSurface,
   BillingSubscriptionSurface,
@@ -93,6 +94,7 @@ export function BillingCapabilitiesPage() {
       const current = query.state.data;
       const waits =
         current?.cancellation.pendingChange ||
+        current?.downgrade.pendingChange ||
         current?.overdue?.invoice?.paymentPending;
       if (!waits) return false;
       return query.state.dataUpdateCount < REPORT_FAST_READS
@@ -127,6 +129,16 @@ export function BillingCapabilitiesPage() {
     enabled: false,
     retry: false,
   });
+  const lowerPlan = search.view === "downgrade" ? (search.plan ?? "") : "";
+  const lowerOption = subscription.data?.downgrade.options.find(
+    (option) => option.planCode === lowerPlan,
+  );
+  const lowerPreview = useQuery({
+    queryKey: billingKeys.endPreview(workspaceId, lowerPlan),
+    queryFn: () => api.endPreview(workspaceId, lowerPlan),
+    enabled: lowerOption !== undefined,
+    retry: false,
+  });
   const payment = useInvoicePayment(
     api,
     workspaceId,
@@ -134,7 +146,7 @@ export function BillingCapabilitiesPage() {
   );
   // An overdue payment that settles, or a cancellation the provider reports, moves the plan, the limits and the invoices too.
   const standing = subscription.data
-    ? `${subscription.data.status}:${subscription.data.cancelAtPeriodEnd}`
+    ? `${subscription.data.status}:${subscription.data.cancelAtPeriodEnd}:${subscription.data.planCode}:${subscription.data.downgrade.scheduled?.planCode ?? ""}`
     : null;
   const lastStanding = useRef(standing);
   const { reset: resetPayment } = payment;
@@ -230,6 +242,39 @@ export function BillingCapabilitiesPage() {
     <WorkspaceSetupFrame copy={teamsCopy} frame={frame} hideNav={forbidden}>
       {search.view === "invoices" && !forbidden ? (
         <BillingInvoicesPage />
+      ) : search.view === "downgrade" && !forbidden ? (
+        <BillingDowngradeSurface
+          copy={billingCopy}
+          formatters={formatters}
+          back={links.overview}
+          state={
+            subscription.data
+              ? {
+                  status: "ready",
+                  data: {
+                    currentName: subscription.data.planName,
+                    periodEnd: subscription.data.periodEnd ?? "",
+                    option: lowerOption ?? null,
+                  },
+                }
+              : subscription.isError
+                ? { status: "error" }
+                : { status: "loading" }
+          }
+          preview={
+            lowerPreview.data
+              ? { status: "ready", data: lowerPreview.data }
+              : lowerPreview.isError
+                ? { status: "error" }
+                : { status: "loading" }
+          }
+          change={change.state}
+          onConfirm={() =>
+            change.ask("downgrade", subscription.data?.version ?? 0, lowerPlan)
+          }
+          onRetry={() => void subscription.refetch()}
+          onRetryPreview={() => void lowerPreview.refetch()}
+        />
       ) : search.view === "compare" && !forbidden ? (
         <BillingCatalogSurface
           copy={copy}
@@ -314,6 +359,14 @@ export function BillingCapabilitiesPage() {
                   change.ask("resume", subscription.data?.version ?? 0)
                 }
                 onRetry={() => void subscription.refetch()}
+                lowerPlanLink={links.downgrade}
+                onKeepPlan={() =>
+                  change.ask(
+                    "downgrade/cancel",
+                    subscription.data?.version ?? 0,
+                  )
+                }
+                money={billingCopy.money}
               />
             }
             plan={
