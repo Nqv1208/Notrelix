@@ -58,7 +58,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
-| L | BIL-012 Invoice lifecycle | 6 | 1 | 0 | 0 | 0 | 4 | 1 |
+| L | BIL-012 Invoice lifecycle | 6 | 0 | 0 | 0 | 1 | 4 | 1 |
 | M | BIL-013 Payment lifecycle | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | BIL-015 Provider webhook verification | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **10** | **3** | **3** | **8** | **70** | **1** |
+| | **All** | **95** | **9** | **3** | **3** | **9** | **70** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -172,7 +172,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-L02 | Open an invoice | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | The payment method and the buyer's address are not on the page (not stored) |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | Yes | Real | hoa-don | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-L04 | Issue an invoice for a charge | L | System | Yes | No | No | billing-payment | DONE | The provider issues the invoice; Billing records it |
-| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | DEFINED | Decision 2026-12-11 (register 14). Needs the operator route, the provider calls and a console action |
+| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Yes | Real | No | No | HARDENING | No void or credit run against Stripe |
 | UC-BIL-L06 | Show VAT and buyer tax data on invoices (enterprise baseline) | L | System | Part | Real | hoa-don | No | BLOCKED | Owner question: tax rate, registration and who issues the legal e-invoice |
 | UC-BIL-M01 | Pay an open invoice | M | Billing managers | Yes | Real | qua-han | billing-payment | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Yes | Real | hoa-don | billing-payment | DONE | No fact leaves the context yet (UC-BIL-U01) |
@@ -942,8 +942,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Operator tool only.
 - Rules: Product §60; spec BILREQ074.
 - Acceptance: Given a paid invoice, when voided, then it is refused.
-- Evidence: BE none (`Invoice.Void`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe. Ready: `Invoice.Void`, and a void or an uncollectible mark made at the provider reaches the invoice through its event. Missing: the operator commands (void an open invoice, credit a paid one) with an expected version and an operation id, `void` and `credit_notes` calls on `IBillingInvoiceProvider` with that id as the idempotency key, read access to invoices for the operator login, the audit action, the console screen, and a credit shown on the tenant's invoice.
+- Evidence: BE `OperatorInvoiceService`, operator routes under `/operator/v1/accounts/{id}/billing/invoices`, 066 · FE operator console `screens/invoices.tsx`, credit line on the tenant invoice · Design none · Tests `OperatorInvoiceIntegrationTests` · Real e2e none
+- State: HARDENING — Built: the operator voids an open or uncollectible invoice and credits a paid one (to the customer's balance at Stripe, not to the card), with a reason, a confirmation, the operation id as idempotency key, an audit row and an account history entry; the provider is asked what it holds before anything is sent; the tenant's invoice shows the credited total. A credit note made at the provider's own dashboard reaches the invoice only at the next operator credit. Not done: no run against Stripe.
 
 ### UC-BIL-L06 Show VAT and buyer tax data on invoices (enterprise baseline)
 - Capability: L. BIL-012 Invoice lifecycle

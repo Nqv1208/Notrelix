@@ -94,6 +94,7 @@ export type AccountDto = AccountPage["items"][number];
 export type AccountDetail = Out<"Operator.Account.Get">;
 export type AccountBilling = Out<"Operator.Billing.Get">;
 export type OverrideDto = AccountBilling["overrides"][number];
+export type InvoiceDto = Out<"Operator.Billing.Invoices.List">[number];
 export type PlanDto = Out<"Operator.Billing.Plans.List">[number];
 export type AuditEntry = Out<"Operator.Audit.List">[number];
 export type DeadLetter = Out<"Operator.Outbox.DeadLetters.List">[number];
@@ -163,6 +164,33 @@ export const operatorApi = {
       "POST",
       `/billing/overrides/${enc(entitlementId)}/revoke`,
       { reason, expectedVersion },
+    ),
+  invoices: (id: string) =>
+    call<InvoiceDto[]>("GET", `/accounts/${enc(id)}/billing/invoices`),
+  voidInvoice: (
+    accountId: string,
+    invoiceId: string,
+    reason: string,
+    expectedVersion: number,
+    operationId: string,
+  ) =>
+    call<InvoiceDto>(
+      "POST",
+      `/accounts/${enc(accountId)}/billing/invoices/${enc(invoiceId)}/void`,
+      { reason, expectedVersion, operationId },
+    ),
+  creditInvoice: (
+    accountId: string,
+    invoiceId: string,
+    amount: number,
+    reason: string,
+    expectedVersion: number,
+    operationId: string,
+  ) =>
+    call<InvoiceDto>(
+      "POST",
+      `/accounts/${enc(accountId)}/billing/invoices/${enc(invoiceId)}/credit`,
+      { amount, reason, expectedVersion, operationId },
     ),
   plans: () => call<PlanDto[]>("GET", "/billing/plans"),
   createRevision: (input: NewRevision) =>

@@ -62,6 +62,8 @@ public class OperatorBillingServiceTests
     {
         public List<string> Summaries { get; } = [];
 
+        public void RecordInvoiceChange(Guid accountId, string summary, DateTimeOffset at) => Summaries.Add(summary);
+
         public void Record(Guid accountId, string summary, DateTimeOffset at) => Summaries.Add(summary);
     }
 

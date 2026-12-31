@@ -6180,6 +6180,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/accounts/{accountId}/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An account's invoices, newest first */
+        get: operations["Operator.Billing.Invoices.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void an invoice that is not paid */
+        post: operations["Operator.Billing.Invoices.Void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Credit part or all of a paid invoice to the customer's balance */
+        post: operations["Operator.Billing.Invoices.Credit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/accounts/{accountId}/billing/terminate": {
         parameters: {
             query?: never;
@@ -11380,6 +11431,15 @@ export interface components {
             /** Format: uuid */
             operationId?: string;
         };
+        "Notrelix.API.Contracts.Operator.OperatorCreditInvoiceRequest": {
+            /** Format: double */
+            amount?: number;
+            reason?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+            /** Format: uuid */
+            operationId?: string;
+        };
         "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
             reason?: string | null;
         };
@@ -11419,6 +11479,13 @@ export interface components {
         "Notrelix.API.Contracts.Operator.OperatorSignInRequest": {
             email?: string | null;
             password?: string | null;
+        };
+        "Notrelix.API.Contracts.Operator.OperatorVoidInvoiceRequest": {
+            reason?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+            /** Format: uuid */
+            operationId?: string;
         };
         "Notrelix.API.Contracts.WorkManagement.Approvals.Requests.ApprovalStepRequest": {
             /** Format: uuid */
@@ -13273,6 +13340,8 @@ export interface components {
             buyerTaxId?: string | null;
             lines?: components["schemas"]["Notrelix.Application.Features.Billing.Invoices.InvoiceLineDto"][] | null;
             linesTruncated?: boolean;
+            /** Format: double */
+            creditedAmount?: number;
         };
         "Notrelix.Application.Features.Billing.Invoices.InvoiceLineDto": {
             description?: string | null;
@@ -13355,6 +13424,21 @@ export interface components {
             /** Format: int32 */
             revision?: number;
             name?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Operator.OperatorInvoiceDto": {
+            /** Format: uuid */
+            id?: string;
+            number?: string | null;
+            status?: string | null;
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            credited?: number;
+            currency?: string | null;
+            /** Format: date-time */
+            issuedAt?: string | null;
+            /** Format: int64 */
+            version?: number;
         };
         "Notrelix.Application.Features.Billing.Operator.OperatorOverrideDto": {
             /** Format: uuid */
@@ -32550,6 +32634,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorAccountBillingDto"];
+                };
+            };
+        };
+    };
+    "Operator.Billing.Invoices.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorInvoiceDto"][];
+                };
+            };
+        };
+    };
+    "Operator.Billing.Invoices.Void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorVoidInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorInvoiceDto"];
+                };
+            };
+        };
+    };
+    "Operator.Billing.Invoices.Credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorCreditInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorInvoiceDto"];
                 };
             };
         };

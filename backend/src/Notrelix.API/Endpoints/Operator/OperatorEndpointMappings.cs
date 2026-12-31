@@ -76,6 +76,23 @@ public static class OperatorEndpointMappings
             .WithName("Operator.Billing.ChangePlan").WithSummary("Move an account to a catalog plan revision")
             .Produces<OperatorAccountBillingDto>();
 
+        group.MapOperatorGet("/accounts/{accountId:guid}/billing/invoices", async (Guid accountId, OperatorInvoiceService invoices, CancellationToken ct) =>
+                Results.Ok(await invoices.ListAsync(accountId, ct)))
+            .WithName("Operator.Billing.Invoices.List").WithSummary("An account's invoices, newest first")
+            .Produces<IReadOnlyList<OperatorInvoiceDto>>();
+
+        group.MapOperatorPost("/accounts/{accountId:guid}/billing/invoices/{invoiceId:guid}/void", async (Guid accountId, Guid invoiceId, OperatorVoidInvoiceRequest request, OperatorInvoiceService invoices, CancellationToken ct) =>
+                Results.Ok(await invoices.VoidAsync(accountId, invoiceId, request.Reason, request.ExpectedVersion, request.OperationId, ct)))
+            .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
+            .WithName("Operator.Billing.Invoices.Void").WithSummary("Void an invoice that is not paid")
+            .Produces<OperatorInvoiceDto>();
+
+        group.MapOperatorPost("/accounts/{accountId:guid}/billing/invoices/{invoiceId:guid}/credit", async (Guid accountId, Guid invoiceId, OperatorCreditInvoiceRequest request, OperatorInvoiceService invoices, CancellationToken ct) =>
+                Results.Ok(await invoices.CreditAsync(accountId, invoiceId, request.Amount, request.Reason, request.ExpectedVersion, request.OperationId, ct)))
+            .WithMetadata(new RateLimitPolicyAttribute("OperatorBillingByIp"))
+            .WithName("Operator.Billing.Invoices.Credit").WithSummary("Credit part or all of a paid invoice to the customer's balance")
+            .Produces<OperatorInvoiceDto>();
+
         group.MapOperatorPost("/accounts/{accountId:guid}/billing/terminate", async (Guid accountId, OperatorReasonRequest request, OperatorAccountBillingService billing, CancellationToken ct) =>
                 Results.Ok(await billing.TerminateSubscriptionAsync(accountId, request.Reason, request.ExpectedVersion, ct)))
             .WithName("Operator.Billing.Terminate").WithSummary("End an account's subscription now")

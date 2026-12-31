@@ -371,6 +371,7 @@ function detailOf(store: MockStore, invoice: StoredInvoice) {
       },
     ],
     linesTruncated: false,
+    creditedAmount: 0,
   };
 }
 

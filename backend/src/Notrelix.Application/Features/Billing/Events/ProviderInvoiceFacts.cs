@@ -162,21 +162,4 @@ public sealed record ProviderInvoiceFacts(
             : null;
 
     private static string? Cut(string? text, int max) => text is null || text.Length <= max ? text : text[..max];
-
-    /// <summary>
-    /// How the provider writes an amount of a currency: in cents for most, whole for the ones without a minor unit (the dong is
-    /// one), in thousandths for a few.
-    /// </summary>
-    private readonly struct CurrencyUnit(string currency)
-    {
-        private readonly decimal _divisor = currency.ToUpperInvariant() switch
-        {
-            "BIF" or "CLP" or "DJF" or "GNF" or "JPY" or "KMF" or "KRW" or "MGA" or "PYG" or "RWF" or "VND" or "VUV" or "XAF"
-                or "XOF" or "XPF" => 1m,
-            "BHD" or "JOD" or "KWD" or "OMR" or "TND" => 1000m,
-            _ => 100m,
-        };
-
-        public decimal ToMajor(decimal minor) => minor / _divisor;
-    }
 }

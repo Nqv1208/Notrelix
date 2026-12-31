@@ -2467,6 +2467,12 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<decimal>("CreditedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("credited_amount");
+
                     b.Property<decimal?>("Discount")
                         .HasColumnType("decimal(18,3)")
                         .HasColumnName("discount");

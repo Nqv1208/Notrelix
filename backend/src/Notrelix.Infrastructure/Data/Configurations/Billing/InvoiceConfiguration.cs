@@ -27,6 +27,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(x => x.BuyerName).HasColumnName("buyer_name").HasMaxLength(200);
         builder.Property(x => x.BuyerTaxId).HasColumnName("buyer_tax_id").HasMaxLength(64);
         builder.Property(x => x.LinesTruncated).HasColumnName("lines_truncated").IsRequired().HasDefaultValue(false);
+        builder.Property(x => x.CreditedAmount).HasColumnName("credited_amount").HasColumnType("decimal(18,3)").IsRequired().HasDefaultValue(0m);
         builder.Property(x => x.IssuedAt).HasColumnName("issued_at");
         builder.Property(x => x.PaidAt).HasColumnName("paid_at");
         builder.Property(x => x.PaymentAttempts).HasColumnName("payment_attempts").IsRequired().HasDefaultValue(0);

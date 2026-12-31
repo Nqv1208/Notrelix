@@ -307,6 +307,7 @@ function toInvoiceDetail(row: InvoiceDetailRow): BillingInvoiceDetailDto {
       periodEnd: line.periodEnd ?? null,
     })),
     linesTruncated: row.linesTruncated === true,
+    creditedAmount: row.creditedAmount ?? 0,
   };
 }
 

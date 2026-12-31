@@ -5573,6 +5573,30 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsOperatorOperatorCreditInvoiceRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub amount: ::std::option::Option<f64>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -5700,6 +5724,28 @@ pub mod types {
     }
     impl NotrelixApiContractsOperatorOperatorSignInRequest {
         pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorSignInRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsOperatorOperatorVoidInvoiceRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
             Default::default()
         }
     }
@@ -11911,6 +11957,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub can_pay: ::std::option::Option<bool>,
+        #[serde(
+            rename = "creditedAmount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub credited_amount: ::std::option::Option<f64>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub currency: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -12214,6 +12265,35 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingOperatorOperatorCurrentPlanDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperatorOperatorCurrentPlanDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub credited: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub currency: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "issuedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub issued_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub number: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub total: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
             Default::default()
         }
     }
@@ -43222,6 +43302,117 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            amount: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            fn default() -> Self {
+                Self {
+                    amount: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            pub fn amount<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.amount = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for amount: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+        > for super::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    amount: value.amount?,
+                    expected_version: value.expected_version?,
+                    operation_id: value.operation_id?,
+                    reason: value.reason?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+        > for NotrelixApiContractsOperatorOperatorCreditInvoiceRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            ) -> Self {
+                Self {
+                    amount: Ok(value.amount),
+                    expected_version: Ok(value.expected_version),
+                    operation_id: Ok(value.operation_id),
+                    reason: Ok(value.reason),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
             reason: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -43842,6 +44033,98 @@ pub mod types {
                 Self {
                     email: Ok(value.email),
                     password: Ok(value.password),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    operation_id: Ok(Default::default()),
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+        > for super::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    operation_id: value.operation_id?,
+                    reason: value.reason?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+        > for NotrelixApiContractsOperatorOperatorVoidInvoiceRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    operation_id: Ok(value.operation_id),
+                    reason: Ok(value.reason),
                 }
             }
         }
@@ -71155,6 +71438,10 @@ pub mod types {
                 ::std::option::Option<bool>,
                 ::std::string::String,
             >,
+            credited_amount: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
             currency: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -71232,6 +71519,7 @@ pub mod types {
                     buyer_name: Ok(Default::default()),
                     buyer_tax_id: Ok(Default::default()),
                     can_pay: Ok(Default::default()),
+                    credited_amount: Ok(Default::default()),
                     currency: Ok(Default::default()),
                     discount: Ok(Default::default()),
                     due_at: Ok(Default::default()),
@@ -71297,6 +71585,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for can_pay: {e}")
+                    });
+                self
+            }
+            pub fn credited_amount<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.credited_amount = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for credited_amount: {e}"
+                        )
                     });
                 self
             }
@@ -71523,6 +71825,7 @@ pub mod types {
                     buyer_name: value.buyer_name?,
                     buyer_tax_id: value.buyer_tax_id?,
                     can_pay: value.can_pay?,
+                    credited_amount: value.credited_amount?,
                     currency: value.currency?,
                     discount: value.discount?,
                     due_at: value.due_at?,
@@ -71553,6 +71856,7 @@ pub mod types {
                     buyer_name: Ok(value.buyer_name),
                     buyer_tax_id: Ok(value.buyer_tax_id),
                     can_pay: Ok(value.can_pay),
+                    credited_amount: Ok(value.credited_amount),
                     currency: Ok(value.currency),
                     discount: Ok(value.discount),
                     due_at: Ok(value.due_at),
@@ -72695,6 +72999,191 @@ pub mod types {
                     name: Ok(value.name),
                     plan_id: Ok(value.plan_id),
                     revision: Ok(value.revision),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+            credited: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            currency: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            issued_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            number: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            total: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+            fn default() -> Self {
+                Self {
+                    credited: Ok(Default::default()),
+                    currency: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    issued_at: Ok(Default::default()),
+                    number: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                    total: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+            pub fn credited<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.credited = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for credited: {e}")
+                    });
+                self
+            }
+            pub fn currency<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.currency = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for currency: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn issued_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.issued_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for issued_at: {e}")
+                    });
+                self
+            }
+            pub fn number<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.number = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for number: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+            pub fn total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for total: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+        > for super::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    credited: value.credited?,
+                    currency: value.currency?,
+                    id: value.id?,
+                    issued_at: value.issued_at?,
+                    number: value.number?,
+                    status: value.status?,
+                    total: value.total?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+        > for NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+            ) -> Self {
+                Self {
+                    credited: Ok(value.credited),
+                    currency: Ok(value.currency),
+                    id: Ok(value.id),
+                    issued_at: Ok(value.issued_at),
+                    number: Ok(value.number),
+                    status: Ok(value.status),
+                    total: Ok(value.total),
+                    version: Ok(value.version),
                 }
             }
         }
@@ -136014,6 +136503,55 @@ let response = client.operator_billing_get()
 ```*/
     pub fn operator_billing_get(&self) -> builder::OperatorBillingGet<'_> {
         builder::OperatorBillingGet::new(self)
+    }
+    /**An account's invoices, newest first
+
+Sends a `GET` request to `/operator/v1/accounts/{accountId}/billing/invoices`
+
+```ignore
+let response = client.operator_billing_invoices_list()
+    .account_id(account_id)
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_invoices_list(
+        &self,
+    ) -> builder::OperatorBillingInvoicesList<'_> {
+        builder::OperatorBillingInvoicesList::new(self)
+    }
+    /**Credit part or all of a paid invoice to the customer's balance
+
+Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/credit`
+
+```ignore
+let response = client.operator_billing_invoices_credit()
+    .account_id(account_id)
+    .invoice_id(invoice_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_invoices_credit(
+        &self,
+    ) -> builder::OperatorBillingInvoicesCredit<'_> {
+        builder::OperatorBillingInvoicesCredit::new(self)
+    }
+    /**Void an invoice that is not paid
+
+Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/void`
+
+```ignore
+let response = client.operator_billing_invoices_void()
+    .account_id(account_id)
+    .invoice_id(invoice_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_invoices_void(
+        &self,
+    ) -> builder::OperatorBillingInvoicesVoid<'_> {
+        builder::OperatorBillingInvoicesVoid::new(self)
     }
     /**Grant a manual entitlement override
 
@@ -204451,6 +204989,340 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_invoices_list`]
+
+[`Client::operator_billing_invoices_list`]: super::Client::operator_billing_invoices_list*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingInvoicesList<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> OperatorBillingInvoicesList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/operator/v1/accounts/{accountId}/billing/invoices`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/accounts/{}/billing/invoices", client.baseurl,
+                encode_path(& account_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_invoices_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_invoices_credit`]
+
+[`Client::operator_billing_invoices_credit`]: super::Client::operator_billing_invoices_credit*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingInvoicesCredit<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+        invoice_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorBillingInvoicesCredit<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+                invoice_id: Err("invoice_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        pub fn invoice_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.invoice_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for invoice_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorCreditInvoiceRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/credit`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id, invoice_id, body } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let invoice_id = invoice_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorCreditInvoiceRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/accounts/{}/billing/invoices/{}/credit", client.baseurl,
+                encode_path(& account_id.to_string()), encode_path(& invoice_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_invoices_credit",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_invoices_void`]
+
+[`Client::operator_billing_invoices_void`]: super::Client::operator_billing_invoices_void*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingInvoicesVoid<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+        invoice_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorBillingInvoicesVoid<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+                invoice_id: Err("invoice_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        pub fn invoice_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.invoice_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for invoice_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorVoidInvoiceRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/accounts/{accountId}/billing/invoices/{invoiceId}/void`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingOperatorOperatorInvoiceDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id, invoice_id, body } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let invoice_id = invoice_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorVoidInvoiceRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/accounts/{}/billing/invoices/{}/void", client.baseurl,
+                encode_path(& account_id.to_string()), encode_path(& invoice_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_invoices_void",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
