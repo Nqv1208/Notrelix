@@ -15,6 +15,7 @@ internal sealed class IntegrationProviderSettings : IIntegrationProviderSettings
     {
         IntegrationProvider.Google => _options.Google,
         IntegrationProvider.Slack => _options.Slack,
+        IntegrationProvider.Github => _options.GitHub,
         _ => null,
     };
 }

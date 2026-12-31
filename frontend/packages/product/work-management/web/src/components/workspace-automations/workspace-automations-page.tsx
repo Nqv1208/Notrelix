@@ -12,6 +12,7 @@ import {
   SLACK_MESSAGE_MAX_LENGTH,
   type CreateWorkspaceSlackRuleInput,
   type CreateWorkspaceWebhookRuleInput,
+  type ProviderEventSource,
   type WorkspaceAutomationWriteResult,
   type WorkspaceSlackConnectionDto,
   type WorkspaceWideRuleDto,
@@ -66,6 +67,8 @@ export interface WorkspaceAutomationsPageProps {
   readonly onCreate: (
     input: CreateWorkspaceWebhookRuleInput,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  /** Linked repositories whose events can start a rule; none means the choice is not offered. */
+  readonly providerEvents?: readonly ProviderEventSource[];
   readonly onCreateSlack: (
     input: CreateWorkspaceSlackRuleInput,
   ) => Promise<WorkspaceAutomationWriteResult>;
@@ -300,6 +303,7 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
           onCancel={() => setCreating(false)}
           onCreate={props.onCreate}
           onCreateSlack={props.onCreateSlack}
+          providerEvents={props.providerEvents ?? []}
           slackConnections={props.slackConnections}
           {...(props.integrationsHref
             ? { integrationsHref: props.integrationsHref }
@@ -559,8 +563,10 @@ function NewRuleForm({
   onCreateSlack,
   slackConnections,
   integrationsHref,
+  providerEvents,
   onCreated,
 }: {
+  providerEvents: readonly ProviderEventSource[];
   copy: WorkspaceRulesCopy;
   onCancel: () => void;
   onCreate: WorkspaceAutomationsPageProps["onCreate"];
@@ -570,9 +576,12 @@ function NewRuleForm({
   onCreated: () => void;
 }) {
   const t = copy.page;
+  const providerEventLabels: Readonly<Record<string, string>> =
+    t.providerEvents;
   const id = useId();
   const [name, setName] = useState("");
-  const [trigger, setTrigger] = useState<WorkspaceWideTrigger>("ItemCreated");
+  // "ItemCreated", "ItemAssigned", or "<repository id> <event>" for a provider event.
+  const [choice, setChoice] = useState("ItemCreated");
   const [kind, setKind] = useState<RuleAction>("webhook");
   const [path, setPath] = useState("");
   const [connectionId, setConnectionId] = useState("");
@@ -608,6 +617,13 @@ function NewRuleForm({
     event.preventDefault();
     setTried(true);
     if (nameMissing) return;
+    const [first = "", event] = choice.split(" ");
+    const trigger: WorkspaceWideTrigger = event
+      ? "ProviderEvent"
+      : (first as WorkspaceWideTrigger);
+    const provider = event
+      ? { providerEvent: { repositoryId: first, event } }
+      : {};
     const write =
       kind === "webhook"
         ? pathBad
@@ -615,6 +631,7 @@ function NewRuleForm({
           : onCreate({
               name: name.trim(),
               trigger,
+              ...provider,
               webhookPath: path.trim(),
             })
         : connectionMissing || channelBad || textMissing || textTooLong
@@ -622,6 +639,7 @@ function NewRuleForm({
           : onCreateSlack({
               name: name.trim(),
               trigger,
+              ...provider,
               connectionId,
               channel: channel.trim(),
               text,
@@ -664,8 +682,8 @@ function NewRuleForm({
       </FormGroup>
       <FormGroup label={t.form.trigger} htmlFor={`${id}-trigger`}>
         <Select
-          value={trigger}
-          onValueChange={(value) => setTrigger(value as WorkspaceWideTrigger)}
+          value={choice}
+          onValueChange={setChoice}
         >
           <SelectTrigger id={`${id}-trigger`} className="w-full">
             <SelectValue />
@@ -676,6 +694,19 @@ function NewRuleForm({
                 {t.triggers[key]}
               </SelectItem>
             ))}
+            {providerEvents.flatMap((source) =>
+              source.events.map((event) => (
+                <SelectItem
+                  key={`${source.repositoryId} ${event}`}
+                  value={`${source.repositoryId} ${event}`}
+                >
+                  {fillCopy(t.providerEvent, {
+                    repository: source.repository,
+                    event: providerEventLabels[event] ?? event,
+                  })}
+                </SelectItem>
+              )),
+            )}
           </SelectContent>
         </Select>
       </FormGroup>

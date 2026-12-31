@@ -135,6 +135,7 @@ public static class EndpointRouteBuilderExtensions
         // Integrations - Calendar
         app.AddCalendarEndpoints();
         app.AddIntegrationConnectionEndpoints();
+        app.AddRepositoryEndpoints();
 
         // WorkManagement - Boards
         app.RegisterWorkManagementBoardEndpoints();

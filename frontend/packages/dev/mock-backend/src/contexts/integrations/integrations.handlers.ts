@@ -659,4 +659,39 @@ export const integrationsOperations = [
         : notFound();
     },
   }),
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "integrations.repositories.list",
+    contract: { kind: "openapi", operationId: "Integrations.Repositories.List" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/integrations/repositories",
+    async handle({ params, store }) {
+      // The mock has no GitHub connection, so no repository is linked.
+      return canManage(store, params.workspaceId) ? ok([]) : forbidden();
+    },
+  }),
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "integrations.repositories.link",
+    contract: { kind: "openapi", operationId: "Integrations.Repositories.Link" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/integrations/repositories",
+    async handle({ params, store }) {
+      return canManage(store, params.workspaceId) ? notFound() : forbidden();
+    },
+  }),
+  defineMockOperation<
+    { workspaceId: string; repositoryId: string },
+    never,
+    unknown
+  >({
+    id: "integrations.repositories.unlink",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Repositories.Unlink",
+    },
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/integrations/repositories/:repositoryId",
+    async handle({ params, store }) {
+      return canManage(store, params.workspaceId) ? notFound() : forbidden();
+    },
+  }),
 ];

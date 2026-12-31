@@ -1169,6 +1169,26 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "RepositoryWebhookReceivedConsumer",
+                EventName = "integrations.repository-webhook-received",
+                EventVersion = 1,
+                EndpointName = "notrelix-integrations-repository-webhook-received-v1",
+                BoundedContext = "Integrations",
+                Description = "Turns a verified GitHub delivery into the provider fact",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "ProviderEventAutomationConsumer",
+                EventName = "integrations.provider-event-received",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-provider-event-v1",
+                BoundedContext = "Automation",
+                Description = "Starts the workspace rules that wait for a provider event",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "CalendarSyncRequestedConsumer",
                 EventName = "integrations.calendar-sync-requested",
                 EventVersion = 1,

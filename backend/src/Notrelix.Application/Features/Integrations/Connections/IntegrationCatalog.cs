@@ -13,17 +13,19 @@ public enum IntegrationConnectMethod
 /// <summary>One provider the workspace can connect.</summary>
 public sealed record IntegrationCatalogEntry(string Key, IntegrationProvider Provider, IntegrationConnectMethod Method);
 
-/// <summary>The providers a workspace can connect (Google Calendar, Slack, an outgoing webhook) and the ones announced as coming soon.</summary>
+/// <summary>The providers a workspace can connect (Google Calendar, Slack, GitHub, an outgoing webhook) and the ones announced as coming soon.</summary>
 public static class IntegrationCatalog
 {
     public const string GoogleCalendar = "google-calendar";
     public const string Slack = "slack";
     public const string Webhook = "webhook";
+    public const string GitHub = "github";
 
     public static IReadOnlyList<IntegrationCatalogEntry> All { get; } =
     [
         new(GoogleCalendar, IntegrationProvider.Google, IntegrationConnectMethod.OAuth),
         new(Slack, IntegrationProvider.Slack, IntegrationConnectMethod.OAuth),
+        new(GitHub, IntegrationProvider.Github, IntegrationConnectMethod.OAuth),
         new(Webhook, IntegrationProvider.Webhook, IntegrationConnectMethod.Webhook),
     ];
 

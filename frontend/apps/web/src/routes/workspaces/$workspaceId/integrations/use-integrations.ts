@@ -28,6 +28,8 @@ export const integrationsKeys = {
     workspaceQueryKey(workspaceId, "integrations", "detail", key),
   calendarBindings: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "integrations", "calendar", "bindings"),
+  repositories: (workspaceId: string) =>
+    workspaceQueryKey(workspaceId, "integrations", "repositories"),
   providerCalendars: (workspaceId: string, connectionId: string) =>
     workspaceQueryKey(
       workspaceId,

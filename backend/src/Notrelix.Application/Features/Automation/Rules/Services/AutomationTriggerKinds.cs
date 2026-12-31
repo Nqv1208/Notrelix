@@ -4,5 +4,5 @@ namespace Notrelix.Application.Features.Automation.Rules.Services;
 public static class AutomationTriggerKinds
 {
     public static bool HasConsumer(string? type) =>
-        type is "ItemCreated" or "ItemMovedToGroup" or "ItemAssigned" or "ScheduleTrigger" or "Manual";
+        type is "ItemCreated" or "ItemMovedToGroup" or "ItemAssigned" or "ScheduleTrigger" or "Manual" or "ProviderEvent";
 }

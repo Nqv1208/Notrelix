@@ -11,6 +11,7 @@ public static class IntegrationConfigurationSchema
     public const string Webhook = "webhook";
     public const string GoogleCalendar = "google-calendar";
     public const string Slack = "slack";
+    public const string GitHub = "github";
 
     /// <summary>The schema versions each discriminator may carry. Add a version here when its shape changes; never edit one in place.</summary>
     private static readonly IReadOnlyDictionary<string, int[]> Versions = new Dictionary<string, int[]>
@@ -18,6 +19,7 @@ public static class IntegrationConfigurationSchema
         [Webhook] = [1],
         [GoogleCalendar] = [1],
         [Slack] = [1],
+        [GitHub] = [1],
     };
 
     public static int Current(string kind) => Versions[kind][^1];
@@ -28,6 +30,7 @@ public static class IntegrationConfigurationSchema
         IntegrationProvider.Webhook => Webhook,
         IntegrationProvider.Google => GoogleCalendar,
         IntegrationProvider.Slack => Slack,
+        IntegrationProvider.Github => GitHub,
         _ => null,
     };
 

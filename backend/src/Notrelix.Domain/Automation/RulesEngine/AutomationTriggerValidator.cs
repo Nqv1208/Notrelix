@@ -20,6 +20,9 @@ public static class AutomationTriggerValidator
             case "ItemMovedToGroup":
                 ValidateItemMovedToGroupConfig(trigger.Configuration);
                 break;
+            case "ProviderEvent":
+                ValidateProviderEventConfig(trigger.Configuration);
+                break;
             case "ItemCreated":
             case "ItemUpdated":
             case "ItemDeleted":
@@ -31,6 +34,13 @@ public static class AutomationTriggerValidator
             default:
                 throw new BusinessRuleException(AutomationRuleCodes.Automation_TriggerValidator_UnknownTriggerType, $"Unknown trigger type '{trigger.Type}'.");
         }
+    }
+
+    private static void ValidateProviderEventConfig(string? configuration)
+    {
+        if (!ProviderEventTrigger.TryParse(configuration, out _, out _))
+            throw new BusinessRuleException(AutomationRuleCodes.Automation_Trigger_InvalidConfigJson,
+                "A provider event trigger needs a linked repository and one of its event types.");
     }
 
     private static void ValidateHasJsonConfig(string? configuration)

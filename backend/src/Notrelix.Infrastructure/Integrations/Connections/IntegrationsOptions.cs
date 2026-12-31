@@ -27,6 +27,15 @@ public sealed class IntegrationsOptions
         Scopes = ["chat:write", "channels:read"],
     };
 
+    public IntegrationProviderOptions GitHub { get; init; } = new()
+    {
+        AuthorizationEndpoint = "https://github.com/login/oauth/authorize",
+        TokenEndpoint = "https://github.com/login/oauth/access_token",
+        ApiEndpoint = "https://api.github.com",
+        // `repo` covers issues, comments and the repository webhook of private repositories.
+        Scopes = ["repo"],
+    };
+
     public IntegrationWebhookOptions Webhook { get; init; } = new();
 }
 
@@ -37,6 +46,7 @@ public sealed class IntegrationProviderOptions
     public string AuthorizationEndpoint { get; init; } = string.Empty;
     public string TokenEndpoint { get; init; } = string.Empty;
     public string RevokeEndpoint { get; init; } = string.Empty;
+    public string ApiEndpoint { get; init; } = string.Empty;
     public string[] Scopes { get; init; } = [];
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret);

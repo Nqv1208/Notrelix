@@ -245,6 +245,22 @@ public sealed class RlsSessionContext : IRlsSessionContext
     /// active calendar binding the webhook path identifies. Returns that tenant, or <c>null</c> (no scope
     /// entered) when no active binding has the path. Must run inside the request transaction.
     /// </summary>
+    /// <summary>The same bounded scope for a verified repository delivery; null when no live link has the path.</summary>
+    public async Task<(Guid AccountId, Guid WorkspaceId, Guid RepositoryId, Guid ConnectionId)?> EnterRepositoryWebhookScopeAsync(
+        string webhookPath, CancellationToken cancellationToken)
+    {
+        RequireTransaction("webhook");
+        await using var command = new NpgsqlCommand(
+            "SELECT account_id, workspace_id, repository_id, connection_id FROM ops.enter_repository_webhook_scope(@path)",
+            (NpgsqlConnection)_database.GetDbConnection(), (NpgsqlTransaction)_database.CurrentTransaction!.GetDbTransaction());
+        command.Parameters.AddWithValue("path", webhookPath);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) return null;
+        _active = RlsBoundedScope.Token;
+        return (reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetGuid(3));
+    }
+
     public async Task<TokenScopeBinding?> EnterWebhookScopeAsync(
         string webhookPath, SystemOperationReason reason, CancellationToken cancellationToken)
     {

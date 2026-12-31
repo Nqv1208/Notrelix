@@ -534,6 +534,7 @@ export {
 export { useIntegrationsCopy } from "./integrations/use-integrations-copy";
 export * from "./integrations/integrations-models";
 export * from "./integrations/calendar-link-section";
+export * from "./integrations/repository-section";
 export {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
