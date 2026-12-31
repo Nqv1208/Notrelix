@@ -17,6 +17,18 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
     public string WebhookPath { get; private set; } = null!;
     public long ProviderHookId { get; private set; }
 
+    /// <summary>The board whose items mirror the repository's issues; null while issue sync is off.</summary>
+    public Guid? BoardId { get; private set; }
+
+    /// <summary>When the current board was chosen; issues created from then on are mirrored.</summary>
+    public DateTimeOffset? SyncStartedAt { get; private set; }
+
+    /// <summary>Why issue sync stopped (a stable code), or null while it runs.</summary>
+    public string? SyncStoppedReason { get; private set; }
+
+    /// <summary>GitHub asked for no calls before this time.</summary>
+    public DateTimeOffset? ProviderRetryAt { get; private set; }
+
     private RepositoryLink() : base() { }
 
     public static RepositoryLink Create(
@@ -42,6 +54,17 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         return link;
     }
 
+    public void SyncWith(Guid? boardId, Guid by, DateTimeOffset at)
+    {
+        Guard.NotEmpty(by);
+        var pending = PrepareAuditUpdate(by, at);
+        if (BoardId != boardId) SyncStartedAt = boardId is null ? null : at;
+        BoardId = boardId;
+        SyncStoppedReason = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
     /// <summary>Listens through another connection after the old one was disconnected. The id stays, so its rules keep working.</summary>
     public void MoveTo(Guid connectionId, string webhookPath, long providerHookId, Guid by, DateTimeOffset at)
     {
@@ -53,7 +76,26 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         ConnectionId = connectionId;
         WebhookPath = webhookPath;
         ProviderHookId = providerHookId;
+        // Writes run as whoever linked, who may have no rights on the old board: they choose one again. Pairs are kept.
+        BoardId = null;
+        SyncStartedAt = null;
+        SyncStoppedReason = null;
+        ProviderRetryAt = null;
         ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>Says why sync stopped, or with null that it runs again. No change, no new version.</summary>
+    public void NoteSync(string? stoppedReason)
+    {
+        if (SyncStoppedReason == stoppedReason) return;
+        SyncStoppedReason = stoppedReason;
+        IncrementVersion();
+    }
+
+    public void DeferProvider(DateTimeOffset until)
+    {
+        ProviderRetryAt = until;
         IncrementVersion();
     }
 

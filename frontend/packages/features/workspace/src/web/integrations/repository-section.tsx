@@ -6,6 +6,8 @@ export interface RepositoryRow {
   readonly id: string;
   readonly repository: string;
   readonly listening: boolean;
+  readonly boardId: string | null;
+  readonly syncStopped: boolean;
 }
 
 export interface RepositorySectionProps {
@@ -18,6 +20,10 @@ export interface RepositorySectionProps {
   readonly onLink: (repository: string) => Promise<boolean>;
   readonly onUnlink: (id: string) => void;
   readonly onReload: () => void;
+  /** The boards the reader sees; undefined while they load. */
+  readonly boards?: readonly { readonly id: string; readonly name: string }[];
+  /** Null turns issue sync off. Resolves false when the server refused. */
+  readonly onSync: (id: string, boardId: string | null) => Promise<boolean>;
 }
 
 const BUTTON =
@@ -29,6 +35,7 @@ export function RepositorySection(props: RepositorySectionProps) {
   const state = props.state;
   const [name, setName] = useState("");
   const [failed, setFailed] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (name.trim() === "") return;
@@ -45,6 +52,7 @@ export function RepositorySection(props: RepositorySectionProps) {
     >
       <h3 className="m-0 text-item-ui font-semibold">{t.title}</h3>
       <p className="m-0 text-compact text-muted-foreground">{t.body}</p>
+      <p className="m-0 text-compact text-muted-foreground">{t.syncHelp}</p>
       {state.status !== "ready" ? (
         state.status === "loading" ? (
           <p role="status" className="m-0 text-compact">
@@ -63,7 +71,10 @@ export function RepositorySection(props: RepositorySectionProps) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {state.rows.map((row) => (
-            <li key={row.id} className="flex items-center gap-2 text-compact">
+            <li
+              key={row.id}
+              className="flex flex-wrap items-center gap-2 text-compact"
+            >
               <span className="min-w-0 flex-1 break-all">
                 {row.repository}
                 {row.listening ? null : (
@@ -71,7 +82,43 @@ export function RepositorySection(props: RepositorySectionProps) {
                     {t.paused}
                   </span>
                 )}
+                {row.syncStopped ? (
+                  <span role="status" className="block text-destructive">
+                    {t.syncStopped}
+                  </span>
+                ) : null}
               </span>
+              <label className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">{t.syncBoard}</span>
+                <select
+                  aria-label={formatCopy(t.syncBoardNamed, {
+                    name: row.repository,
+                  })}
+                  value={row.boardId ?? ""}
+                  disabled={props.busy || props.boards === undefined}
+                  onChange={(event) => {
+                    setSyncFailed(false);
+                    void props
+                      .onSync(row.id, event.target.value || null)
+                      .then((ok) => setSyncFailed(!ok));
+                  }}
+                  className="h-8 max-w-48 rounded-[7px] border border-line bg-background px-2 text-compact outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <option value="">{t.syncOff}</option>
+                  {row.boardId &&
+                  !props.boards?.some((board) => board.id === row.boardId) ? (
+                    // Sync runs on it: saying "off" would be untrue.
+                    <option value={row.boardId}>
+                      {props.boards ? t.syncHidden : t.syncBoardsLoading}
+                    </option>
+                  ) : null}
+                  {props.boards?.map((board) => (
+                    <option key={board.id} value={board.id}>
+                      {board.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
                 type="button"
                 className={BUTTON}
@@ -85,6 +132,11 @@ export function RepositorySection(props: RepositorySectionProps) {
           ))}
         </ul>
       )}
+      {syncFailed ? (
+        <p role="alert" className="m-0 text-compact text-destructive">
+          {t.syncFailed}
+        </p>
+      ) : null}
       <form onSubmit={submit} className="flex items-center gap-2">
         <input
           aria-label={t.name}

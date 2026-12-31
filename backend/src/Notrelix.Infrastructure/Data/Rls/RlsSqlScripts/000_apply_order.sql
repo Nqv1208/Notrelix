@@ -41,3 +41,4 @@
 \i 041_access_change_log_worker_delete.sql
 \i 062_scim.sql
 \i 064_repository_links.sql
+\i 072_repository_issue_links.sql

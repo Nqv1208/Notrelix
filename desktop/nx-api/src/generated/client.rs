@@ -8974,6 +8974,21 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+        pub fn builder() -> builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsWorkManagementBoardFieldsAddFieldOptionRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -18088,6 +18103,11 @@ pub mod types {
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
         #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
             rename = "connectionId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -18105,6 +18125,11 @@ pub mod types {
         pub listening: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub repository: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "syncStoppedReason",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_stopped_reason: ::std::option::Option<::std::string::String>,
     }
     impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
@@ -58159,6 +58184,58 @@ pub mod types {
                 Self {
                     connection_id: Ok(value.connection_id),
                     repository: Ok(value.repository),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+        >
+        for super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { board_id: value.board_id? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+        >
+        for NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest {
+            fn from(
+                value: super::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
                 }
             }
         }
@@ -99039,6 +99116,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
             connection_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -99063,21 +99144,39 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            sync_stopped_reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
             fn default() -> Self {
                 Self {
+                    board_id: Ok(Default::default()),
                     connection_id: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     events: Ok(Default::default()),
                     id: Ok(Default::default()),
                     listening: Ok(Default::default()),
                     repository: Ok(Default::default()),
+                    sync_stopped_reason: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
             pub fn connection_id<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
@@ -99152,6 +99251,20 @@ pub mod types {
                     });
                 self
             }
+            pub fn sync_stopped_reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_stopped_reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for sync_stopped_reason: {e}"
+                        )
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
@@ -99162,12 +99275,14 @@ pub mod types {
                 value: NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    board_id: value.board_id?,
                     connection_id: value.connection_id?,
                     created_at: value.created_at?,
                     events: value.events?,
                     id: value.id?,
                     listening: value.listening?,
                     repository: value.repository?,
+                    sync_stopped_reason: value.sync_stopped_reason?,
                 })
             }
         }
@@ -99178,12 +99293,14 @@ pub mod types {
                 value: super::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
             ) -> Self {
                 Self {
+                    board_id: Ok(value.board_id),
                     connection_id: Ok(value.connection_id),
                     created_at: Ok(value.created_at),
                     events: Ok(value.events),
                     id: Ok(value.id),
                     listening: Ok(value.listening),
                     repository: Ok(value.repository),
+                    sync_stopped_reason: Ok(value.sync_stopped_reason),
                 }
             }
         }
@@ -135747,6 +135864,23 @@ let response = client.integrations_repositories_unlink()
         &self,
     ) -> builder::IntegrationsRepositoriesUnlink<'_> {
         builder::IntegrationsRepositoriesUnlink::new(self)
+    }
+    /**Choose the board that mirrors the repository's issues, or turn issue sync off
+
+Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/sync`
+
+```ignore
+let response = client.integrations_repositories_set_sync()
+    .workspace_id(workspace_id)
+    .repository_id(repository_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_repositories_set_sync(
+        &self,
+    ) -> builder::IntegrationsRepositoriesSetSync<'_> {
+        builder::IntegrationsRepositoriesSetSync::new(self)
     }
     /**Connect an outgoing webhook; the generated signing secret is returned once
 
@@ -195375,6 +195509,137 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_repositories_set_sync`]
+
+[`Client::integrations_repositories_set_sync`]: super::Client::integrations_repositories_set_sync*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsRepositoriesSetSync<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        repository_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsRepositoriesSetSync<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                repository_id: Err("repository_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn repository_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.repository_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for repository_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+            ) -> types::builder::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/sync`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsRepositoriesRepositoryLinkDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, repository_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let repository_id = repository_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiEndpointsIntegrationsConnectionsRepositoryEndpointsSetRepositorySyncRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/repositories/{}/sync", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                repository_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_repositories_set_sync",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

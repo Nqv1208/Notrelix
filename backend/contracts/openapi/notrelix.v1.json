@@ -26199,6 +26199,65 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}/sync": {
+      "put": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "Choose the board that mirrors the repository's issues, or turn issue sync off",
+        "operationId": "Integrations.Repositories.SetSync",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.SetRepositorySyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
       "delete": {
         "tags": [
@@ -52705,6 +52764,17 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.SetRepositorySyncRequest": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Endpoints.WorkManagement.BoardFields.AddFieldOptionRequest": {
         "type": "object",
         "properties": {
@@ -60971,6 +61041,15 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "syncStoppedReason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
