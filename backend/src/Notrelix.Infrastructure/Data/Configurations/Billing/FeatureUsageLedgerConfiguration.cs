@@ -27,6 +27,8 @@ public class FeatureUsageLedgerConfiguration : IEntityTypeConfiguration<FeatureU
             .HasDatabaseName("ux_feature_usage_ledger_logical_operation")
             .HasFilter("\"logical_operation_id\" IS NOT NULL")
             .IsUnique();
-        builder.HasIndex(x => x.WorkspaceId).HasDatabaseName("idx_feature_usage_ledger_workspace_id");
+        // The capacity checks sum per feature, while the ledger also grows with every counted run.
+        builder.HasIndex(x => new { x.WorkspaceId, x.FeatureCode }).HasDatabaseName("idx_feature_usage_ledger_workspace_feature");
+        builder.HasIndex(x => new { x.AccountId, x.FeatureCode }).HasDatabaseName("idx_feature_usage_ledger_account_feature");
     }
 }
