@@ -6334,6 +6334,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/accounts/{accountId}/billing/usage/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recompute an account's usage totals from the ledger and its rule capacity from its rules */
+        post: operations["Operator.Billing.Usage.Repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/accounts/{accountId}/billing/usage/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct one counted automation run by appending a compensating row */
+        post: operations["Operator.Billing.Usage.Correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/accounts/{accountId}/billing/terminate": {
         parameters: {
             query?: never;
@@ -11534,6 +11568,15 @@ export interface components {
             /** Format: uuid */
             operationId?: string;
         };
+        "Notrelix.API.Contracts.Operator.OperatorCorrectUsageRequest": {
+            /** Format: uuid */
+            executionId?: string;
+            /** Format: int32 */
+            quantity?: number;
+            reason?: string | null;
+            /** Format: uuid */
+            operationId?: string;
+        };
         "Notrelix.API.Contracts.Operator.OperatorCreditInvoiceRequest": {
             /** Format: double */
             amount?: number;
@@ -11578,6 +11621,9 @@ export interface components {
             reason?: string | null;
             /** Format: int64 */
             expectedVersion?: number;
+        };
+        "Notrelix.API.Contracts.Operator.OperatorRepairUsageRequest": {
+            reason?: string | null;
         };
         "Notrelix.API.Contracts.Operator.OperatorSignInRequest": {
             email?: string | null;
@@ -13861,6 +13907,24 @@ export interface components {
             /** Format: int64 */
             runs?: number;
             workspaces?: components["schemas"]["Notrelix.Application.Features.Billing.Usage.WorkspaceUsage"][] | null;
+        };
+        "Notrelix.Application.Features.Billing.Usage.UsageCorrection": {
+            outcome?: string | null;
+            /** Format: int32 */
+            quantityBefore?: number;
+            /** Format: int32 */
+            quantityAfter?: number;
+        };
+        "Notrelix.Application.Features.Billing.Usage.UsageDifference": {
+            /** Format: uuid */
+            workspaceId?: string;
+            metric?: string | null;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: double */
+            stored?: number;
+            /** Format: double */
+            expected?: number;
         };
         "Notrelix.Application.Features.Billing.Usage.WorkspaceUsage": {
             /** Format: uuid */
@@ -33027,6 +33091,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorInvoiceDto"];
+                };
+            };
+        };
+    };
+    "Operator.Billing.Usage.Repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorRepairUsageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Usage.UsageDifference"][];
+                };
+            };
+        };
+    };
+    "Operator.Billing.Usage.Correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorCorrectUsageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Usage.UsageCorrection"];
                 };
             };
         };
