@@ -28,7 +28,7 @@ public static class CreateAutomationRuleEndpoint
             request.Name,
             request.TriggerEvent,
             request.ActionType ?? request.Actions?.FirstOrDefault()?.Type ?? string.Empty,
-            request.Configuration ?? "{}",
+            request.Configuration ?? request.Actions?.FirstOrDefault()?.Configuration ?? "{}",
             request.BoardId,
             request.TriggerConfiguration,
             request.Actions?.Select(a => new RuleActionInput(a.Type, a.Configuration)).ToList(),

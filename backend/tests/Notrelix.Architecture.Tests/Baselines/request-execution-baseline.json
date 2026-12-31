@@ -9225,6 +9225,106 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Integrations.Repositories.Commands.LinkRepository.LinkRepositoryCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Repositories.Commands.LinkRepository.LinkRepositoryCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook.ReceiveRepositoryWebhookCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook.ReceiveRepositoryWebhookCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Integrations.Repositories.Commands.UnlinkRepository.UnlinkRepositoryCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Repositories.Commands.UnlinkRepository.UnlinkRepositoryCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Integrations.Repositories.Queries.ListRepositoryLinks.ListRepositoryLinksQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Repositories.Queries.ListRepositoryLinks.ListRepositoryLinksQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.WorkManagement.Approvals.Commands.ApproveApprovalRequest.ApproveApprovalRequestCommand",
     "kind": "Command",
     "principalMarkers": [

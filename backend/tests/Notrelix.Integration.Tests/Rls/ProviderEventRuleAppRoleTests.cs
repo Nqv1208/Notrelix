@@ -6,7 +6,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
-using Notrelix.Application.Common.Interfaces;
+using Notrelix.Application.Features.Identity.Auth.Sessions;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Core;
@@ -112,7 +112,7 @@ public sealed class ProviderEventRuleAppRoleTests(AppRoleTestContainer fixture) 
         var version = rules.EnumerateArray().Single(r => r.GetProperty("id").GetGuid() == ruleId).GetProperty("version").GetInt64();
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"{workspace}/automations/{ruleId}/enabled")
         {
-            Content = Keyed(new { enabled = true, expectedVersion = version }),
+            Content = Keyed(new { isEnabled = true, expectedVersion = version }),
         };
         var enabled = await owner.SendAsync(request);
         enabled.IsSuccessStatusCode.Should().BeTrue(await enabled.Content.ReadAsStringAsync());

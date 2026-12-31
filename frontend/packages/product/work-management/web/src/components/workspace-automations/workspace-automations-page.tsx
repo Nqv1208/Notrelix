@@ -617,12 +617,12 @@ function NewRuleForm({
     event.preventDefault();
     setTried(true);
     if (nameMissing) return;
-    const [first = "", event] = choice.split(" ");
-    const trigger: WorkspaceWideTrigger = event
+    const [first = "", chosenEvent] = choice.split(" ");
+    const trigger: WorkspaceWideTrigger = chosenEvent
       ? "ProviderEvent"
       : (first as WorkspaceWideTrigger);
-    const provider = event
-      ? { providerEvent: { repositoryId: first, event } }
+    const provider = chosenEvent
+      ? { providerEvent: { repositoryId: first, event: chosenEvent } }
       : {};
     const write =
       kind === "webhook"
@@ -681,10 +681,7 @@ function NewRuleForm({
         />
       </FormGroup>
       <FormGroup label={t.form.trigger} htmlFor={`${id}-trigger`}>
-        <Select
-          value={choice}
-          onValueChange={setChoice}
-        >
+        <Select value={choice} onValueChange={setChoice}>
           <SelectTrigger id={`${id}-trigger`} className="w-full">
             <SelectValue />
           </SelectTrigger>

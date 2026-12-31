@@ -1,23 +1,17 @@
+using System.Net.Http.Headers;
+using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Infrastructure.Data.Rls;
 using Notrelix.Infrastructure.Integrations.Connections;
 
 namespace Notrelix.Infrastructure.Integrations.GitHub;
 
-internal sealed class RepositoryWebhookBinding(RlsSessionContext rls, ICurrentTenantContext tenant, IIntegrationDbContext context)
+internal sealed class RepositoryWebhookBinding(RlsSessionContext rls, ICurrentTenantContext tenant)
     : IRepositoryWebhookBinding
 {
     public async Task<RepositoryWebhookTarget?> EnterAsync(string webhookPath, CancellationToken cancellationToken)
     {
-        if (!rls.IsSessionContextEnabled)
-        {
-            var link = await context.RepositoryLinks.IgnoreQueryFilters().AsNoTracking()
-                .FirstOrDefaultAsync(l => l.WebhookPath == webhookPath && l.DeletedAt == null, cancellationToken);
-            if (link is null) return null;
-            tenant.SetWorkspace(link.AccountId, link.WorkspaceId, null);
-            return new RepositoryWebhookTarget(link.AccountId, link.WorkspaceId, link.Id, link.ConnectionId);
-        }
-
+        // The database function derives the tenant from the path, with row-level security on or off.
         if (await rls.EnterRepositoryWebhookScopeAsync(webhookPath, cancellationToken) is not { } bound) return null;
         tenant.SetWorkspace(bound.AccountId, bound.WorkspaceId, null);
         return new RepositoryWebhookTarget(bound.AccountId, bound.WorkspaceId, bound.RepositoryId, bound.ConnectionId);

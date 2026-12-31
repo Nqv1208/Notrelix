@@ -75,7 +75,8 @@ public sealed class PublicAndSystemPrincipalTests
             // Provider webhook: anonymous by nature; the signature over the raw body is its only credential, checked before anything is stored.
             "HandleBillingWebhookCommand",
             "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
-            "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand", "RefreshTokenCommand",
+            "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand",
+            "ReceiveRepositoryWebhookCommand", "RefreshTokenCommand",
             "RegisterCommand", "ResendEmailVerificationCommand", "ResetPasswordCommand", "ResolveSlugQuery",
             "SendWelcomeEmailCommand",
             // Native app sign-in start: gated by the native client header at the endpoint; it only stores a pending flow and sends nothing to a provider.

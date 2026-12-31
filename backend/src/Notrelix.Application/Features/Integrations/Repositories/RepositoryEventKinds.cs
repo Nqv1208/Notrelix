@@ -4,6 +4,10 @@ namespace Notrelix.Application.Features.Integrations.Repositories;
 
 public static class RepositoryEventKinds
 {
+    /// <summary>The events a linked repository delivers; Automation's trigger accepts the same list (a test keeps them equal).</summary>
+    public static IReadOnlyList<string> All { get; } =
+        ["issue.opened", "issue.edited", "issue.closed", "issue.reopened", "comment.created"];
+
     /// <summary>The offered event type of a GitHub delivery, or null for one Notrelix does not act on (a ping, a pull request).</summary>
     public static string? Of(string providerEventName, string rawBody)
     {

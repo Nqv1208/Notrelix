@@ -38,7 +38,7 @@ public class IntegrationConfigurationSchemaTests
     [Fact]
     public void AProviderWithoutASchema_WritesNone_AndIsNotUsable()
     {
-        var connection = IntegrationConnection.Create(Id, Id, IntegrationProvider.Github, Id, Now);
+        var connection = IntegrationConnection.Create(Id, Id, IntegrationProvider.Notion, Id, Now);
 
         connection.ConfigurationKind.Should().BeNull();
         connection.ConfigurationVersion.Should().Be(0);

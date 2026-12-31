@@ -363,7 +363,8 @@ export const en = {
     loading: "Loading repositories…",
     error: "The repositories could not be loaded.",
     retry: "Try again",
-    failed: "That did not work. Check the name and your rights on the repository.",
+    failed:
+      "That did not work. Check the name and your rights on the repository.",
   },
   calendar: {
     heading: "Link a calendar",
@@ -816,7 +817,8 @@ export const vi: IntegrationsCopy = {
     loading: "Đang tải kho mã…",
     error: "Không tải được danh sách kho.",
     retry: "Thử lại",
-    failed: "Không thực hiện được. Kiểm tra tên kho và quyền của bạn trên kho đó.",
+    failed:
+      "Không thực hiện được. Kiểm tra tên kho và quyền của bạn trên kho đó.",
   },
   calendar: {
     heading: "Liên kết lịch",

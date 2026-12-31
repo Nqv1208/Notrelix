@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Integrations.Repositories;
+using Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook;
+using Notrelix.Domain.Automation.RulesEngine;
 using Notrelix.Domain.Common.Exceptions;
 
 namespace Notrelix.Application.Tests.Features.Integrations;
@@ -18,6 +20,10 @@ public sealed class RepositoryWebhookTests
         ReceiveRepositoryWebhookCommandHandler.IsSignedBy("other", "{}", signature).Should().BeFalse();
         ReceiveRepositoryWebhookCommandHandler.IsSignedBy("s", "{}", "").Should().BeFalse();
     }
+
+    [Fact]
+    public void TheEventsOfferedAreTheOnesTheTriggerAccepts()
+        => ProviderEventTrigger.Events.Should().Equal(RepositoryEventKinds.All);
 
     [Theory]
     [InlineData("issues", """{"action":"opened","issue":{}}""", "issue.opened")]
@@ -39,9 +45,8 @@ public sealed class RepositoryWebhookTests
             .Trigger.Configuration.Should().Be(Trigger);
 
         var onBoard = () => AutomationRuleAssembler.Assemble("ProviderEvent", Trigger, Guid.NewGuid(), webhook, null);
-        onBoard.Should().Throw<BusinessRuleException>();
-        var unknownEvent = () => AutomationRuleAssembler.Assemble(
-            "ProviderEvent", Trigger.Replace("issue.opened", "push"), null, webhook, null);
-        unknownEvent.Should().Throw<BusinessRuleException>();
+        onBoard.Should().Throw<Notrelix.Domain.Common.Exceptions.BusinessRuleException>();
+        // The domain refuses it when the rule is saved (AutomationRuleValidator).
+        ProviderEventTrigger.TryParse(Trigger.Replace("issue.opened", "push"), out _, out _).Should().BeFalse();
     }
 }

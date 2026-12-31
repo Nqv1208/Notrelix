@@ -52,7 +52,7 @@ public class CsrfApplicabilityInventoryArchitectureTests : ArchitectureTestBase
             "completes required enrollment and establishes ambient access/refresh token cookies on success"),
         ["ForgotPasswordEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "no ambient session read or established; response is enumeration-safe generic"),
-        ["CalendarEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED",
+        ["RepositoryEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED", "GitHub webhook authenticates by HMAC signature over the raw body, not by ambient browser session"),         ["CalendarEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "provider webhook callback authenticates by HMAC signature, not by ambient browser session"),
         ["MapStripeWebhookEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "payment provider webhook authenticates by a Stripe-Signature HMAC over the raw body, not by ambient browser session; sets no cookie"),

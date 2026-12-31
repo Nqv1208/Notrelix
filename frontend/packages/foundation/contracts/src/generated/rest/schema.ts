@@ -5923,6 +5923,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The GitHub repositories the workspace listens to, with the event types each delivers */
+        get: operations["Integrations.Repositories.List"];
+        put?: never;
+        /** Listen to a repository of the connected GitHub account and register its webhook */
+        post: operations["Integrations.Repositories.Link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop listening to a repository */
+        delete: operations["Integrations.Repositories.Unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/github/webhooks/{webhookPath}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed GitHub webhook intake */
+        post: operations["Integrations.Repositories.HandleWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/auth/sign-in": {
         parameters: {
             query?: never;
@@ -12212,6 +12264,11 @@ export interface components {
             phoneVisibleToWorkspaceMembers?: boolean | null;
             colourBlindLabels?: boolean | null;
         };
+        "Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.LinkRepositoryRequest": {
+            /** Format: uuid */
+            connectionId?: string;
+            repository?: string | null;
+        };
         "Notrelix.API.Endpoints.WorkManagement.BoardFields.AddFieldOptionRequest": {
             name?: string | null;
             color?: string | null;
@@ -14868,6 +14925,17 @@ export interface components {
             updatedAt?: string;
             /** Format: date-time */
             deliveredAt?: string | null;
+        };
+        "Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            connectionId?: string;
+            repository?: string | null;
+            listening?: boolean;
+            events?: string[] | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         "Notrelix.Application.Features.Operators.Audit.OperatorAuditEntryDto": {
             /** Format: uuid */
@@ -31953,6 +32021,97 @@ export interface operations {
             header?: never;
             path: {
                 provider: string;
+                webhookPath: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Integrations.Repositories.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Repositories.Link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.LinkRepositoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Repositories.Unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                repositoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Integrations.Repositories.HandleWebhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 webhookPath: string;
             };
             cookie?: never;

@@ -661,7 +661,10 @@ export const integrationsOperations = [
   }),
   defineMockOperation<{ workspaceId: string }, never, unknown>({
     id: "integrations.repositories.list",
-    contract: { kind: "openapi", operationId: "Integrations.Repositories.List" },
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Repositories.List",
+    },
     method: "GET",
     route: "/workspaces/:workspaceId/integrations/repositories",
     async handle({ params, store }) {
@@ -671,7 +674,10 @@ export const integrationsOperations = [
   }),
   defineMockOperation<{ workspaceId: string }, never, unknown>({
     id: "integrations.repositories.link",
-    contract: { kind: "openapi", operationId: "Integrations.Repositories.Link" },
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Repositories.Link",
+    },
     method: "POST",
     route: "/workspaces/:workspaceId/integrations/repositories",
     async handle({ params, store }) {

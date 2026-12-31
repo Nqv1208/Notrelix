@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Abstractions;
@@ -6,7 +7,7 @@ using Notrelix.Application.Features.Integrations.Public.Webhooks;
 
 using Notrelix.Application.Common.Requests.Scoping;
 
-namespace Notrelix.Application.Features.Integrations.Repositories;
+namespace Notrelix.Application.Features.Integrations.Repositories.Commands.ReceiveRepositoryWebhook;
 
 /// <summary>A GitHub delivery as it arrived: signature over the exact bytes, stored once, handled after commit.</summary>
 public record ReceiveRepositoryWebhookCommand(string WebhookPath, string EventName, string Signature, string RawBody)

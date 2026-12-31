@@ -5,18 +5,7 @@ using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 
-namespace Notrelix.Application.Features.Integrations.Repositories;
-
-/// <summary><paramref name="Listening"/> is false when the connection behind the link can no longer run; its events are not offered.</summary>
-public sealed record RepositoryLinkDto(
-    Guid Id, Guid ConnectionId, string Repository, bool Listening, IReadOnlyList<string> Events, DateTimeOffset CreatedAt);
-
-public record ListRepositoryLinksQuery(Guid WorkspaceId)
-    : IQuery<Result<IReadOnlyList<RepositoryLinkDto>>>, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
-{
-    public PermissionAction Action => PermissionAction.ManageIntegrations;
-    public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId);
-}
+namespace Notrelix.Application.Features.Integrations.Repositories.Commands.LinkRepository;
 
 public record LinkRepositoryCommand(Guid WorkspaceId, Guid ConnectionId, string Repository, string WebhookBaseUrl)
     : ICommand<Result<RepositoryLinkDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
@@ -25,42 +14,19 @@ public record LinkRepositoryCommand(Guid WorkspaceId, Guid ConnectionId, string 
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId);
 }
 
-public record UnlinkRepositoryCommand(Guid WorkspaceId, Guid RepositoryId)
-    : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
-{
-    public PermissionAction Action => PermissionAction.ManageIntegrations;
-    public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId);
-}
-
-public sealed partial class RepositoryLinkHandlers(
+public sealed partial class LinkRepositoryCommandHandler(
     IIntegrationDbContext context,
     IIntegrationSecretStore secretStore,
     IGitHubClient github,
     IRepositoryWebhookSecrets webhookSecrets,
     ICurrentRequestContext requestContext,
     IDateTimeProvider clock,
-    IAuditService audit)
-    : IRequestHandler<ListRepositoryLinksQuery, Result<IReadOnlyList<RepositoryLinkDto>>>,
-      IRequestHandler<LinkRepositoryCommand, Result<RepositoryLinkDto>>,
-      IRequestHandler<UnlinkRepositoryCommand, Result>
+    IAuditService audit) : IRequestHandler<LinkRepositoryCommand, Result<RepositoryLinkDto>>
 {
     private const int MaxLinks = 50;
 
     [GeneratedRegex(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$")]
     private static partial Regex RepositoryName();
-
-    public async Task<Result<IReadOnlyList<RepositoryLinkDto>>> Handle(
-        ListRepositoryLinksQuery request, CancellationToken cancellationToken)
-    {
-        var links = await context.RepositoryLinks.AsNoTracking()
-            .Where(l => l.WorkspaceId == request.WorkspaceId && l.DeletedAt == null)
-            .OrderBy(l => l.Repository).Take(MaxLinks).ToListAsync(cancellationToken);
-        var live = await context.IntegrationConnections.AsNoTracking()
-            .Where(c => c.WorkspaceId == request.WorkspaceId && c.DeletedAt == null
-                && (c.Status == IntegrationConnectionStatus.Active || c.Status == IntegrationConnectionStatus.Error))
-            .Select(c => c.Id).ToListAsync(cancellationToken);
-        return Result<IReadOnlyList<RepositoryLinkDto>>.Success(links.Select(l => ToDto(l, live.Contains(l.ConnectionId))).ToList());
-    }
 
     public async Task<Result<RepositoryLinkDto>> Handle(LinkRepositoryCommand request, CancellationToken cancellationToken)
     {
@@ -102,30 +68,8 @@ public sealed partial class RepositoryLinkHandlers(
         await IntegrationConnectionAudit.RecordAsync(
             audit, request.WorkspaceId, actorId, connection, "IntegrationRepositoryLinked", cancellationToken,
             new { repository = name });
-        return Result<RepositoryLinkDto>.Success(ToDto(link, true));
+        return Result<RepositoryLinkDto>.Success(RepositoryLinkMapper.ToDto(link, true));
     }
-
-    public async Task<Result> Handle(UnlinkRepositoryCommand request, CancellationToken cancellationToken)
-    {
-        var link = await context.RepositoryLinks.FirstOrDefaultAsync(l =>
-            l.Id == request.RepositoryId && l.WorkspaceId == request.WorkspaceId && l.DeletedAt == null, cancellationToken)
-            ?? throw new NotFoundException("Repository link not found.");
-        var connection = await context.IntegrationConnections.AsNoTracking().FirstOrDefaultAsync(
-            c => c.Id == link.ConnectionId && c.WorkspaceId == request.WorkspaceId, cancellationToken);
-        link.Unlink(requestContext.UserId, clock.UtcNow);
-        if (connection is null) return Result.Success();
-
-        if (await IntegrationAccessTokens.ReadAsync(context, secretStore, connection, cancellationToken) is { } token)
-            await github.DeleteHookAsync(token, link.Repository, link.ProviderHookId, cancellationToken);
-        await IntegrationConnectionAudit.RecordAsync(
-            audit, request.WorkspaceId, requestContext.UserId, connection, "IntegrationRepositoryUnlinked", cancellationToken,
-            new { repository = link.Repository });
-        return Result.Success();
-    }
-
-    private static RepositoryLinkDto ToDto(RepositoryLink link, bool listening) => new(
-        link.Id, link.ConnectionId, link.Repository, listening,
-        listening ? Notrelix.Domain.Automation.RulesEngine.ProviderEventTrigger.Events : [], link.CreatedAt);
 
     private static Result<RepositoryLinkDto> Fail(string code, string message)
         => Result<RepositoryLinkDto>.Failure(new ApplicationError(code, message, ApplicationErrorType.BusinessRule));

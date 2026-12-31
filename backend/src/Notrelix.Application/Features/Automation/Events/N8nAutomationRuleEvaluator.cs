@@ -1,3 +1,4 @@
+using Notrelix.Domain.Automation.RulesEngine;
 using Notrelix.Application.Features.Workspaces.Public.Teams;
 using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Automation.Abstractions;

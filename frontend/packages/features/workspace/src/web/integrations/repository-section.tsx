@@ -26,6 +26,7 @@ const BUTTON =
 /** The repositories a GitHub connection listens to. */
 export function RepositorySection(props: RepositorySectionProps) {
   const t = props.copy.repositories;
+  const state = props.state;
   const [name, setName] = useState("");
   const [failed, setFailed] = useState(false);
   const submit = (event: FormEvent) => {
@@ -44,22 +45,24 @@ export function RepositorySection(props: RepositorySectionProps) {
     >
       <h3 className="m-0 text-item-ui font-semibold">{t.title}</h3>
       <p className="m-0 text-compact text-muted-foreground">{t.body}</p>
-      {props.state.status === "loading" ? (
-        <p role="status" className="m-0 text-compact">
-          {t.loading}
-        </p>
-      ) : props.state.status === "error" ? (
-        <div role="alert" className="flex items-center gap-2 text-compact">
-          {t.error}
-          <button type="button" className={BUTTON} onClick={props.onReload}>
-            {t.retry}
-          </button>
-        </div>
-      ) : props.state.rows.length === 0 ? (
+      {state.status !== "ready" ? (
+        state.status === "loading" ? (
+          <p role="status" className="m-0 text-compact">
+            {t.loading}
+          </p>
+        ) : (
+          <div role="alert" className="flex items-center gap-2 text-compact">
+            {t.error}
+            <button type="button" className={BUTTON} onClick={props.onReload}>
+              {t.retry}
+            </button>
+          </div>
+        )
+      ) : state.rows.length === 0 ? (
         <p className="m-0 text-compact">{t.empty}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {props.state.rows.map((row) => (
+          {state.rows.map((row) => (
             <li key={row.id} className="flex items-center gap-2 text-compact">
               <span className="min-w-0 flex-1 break-all">
                 {row.repository}
