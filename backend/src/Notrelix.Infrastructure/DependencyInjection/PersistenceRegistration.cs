@@ -213,6 +213,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.WorkItemNotificationFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.Workspaces.Public.Members.IAccountSeatOrderFacts,
             global::Notrelix.Infrastructure.CrossContext.Billing.AccountSeatOrderFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Billing.Usage.IBillingUsageStore,
+            global::Notrelix.Infrastructure.Billing.BillingUsageStore>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Public.RuleSlots.IAccountRuleSlotFacts,
             global::Notrelix.Infrastructure.CrossContext.Billing.AccountRuleSlotFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.Integrations.Public.ConnectionNames.IWorkspaceConnectionNames,

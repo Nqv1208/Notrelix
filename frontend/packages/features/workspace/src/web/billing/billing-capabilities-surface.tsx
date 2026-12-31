@@ -39,6 +39,25 @@ export type BillingCapabilitiesState =
       readonly data: readonly BillingCapabilityDto[];
     };
 
+/** The successful automation runs of a month. There is no limit on them: the number is shown only. */
+export interface BillingUsageDto {
+  readonly periodStart: string;
+  readonly runs: number;
+  /** The workspaces the reader belongs to, then one line without a name for all the others. */
+  readonly workspaces: readonly {
+    readonly name: string | null;
+    readonly workspaceCount: number;
+    readonly used: number;
+    readonly memberCount: number;
+    readonly storageBytes: number;
+  }[];
+}
+
+export type BillingUsageState =
+  | { readonly status: "loading" }
+  | { readonly status: "error" }
+  | { readonly status: "ready"; readonly data: BillingUsageDto };
+
 /** The plan the account is on. Changing it is the platform operator's, never a tenant's. */
 export interface BillingPlanCardState {
   readonly currentCode: string;
@@ -59,6 +78,9 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly plan?: BillingPlanCardState;
   /** What needs attention before anything else (an overdue payment), drawn under the head like the board's banner. */
   readonly notice?: React.ReactNode;
+  /** This month's automation runs; omitted when the page does not read them. */
+  readonly usage?: BillingUsageState;
+  readonly onRetryUsage?: () => void;
   /** The subscription section, drawn under the plan card when the capabilities are shown. */
   readonly subscription?: React.ReactNode;
   /** Where "Compare plans" goes; the link is left out when there is none. */
@@ -220,6 +242,86 @@ function PlanCard({
   );
 }
 
+function Usage({
+  copy,
+  state,
+  formatters,
+  onRetry,
+}: {
+  copy: FeatureAvailabilityCopy["billing"];
+  state: BillingUsageState;
+  formatters?: BillingFormatters;
+  onRetry?: () => void;
+}) {
+  const text = copy.runs;
+  const number = (value: number) =>
+    formatters ? formatters.number(value) : String(value);
+  return (
+    <div
+      role="group"
+      aria-label={text.title}
+      className={cn(BOX, "max-w-[560px]")}
+    >
+      <h3 className={BOX_TITLE}>{text.title}</h3>
+      {state.status === "loading" ? (
+        <p role="status" className={BOX_TEXT}>
+          {text.loading}
+        </p>
+      ) : state.status === "error" ? (
+        <div role="alert" className="flex flex-col items-start gap-2">
+          <p className={BOX_TEXT}>{text.error}</p>
+          <button type="button" onClick={onRetry} className={BILLING_BTN}>
+            {copy.retry}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="m-0 text-compact leading-[1.45] font-semibold text-foreground">
+            {formatCopy(text.total, {
+              count: number(state.data.runs),
+              month: formatters
+                ? formatters.date(state.data.periodStart, {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })
+                : state.data.periodStart.slice(0, 7),
+            })}
+          </p>
+          <p className={BOX_TEXT}>{text.note}</p>
+          {state.data.workspaces.length ? (
+            <ul
+              aria-label={text.split}
+              className="m-0 flex list-none flex-col gap-1 p-0"
+            >
+              {state.data.workspaces.map((part, index) => (
+                <li key={index} className="flex gap-3 text-crumb">
+                  <span className="min-w-0 break-words text-foreground">
+                    {part.name ??
+                      formatCopy(text.others, {
+                        count: number(part.workspaceCount),
+                      })}
+                  </span>
+                  <span className="grow" />
+                  <span className="text-right text-meta-foreground">
+                    {formatCopy(text.line, {
+                      runs: number(part.used),
+                      members: number(part.memberCount),
+                      storage: number(
+                        Math.round((part.storageBytes / 1024 ** 3) * 10) / 10,
+                      ),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * What the workspace's billing grants, with each capability's limit and use.
  * Buying seats is said to be not available yet instead of being drawn from
@@ -237,6 +339,8 @@ export function BillingCapabilitiesSurface({
   invoices,
   formatters,
   portal,
+  usage,
+  onRetryUsage,
 }: BillingCapabilitiesSurfaceProps) {
   const text = copy.billing;
   let body: React.ReactNode;
@@ -302,6 +406,14 @@ export function BillingCapabilitiesSurface({
       ) : null}
       {state.status === "ready" ? subscription : null}
       {body}
+      {state.status === "ready" && usage ? (
+        <Usage
+          copy={text}
+          state={usage}
+          formatters={formatters}
+          onRetry={onRetryUsage}
+        />
+      ) : null}
       {state.status === "ready" ? (
         <InfoNote className="max-w-[560px]">
           <b className="font-semibold text-foreground">

@@ -1858,6 +1858,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the account's automation runs of the current month, split over its workspaces */
+        get: operations["Billing.Usage.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{accountId}/billing/plan-label": {
         parameters: {
             query?: never;
@@ -13741,6 +13758,28 @@ export interface components {
         "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.StartBillingTrialBody": {
             planCode?: string | null;
         };
+        "Notrelix.Application.Features.Billing.Usage.Queries.GetBillingUsage.BillingUsageDto": {
+            /** Format: date-time */
+            periodStart?: string;
+            /** Format: date-time */
+            periodEnd?: string;
+            /** Format: int64 */
+            runs?: number;
+            workspaces?: components["schemas"]["Notrelix.Application.Features.Billing.Usage.WorkspaceUsage"][] | null;
+        };
+        "Notrelix.Application.Features.Billing.Usage.WorkspaceUsage": {
+            /** Format: uuid */
+            workspaceId?: string | null;
+            name?: string | null;
+            /** Format: int32 */
+            workspaceCount?: number;
+            /** Format: int64 */
+            used?: number;
+            /** Format: int32 */
+            memberCount?: number;
+            /** Format: int64 */
+            storageBytes?: number;
+        };
         "Notrelix.Application.Features.Chat.Attachments.DTOs.MessageAttachmentDto": {
             /** Format: uuid */
             id?: string;
@@ -20833,6 +20872,28 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.Usage.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Usage.Queries.GetBillingUsage.BillingUsageDto"];
                 };
             };
         };

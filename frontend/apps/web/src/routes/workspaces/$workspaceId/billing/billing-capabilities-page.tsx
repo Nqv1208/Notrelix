@@ -82,6 +82,11 @@ export function BillingCapabilitiesPage() {
     ...capabilitiesQuery(api, workspaceId),
     refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
+  const usage = useQuery({
+    queryKey: billingKeys.usage(workspaceId),
+    queryFn: () => api.usage(workspaceId),
+    retry: false,
+  });
   const plan = useQuery({
     queryKey: billingKeys.plan(workspaceId),
     queryFn: () => api.plan(workspaceId),
@@ -305,6 +310,14 @@ export function BillingCapabilitiesPage() {
             state={state}
             askNames={managers.map((manager) => manager.name)}
             onRetry={() => void capabilities.refetch()}
+            usage={
+              usage.data
+                ? { status: "ready", data: usage.data }
+                : usage.isError
+                  ? { status: "error" }
+                  : { status: "loading" }
+            }
+            onRetryUsage={() => void usage.refetch()}
             formatters={formatters}
             compare={links.compare}
             invoices={links.invoices}
