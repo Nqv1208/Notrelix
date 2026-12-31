@@ -77,6 +77,40 @@ public sealed class ProviderEventRuleAppRoleTests(AppRoleTestContainer fixture) 
             .Should().Be(1, "one opened delivery, its replay ignored, and the closed event is not this rule's");
     }
 
+    [Fact]
+    public async Task AfterADisconnect_TheRepositoryIsLinkedAgain_UnderTheSameId_AndOnlyItsNewAddressAnswers()
+    {
+        using var factory = AppRoleHost.CreateFactory(fixture, fixture.AppConnectionString, _github.Settings);
+        using var owner = ClientFor(_a.User, factory);
+        using var provider = factory.CreateClient();
+        var workspace = $"/api/v1/workspaces/{_a.WorkspaceId}";
+        async Task<HttpResponseMessage> LinkAsync(Guid connectionId) => await owner.PostAsync(
+            $"{workspace}/integrations/repositories", Keyed(new { connectionId, repository = "octo/app" }));
+
+        var first = await ConnectGitHubAsync(owner, workspace);
+        var link = await LinkAsync(first);
+        link.StatusCode.Should().Be(HttpStatusCode.OK, await link.Content.ReadAsStringAsync());
+        var id = (await link.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var (oldPath, oldSecret) = (new Uri(_github.HookUrl!).AbsolutePath, _github.HookSecret!);
+        (await LinkAsync(first)).IsSuccessStatusCode.Should().BeFalse("a live connection already listens to it");
+
+        using var disconnect = new HttpRequestMessage(HttpMethod.Delete, $"{workspace}/integrations/{first}");
+        disconnect.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        var disconnected = await owner.SendAsync(disconnect);
+        disconnected.IsSuccessStatusCode.Should().BeTrue(await disconnected.Content.ReadAsStringAsync());
+
+        var second = await ConnectGitHubAsync(owner, workspace);
+        second.Should().NotBe(first);
+        var again = await LinkAsync(second);
+        again.StatusCode.Should().Be(HttpStatusCode.OK, await again.Content.ReadAsStringAsync());
+        (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid().Should().Be(id, "the rules name this id");
+
+        const string Body = """{"action":"opened","issue":{"number":2}}""";
+        (await DeliverAsync(provider, oldPath, "issues", Body, oldSecret)).Should().Be(HttpStatusCode.Unauthorized);
+        (await DeliverAsync(provider, new Uri(_github.HookUrl!).AbsolutePath, "issues", Body, _github.HookSecret!))
+            .Should().Be(HttpStatusCode.Accepted);
+    }
+
     private static HttpClient ClientFor(User who, WebApplicationFactory<Program> factory)
     {
         using var scope = factory.Services.CreateScope();
@@ -101,7 +135,8 @@ public sealed class ProviderEventRuleAppRoleTests(AppRoleTestContainer fixture) 
         var back = await owner.GetAsync($"/api/v1/integrations/github/callback?code=fake&state={Uri.EscapeDataString(state)}");
         back.Headers.Location!.ToString().Should().Contain("connected=github");
         var list = await owner.GetFromJsonAsync<JsonElement>($"{workspace}/integrations");
-        return list.GetProperty("connections")[0].GetProperty("id").GetGuid();
+        return list.GetProperty("connections").EnumerateArray()
+            .Single(c => c.GetProperty("status").GetString() != "Revoked").GetProperty("id").GetGuid();
     }
 
     private static async Task EnableAsync(HttpClient owner, string workspace, Guid ruleId)

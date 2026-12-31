@@ -16,7 +16,8 @@ public interface IGitHubClient
 /// <summary>The signing secret of a repository webhook, derived from its path so nothing is stored.</summary>
 public interface IRepositoryWebhookSecrets
 {
-    string SecretFor(string webhookPath);
+    /// <summary>Null when this deployment has no GitHub app configured.</summary>
+    string? SecretFor(string webhookPath);
 }
 
 /// <summary>The bounded scope of a verified repository delivery, derived by the database from the webhook path.</summary>

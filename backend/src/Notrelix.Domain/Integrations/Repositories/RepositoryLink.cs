@@ -42,6 +42,21 @@ public class RepositoryLink : SoftDeletableAggregateRoot, IWorkspaceScoped
         return link;
     }
 
+    /// <summary>Listens through another connection after the old one was disconnected. The id stays, so its rules keep working.</summary>
+    public void MoveTo(Guid connectionId, string webhookPath, long providerHookId, Guid by, DateTimeOffset at)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(connectionId);
+        Guard.NotNullOrWhiteSpace(webhookPath);
+
+        var pending = PrepareAuditUpdate(by, at);
+        ConnectionId = connectionId;
+        WebhookPath = webhookPath;
+        ProviderHookId = providerHookId;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
     public void Unlink(Guid by, DateTimeOffset at)
     {
         Guard.NotEmpty(by);

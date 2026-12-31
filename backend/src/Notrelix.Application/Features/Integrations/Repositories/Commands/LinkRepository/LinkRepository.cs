@@ -48,23 +48,36 @@ public sealed partial class LinkRepositoryCommandHandler(
         if (name is null)
             return Fail("integrations.repository.not-writable", "GitHub does not let this account write to that repository.");
 
-        var count = await context.RepositoryLinks.CountAsync(
-            l => l.WorkspaceId == request.WorkspaceId && l.DeletedAt == null, cancellationToken);
-        if (count >= MaxLinks) return Fail("integrations.repository.limit", "This workspace has linked the most repositories it can.");
-        if (await context.RepositoryLinks.AnyAsync(
-                l => l.WorkspaceId == request.WorkspaceId && l.Repository == name && l.DeletedAt == null, cancellationToken))
+        var existing = await context.RepositoryLinks.FirstOrDefaultAsync(
+            l => l.WorkspaceId == request.WorkspaceId && l.Repository == name && l.DeletedAt == null, cancellationToken);
+        // A disconnected GitHub account never comes back as the same connection, so its links are free to be taken over.
+        if (existing is not null && await context.IntegrationConnections.AnyAsync(
+                c => c.Id == existing.ConnectionId && c.WorkspaceId == request.WorkspaceId && c.DeletedAt == null
+                    && c.Status != IntegrationConnectionStatus.Revoked, cancellationToken))
             return Fail("integrations.repository.already-linked", "That repository is already linked.");
+        if (existing is null && await context.RepositoryLinks.CountAsync(
+                l => l.WorkspaceId == request.WorkspaceId && l.DeletedAt == null, cancellationToken) >= MaxLinks)
+            return Fail("integrations.repository.limit", "This workspace has linked the most repositories it can.");
 
         var path = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
         var hook = await github.CreateHookAsync(
             token!, name, $"{request.WebhookBaseUrl.TrimEnd('/')}/api/v1/integrations/github/webhooks/{path}",
-            webhookSecrets.SecretFor(path), cancellationToken);
+            webhookSecrets.SecretFor(path)!, cancellationToken);
         if (hook is null)
             return Fail("integrations.repository.hook-refused", "GitHub did not accept the webhook. You need admin rights on the repository.");
 
-        var link = RepositoryLink.Create(
-            requestContext.RequireAccountId(), request.WorkspaceId, connection.Id, name, path, hook.Value, actorId, clock.UtcNow);
-        context.RepositoryLinks.Add(link);
+        var link = existing;
+        if (link is null)
+        {
+            link = RepositoryLink.Create(
+                requestContext.RequireAccountId(), request.WorkspaceId, connection.Id, name, path, hook.Value, actorId, clock.UtcNow);
+            context.RepositoryLinks.Add(link);
+        }
+        else
+        {
+            link.MoveTo(connection.Id, path, hook.Value, actorId, clock.UtcNow);
+        }
+
         await IntegrationConnectionAudit.RecordAsync(
             audit, request.WorkspaceId, actorId, connection, "IntegrationRepositoryLinked", cancellationToken,
             new { repository = name });
