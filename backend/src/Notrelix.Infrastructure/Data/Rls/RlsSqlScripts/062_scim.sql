@@ -141,7 +141,9 @@ BEGIN
        SET name = p_name, updated_at = p_now, version = u.version + 1
      WHERE u.id = p_user AND u.name <> p_name
        AND EXISTS (SELECT 1 FROM account.scim_users s
-                    WHERE s.account_id = ops.scim_account() AND s.user_id = p_user AND s.created_by_directory);
+                    WHERE s.account_id = ops.scim_account() AND s.user_id = p_user AND s.created_by_directory)
+       -- Not once the person belongs to another organization: their name is that one's to manage.
+       AND EXISTS (SELECT 1 FROM ops.scim_person(u.normalized_email) p WHERE p.domain_verified AND NOT p.taken_elsewhere);
 END;
 $$;
 

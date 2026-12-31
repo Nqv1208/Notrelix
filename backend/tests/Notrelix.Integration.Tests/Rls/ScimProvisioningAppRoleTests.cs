@@ -218,6 +218,27 @@ public sealed class ScimProvisioningAppRoleTests : IAsyncLifetime
         (await WorkspaceMemberAsync("ann@acme.com")).Should().Be("Member:Suspended");
     }
 
+    /// <summary>A directory renames its own people only while they belong to no other organization.</summary>
+    [Fact]
+    public async Task ADirectory_CannotRenameSomebodyWhoMovedToAnotherOrganization()
+    {
+        const string name = "SELECT name FROM identity.users WHERE normalized_email = 'ann@acme.com'";
+        var id = (await CreateAsync(_tokenA, "ann@acme.com", "ext-1")).Body.GetProperty("id").GetString()!;
+        Task<(HttpStatusCode Status, JsonElement Body)> RenameAsync(string to) => SendAsync(HttpMethod.Patch, $"/Users/{id}", _tokenA,
+            new { Operations = new[] { new { op = "replace", path = "displayName", value = to } } });
+
+        (await RenameAsync("Ann Park")).Status.Should().Be(HttpStatusCode.OK);
+        (await ScalarAsync(name)).Should().Be("Ann Park");
+
+        await SetActiveAsync(_tokenA, id, false);
+        await ScalarAsync("""
+            INSERT INTO account.account_members (id, account_id, user_id, role, status, created_at, created_by)
+            SELECT gen_random_uuid(), @b, u.id, 'Member', 'Active', now(), u.id FROM identity.users u WHERE u.normalized_email = 'ann@acme.com'
+            """, ("b", _b.AccountId));
+        await RenameAsync("Somebody Else");
+        (await ScalarAsync(name)).Should().Be("Ann Park");
+    }
+
     /// <summary>Anybody can register a colleague's address; until it is confirmed, that sign-in must not get the Account.</summary>
     [Fact]
     public async Task SomebodyWhoRegisteredAColleaguesAddress_WithoutConfirmingIt_IsNeverTakenIn()
