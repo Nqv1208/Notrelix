@@ -1,4 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
+using Notrelix.Application.Features.Collaboration.Public.Notifications;
+using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Application.Features.Billing.Subscriptions;
 using Notrelix.Infrastructure.Configuration;
 using Notrelix.Infrastructure.Data;
@@ -7,13 +9,14 @@ namespace Notrelix.Infrastructure.BackgroundJobs;
 
 /// <summary>
 /// Emails the billing managers about an overdue payment (on the day it fails, then 3 and 7 days later) and about a trial that
-/// ends within 3 days, under the background login. Nothing is stored beside the email itself: its deduplication key names the
+/// ends within 3 days, under the background login, and tells them in the Inbox. The email's deduplication key names the
 /// subscription, what happened and the step, so each is sent once. A pass that was missed sends only the latest step.
 /// </summary>
 public sealed class BillingReminderRunner
 {
     private static readonly SystemOperationReason Reason = new("Billing", "Remind the billing managers of a payment or a trial end");
 
+    private readonly IBillingNotificationIntents _inbox;
     private readonly ApplicationDbContext _context;
     private readonly ICurrentTenantContext _tenant;
     private readonly IRlsSessionContext _rls;
@@ -25,8 +28,10 @@ public sealed class BillingReminderRunner
 
     public BillingReminderRunner(
         ApplicationDbContext context, ICurrentTenantContext tenant, IRlsSessionContext rls, IEmailOutboxWriter outbox,
-        BillingManagerReader managers, IOptions<FrontendOptions> frontend, IDateTimeProvider clock, ILogger<BillingReminderRunner> logger)
+        BillingManagerReader managers, IOptions<FrontendOptions> frontend, IDateTimeProvider clock, ILogger<BillingReminderRunner> logger,
+        IBillingNotificationIntents inbox)
     {
+        _inbox = inbox;
         (_context, _tenant, _rls, _outbox) = (context, tenant, rls, outbox);
         (_managers, _frontend, _clock, _logger) = (managers, frontend, clock, logger);
     }
@@ -134,6 +139,14 @@ public sealed class BillingReminderRunner
                     TemplateKey: template),
                 cancellationToken);
         }
+
+        await _inbox.AddAsync(
+            new BillingNotification(
+                reminder.AccountId, workspaceId, reminder.SubscriptionId,
+                reminder.Overdue ? NotificationTypes.BillingPaymentOverdueProducedType : NotificationTypes.BillingTrialEndingProducedType,
+                reminder.Key, headline, $"{reminder.At.UtcDateTime:yyyy-MM-dd}", _clock.UtcNow),
+            recipients.Select(r => r.UserId).ToList(),
+            cancellationToken);
 
         try
         {

@@ -162,6 +162,9 @@ const KIND: Record<InboxEntryDto["type"], InboxKind> = {
   nudge: "assign",
   form_response: "assign",
   connection_expired: "system",
+  billing_overdue: "system",
+  billing_trial: "system",
+  billing_card: "system",
   chat_mention: "mention",
   chat_direct: "mention",
   chat_thread: "change",
@@ -324,6 +327,24 @@ export function toInboxEntries(
         );
         context = null;
         break;
+      case "billing_overdue":
+      case "billing_trial":
+      case "billing_card": {
+        // Billing names the date or the card (the excerpt); no amount rides along.
+        const billingTemplates = {
+          billing_overdue: copy.feed.billingOverdue,
+          billing_trial: copy.feed.billingTrial,
+          billing_card: copy.feed.billingCard,
+        } as const;
+        segments = sentence(
+          copy,
+          billingTemplates[entry.type],
+          { detail: entry.excerpt ?? "" },
+          ["detail"],
+        );
+        context = null;
+        break;
+      }
       case "chat_mention":
       case "chat_direct":
       case "chat_thread":

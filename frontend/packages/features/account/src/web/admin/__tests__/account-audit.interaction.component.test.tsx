@@ -207,3 +207,34 @@ describe("the Account audit log", () => {
     expect(props.onHome).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Billing entries of the account audit", () => {
+  it.each(LOCALES)(
+    "names a change the payment provider made (%s)",
+    (locale) => {
+      renderAudit(
+        locale,
+        ready({
+          entries: [
+            {
+              source: "account",
+              id: "b-1",
+              kind: "BillingSubscriptionChanged",
+              actorName: null,
+              actorSource: "PaymentProvider",
+              summary: "Plan changed from Free to Pro.",
+              occurredAt: "2026-12-30T08:30:00Z",
+            },
+          ],
+        }),
+      );
+
+      const audit = accountAdminCopy(locale).audit;
+      expect(screen.getByText(audit.actorSources.PaymentProvider)).toBeTruthy();
+      expect(
+        screen.getByText(audit.changes.BillingSubscriptionChanged),
+      ).toBeTruthy();
+      expect(screen.getByText("Plan changed from Free to Pro.")).toBeTruthy();
+    },
+  );
+});

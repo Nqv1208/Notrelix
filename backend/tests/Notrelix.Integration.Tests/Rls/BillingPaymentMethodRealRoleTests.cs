@@ -363,6 +363,10 @@ public sealed class BillingPaymentMethodRealRoleTests : IAsyncLifetime
         clock.UtcNow = new DateTimeOffset(2027, 2, 3, 0, 0, 0, TimeSpan.Zero);
         (await PassAsync()).Sent.Should().Be(1, "the card has expired now: a new period");
         (await NoticesAsync(_a.WorkspaceId)).Should().Be(4);
+        (await OwnerScalarAsync(
+                "SELECT count(*) FROM notifications.notification_items WHERE notification_type = 'billing.card.attention' AND workspace_id = @w",
+                ("w", _a.WorkspaceId)))
+            .Should().Be(4, "each email has its Inbox notice, once");
     }
 
     private static FakeCurrentTenantContext SystemTenant()

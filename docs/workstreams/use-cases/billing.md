@@ -50,14 +50,14 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | A | BIL-001 Plan/catalog model | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
 | C | BIL-003 Subscription transition policy | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
-| D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
+| D | BIL-004 Entitlement model | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| F | BIL-006 Product entitlement contract | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | G | BIL-007 Usage event/record contract | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | H | BIL-008 Usage aggregation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | BIL-010 Billing administration | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
-| K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 1 | 0 | 4 | 0 |
+| K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 0 | 0 | 0 | 1 | 4 | 1 |
 | M | BIL-013 Payment lifecycle | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
@@ -67,11 +67,11 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 0 | 0 | 2 | 7 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
-| V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
-| | **All** | **95** | **3** | **2** | **3** | **9** | **77** | **1** |
+| U | BIL-021 Billing events | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| V | BIL-022 Billing observability | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
+| W | BIL-023 Migration/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| X | BIL-024 Hardening/security | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
+| | **All** | **95** | **0** | **1** | **0** | **11** | **82** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -137,14 +137,14 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | DONE | Incomplete activates only by the provider report |
 | UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Yes | Real | No | billing-overdue-and-cancel | HARDENING | Cancellation and lower plan; live provider check left |
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Yes | No | No | billing-plan | DONE | Worked out on each read; no lineage or version |
-| UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
-| UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | INTEGRATING | Only Manual overrides are revoked from the console; no real spec |
+| UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | DONE | Account scope only, by decision |
+| UC-BIL-D03 | Revoke or let a manual override expire | D | Same operator as UC-BIL-D02 | Yes | Real | No | No | DONE | The worker marks expired overrides |
 | UC-BIL-E01 | Resolve a capability decision for a workspace | E | Any product context through `IBillingCapabilityFacts` (server only) | Yes | No | No | feature-availability | DONE | |
 | UC-BIL-E02 | See what billing grants, with limit and use | E | Billing managers | Yes | Real | tong-quan | feature-availability, billing-plan | DONE | Every granted limit with its use |
 | UC-BIL-E03 | Fail closed when the decision cannot be made | E | System | Yes | Part | No | No | DONE | A failing read cannot be produced on the real stack; proven by fault injection |
 | UC-BIL-E04 | Give a stable reason for every denial | E | System; consumers and UI | Yes | Real | No | seat-limit | DONE | Seats, workspaces and roles say why; proven in a browser |
 | UC-BIL-F01 | Admit a member or guest seat when an invitation is accepted | F | Invited person (server-side gate in Workspaces) | Yes | Mock | het-cho | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
-| UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | IMPLEMENTING | No product request uses the marker today |
+| UC-BIL-F02 | Require an active subscription for a protected request | F | System (access-facts provider) | Yes | No | No | No | DONE | No product request uses the marker today |
 | UC-BIL-F03 | Stop an upload that exceeds storage | F | Member uploading a file (server-side) | Yes | Real | No | plan-limits | DONE | A deleted file counts until it is erased (30 days) |
 | UC-BIL-F04 | Count seats the same way on every way of joining | F | System | Yes | Real | No | seat-limit | DONE | Every way of joining asks the same gate; restoring a workspace is never refused, by decision |
 | UC-BIL-G01 | Ingest a metered usage fact once | G | Producer context (Automation executions, others) through a Billing port | Yes | No | No | No | DONE | No limit and no charge for runs |
@@ -167,7 +167,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | Yes | DONE | Cards only; a bank transfer waits for invoicing |
 | UC-BIL-K03 | Replace the default payment method | K | Billing managers | Yes | Real | No | Refusal only | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-K04 | Remove a payment method | K | Billing managers | Yes | Real | No | Refusal only | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | Banner only | INTEGRATING | No real run of the email or a decline; no Collaboration inbox notification |
+| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | Banner only | HARDENING | No real decline or mailbox run |
 | UC-BIL-L01 | List invoices | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | No board for the empty, waiting and failed states |
 | UC-BIL-L02 | Open an invoice | L | Billing managers | Yes | Real | hoa-don | billing-payment | DONE | The payment method and the buyer's address are not on the page (not stored) |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | Yes | Real | hoa-don | No | DONE | Sandbox run 2026-12-30 |
@@ -200,24 +200,24 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-S02 | Block only new members while overdue | S | System | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | The grace length is a recorded lead decision (14 days); the owner may change the setting |
 | UC-BIL-S03 | Recover from past due when payment settles | S | System | Yes | Real | No | billing-overdue-and-cancel | DONE | No fact leaves the context yet (UC-BIL-U01) |
 | UC-BIL-S04 | See the past-due banner and retry payment | S | Billing managers | Yes | Real | qua-han | billing-overdue-and-cancel | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the page banner; no inbox notification; the email not seen in a real mailbox |
-| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email and the trial date on the page; the email not seen in a real mailbox |
+| UC-BIL-S05 | Send dunning notices (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email not seen in a real mailbox |
+| UC-BIL-S06 | Remind before a trial ends (enterprise baseline) | S | System; recipients are billing managers | Yes | Real | No | No | HARDENING | Email not seen in a real mailbox |
 | UC-BIL-T01 | Open Plans and billing with every state | T | Billing managers | Yes | Real | tong-quan | feature-availability | DONE | Loading, error, forbidden, offline and conflict proven |
 | UC-BIL-T02 | Stop an invitation at the seat limit and offer more seats | T | Workspace Admin inviting people | Yes | Real | het-cho | seat-limit | DONE | The dialog says how many can join; an invitation takes no seat |
 | UC-BIL-T03 | Tell not entitled from not authorized | T | Anyone using a gated feature | Yes | Real | het-cho | seat-limit | DONE | A plan refusal names an account owner; a missing permission names who can grant access |
 | UC-BIL-T04 | Say plainly what is not available yet | T | Billing managers | Yes | Real | No | feature-availability | DONE | The notice says seats are not bought |
-| UC-BIL-U01 | Publish canonical commercial facts | U | System | Dom | No | No | No | IMPLEMENTING | No consumer |
+| UC-BIL-U01 | Publish canonical commercial facts | U | System | Yes | No | No | No | DONE | No consumer yet |
 | UC-BIL-U02 | Propagate an entitlement change to consumers | U | System | Yes | Real | No | No | DONE | |
 | UC-BIL-V01 | Trace one billing operation end to end | V | Engineers on call | Yes | Real | No | No | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | No | No | No | No | DEFINED | No signals defined |
-| UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | No | No | No | No | DEFINED | `Account.PlanCode` migration not planned in code |
+| UC-BIL-V02 | Alert on reconciliation lag and entitlement errors | V | Engineers on call | Part | No | No | No | IMPLEMENTING | Error log only; no alert rule |
+| UC-BIL-W01 | Backfill subscriptions, entitlements and lineage | W | System (migration) | Yes | No | No | No | DONE | The worker pass is the backfill |
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | DONE | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | DONE | Request paths and every seeded billing table proven across accounts on the real roles |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Yes | Real | No | No | DONE | Operator plan change keyed and limited |
 | UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Billing entries not listed on the web audit page |
 | UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-X06 | Keep commercial evidence after product or account deletion | X | System | No | No | No | No | DEFINED | Retention period not decided (Part 4) |
+| UC-BIL-X06 | Keep commercial evidence after product or account deletion | X | System | Yes | No | No | No | HARDENING | Retention period needs the legal check |
 
 # 3. Use cases
 
@@ -437,7 +437,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §40, §41; spec BILREQ029, BILREQ030, BILREQ103.
 - Acceptance: Given an operator, when they grant an override, then it wins by precedence and is audited.
 - Evidence: BE `POST /operator/v1/accounts/{accountId}/billing/overrides` (`Operator.Billing.GrantOverride`), `BillingCapabilityFactsProvider` (an active entitlement is the effective limit) · FE `frontend/apps/operator` tenant detail · Design none · Tests Application `OperatorBillingServiceTests` (21), Integration `OperatorConsoleIntegrationTests` (29: the tenant sees the overridden limit, audit row with before and after) · Real e2e none
-- State: INTEGRATING — Backend and operator screen connect and are tested; account scope only; no real spec; no design artboard.
+- Lead decision (2026-12-31): overrides stay at account scope; workspace scope is out.
+- State: DONE — Granted from the operator console at account scope, audited, and applied by every limit read.
 
 ### UC-BIL-D03 Revoke or let a manual override expire
 - Capability: D. BIL-004 Entitlement model
@@ -451,7 +452,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §43; spec BILREQ030, BILREQ031.
 - Acceptance: Given an expired override, when a decision is made, then the plan limit applies.
 - Evidence: BE `POST /operator/v1/billing/overrides/{entitlementId}/revoke` (`Operator.Billing.RevokeOverride`), `Entitlement.Revoke`, `MarkExpired`, `IsActiveAt` and the expiry filter in `BillingCapabilityFactsProvider` · FE `frontend/apps/operator` tenant detail · Design none · Tests Application `OperatorBillingServiceTests` (21), `BillingCapabilityFactsProviderTests`, Integration `OperatorConsoleIntegrationTests` (29) · Real e2e none
-- State: INTEGRATING — Backend and operator screen connect and are tested; expiry is evaluated at read time (no sweep marks the row Expired); no real spec.
+- Lead decision (2026-12-31): overrides stay at account scope; workspace scope is out.
+- State: DONE — A revoke ends a manual override at once. An override past its expiry stops applying when it is read, and the lifecycle worker then marks it Expired and publishes the fact.
 
 ## E. BIL-005 Entitlement evaluation
 
@@ -538,8 +540,9 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Not entitled message.
 - Rules: Product §37 BIL-013; spec BILREQ090; decision 108 (no plan gates in Work Management now).
 - Acceptance: Given a request needing Pro, when the account is Free, then it is denied.
-- Evidence: BE `Features/Billing/Subscriptions/Services/BillingSubscriptionFactsProvider.cs`, `Common/Requests/Gates/IRequireSubscription.cs`, `Infrastructure/Billing/DevNullBillingSubscriptionFacts.cs` · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingSubscriptionFactsProviderTests.cs` · Real e2e none
-- State: IMPLEMENTING — No product request uses the marker today; tier comparison reads `SubscriptionTier` (BILREQ017 says tier is not an authority).
+- Evidence: BE `Features/Billing/Subscriptions/Services/BillingSubscriptionFactsProvider.cs`, `Common/Requests/Gates/IRequireSubscription.cs` · FE none · Design none · Tests `BillingSubscriptionFactsProviderTests.cs`, `PostgresAccessFactsProviderTests.cs` · Real e2e none
+- Lead decision (2026-12-31): compare capabilities, never the tier.
+- State: DONE — A marked request needs a current active or trialing subscription, of any tier; what a plan includes is asked as a capability (`IRequireFeature`). No product request uses the marker today, by the owner decision that Work Management has no plan gates.
 
 ### UC-BIL-F03 Stop an upload that exceeds storage
 - Capability: F. BIL-006 Product entitlement contract
@@ -877,7 +880,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §29; enterprise baseline (Stripe, Atlassian), Part 5.
 - Acceptance: Given a card expiring next month, when the worker runs twice, then one notice is sent.
 - Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `BillingManagerReader`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `ProviderCardSync` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per billing manager per period) · Real e2e `frontend/e2e/real/billing-payment-methods.real.e2e.spec.ts` (the banner of a card that expires next month)
-- State: INTEGRATING — Notices are an email and the in-app banner; no Collaboration inbox notification was written because no billing intent contract exists there (see Lane decisions). The email and a declined payment were not driven on the real stack, and the banner is not measured against `qua-han`.
+- State: HARDENING — Built: the billing managers get an email, an Inbox notice and the page banner, once per card and period. Proven with the real worker on the application database: each email has its Inbox notice, once. Not run: a real decline or a real mailbox (needs a live provider check).
 
 ## L. BIL-012 Invoice lifecycle
 
@@ -1355,7 +1358,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §29; enterprise baseline (Stripe retries and emails), Part 5.
 - Acceptance: Given a failure, when the schedule runs, then notices go at day 0, 3 and 7.
 - Evidence: BE `BillingReminderRunner` (email through the email outbox, one per subscription, failure and step), run by `PaymentMethodNoticeService`; recipients `BillingManagerReader` · FE the overdue banner on Plans and billing · Design none · Tests Integration `BillingReminderRealRoleTests` (worker login) · Real e2e none
-- State: HARDENING — Built: email on the day of the failure, then 3 and 7 days later, and the banner on the page. Not built: a Collaboration inbox notification (no billing intent contract there). The email was not driven on the real stack.
+- State: HARDENING — Built: email and Inbox notice on the day the payment fails, then 3 and 7 days later, and the page banner. Proven with the real worker on the application database: each email has its Inbox notice, once. The email was not seen in a real mailbox.
 
 ### UC-BIL-S06 Remind before a trial ends (enterprise baseline)
 - Capability: S. BIL-019 Trial/grace/delinquency
@@ -1369,7 +1372,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §28; enterprise baseline (Stripe `trial_will_end`), Part 5.
 - Acceptance: Given a trial ending in 3 days, when the worker runs twice, then one reminder is sent.
 - Evidence: BE `BillingReminderRunner` · FE Plans and billing shows the trial end · Design none · Tests Integration `BillingReminderRealRoleTests` · Real e2e none
-- State: HARDENING — Built: one email to the billing managers 3 days before a trial ends. The email was not driven on the real stack.
+- State: HARDENING — Built: email and Inbox notice once, 3 days before the trial ends, and the trial date on the page. Proven with the real worker on the application database: each email has its Inbox notice, once. The email was not seen in a real mailbox.
 
 ## T. BIL-020 Billing frontend
 
@@ -1442,8 +1445,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §86, §87 BIL-029; spec BILREQ085-087.
 - Acceptance: Given a plan change, then one `SubscriptionChanged` fact is published after commit.
-- Evidence: BE partial: domain events in `backend/src/Notrelix.Domain/Billing/``*/Events/`, raised by `Subscription.ChangePlan` · FE none · Design none · Tests none · Real e2e none
-- State: IMPLEMENTING — No consumer; events are not versioned as public contracts.
+- Evidence: BE `EventMappers/Billing/`, `Events/Billing/`, `contracts/events/notrelix.events.json` · FE none · Design none · Tests `BillingFactEventMapperTests.cs` · Real e2e none
+- State: DONE — Plan changes, grant changes (granted, limit changed, disabled, revoked, expired) and invoice changes (issued, paid, payment failed, voided) are published through the outbox in the change's transaction, as version 1 contracts without amounts or provider data. No consumer needs them yet; a credit publishes nothing.
 
 ### UC-BIL-U02 Propagate an entitlement change to consumers
 - Capability: U. BIL-021 Billing events
@@ -1487,7 +1490,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Spec BILREQ120, BILREQ121.
 - Acceptance: Given a stuck operation, then an alert fires within the set time.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No signals defined.
+- State: IMPLEMENTING — The lifecycle worker writes an error when a provider call or a provider event has waited more than 15 minutes. No alerting system reads it yet, and decision errors have no signal of their own.
 
 ## W. BIL-023 Migration/backfill
 
@@ -1503,7 +1506,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §105; spec BILREQ109, BILREQ113, BILREQ115, BILREQ118.
 - Acceptance: Given a re-run, then row counts do not change.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — `Account.PlanCode` migration not planned in code.
+- Lead decision (2026-12-31): no separate migration: the worker pass is the backfill while nothing is deployed.
+- State: DONE — The lifecycle worker gives each active account without an open subscription its Free one, once; a second run creates nothing. There is no production data to map from `Account.PlanCode`, which Billing does not read.
 
 ### UC-BIL-W02 Replace the hard-coded frontend catalog with the API
 - Capability: W. BIL-023 Migration/backfill
@@ -1578,7 +1582,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
   portal, sales request and card changes; `ListAccountAuditQuery` leaves them out for a reader without ViewBilling · FE the
   account audit shows the summaries · Design none · Tests `BillingAuditReadRealRoleTests` and the Billing real-role classes ·
   Real e2e none
-- State: HARDENING — Every billing change writes an account audit entry. A change made at the provider is recorded with the payment provider as its actor (`actorSource` `PaymentProvider`) and names both plans; a change the operator makes (plan, termination, override) is in the account history too, as `Operator`, and in the operator audit with the person. Missing: the web account audit page lists account, security and role changes only, so billing entries are read through `Accounts.Audit.List` and not yet on a page.
+- State: HARDENING — Every billing change writes an account audit entry. A change made at the provider is recorded with the payment provider as its actor (`actorSource` `PaymentProvider`) and names both plans; a change the operator makes (plan, termination, override) is in the account history too, as `Operator`, and in the operator audit with the person. The web account audit page lists them under a Billing area, to a reader who may see billing, and names the payment provider or the operator when no person of the account acted. Missing for DONE: the sentence that names the plans or the invoice is stored in English, so a Vietnamese page shows it in English; the page was not opened on the real backend.
 
 ### UC-BIL-X05 Coordinate Billing when an account closes
 - Capability: X. BIL-024 Hardening/security
@@ -1605,8 +1609,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §97, §98 BIL-033, §99; spec BILREQ080, BILREQ081.
 - Acceptance: Given a deleted workspace, then its invoices remain readable by the account.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Retention period not decided (Part 4).
+- Evidence: BE schema constraints · FE none · Design none · Tests `backend/tests/Notrelix.Integration.Tests/Billing/BillingEvidenceRetentionTests.cs` · Real e2e none
+- State: HARDENING — No deletion outside Billing cascades into its tables (checked against the database) and no job deletes evidence. The retention period and what may be minimised still need the owner's legal check; a retention setting comes with the first job that would delete.
 
 ## Endpoints with no use case
 

@@ -27,6 +27,9 @@ export type InboxTypeDto =
   | "nudge"
   | "form_response"
   | "connection_expired"
+  | "billing_overdue"
+  | "billing_trial"
+  | "billing_card"
   | "chat_mention"
   | "chat_direct"
   | "chat_thread"
@@ -214,6 +217,9 @@ const INBOX_TYPES: Readonly<Record<string, InboxTypeDto>> = {
   "work.item.reminder": "nudge",
   "work.form.submission-created": "form_response",
   "integrations.connection.expired": "connection_expired",
+  "billing.payment.overdue": "billing_overdue",
+  "billing.trial.ending": "billing_trial",
+  "billing.card.attention": "billing_card",
   "approval.requested": "approval_requested",
   "approval.approved": "approval_approved",
   "approval.rejected": "approval_rejected",

@@ -109,6 +109,11 @@ export const copy = {
     formResponse: "Có phản hồi mới cho {{form}} trong {{title}}",
     formResponsePlain: "Có phản hồi biểu mẫu mới trong {{title}}",
     connectionExpired: "{{title}} cần được uỷ quyền lại",
+    billingOverdue:
+      "Thanh toán gói đã thất bại ngày {{detail}}. Hãy mở Gói và thanh toán.",
+    billingTrial:
+      "Bản dùng thử kết thúc ngày {{detail}}. Hãy mở Gói và thanh toán.",
+    billingCard: "Thẻ {{detail}} cần được xử lý. Hãy mở Gói và thanh toán.",
     system: "{{excerpt}}",
     systemPlain: "Bạn có một thông báo mới",
     chatConversation: "một cuộc trò chuyện",

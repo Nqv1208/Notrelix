@@ -111,15 +111,7 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
 
         if (descriptor.Access.RequiresSubscription && !facts.SubscriptionRequirementSatisfied)
         {
-            // Billing owns the active-subscription + tier decision; the facts
-            // provider composed the neutral result. Governance reads the
-            // requested minimum tier here only to render the denial message —
-            // it never interprets or orders subscription tiers.
-            var minimumTier = request is IRequireSubscription subscription ? subscription.MinimumTier : null;
-            var message = string.IsNullOrEmpty(minimumTier)
-                ? "This feature requires an active subscription."
-                : $"This feature requires at least the '{minimumTier}' subscription tier.";
-            return AccessDecision.Deny(AccessDecisionKind.Forbidden, message);
+            return AccessDecision.Deny(AccessDecisionKind.Forbidden, "This feature requires an active subscription.");
         }
 
         if (descriptor.Access.RequiresFeature && !facts.FeatureEnabled)
