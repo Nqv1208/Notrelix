@@ -6,6 +6,8 @@ using Notrelix.Application.Features.Documents.Common;
 using Notrelix.Application.Features.Documents.DTOs;
 using Notrelix.Domain.Documents.Rules;
 
+using Notrelix.Application.Features.Documents.Collab.Services;
+
 namespace Notrelix.Application.Features.Documents.Blocks.Commands.CreateBlock;
 
 /// <summary>
@@ -34,9 +36,11 @@ public class CreateBlockCommandHandler : IRequestHandler<CreateBlockCommand, Res
     private readonly IPageBlockWriteLock _writeLock;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly LivePageRows _live;
 
-    public CreateBlockCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    public CreateBlockCommandHandler(IDocumentDbContext context, IPageBlockWriteLock writeLock, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, LivePageRows live)
     {
+        _live = live;
         _context = context;
         _writeLock = writeLock;
         _requestContext = requestContext;
@@ -50,6 +54,7 @@ public class CreateBlockCommandHandler : IRequestHandler<CreateBlockCommand, Res
             .FirstOrDefaultAsync(p => p.Id == request.PageId && p.DeletedAt == null, ct);
         if (page is null) throw new NotFoundException(nameof(Page), request.PageId);
         PageRules.EnsureCanEdit(page.Status);
+        await _live.EnsureClassicWriteAsync(page, _requestContext.UserId, _dateTimeProvider.UtcNow, ct);
 
         var type = PageBlockSet.ParseType(request.Type);
         var content = PageBlockSet.ContentOf(request.Content) ?? BlockContent.Create(JsonValue.EmptyObject());

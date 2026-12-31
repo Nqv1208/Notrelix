@@ -76,8 +76,18 @@ public sealed class EnableLiveEditingCommandHandler : IRequestHandler<EnableLive
         var seededFrom = await _context.Blocks.AsNoTracking()
             .Where(b => b.PageId == page.Id && b.DeletedAt == null)
             .MaxAsync(b => (long?)b.Version, ct);
-        var state = PageCollabState.Start(page.AccountId, page.WorkspaceId, page.Id, _settings.SchemaVersion, seededFrom, now);
-        _context.PageCollabStates.Add(state);
+        // A page that went back to classic has an old shared document: drop it and seed from today's rows.
+        var state = existing;
+        if (state is null)
+        {
+            state = PageCollabState.Start(page.AccountId, page.WorkspaceId, page.Id, _settings.SchemaVersion, seededFrom, now);
+            _context.PageCollabStates.Add(state);
+        }
+        else
+        {
+            await _context.PageCollabUpdates.Where(u => u.PageId == page.Id).ExecuteDeleteAsync(ct);
+            state.Reset(_settings.SchemaVersion, now);
+        }
 
         await _audit.RecordAsync(
             page.WorkspaceId, userId, CollabAuditActions.LiveEditingEnabled,

@@ -475,6 +475,79 @@ public sealed class PageCollabAppRoleTests : IAsyncLifetime
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
+    // ── Block rows ───────────────────────────────────────────────────────────
+
+    private static object Projected(Guid id, string text) => new
+    {
+        id,
+        type = "Text",
+        content = new { v = 1, runs = new[] { new { text, marks = Array.Empty<string>() } } },
+        properties = new { },
+    };
+
+    private Task<HttpResponseMessage> ProjectAsync(HttpClient client, long seq, params object[] blocks) =>
+        client.PostAsJsonAsync($"/internal/collab/pages/{_livePage}/projection?epoch=1&seq={seq}", new { blocks });
+
+    private async Task<string?> BlockTextsAsync() => await OwnerScalarAsync(
+        $"select string_agg(search_text, '|' order by position collate \"C\") from docs.blocks where page_id = '{_livePage}' and deleted_at is null");
+
+    [Fact]
+    public async Task TheRowsFollowTheSharedDocument_AndARepeatChangesNothing()
+    {
+        using var editor = ServiceClient(_a.User);
+        var seq = await AppendAsync(editor, 1, [1, 2, 3]);
+        var added = Guid.CreateVersion7();
+
+        using var first = await ProjectAsync(editor, seq, Projected(added, "First"), Projected(_liveBlockId, "Seed me"));
+        first.StatusCode.Should().Be(HttpStatusCode.NoContent, await first.Content.ReadAsStringAsync());
+        (await BlockTextsAsync()).Should().Be("First|Seed me");
+        var versions = await OwnerScalarAsync($"select string_agg(version::text, ',' order by id) from docs.blocks where page_id = '{_livePage}'");
+
+        using var again = await ProjectAsync(editor, seq, Projected(added, "First"), Projected(_liveBlockId, "Seed me"));
+        again.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await OwnerScalarAsync($"select string_agg(version::text, ',' order by id) from docs.blocks where page_id = '{_livePage}'"))
+            .Should().Be(versions);
+
+        using var removed = await ProjectAsync(editor, seq, Projected(added, "First, edited"));
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await BlockTextsAsync()).Should().Be("First, edited");
+
+        // Undo in the shared document brings the block back under its own id.
+        using var undone = await ProjectAsync(editor, seq, Projected(added, "First, edited"), Projected(_liveBlockId, "Seed me"));
+        undone.StatusCode.Should().Be(HttpStatusCode.NoContent, await undone.Content.ReadAsStringAsync());
+        (await BlockTextsAsync()).Should().Be("First, edited|Seed me");
+    }
+
+    [Fact]
+    public async Task AViewerOrAnotherAccount_CannotChangeTheRows()
+    {
+        using var editor = ServiceClient(_a.User);
+        var seq = await AppendAsync(editor, 1, [1]);
+
+        using var viewer = ServiceClient(_viewer);
+        using var asViewer = await ProjectAsync(viewer, seq, Projected(_liveBlockId, "Viewer"));
+        asViewer.StatusCode.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+
+        using var other = ServiceClient(_b.User);
+        using var asOther = await ProjectAsync(other, seq, Projected(_liveBlockId, "Intruder"));
+        asOther.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await BlockTextsAsync()).Should().Be("Seed me");
+    }
+
+    [Fact]
+    public async Task AClassicSaveOnALivePage_IsRefused_SoItNeverOverwritesLiveText()
+    {
+        using var owner = UserClient(_a.User);
+        using var response = await owner.PostAsJsonAsync(
+            $"/api/v1/pages/{_livePage}/blocks/batch",
+            new { blocks = new[] { new { op = "delete", id = _liveBlockId, expectedVersion = 1 } } });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadAsStringAsync()).Should().Contain("documents.page.live-editing");
+        (await BlockTextsAsync()).Should().Be("Seed me");
+    }
+
     private static ByteArrayContent Bytes(params byte[] bytes)
     {
         var content = new ByteArrayContent(bytes);

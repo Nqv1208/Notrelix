@@ -4,6 +4,8 @@ using Notrelix.API.Extensions;
 using Notrelix.Application.Features.Documents.Collab.Commands.AppendCollabUpdate;
 using Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing;
 using Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket;
+using Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabDocument;
+using Notrelix.Application.Features.Documents.Collab.Services;
 using Notrelix.Application.Features.Documents.Collab.Commands.StoreCollabSnapshot;
 using Notrelix.Application.Features.Documents.Collab.Queries.GetCollabSnapshot;
 using Notrelix.Application.Features.Documents.Collab.Queries.GetCollabState;
@@ -45,8 +47,16 @@ public static class MapCollabEndpoints
         internalGroup.MapInternalPost("/pages/{pageId:guid}/snapshot", StoreSnapshotAsync).ExcludeFromDescription();
         internalGroup.MapInternalGet("/pages/{pageId:guid}/updates", UpdatesAsync).ExcludeFromDescription();
         internalGroup.MapInternalPost("/pages/{pageId:guid}/updates", AppendAsync).ExcludeFromDescription();
+        internalGroup.MapInternalPost("/pages/{pageId:guid}/projection", ProjectAsync).ExcludeFromDescription();
         return app;
     }
+
+    public sealed record ProjectionRequest(List<CollabBlock>? Blocks);
+
+    private static async Task<IResult> ProjectAsync(Guid pageId, int epoch, long seq, ProjectionRequest body, ISender sender) =>
+        body.Blocks is null
+            ? EndpointExtensions.InvalidInput("A projection carries the blocks of the page.")
+            : (await sender.Send(new ProjectCollabDocumentCommand(pageId, epoch, seq, body.Blocks))).ToNoContentResult();
 
     private static async Task<IResult> EnableAsync(Guid pageId, ISender sender) =>
         (await sender.Send(new EnableLiveEditingCommand(pageId))).ToApiResult();

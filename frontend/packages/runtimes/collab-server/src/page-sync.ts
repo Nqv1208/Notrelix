@@ -21,6 +21,15 @@ export interface PageSyncOptions {
   /** Acting user for snapshot calls. */
   actingUser: () => string;
   snapshotState: () => Uint8Array;
+  /** Everyone who may be named as the acting user, editors first. */
+  editors?: () => string[];
+  /** Applies what another writer stored to the open document. */
+  applyStored?: (update: Uint8Array) => void;
+  /** The open document as block rows; without it rows are not projected. */
+  blocks?: () => unknown[];
+  /** Highest seq the rows already show. */
+  projectedSeq?: number;
+  projectIntervalMs?: number;
   onEpochMismatch: () => void;
   onTooLarge?: () => void;
   flushIntervalMs?: number;
@@ -41,6 +50,8 @@ export class PageSync {
   private failing = false;
   private dead = false;
   private chain: Promise<void> = Promise.resolve();
+  private projectTimer?: ReturnType<typeof setTimeout>;
+  private projectedSeq: number;
   private contiguousSeq: number;
   private snapshotSeq: number;
   private rows: number;
@@ -53,6 +64,13 @@ export class PageSync {
     this.rows = o.rowsSinceSnapshot;
     this.bytes = o.bytesSinceSnapshot;
     this.interval = o.flushIntervalMs ?? 1000;
+    this.projectedSeq = o.projectedSeq ?? this.contiguousSeq;
+    // A restart between storing and projecting leaves the rows behind.
+    if (this.projectedSeq < this.contiguousSeq) this.scheduleProjection();
+  }
+
+  get epoch(): number {
+    return this.o.epoch;
   }
 
   get hasPending(): boolean {
@@ -82,6 +100,8 @@ export class PageSync {
   async closeNow(): Promise<void> {
     this.clearTimer();
     await this.flush();
+    this.clearProjectTimer();
+    this.chain = this.chain.then(() => this.doProject());
     this.chain = this.chain.then(() =>
       this.rows > 0 ? this.doCompact() : undefined,
     );
@@ -91,6 +111,71 @@ export class PageSync {
   dispose(): void {
     this.dead = true;
     this.clearTimer();
+    this.clearProjectTimer();
+  }
+
+  private clearProjectTimer() {
+    if (this.projectTimer) clearTimeout(this.projectTimer);
+    this.projectTimer = undefined;
+  }
+
+  private scheduleProjection() {
+    if (!this.o.blocks || this.projectTimer || this.dead) return;
+    this.projectTimer = setTimeout(() => {
+      this.projectTimer = undefined;
+      this.chain = this.chain.then(() => this.doProject());
+    }, this.o.projectIntervalMs ?? 2000);
+  }
+
+  /** Reads what another writer stored, so nothing built from this copy drops it. */
+  private async pull(): Promise<void> {
+    const { pageId, epoch, api } = this.o;
+    const user = this.o.actingUser();
+    const state = await api.getState(pageId, user);
+    if (state.epoch !== epoch) throw new DotnetHttpError(409, "epoch");
+    if (state.lastSeq <= this.contiguousSeq) return;
+    if (state.snapshotSeq > this.contiguousSeq) {
+      const snapshot = await api.getSnapshot(pageId, epoch, user);
+      if (snapshot) this.o.applyStored?.(snapshot);
+      this.contiguousSeq = state.snapshotSeq;
+    }
+    const { frames, lastSeq } = await api.getUpdates(
+      pageId,
+      epoch,
+      this.contiguousSeq,
+      user,
+    );
+    for (const frame of frames) this.o.applyStored?.(frame);
+    this.contiguousSeq = Math.max(this.contiguousSeq, lastSeq);
+  }
+
+  private async doProject(): Promise<void> {
+    if (this.dead || !this.o.blocks) return;
+    try {
+      await this.pull();
+      const seq = this.contiguousSeq;
+      if (seq <= this.projectedSeq) return;
+      await this.o.api.postProjection(
+        this.o.pageId,
+        this.o.epoch,
+        seq,
+        this.o.blocks(),
+        this.o.actingUser(),
+      );
+      this.projectedSeq = seq;
+      this.o.metrics.count("projections");
+    } catch (e) {
+      const status = e instanceof DotnetHttpError ? e.status : 0;
+      if (status === 409) {
+        this.dead = true;
+        this.o.onEpochMismatch();
+        return;
+      }
+      // Rows stay at the last good state; the next change tries again.
+      this.o.metrics.count("projectionFailures");
+      this.o.log.warn("projection failed", { pageId: this.o.pageId, status });
+      if (status === 0 || status >= 500) this.scheduleProjection();
+    }
   }
 
   private clearTimer() {
@@ -116,13 +201,7 @@ export class PageSync {
     this.last = undefined;
     const started = Date.now();
     try {
-      const { seq } = await this.o.api.postUpdates(
-        this.o.pageId,
-        this.o.epoch,
-        merged,
-        last,
-        actors,
-      );
+      const { seq } = await this.append(merged, last, actors);
       this.o.metrics.count("flushes");
       this.o.metrics.observeFlush((Date.now() - started) / 1000);
       this.lastFlushAt = Date.now();
@@ -135,6 +214,7 @@ export class PageSync {
         });
       this.rows += 1;
       this.bytes += merged.length;
+      this.scheduleProjection();
       if (this.rows > COMPACT_ROWS || this.bytes > COMPACT_BYTES)
         await this.doCompact();
     } catch (e) {
@@ -170,6 +250,31 @@ export class PageSync {
       this.retryMs = Math.min(this.retryMs * 2, MAX_BACKOFF_MS);
       this.schedule(delay);
     }
+  }
+
+  /**
+   * The batch is stored as one of its authors. Someone who has just lost the
+   * right to edit cannot hold back what the others typed with them.
+   */
+  private async append(merged: Uint8Array, last: string, actors: string[]) {
+    const users = new Set([last, ...actors, ...(this.o.editors?.() ?? [])]);
+    let refused: unknown;
+    for (const user of users) {
+      try {
+        return await this.o.api.postUpdates(
+          this.o.pageId,
+          this.o.epoch,
+          merged,
+          user,
+          actors,
+        );
+      } catch (e) {
+        if (!(e instanceof DotnetHttpError) || ![403, 404].includes(e.status))
+          throw e;
+        refused = e;
+      }
+    }
+    throw refused;
   }
 
   private async doCompact(): Promise<void> {

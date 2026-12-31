@@ -63,7 +63,7 @@ public sealed class BlockStaleWriteTests
         context.Setup(c => c.Blocks).Returns(TestDbSet.Create(blocks).Object);
         var user = new Mock<ICurrentUser>();
         user.Setup(u => u.UserId).Returns(UserId);
-        return new DeleteBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), user.Object, new FixedClock());
+        return new DeleteBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), user.Object, new FixedClock(), ClassicPagesOnly.Rows);
     }
 
     private sealed class FixedClock : IDateTimeProvider

@@ -33,7 +33,14 @@ export interface DotnetApi {
   recheck(
     pageId: string,
     userIds: string[],
-  ): Promise<{ revoked: string[]; downgraded: string[] }>;
+  ): Promise<{ revoked: string[]; downgraded: string[]; epoch?: number }>;
+  postProjection(
+    pageId: string,
+    epoch: number,
+    seq: number,
+    blocks: unknown[],
+    userId: string,
+  ): Promise<void>;
   getState(pageId: string, userId: string): Promise<PageState>;
   getSnapshot(
     pageId: string,
@@ -163,8 +170,23 @@ export function createDotnetClient(opts: DotnetClientOptions): DotnetApi {
       const b = (await res.json()) as {
         revoked?: string[];
         downgraded?: string[];
+        epoch?: number | null;
       };
-      return { revoked: b.revoked ?? [], downgraded: b.downgraded ?? [] };
+      return {
+        revoked: b.revoked ?? [],
+        downgraded: b.downgraded ?? [],
+        ...(typeof b.epoch === "number" ? { epoch: b.epoch } : {}),
+      };
+    },
+    async postProjection(pageId, epoch, seq, blocks, userId) {
+      ok(
+        await call(`${page(pageId)}/projection?epoch=${epoch}&seq=${seq}`, {
+          method: "POST",
+          json: { blocks },
+          user: userId,
+        }),
+        "post projection",
+      );
     },
     async getState(pageId, userId) {
       return (await ok(

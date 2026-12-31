@@ -82,7 +82,7 @@ public sealed class PageTrashedRefusalTests
         var context = new Mock<IDocumentDbContext>();
         context.Setup(c => c.Blocks).Returns(blockSet.Object);
         context.Setup(c => c.Pages).Returns(TestDbSet.Create([page]).Object);
-        var sut = new UpdateBlockCommandHandler(context.Object, User(), Clock());
+        var sut = new UpdateBlockCommandHandler(context.Object, new NoPageBlockWriteLock(), User(), Clock(), ClassicPagesOnly.Rows);
 
         var act = () => sut.Handle(new UpdateBlockCommand(page.Id, block.Id, null, null, null, block.Version), CancellationToken.None);
 
@@ -97,7 +97,7 @@ public sealed class PageTrashedRefusalTests
         var page = NewPage("Plan");
         page.Archive(UserId, Now.AddMinutes(1));
         var blocks = new List<Block>();
-        var sut = new CreateBlockCommandHandler(BlockContext(page, blocks), new NoPageBlockWriteLock(), RequestContext(), Clock());
+        var sut = new CreateBlockCommandHandler(BlockContext(page, blocks), new NoPageBlockWriteLock(), RequestContext(), Clock(), ClassicPagesOnly.Rows);
 
         var act = () => sut.Handle(new CreateBlockCommand(page.Id, null, "paragraph", null, null, null, null), CancellationToken.None);
 
@@ -111,7 +111,7 @@ public sealed class PageTrashedRefusalTests
         var page = NewPage("Plan");
         var block = NewBlock(page, "a0");
         page.Archive(UserId, Now.AddMinutes(1));
-        var sut = new DeleteBlockCommandHandler(BlockContext(page, [block]), new NoPageBlockWriteLock(), User(), Clock());
+        var sut = new DeleteBlockCommandHandler(BlockContext(page, [block]), new NoPageBlockWriteLock(), User(), Clock(), ClassicPagesOnly.Rows);
 
         var act = () => sut.Handle(new DeleteBlockCommand(page.Id, block.Id, block.Version), CancellationToken.None);
 
@@ -126,7 +126,7 @@ public sealed class PageTrashedRefusalTests
         var block = NewBlock(page, "a0");
         page.Archive(UserId, Now.AddMinutes(1));
         var blocks = new List<Block> { block };
-        var sut = new BatchUpdateBlocksCommandHandler(BlockContext(page, blocks), new NoPageBlockWriteLock(), RequestContext(), Clock());
+        var sut = new BatchUpdateBlocksCommandHandler(BlockContext(page, blocks), new NoPageBlockWriteLock(), RequestContext(), Clock(), ClassicPagesOnly.Rows);
 
         var act = () => sut.Handle(new BatchUpdateBlocksCommand(page.Id,
             [new BatchUpdateBlockItem("upsert", Guid.CreateVersion7(), "paragraph", null, null, null, null, null, null)]), CancellationToken.None);
@@ -142,7 +142,7 @@ public sealed class PageTrashedRefusalTests
         var page = NewPage("Plan");
         page.Archive(UserId, Now.AddMinutes(1));
         var sut = new RestorePageVersionCommandHandler(BlockContext(page, []), new NoPageBlockWriteLock(),
-            new Mock<IPageVersionRecorder>().Object, RequestContext(), Clock());
+            new Mock<IPageVersionRecorder>().Object, RequestContext(), Clock(), ClassicPagesOnly.Rows);
 
         var act = () => sut.Handle(new RestorePageVersionCommand(page.Id, Guid.CreateVersion7(), []), CancellationToken.None);
 

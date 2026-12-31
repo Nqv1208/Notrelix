@@ -10,7 +10,8 @@ public sealed record CollabAuthorizeResponse(
     Guid PageId, Guid UserId, Guid AccountId, Guid WorkspaceId, string Mode, int Epoch, string DisplayName, string Color, int SchemaVersion);
 
 /// <summary>The people of one page whose session ended (<c>Revoked</c>) or dropped to read-only (<c>Downgraded</c>).</summary>
-public sealed record CollabRecheckResponse(IReadOnlyList<Guid> Revoked, IReadOnlyList<Guid> Downgraded);
+/// <param name="Epoch">The current generation of the shared document, when anyone still has a session.</param>
+public sealed record CollabRecheckResponse(IReadOnlyList<Guid> Revoked, IReadOnlyList<Guid> Downgraded, int? Epoch = null);
 
 public interface ICollabSessionAuthorizer
 {
@@ -115,21 +116,26 @@ public sealed class CollabSessionAuthorizer : ICollabSessionAuthorizer
     {
         var revoked = new List<Guid>();
         var downgraded = new List<Guid>();
+        int? epoch = null;
         foreach (var userId in userIds.Distinct().Take(MaxRecheckUsers))
         {
-            var mode = await ModeOfAsync(pageId, userId, cancellationToken);
-            if (mode is null) revoked.Add(userId);
-            else if (mode == CollabModes.View) downgraded.Add(userId);
+            var access = await AccessOfAsync(pageId, userId, cancellationToken);
+            if (access is null) revoked.Add(userId);
+            else
+            {
+                epoch = access.Epoch;
+                if (access.Mode == CollabModes.View) downgraded.Add(userId);
+            }
         }
 
         // The result carries every person who is not in edit mode, whatever mode they connected with: the collab
         // server compares with what each connection holds and only acts on a loss.
         foreach (var userId in revoked)
             await _security.WriteAsync(Event(userId, pageId, "Warning", "SessionRevoked", "collab-recheck"), cancellationToken);
-        return new CollabRecheckResponse(revoked, downgraded);
+        return new CollabRecheckResponse(revoked, downgraded, epoch);
     }
 
-    private async Task<string?> ModeOfAsync(Guid pageId, Guid userId, CancellationToken cancellationToken)
+    private async Task<CollabAccess?> AccessOfAsync(Guid pageId, Guid userId, CancellationToken cancellationToken)
     {
         if (!_settings.Enabled) return null;
         try
@@ -138,7 +144,7 @@ public sealed class CollabSessionAuthorizer : ICollabSessionAuthorizer
             PrepareScope(scope.ServiceProvider, userId, string.Empty);
             var result = await scope.ServiceProvider.GetRequiredService<ISender>()
                 .Send(new ResolveCollabAccessQuery(pageId), cancellationToken);
-            return result is { Succeeded: true, Data: { } access } ? access.Mode : null;
+            return result is { Succeeded: true, Data: { } access } ? access : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

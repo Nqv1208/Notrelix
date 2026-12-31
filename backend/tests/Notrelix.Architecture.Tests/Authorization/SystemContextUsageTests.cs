@@ -52,6 +52,7 @@ public class SystemContextUsageTests
         "ArchiveCustomRoleCommand.cs",
         "GetCustomRoleUsageQuery.cs",
         "RestorePageVersion.cs",
+        "ProjectCollabDocument.cs",
         "PageSubtreeStore.cs",
         "CommentTombstoneReader.cs",
         "TenantBootstrapStore.cs",

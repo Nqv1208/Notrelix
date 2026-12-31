@@ -15,6 +15,7 @@ interface StubPage {
   snapshot?: { bytes: Uint8Array; seq: number };
   updates: { seq: number; bytes: Uint8Array; actors: string[] }[];
   seed: unknown[] | null;
+  projection?: { seq: number; blocks: { id: string; type?: string }[] };
 }
 
 /** An in-process stand-in for the .NET internal collab contract. */
@@ -117,7 +118,7 @@ export class StubDotnet {
     }
     const json = () => JSON.parse(body.toString("utf8") || "{}");
     const m =
-      /^\/internal\/collab\/pages\/([^/]+)\/(state|snapshot|updates)$/.exec(
+      /^\/internal\/collab\/pages\/([^/]+)\/(state|snapshot|updates|projection)$/.exec(
         url.pathname,
       );
 
@@ -152,12 +153,19 @@ export class StubDotnet {
         epoch: page.epoch,
         snapshotSeq: page.snapshot?.seq ?? 0,
         lastSeq: last,
-        lastProjectedSeq: 0,
+        lastProjectedSeq: page.projection?.seq ?? 0,
         hasSnapshot: !!page.snapshot,
         seed: page.seed && !page.snapshot ? { blocks: page.seed } : null,
       });
     }
     if (epoch !== page.epoch) return send(409, { title: "epoch" });
+    if (kind === "projection" && req.method === "POST") {
+      page.projection = {
+        seq: Number(url.searchParams.get("seq")),
+        blocks: json().blocks,
+      };
+      return send(204);
+    }
     if (kind === "snapshot" && req.method === "GET") {
       return page.snapshot
         ? send(200, Buffer.from(page.snapshot.bytes))
