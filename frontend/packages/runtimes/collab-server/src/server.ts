@@ -138,7 +138,10 @@ export function createCollabServer(deps: CollabServerDeps) {
               .filter((c) => !c.readOnly)
               .map((c) => (c.context as Ctx).userId),
           applyStored: (update) =>
-            Y.applyUpdate(document, update, { source: "local", context: STORED }),
+            Y.applyUpdate(document, update, {
+              source: "local",
+              context: STORED,
+            }),
           blocks: () => {
             uniqueBlockIds(document, { source: "local", context: STORED });
             return wireBlocksOf(document);
