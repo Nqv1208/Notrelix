@@ -2,6 +2,7 @@ import type { OperationResponse } from "@notrelix/contracts";
 import type {
   BillingCapabilityDto,
   BillingSubscriptionDto,
+  BillingUsageDto,
   BillingCatalogDto,
   BillingCatalogPlanDto,
   BillingEndPreviewDto,
@@ -59,6 +60,22 @@ function toCapability(row: CapabilityRow): BillingCapabilityDto {
     limit: row.limit ?? null,
     used: row.used ?? 0,
     remaining: row.remaining ?? null,
+  };
+}
+
+type UsageRow = NonNullable<OperationResponse<"Billing.Usage.Get">>;
+
+function toUsage(row: UsageRow): BillingUsageDto {
+  return {
+    periodStart: row.periodStart ?? "",
+    runs: row.runs ?? 0,
+    workspaces: (row.workspaces ?? []).map((part) => ({
+      name: part.name ?? null,
+      workspaceCount: part.workspaceCount ?? 1,
+      used: part.used ?? 0,
+      memberCount: part.memberCount ?? 0,
+      storageBytes: part.storageBytes ?? 0,
+    })),
   };
 }
 
@@ -363,6 +380,12 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
       return rows.map(toCapability);
+    },
+    /** This month's successful automation runs, split over workspaces. */
+    async usage(workspaceId: string): Promise<BillingUsageDto> {
+      return toUsage(
+        await api.get<UsageRow>(`${billing(workspaceId)}/usage`, QUIET),
+      );
     },
     /** The plan the account is on. */
     async plan(workspaceId: string): Promise<BillingPlanSummary> {

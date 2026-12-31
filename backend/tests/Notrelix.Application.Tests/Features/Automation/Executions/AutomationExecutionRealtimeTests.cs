@@ -43,8 +43,23 @@ public sealed class AutomationExecutionRealtimeTests
         var mapper = new AutomationExecutionEventMapper();
         return run.DomainEvents
             .SelectMany(e => mapper.Map(e))
-            .Select(m => ((AutomationExecutionChangedV1)m.IntegrationEvent).Change)
+            .Select(m => m.IntegrationEvent)
+            .OfType<AutomationExecutionChangedV1>()
+            .Select(m => m.Change)
             .ToList();
+    }
+
+    [Fact]
+    public void OnlyASuccessfulRun_AlsoSaysItSucceeded()
+    {
+        var succeeded = new Notrelix.Domain.Automation.Executions.Events.AutomationExecutionSucceededDomainEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), T0);
+
+        var fact = new AutomationExecutionEventMapper().Map(succeeded).Select(m => m.IntegrationEvent)
+            .OfType<AutomationExecutionSucceededV1>().Should().ContainSingle().Subject;
+
+        fact.ExecutionId.Should().Be(succeeded.ExecutionId);
+        fact.OccurredAt.Should().Be(T0);
     }
 
     [Fact]

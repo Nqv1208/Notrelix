@@ -27,7 +27,21 @@ public sealed class AutomationExecutionEventMapper : IIntegrationEventMapper
             AutomationExecutionFailedDomainEvent e => Changed(e, e.AccountId, e.WorkspaceId, e.ExecutionId, e.RuleId, Failed),
             _ => null,
         };
-        return changed is null ? [] : [new IntegrationEventMapping(changed)];
+        if (changed is null) return [];
+        // A successful run is also a fact of its own, for who counts runs (Billing metering).
+        return domainEvent is AutomationExecutionSucceededDomainEvent s
+            ?
+            [
+                new IntegrationEventMapping(changed),
+                new IntegrationEventMapping(new AutomationExecutionSucceededV1(
+                    EventId: Guid.CreateVersion7(),
+                    AccountId: s.AccountId,
+                    WorkspaceId: s.WorkspaceId,
+                    ExecutionId: s.ExecutionId,
+                    CorrelationId: s.EventId,
+                    OccurredAt: s.OccurredAt)),
+            ]
+            : [new IntegrationEventMapping(changed)];
     }
 
     private static AutomationExecutionChangedV1 Changed(
