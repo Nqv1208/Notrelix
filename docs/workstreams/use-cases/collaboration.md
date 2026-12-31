@@ -56,7 +56,7 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
 | D | COL-004 Comment activity/events | 14 | 0 | 0 | 0 | 12 | 2 | 0 |
-| E | COL-005 Collaboration realtime | 5 | 1 | 0 | 1 | 3 | 0 | 0 |
+| E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 1 | 0 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 0 | 0 | 2 | 9 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 1 | 0 | 0 | 6 | 0 | 1 |
@@ -185,7 +185,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | yes | no | DONE | Item comments, reactions and attachments announce on the Board stream and page comments on the page stream; the open card or page rereads over REST. Proved without a browser: the item and page paths, a refused write sends nothing, and every write handler takes the notifier. |
 | UC-COL-E02 | Inbox unread count updates live | E | The recipient | yes | yes | yes | no | DONE | Every producer of an entry announces through the interceptor; read, unread, done, reopen, snooze and read-all announce from their handlers, so the badge and list of the person's other tabs refresh. Proved on PostgreSQL through the pipeline: one frame per change, none for a repeat. |
 | UC-COL-E03 | See who else is viewing a page (presence) | E | Anyone with view access | yes | yes | yes | no | DONE | Pages: presence on the page stream in gateway memory, heartbeat, idle, 45-second expiry, leave at once, never grants access. Decided 2026-12-06: an item has no presence in this release. |
-| UC-COL-E04 | Typing and cursor indicators | E | Editors of a page | no | no | no | no | DEFINED | Decision 2026-12-11 (register 9): live co-editing is a separate Yjs project, scheduled after the Billing money path. |
+| UC-COL-E04 | Typing and cursor indicators | E | Editors of a page | yes | yes | code | real e2e | DONE | Cursors with names and a typing line on live pages. |
 | UC-COL-E05 | Recover after reconnect, gap or revoked access | E | Any connected client | yes | yes | yes | no | DONE | Streams are versioned and re-authorized; the client rereads on ack, gap, duplicate, reset, reconnect and revocation, a lost page shows no access, presence is rebuilt by the next heartbeat. Component tests for gap, revocation and page recovery. |
 | UC-COL-F01 | Item deleted or archived: comments follow the item | F | System | yes | n/a | yes | no | DONE | A trashed item answers NotFound for its comments, reactions, attachments and followers while the rows stay; a restore brings them back; an archived item stays readable and takes no new comment, reaction, attachment or follower; the purge removes them after 30 days. Proved on PostgreSQL through the pipeline. |
 | UC-COL-F02 | Page removed or block deleted: comments stay as history | F | System | yes | yes | yes | no | DONE | A trashed page hides its comments and refuses new ones while the rows stay; a restore brings them back; the purge removes them after 30 days; a comment anchored to a deleted block shows detached with its quote. |
@@ -966,16 +966,16 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 ### UC-COL-E04 Typing and cursor indicators
 - Capability: E, COL-005 Collaboration realtime
 - Actors and permission: Editors of a page.
-- Preconditions: Live co-editing exists.
+- Preconditions: the page is edited live (UC-DCT-K03).
 - Input: Cursor and typing signals.
 - Output: Ephemeral indicators, never stored.
 - Main flow: Part of presence.
-- No-op / rejection / concurrency / retry: Rate limited.
-- UI states: cursor labels.
+- No-op / rejection / concurrency / retry: the typing flag changes at most when typing starts and three seconds after it stops; the collab server limits messages per connection and drops everything a viewer publishes.
+- UI states: cursor with the person's name, selection tint, "… is typing".
 - Rules: Product Cursor/typing (section 42); spec DCREQ209; decision 3 (no CRDT now).
-- Acceptance: Not defined until live co-editing is decided.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 9): live co-editing is a separate Yjs project, scheduled after the Billing money path, not before. Documents owns the live editing it displays.
+- Acceptance: Given two editors on a live page, when one types, then the other sees their named cursor and that they are typing; nothing of it is stored.
+- Evidence: BE none (awareness is held by the collab server) · FE `renderLiveCaret`, `useCollabSession`, `rewriteAwareness` · Design none · Tests `awareness.unit.test.ts` · Real e2e `live-editing.real.e2e.spec.ts`
+- State: DONE — named cursors and the typing line are seen between two people on the real stack (`live-editing.real.e2e.spec.ts`); identity comes from the ticket and viewers publish nothing (`awareness.unit.test.ts`).
 
 ### UC-COL-E05 Recover after reconnect, gap or revoked access
 - Capability: E, COL-005 Collaboration realtime
@@ -1543,5 +1543,6 @@ Free-standing chat (channels, direct and group conversations, messages, threads)
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
 
 - 2026-12-13, UC-COL-E04: not built and stays DEFINED; build order is the document project of UC-DCT-K03 first (ADR, Yjs document server, editor binding), then this use case as the Yjs awareness channel on the existing realtime gateway: only people who can edit the page may join it, access is re-read at join and on revoke, the signal is rate limited and never stored, and the cursor label needs a drawn board before any screen. Reason: a cursor or typing signal has nothing to point at until a shared document exists, and the owner scheduled that project after the Billing money path (register 9), which has not started.
+- 2026-12-31, UC-COL-E04: built on Yjs awareness in the collab server, not on the realtime gateway (SYS-ADR-003), with the cursor drawn from existing tokens without a board.
 - 2026-12-13, UC-COL-H07: stays IMPLEMENTING and is not built here; build order is (1) the provider comment adapter in the Integrations catalog with its identity map from an external author to a workspace member, (2) a Collaboration command that creates the comment through the normal create path under `IIntegrationExecutionPrincipal` with an integration actor in Activity, (3) the refusal of an unmapped author. Reason: the principal exists, but Collaboration has no caller and no provider offers comment sync yet, so a command without its adapter could not be exercised end to end, and the adapter belongs to the Integrations lane.
 - 2026-12-13, UC-COL-H08: stays DEFINED and is not built; build order is the share-link visitor principal (UC-GOV-G03), then the per-link and per-IP rate limit, then the abuse controls (spam handling and a moderation queue), and only then an anonymous comment command. Reason: the owner decided on 2026-12-11 (register 8) that anonymous commenting stays out until abuse controls exist, and none of the three exists.

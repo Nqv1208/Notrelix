@@ -207,6 +207,31 @@ export const pagesOperations = [
     },
   }),
 
+  // ─── Live editing is off in the mock: every page is edited classically ────
+
+  defineMockOperation<{ id: string }, never, never>({
+    id: "pages.collab.enable",
+    contract: {
+      kind: "openapi",
+      operationId: "Documents.Collab.EnableLiveEditing",
+    },
+    method: "POST",
+    route: "/pages/:id/collab/enable",
+    async handle() {
+      return notFound("Page not found");
+    },
+  }),
+
+  defineMockOperation<{ id: string }, never, never>({
+    id: "pages.collab.ticket",
+    contract: { kind: "openapi", operationId: "Documents.Collab.IssueTicket" },
+    method: "POST",
+    route: "/pages/:id/collab-ticket",
+    async handle() {
+      return notFound("Page not found");
+    },
+  }),
+
   // ─── POST /workspaces/:workspaceId/pages ──────────────────────────────────
 
   defineMockOperation<

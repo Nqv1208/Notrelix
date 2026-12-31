@@ -23,6 +23,9 @@ const operatorPort = process.env.REAL_E2E_OPERATOR_PORT ?? "5180";
 // of those can hold a port between the check for free ports and the start of the container.
 const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "28090";
 
+// REAL_E2E_COLLAB=1 also starts the live co-editing sidecar and switches live editing on in the backend.
+const withCollab = process.env.REAL_E2E_COLLAB === "1";
+
 // Signs the payment provider's messages in this stack only: a new value for every run, so none is stored anywhere.
 const stripeWebhookSecret =
   process.env.REAL_E2E_STRIPE_WEBHOOK_SECRET ?? randomBytes(32).toString("hex");
@@ -48,6 +51,7 @@ export const realBackend = {
     Number(webPort),
     Number(operatorPort),
     ...(process.env.REAL_E2E_CALLS === "1" ? [7880, 7881] : []),
+    ...(withCollab ? [28123] : []),
   ],
 };
 
@@ -63,6 +67,8 @@ const composeEnv = {
     process.env.REAL_E2E_WORKER_DB_PASSWORD ?? "real-e2e-worker-password",
   POSTGRES_PORT: "28432",
   REDIS_PORT: "28379",
+  COLLAB_PORT: "28123",
+  REAL_E2E_COLLAB_ENABLED: String(withCollab),
   BACKEND_PORT: "28000",
   REAL_E2E_OIDC_PORT: oidcPort,
   FRONTEND_PORT: webPort,
@@ -193,6 +199,7 @@ export async function up() {
     "backend",
     "mailpit",
     ...(withCalls ? ["livekit"] : []),
+    ...(withCollab ? ["--build", "backend-collab"] : []),
   ]);
 }
 
