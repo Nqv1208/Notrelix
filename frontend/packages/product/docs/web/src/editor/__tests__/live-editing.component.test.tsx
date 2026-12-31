@@ -76,4 +76,31 @@ describe("the editor bound to a shared document", () => {
     first.destroy();
     second.destroy();
   });
+
+  it("gives a pasted copy of a block an id of its own", () => {
+    const editor = editorOn(new Y.Doc());
+    editor.commands.setContent(
+      draftsToDoc([
+        {
+          id: "block-1",
+          type: "paragraph",
+          content: { v: 1, runs: [{ text: "seed", marks: [] }] },
+          properties: {},
+        },
+      ]),
+    );
+    editor.commands.focus("end");
+    // What another page or tab puts on the clipboard, block id and all.
+    editor.view.pasteHTML(
+      '<p data-block="block-1">copy</p><p data-block="other">two</p>',
+      // jsdom has no ClipboardEvent.
+      new Event("paste") as ClipboardEvent,
+    );
+
+    const ids = docToDrafts(editor.getJSON()).map((draft) => draft.id);
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain("other");
+    editor.destroy();
+  });
 });
