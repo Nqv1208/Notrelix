@@ -65,7 +65,7 @@ public sealed class InvoiceProfileSyncRunner(
             cancellationToken);
         if (result.Succeeded) await store.MarkSentAsync(profile.AccountId, profile.Version, cancellationToken);
         else logger.LogWarning(
-            "The invoice details of account {AccountId} could not be sent ({ErrorCode})", profile.AccountId, result.ErrorCode);
+            "The invoice details of customer {ProviderCustomerId} could not be sent ({ErrorCode})", profile.ProviderCustomerId, result.ErrorCode);
         return result;
     }
 }
