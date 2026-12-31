@@ -89,6 +89,7 @@ public static class AccountAdminChangeKinds
     public const string BillingCheckoutRequested = "BillingCheckoutRequested";
     public const string BillingPortalRequested = "BillingPortalRequested";
     public const string BillingSalesRequested = "BillingSalesRequested";
+    public const string BillingInvoiceProfileChanged = "BillingInvoiceProfileChanged";
 
     /// <summary>The changes about money: only a reader who holds ViewBilling is shown them.</summary>
     public static readonly IReadOnlyList<string> Billing =
@@ -96,6 +97,7 @@ public static class AccountAdminChangeKinds
         BillingCustomerCreated, BillingSubscriptionChanged, BillingInvoiceChanged, BillingInvoicePaymentRequested,
         BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
+        BillingInvoiceProfileChanged,
     ];
 
     public static readonly IReadOnlyList<string> All =
@@ -106,6 +108,7 @@ public static class AccountAdminChangeKinds
         BillingInvoiceChanged, BillingInvoicePaymentRequested, BillingInvoiceDocumentRequested,
         BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
+        BillingInvoiceProfileChanged,
     ];
 
     public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);

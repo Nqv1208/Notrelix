@@ -2250,6 +2250,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile.SaveInvoiceProfileCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.InvoiceProfiles.Queries.GetInvoiceProfile.GetInvoiceProfileQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.InvoiceProfiles.Queries.GetInvoiceProfile.GetInvoiceProfileQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Invoices.Commands.PayInvoice.PayInvoiceCommand",
     "kind": "Command",
     "principalMarkers": [

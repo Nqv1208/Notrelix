@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Domain.Billing.Operations;
 
@@ -20,6 +21,7 @@ public sealed class BillingOperationRunner(
     IBillingInvoiceProvider invoices,
     IBillingSubscriptionProvider subscriptions,
     IDateTimeProvider clock,
+    InvoiceProfileSyncRunner invoiceProfiles,
     ILogger<BillingOperationRunner> logger)
 {
     public const string OperationKeyPrefix = BillingOperationTrace.KeyPrefix;
@@ -102,6 +104,11 @@ public sealed class BillingOperationRunner(
 
             customerId = await store.StoreCustomerOnceAsync(claim.AccountId, created.Value!.Id, clock.UtcNow, cancellationToken);
         }
+
+        // The first invoice of a purchase carries the invoice details. A provider that refuses them does not block the purchase.
+        if (claim.Kind == BillingOperationKind.Checkout
+            && await invoiceProfiles.SendForAccountAsync(claim.AccountId, cancellationToken) is { Succeeded: false, Retryable: true } unsent)
+            return await SettleFailureAsync(id, unsent.ErrorCode!, retryable: true, cancellationToken);
 
         var returnPath = $"/workspaces/{claim.WorkspaceId:D}/billing";
         var key = OperationKeyPrefix + id.ToString("D");

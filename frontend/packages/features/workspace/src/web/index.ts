@@ -614,3 +614,10 @@ export {
   type BillingPaymentMethodsDto,
   type BillingPaymentMethodsSurfaceProps,
 } from "./billing/billing-payment-methods-surface";
+export {
+  BillingInvoiceProfileSurface,
+  type BillingInvoiceProfileDto,
+  type BillingInvoiceProfileFields,
+  type BillingInvoiceProfileNotice,
+  type BillingInvoiceProfileSurfaceProps,
+} from "./billing/billing-invoice-profile-surface";

@@ -1,3 +1,5 @@
+using Notrelix.Infrastructure.Billing.InvoiceProfiles;
+using Notrelix.Application.Features.Billing.InvoiceProfiles;
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Trials;
@@ -71,6 +73,10 @@ public static class BillingRegistration
         services.AddScoped<IBillingInvoiceProvider, StripeBillingProvider>();
         services.AddScoped<IBillingSubscriptionProvider, StripeBillingProvider>();
         services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
+        services.AddScoped<IBillingCustomerDetailsProvider, StripeBillingProvider>();
+        services.AddScoped<IInvoiceProfileStore, BoundedInvoiceProfileStore>();
+        services.AddScoped<IInvoiceProfileSyncStore, InvoiceProfileSyncStore>();
+        services.AddScoped<InvoiceProfileSyncRunner>();
         services.AddScoped<ISalesRequestStore, BoundedSalesRequestStore>();
         services.AddScoped<IPaymentMethodProvider, StripePaymentMethodProvider>();
         services.AddScoped<IPaymentMethodStore, BoundedPaymentMethodStore>();

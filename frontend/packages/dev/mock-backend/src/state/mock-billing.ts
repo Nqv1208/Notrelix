@@ -246,6 +246,10 @@ export class MockBilling {
   subscriptionVersion = 1;
   /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
   salesRequestedAt: string | null = null;
+  invoiceProfile: {
+    profile: Record<string, unknown> | null;
+    version: number;
+  } = { profile: null, version: 0 };
   /** The cards on file (the artboard's Visa 4821), the setups already confirmed, and the id counter. */
   paymentMethods: StoredPaymentMethod[] = seedPaymentMethods();
   readonly confirmedSetups = new Set<string>();
@@ -263,6 +267,7 @@ export class MockBilling {
     this.cancelAtPeriodEnd = false;
     this.subscriptionVersion = 1;
     this.salesRequestedAt = null;
+    this.invoiceProfile = { profile: null, version: 0 };
     this.paymentMethods = seedPaymentMethods();
     this.confirmedSetups.clear();
     this.paymentMethodSequence = 1;

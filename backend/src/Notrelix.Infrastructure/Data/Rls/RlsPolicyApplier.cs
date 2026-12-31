@@ -68,6 +68,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.061_billing_over_limit.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.062_scim.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.063_billing_plan_change_operations.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.065_billing_invoice_profiles.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)
