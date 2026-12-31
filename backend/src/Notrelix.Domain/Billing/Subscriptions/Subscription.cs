@@ -236,7 +236,9 @@ public class Subscription : AggregateRoot, IAccountScoped
         if (newStart >= newEnd)
             throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_PeriodStartMustBeBeforeEnd, "Renewal period start must be before end.");
 
-        if (!SubscriptionStatusTransitions.CanTransition(Status, SubscriptionStatus.Active))
+        // An Incomplete subscription becomes Active only when the provider reports its first payment settled
+        // (ApplyProviderState): no renewal by a person or a worker may do it.
+        if (Status == SubscriptionStatus.Incomplete || !SubscriptionStatusTransitions.CanTransition(Status, SubscriptionStatus.Active))
             throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_InvalidStatusTransition, $"Cannot renew from status '{Status}'.");
 
         var pending = PrepareAuditUpdate(updatedBy, renewedAt);

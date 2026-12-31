@@ -82,6 +82,7 @@ public static class BillingRegistration
         services.AddScoped<IBillingOperationRequestStore, BoundedBillingOperationRequestStore>();
         services.AddScoped<IBillingInvoiceOperationStore, BoundedBillingInvoiceOperationStore>();
         services.AddScoped<IBillingSubscriptionOperationStore, BoundedBillingSubscriptionOperationStore>();
+        services.AddScoped<IOperatorBillingHistory, OperatorBillingHistory>();
         services.AddScoped<IBillingOperationWorkStore, BillingOperationWorkStore>();
         services.AddScoped<BillingOperationRunner>();
         services.AddScoped<IBillingEventStore, BillingEventStore>();

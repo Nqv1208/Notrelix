@@ -443,6 +443,9 @@ public sealed class BillingOverdueAndCancelRealRoleTests : IAsyncLifetime
         var after = await ReadAsync();
         after.GetProperty("planCode").GetString().Should().Be("team");
         after.GetProperty("downgrade").GetProperty("scheduled").ValueKind.Should().Be(JsonValueKind.Null);
+        (await OwnerScalarAsync<string>(
+            "SELECT actor_source || ':' || summary FROM account.account_admin_changes WHERE account_id = @a AND summary LIKE 'A provider update moved%'",
+            ("a", _a.AccountId))).Should().Be("PaymentProvider:A provider update moved the subscription from the Pro plan to the Team plan.");
         (await OwnerScalarAsync<long>(
             "SELECT count(*) FROM account.account_admin_changes WHERE account_id = @a AND summary = 'The scheduled move to a lower plan took effect.'",
             ("a", _a.AccountId))).Should().Be(1);

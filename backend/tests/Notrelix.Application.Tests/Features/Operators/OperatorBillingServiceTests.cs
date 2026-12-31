@@ -3,6 +3,7 @@ using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Lifecycle;
 using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Operators.Public.Audit;
 using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Tests.Features.Billing;
 using Notrelix.Domain.Billing.Entitlements;
@@ -25,6 +26,8 @@ public class OperatorBillingServiceTests
     private readonly Mock<IDateTimeProvider> _clock = new();
     private readonly RecordingAudit _audit = new();
     private readonly CountingCommit _commit = new();
+    private readonly MemoryLedger _ledger = new();
+    private readonly RecordingHistory _history = new();
 
     public OperatorBillingServiceTests()
     {
@@ -36,11 +39,56 @@ public class OperatorBillingServiceTests
             .ReturnsAsync(new AccountMembershipAdmissionFact(true));
     }
 
+    private sealed class MemoryLedger : IOperatorOperationLedger
+    {
+        private readonly Dictionary<Guid, OperatorPriorOperation> _operations = [];
+
+        public Task<OperatorPriorOperation?> FindAsync(Guid operationId, CancellationToken cancellationToken) =>
+            Task.FromResult(_operations.GetValueOrDefault(operationId));
+
+        public void Record(Guid operationId, string action, string request) => _operations.Add(operationId, new(action, request, null));
+
+        public Task CompleteAsync(Guid operationId, object result, CancellationToken cancellationToken)
+        {
+            _operations[operationId] = _operations[operationId] with
+            {
+                ResultJson = System.Text.Json.JsonSerializer.Serialize(result, System.Text.Json.JsonSerializerOptions.Web),
+            };
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingHistory : IOperatorBillingHistory
+    {
+        public List<string> Summaries { get; } = [];
+
+        public void Record(Guid accountId, string summary, DateTimeOffset at) => Summaries.Add(summary);
+    }
+
+    [Fact]
+    public async Task A_repeated_plan_change_answers_with_the_first_result_and_the_same_id_refuses_another_request()
+    {
+        var operation = Guid.NewGuid();
+        var first = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "upgrade", null, operation, CancellationToken.None);
+        var commits = _commit.Commits;
+
+        var again = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "upgrade", null, operation, CancellationToken.None);
+
+        Assert.Equal((first.CurrentPlan, first.Subscription), (again.CurrentPlan, again.Subscription));
+        Assert.Equal(commits, _commit.Commits);
+        Assert.Single(_audit.Records);
+        Assert.Equal("Notrelix put the account on the Pro plan.", Assert.Single(_history.Summaries));
+        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(
+            AccountId, TestBaselinePlans.Enterprise.Id, "upgrade", null, operation, CancellationToken.None));
+        await Assert.ThrowsAsync<Notrelix.Application.Common.Exceptions.ValidationException>(() => Billing().ChangePlanAsync(
+            AccountId, TestBaselinePlans.Pro.Id, "upgrade", null, Guid.Empty, CancellationToken.None));
+    }
+
     private OperatorPlanCatalogService Catalog() => new(_context.Object, _audit, _commit, _clock.Object);
 
     private OperatorAccountBillingService Billing() => new(
         _context.Object, new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object)),
-        _accounts.Object, _audit, _commit, new FakeOperator(), _clock.Object);
+        _accounts.Object, _audit, _commit, new FakeOperator(), _clock.Object, _ledger, _history);
 
     private static OperatorPlanRevisionInput Revision(int revision, string family = "pro", string name = "Pro", params OperatorPlanLimitDto[] limits) =>
         new(family, revision, name, "Pro", 99000m, "VND", "Monthly",
@@ -189,7 +237,7 @@ public class OperatorBillingServiceTests
     [Fact]
     public async Task Changing_the_plan_of_an_account_without_a_subscription_starts_one_on_the_chosen_revision()
     {
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract signed", null, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract signed", null, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal("subscription.change-plan", Assert.Single(_audit.Records).Action);
         Assert.Equal(1, _commit.Commits);
@@ -202,7 +250,7 @@ public class OperatorBillingServiceTests
     {
         var subscription = Subscribe(TestBaselinePlans.Free);
 
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "upgrade", subscription.Version, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "upgrade", subscription.Version, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal((TestBaselinePlans.Pro.Id, SubscriptionTier.Pro), (subscription.PlanId, subscription.Tier));
         var record = Assert.Single(_audit.Records);
@@ -215,7 +263,7 @@ public class OperatorBillingServiceTests
     {
         var subscription = Subscribe(TestBaselinePlans.Pro);
 
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "same", subscription.Version, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "same", subscription.Version, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Empty(_audit.Records);
         Assert.Equal(0, _commit.Commits);
@@ -257,7 +305,7 @@ public class OperatorBillingServiceTests
     {
         var subscription = SubscribeUntil(TestBaselinePlans.Free, Now.AddDays(3));
 
-        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", subscription.Version, CancellationToken.None);
+        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", subscription.Version, Guid.NewGuid(), CancellationToken.None);
 
         AssertFullTerm(subscription, SubscriptionTier.Enterprise);
         Assert.False(billing.Subscription!.EndsEarly);
@@ -272,7 +320,7 @@ public class OperatorBillingServiceTests
         var plan = _plans.Single(p => p.FamilyKey == family);
         var subscription = TrialUntil(Now.AddDays(9));
 
-        await Billing().ChangePlanAsync(AccountId, plan.Id, "contract", null, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, plan.Id, "contract", null, Guid.NewGuid(), CancellationToken.None);
 
         AssertFullTerm(subscription, plan.Tier);
         Assert.Single(_audit.Records);
@@ -285,7 +333,7 @@ public class OperatorBillingServiceTests
         subscription.MarkPastDue(Guid.CreateVersion7(), Now);
         subscription.ScheduleCancellation(Guid.CreateVersion7(), Now);
 
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", null, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Enterprise.Id, "contract", null, Guid.NewGuid(), CancellationToken.None);
 
         AssertFullTerm(subscription, SubscriptionTier.Enterprise);
         Assert.Null(subscription.PastDueSince);
@@ -309,7 +357,7 @@ public class OperatorBillingServiceTests
         ((IHasDomainEvents)subscription).ClearDomainEvents();
         Assert.True((await Billing().GetAsync(AccountId, CancellationToken.None)).Subscription!.EndsEarly);
 
-        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "repair", subscription.Version, CancellationToken.None);
+        var billing = await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "repair", subscription.Version, Guid.NewGuid(), CancellationToken.None);
 
         AssertFullTerm(subscription, SubscriptionTier.Pro);
         Assert.False(billing.Subscription!.EndsEarly);
@@ -319,7 +367,7 @@ public class OperatorBillingServiceTests
 
         // The full term runs now: once more changes nothing and leaves no trace.
         var version = subscription.Version;
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "again", version, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "again", version, Guid.NewGuid(), CancellationToken.None);
         Assert.Equal(version, subscription.Version);
         Assert.Single(_audit.Records);
         Assert.Equal(1, _commit.Commits);
@@ -333,13 +381,13 @@ public class OperatorBillingServiceTests
         _plans.Add(retired);
         var subscription = SubscribeUntil(retired, Now.AddMonths(1));
 
-        await Billing().ChangePlanAsync(AccountId, retired.Id, "repair", subscription.Version, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, retired.Id, "repair", subscription.Version, Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal(retired.Id, subscription.PlanId);
         AssertFullTerm(subscription, SubscriptionTier.Pro);
 
         subscription.ChangePlan(TestBaselinePlans.Free.Id, SubscriptionTier.Free, Guid.CreateVersion7(), Now);
-        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(AccountId, retired.Id, "x", null, CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(AccountId, retired.Id, "x", null, Guid.NewGuid(), CancellationToken.None));
         Assert.Single(_audit.Records);
     }
 
@@ -348,7 +396,7 @@ public class OperatorBillingServiceTests
     {
         var free = SubscribeUntil(TestBaselinePlans.Free, Now.AddDays(3));
         Assert.False((await Billing().GetAsync(AccountId, CancellationToken.None)).Subscription!.EndsEarly);
-        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "same", free.Version, CancellationToken.None);
+        await Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "same", free.Version, Guid.NewGuid(), CancellationToken.None);
         Assert.Empty(_audit.Records);
 
         _subscriptions.Clear();
@@ -361,15 +409,15 @@ public class OperatorBillingServiceTests
     {
         var subscription = Subscribe(TestBaselinePlans.Free);
         await Assert.ThrowsAsync<ConflictException>(() =>
-            Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "x", subscription.Version + 4, CancellationToken.None));
+            Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Pro.Id, "x", subscription.Version + 4, Guid.NewGuid(), CancellationToken.None));
 
         var retired = TestBaselinePlans.Build("team", "Team", SubscriptionTier.Pro, 1);
         retired.Deprecate(Now);
         _plans.Add(retired);
-        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(AccountId, retired.Id, "x", null, CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(() => Billing().ChangePlanAsync(AccountId, retired.Id, "x", null, Guid.NewGuid(), CancellationToken.None));
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            Billing().ChangePlanAsync(Guid.CreateVersion7(), TestBaselinePlans.Pro.Id, "x", null, CancellationToken.None));
+            Billing().ChangePlanAsync(Guid.CreateVersion7(), TestBaselinePlans.Pro.Id, "x", null, Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(0, _commit.Commits);
     }
 
@@ -380,7 +428,7 @@ public class OperatorBillingServiceTests
         subscription.LinkProviderSubscription("sub_billed_1", null, Now);
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "x", null, CancellationToken.None));
+            Billing().ChangePlanAsync(AccountId, TestBaselinePlans.Free.Id, "x", null, Guid.NewGuid(), CancellationToken.None));
 
         Assert.Equal(TestBaselinePlans.Pro.Id, subscription.PlanId);
         Assert.Empty(_audit.Records);

@@ -150,7 +150,7 @@ internal sealed class ProviderCardSync(
             // Saved with the event's receipt by the caller, so it stands or falls with the card rows.
             context.AccountAdminChanges.Add(AccountAdminChange.Record(
                 accountId, AccountAdminChangeKinds.BillingPaymentMethodChanged, null,
-                "The payment methods were updated from the payment provider.", now));
+                "The payment methods were updated from the payment provider.", now, AccountAdminChangeSources.PaymentProvider));
         }
 
         return new BillingEventDecision(BillingEventOutcomeKind.Applied, null, null, null, null);

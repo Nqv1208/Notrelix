@@ -8,13 +8,16 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
     public Guid AccountId { get; private set; }
     public string Kind { get; private set; } = null!;
     public Guid? ActorUserId { get; private set; }
+
+    /// <summary>Who acted when no person of the account did: one of <see cref="AccountAdminChangeSources"/>, or null.</summary>
+    public string? ActorSource { get; private set; }
     public string Summary { get; private set; } = null!;
     public DateTimeOffset OccurredAt { get; private set; }
 
     private AccountAdminChange() : base() { }
 
     public static AccountAdminChange Record(
-        Guid accountId, string kind, Guid? actorUserId, string summary, DateTimeOffset occurredAt)
+        Guid accountId, string kind, Guid? actorUserId, string summary, DateTimeOffset occurredAt, string? actorSource = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotNullOrWhiteSpace(kind);
@@ -27,10 +30,18 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
             AccountId = accountId,
             Kind = kind,
             ActorUserId = actorUserId,
+            ActorSource = actorSource,
             Summary = text.Length > MaxSummaryLength ? text[..MaxSummaryLength] : text,
             OccurredAt = occurredAt,
         };
     }
+}
+
+/// <summary>The actors of an account change that are not people of the account.</summary>
+public static class AccountAdminChangeSources
+{
+    public const string PaymentProvider = "PaymentProvider";
+    public const string Operator = "Operator";
 }
 
 public static class AccountAdminChangeKinds

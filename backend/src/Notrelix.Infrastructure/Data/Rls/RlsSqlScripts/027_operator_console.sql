@@ -64,6 +64,8 @@ BEGIN
         SELECT * FROM (VALUES
             ('account', 'accounts', 'SELECT'),
             ('account', 'accounts', 'UPDATE (status, updated_at, updated_by, version)'),
+            ('account', 'account_admin_changes', 'INSERT'),
+            ('operators', 'operator_operations', 'SELECT, INSERT, UPDATE (result_json)'),
             ('billing', 'plans', 'SELECT, INSERT, UPDATE'),
             ('billing', 'plan_limits', 'SELECT, INSERT, UPDATE'),
             ('billing', 'plan_prices', 'SELECT, INSERT, UPDATE'),
@@ -121,6 +123,19 @@ BEGIN
         PERFORM ops.create_policy('operators', 'operator_audit', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL, 'true');
     END IF;
 END $$;
+
+DO $$
+BEGIN
+    IF ops.table_exists('operators', 'operator_operations') THEN
+        PERFORM ops.enable_rls_for_table('operators', 'operator_operations');
+        PERFORM ops.create_policy('operators', 'operator_operations', 'p_operator_select', 'SELECT', 'notrelix_operator', 'true', NULL);
+        PERFORM ops.create_policy('operators', 'operator_operations', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL, 'true');
+        PERFORM ops.create_policy('operators', 'operator_operations', 'p_operator_update', 'UPDATE', 'notrelix_operator', 'true', 'true');
+    END IF;
+END $$;
+
+-- A change the operator makes to an account's billing also shows in that account's history; the operator only adds rows.
+SELECT ops.create_policy('account', 'account_admin_changes', 'p_operator_insert', 'INSERT', 'notrelix_operator', NULL, 'true');
 
 -- Existing tables: add the operator's policies next to the tenant ones (the earlier scripts drop and recreate
 -- every policy of these tables, so this script, applied last, restores them).

@@ -49,7 +49,7 @@ Letter maps to the team spec capability. Total use cases: **95**.
 |---|---|---|---|---|---|---|---|---|
 | A | BIL-001 Plan/catalog model | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
-| C | BIL-003 Subscription transition policy | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| C | BIL-003 Subscription transition policy | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
 | D | BIL-004 Entitlement model | 3 | 0 | 0 | 2 | 0 | 1 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | F | BIL-006 Product entitlement contract | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
@@ -63,15 +63,15 @@ Letter maps to the team spec capability. Total use cases: **95**.
 | N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | BIL-015 Provider webhook verification | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | BIL-016 Provider webhook idempotency | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| Q | BIL-017 Provider state reconciliation | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| Q | BIL-017 Provider state reconciliation | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 9 | 0 | 0 | 0 | 2 | 7 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 0 | 0 | 0 | 2 | 4 | 0 |
 | T | BIL-020 Billing frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | U | BIL-021 Billing events | 2 | 0 | 1 | 0 | 0 | 1 | 0 |
 | V | BIL-022 Billing observability | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| X | BIL-024 Hardening/security | 6 | 1 | 1 | 0 | 1 | 3 | 0 |
-| | **All** | **95** | **12** | **4** | **3** | **7** | **68** | **1** |
+| X | BIL-024 Hardening/security | 6 | 1 | 0 | 0 | 1 | 4 | 0 |
+| | **All** | **95** | **11** | **3** | **3** | **7** | **70** | **1** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console), `billing-payment.real.e2e.spec.ts` (drives signed provider messages) and `feature-availability.real.e2e.spec.ts`.
 
@@ -134,7 +134,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-B04 | End a trial by converting or expiring | B | System (lifecycle worker) | Yes | Real | No | No | DONE | Conversion with a payment method is the provider's (events); no reminder before the end (S06) |
 | UC-BIL-B05 | Renew a subscription at period end | B | System | Yes | No | No | No | DONE | The worker renews Free only; a paid renewal is a provider event; no invoice (L04) |
 | UC-BIL-B06 | Expire a subscription | B | System | Yes | Real | No | No | DONE | Worker expires platform-managed paid terms; provider-owned rows and scheduled cancellations are not its |
-| UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | HARDENING | Provider events and requests go through the closed table. Owner question: may Incomplete recover to Active, or only cancel or expire? |
+| UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Yes | No | No | No | DONE | Incomplete activates only by the provider report |
 | UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | Yes | Real | No | billing-overdue-and-cancel | HARDENING | Cancellation and lower plan; live provider check left |
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Yes | No | No | billing-plan | DONE | Worked out on each read; no lineage or version |
 | UC-BIL-D02 | Grant a manual entitlement override | D | Platform operator | Yes | Real | No | No | INTEGRATING | Account scope only (workspace scope not built); no real spec; no design artboard |
@@ -186,7 +186,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-P02 | Ignore unknown provider events safely | P | System | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-P03 | Apply out-of-order events correctly | P | System | No | No | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-Q01 | Reconcile a subscription with the provider | Q | System; scoped repair by privileged operator | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
+| UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | Yes | No | No | No | HARDENING | Live provider check left |
 | UC-BIL-R01 | Move an account to another plan (platform operator) | R | Platform operator | Yes | Real | so-sanh-goi | billing-plan | DONE | Design not diffed (no operator artboard); the tenant page does not say who changed the plan |
 | UC-BIL-R02 | Upgrade to a paid plan with payment | R | Billing managers | Yes | Real | so-sanh-goi | billing-payment | DONE | Not run against Stripe test mode (no key); no board for the confirming note |
 | UC-BIL-R03 | Preview a downgrade | R | Billing managers | Yes | Real | ha-goi | No | DONE | End of plan and lower plan |
@@ -214,8 +214,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-W02 | Replace the hard-coded frontend catalog with the API | W | Frontend team | Yes | Real | No | No | DONE | The plan card and the operator console read the catalog from the API; the dead package stub is deleted |
 | UC-BIL-X01 | Keep one account's billing data from another | X | System | Yes | No | No | No | DONE | Request paths and every seeded billing table proven across accounts on the real roles |
 | UC-BIL-X02 | Never touch card data or secrets | X | System | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
-| UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Part | Mock | No | No | IMPLEMENTING | No key on the plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`, operator-only, outside the request pipeline). Owner question in the use case |
-| UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Every billing change writes an account audit entry, shown only to who holds ViewBilling. Missing: a plan change made at the provider names both tiers but not the person; operator plan changes are in the operator audit only |
+| UC-BIL-X03 | Make commercial commands idempotent and rate-limited | X | System | Yes | Real | No | No | DONE | Operator plan change keyed and limited |
+| UC-BIL-X04 | Audit every billing change | X | Auditors and billing managers | Yes | Real | No | No | HARDENING | Billing entries not listed on the web audit page |
 | UC-BIL-X05 | Coordinate Billing when an account closes | X | System (Accounts owns closure) | Yes | No | No | No | DONE | Sandbox run 2026-12-30 |
 | UC-BIL-X06 | Keep commercial evidence after product or account deletion | X | System | No | No | No | No | DEFINED | Retention period not decided (Part 4) |
 
@@ -393,7 +393,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §22 BIL-008; spec BILREQ013, BILREQ015.
 - Acceptance: Given a Canceled subscription, when a plan change is attempted, then it is rejected and the row is unchanged.
 - Evidence: BE `backend/src/Notrelix.Domain/Billing/Subscriptions/Subscription.cs`, `Rules/SubscriptionStatusTransitions.cs`, `Rules/SubscriptionRules.cs`, `BillingEventDecider` (provider events ask the same table) · FE none · Design none · Tests `backend/tests/Notrelix.Domain.Tests/Billing/Subscriptions/SubscriptionStatusTransitionTableTests.cs`, `SubscriptionTransitionMatrixTests.cs`, `SubscriptionProviderStateTests.cs`, Application `BillingEventDeciderTests`, Integration `BillingOverdueAndCancelRealRoleTests` (`AnEndSchedule_ReportedLate_...`) · Real e2e none
-- State: HARDENING — Built: the aggregate asks one closed table (`SubscriptionStatusTransitions`) for every status change, including Trialing, Unpaid and Incomplete; a theory tests all 49 pairs against a literal copy of the table, and each aggregate method is tested against it. A refused transition leaves status, version and events unchanged. Provider events reach the table through `BillingEventDecider`: a report that would bring an ended subscription back is recorded as Failed and changes nothing. Unpaid returns to Active when its payment settles (product §29). Owner question: the product names no recovery from Incomplete; the table allows Active, Canceled and Expired. Confirm or narrow it.
+- State: DONE — Built: the aggregate asks one closed table (`SubscriptionStatusTransitions`) for every status change; a theory tests all 49 pairs, and a refused transition leaves status, version and events unchanged. Provider events reach the table through `BillingEventDecider`. Decision (lead, 2026-12-30): Incomplete becomes Active only when the provider reports the first payment settled; a renewal refuses it, and the operator cannot change the plan of a subscription the provider still bills, Unpaid and Incomplete included. Otherwise it only cancels or expires.
 
 ### UC-BIL-C02 Apply a scheduled change at the period boundary
 - Capability: C. BIL-003 Subscription transition policy
@@ -1149,7 +1149,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §73 BIL-026; spec BILREQ060, BILREQ061, BILREQ126.
 - Acceptance: Given a timeout after provider success, then no second charge.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- State: HARDENING — Built: an operation that moves money or changes the subscription is never given up as unknown; it stays pending (which also blocks a second request) and is asked about at most hourly. A payment attempt with no known outcome is never sent again: the invoice is read, paid settles it, and one that stays unpaid after a few reads fails as not charged, so only the person can press Pay again. Hosted links move no money and are still given up after five attempts. Missing: not run against Stripe test mode.
 
 ## R. BIL-018 Upgrade/downgrade/cancel
 
@@ -1555,7 +1555,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §70 BIL-025; spec BILREQ100, BILREQ105; team spec section 69.
 - Acceptance: Given a repeated command with one key, then one effect.
 - Evidence: BE partial: capacity actions dedup by logical id; plan change has none · FE `billing/billing-api.ts` sends keys for mock calls · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingCapacityActionsTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: the only plan change is the operator route `PUT /operator/v1/accounts/{accountId}/billing/plan`, which calls `OperatorAccountBillingService.ChangePlanAsync` directly. No `IdempotencyBehavior` or idempotency store runs for it, and it has no `WithIdempotencyKey()`. A repeat with the same plan is already a no-op; a repeat with a stale `expectedVersion` conflicts instead of returning the first result. Should the key go on a pipeline command under an operator principal, or on a dedicated operator idempotency table (new migration)? Which limit applies per operator? The rate-limit text names `TenantAwareRateLimitBehavior`, which does not exist in the repo.
+- State: DONE — Every billing command of a tenant names an operation id or is a repeat-safe action. The operator plan change (`PUT /operator/v1/accounts/{accountId}/billing/plan`) takes `operationId`: a repeat of the same request returns the first result, the same id with another request is refused, and two concurrent runs cannot both commit (`operators.operator_operations`). Decision: it is limited to 30 calls a minute per address (`OperatorBillingByIp`).
 
 ### UC-BIL-X04 Audit every billing change
 - Capability: X. BIL-024 Hardening/security
@@ -1572,8 +1572,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
   portal, sales request and card changes; `ListAccountAuditQuery` leaves them out for a reader without ViewBilling · FE the
   account audit shows the summaries · Design none · Tests `BillingAuditReadRealRoleTests` and the Billing real-role classes ·
   Real e2e none
-- State: HARDENING — a plan change made at the provider names both tiers but no person (the provider's event names none);
-  operator plan changes are recorded in the operator audit only.
+- State: HARDENING — Every billing change writes an account audit entry. A change made at the provider is recorded with the payment provider as its actor (`actorSource` `PaymentProvider`) and names both plans; a change the operator makes (plan, termination, override) is in the account history too, as `Operator`, and in the operator audit with the person. Missing: the web account audit page lists account, security and role changes only, so billing entries are read through `Accounts.Audit.List` and not yet on a page.
 
 ### UC-BIL-X05 Coordinate Billing when an account closes
 - Capability: X. BIL-024 Hardening/security

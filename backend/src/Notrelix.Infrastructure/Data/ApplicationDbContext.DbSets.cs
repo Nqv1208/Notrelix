@@ -350,4 +350,5 @@ public partial class ApplicationDbContext
     // Platform operator console
     public DbSet<Notrelix.Domain.Operators.OperatorAccount> OperatorAccounts => Set<Notrelix.Domain.Operators.OperatorAccount>();
     public DbSet<Notrelix.Domain.Operators.OperatorAuditEntry> OperatorAudit => Set<Notrelix.Domain.Operators.OperatorAuditEntry>();
+    public DbSet<Notrelix.Domain.Operators.OperatorOperation> OperatorOperations => Set<Notrelix.Domain.Operators.OperatorOperation>();
 }

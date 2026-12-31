@@ -101,6 +101,15 @@ public class BillingOperationRunnerTests
             BillingProviderResult<ProviderHostedSession>.Success(new("https://pay.stripe.com/invoice/acct_1/test_1/pdf?s=ap"));
         public List<PayProviderInvoice> Payments { get; } = [];
         public List<string> Documents { get; } = [];
+        public List<string> Asked { get; } = [];
+        public BillingProviderResult<ProviderInvoiceState> State { get; set; } =
+            BillingProviderResult<ProviderInvoiceState>.Success(new("paid"));
+
+        public Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(string providerInvoiceId, CancellationToken ct)
+        {
+            Asked.Add(providerInvoiceId);
+            return Task.FromResult(State);
+        }
 
         public Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(PayProviderInvoice request, CancellationToken ct)
         {
@@ -320,6 +329,23 @@ public class BillingOperationRunnerTests
         public Task SucceedScheduleReleasedAsync(Guid operationId, CancellationToken ct) => inner.SucceedScheduleReleasedAsync(operationId, ct);
         public Task FailAsync(Guid operationId, string code, CancellationToken ct) => inner.FailAsync(operationId, code, ct);
         public Task RetryLaterAsync(Guid operationId, string code, CancellationToken ct) => inner.RetryLaterAsync(operationId, code, ct);
+    }
+
+    [Theory]
+    [InlineData("paid", 2, "succeed")]
+    [InlineData("open", 2, "retry")]
+    [InlineData("open", 4, "fail")]
+    [InlineData("void", 2, "fail")]
+    public async Task APaymentWithNoKnownOutcome_IsResolvedByAskingTheProvider_NeverBySendingItAgain(string status, int attempt, string settled)
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoicePayment) with { Attempt = attempt } };
+        var invoices = new FakeInvoices { State = BillingProviderResult<ProviderInvoiceState>.Success(new(status)) };
+
+        await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        invoices.Payments.Should().BeEmpty();
+        invoices.Asked.Should().Equal("in_1");
+        store.Calls[^1].Should().Be(settled);
     }
 
     [Fact]

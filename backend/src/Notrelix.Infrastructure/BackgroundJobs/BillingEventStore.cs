@@ -127,7 +127,7 @@ internal sealed class BillingEventStore(
                     // An end is applied even when it reads as out of order; the order of the row never goes back for it.
                     if (!row.IsSupersededBy(receipt.ProviderCreatedAt, receipt.ProviderEventId, rank))
                         row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
-                    var tierBefore = row.Tier;
+                    var planBefore = row.PlanId;
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     var scheduleEnd = await FollowScheduleAsync(row, receipt, facts, now, cancellationToken);
                     var billedBefore = row.BilledQuantity;
@@ -142,8 +142,8 @@ internal sealed class BillingEventStore(
                             row.AccountId,
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
-                            $"A provider update moved the subscription from the {tierBefore} plan to the {row.Tier} plan.",
-                            now));
+                            $"A provider update moved the subscription from the {await PlanNameAsync(planBefore, cancellationToken)} plan to the {await PlanNameAsync(row.PlanId, cancellationToken)} plan.",
+                            now, AccountAdminChangeSources.PaymentProvider));
                     }
                     else if (changed)
                     {
@@ -152,13 +152,14 @@ internal sealed class BillingEventStore(
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
                             SummaryOf(before, row),
-                            now));
+                            now, AccountAdminChangeSources.PaymentProvider));
                     }
 
                     if (scheduleEnd is not null)
                     {
                         context.AccountAdminChanges.Add(AccountAdminChange.Record(
-                            row.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, null, scheduleEnd, now));
+                            row.AccountId, AccountAdminChangeKinds.BillingSubscriptionChanged, null, scheduleEnd, now,
+                            AccountAdminChangeSources.PaymentProvider));
                     }
 
                     if (membersChanged)
@@ -168,7 +169,7 @@ internal sealed class BillingEventStore(
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
                             $"The number of billed members changed from {billedBefore} to {row.BilledQuantity}.",
-                            now));
+                            now, AccountAdminChangeSources.PaymentProvider));
                     }
                     break;
                 }
@@ -246,6 +247,9 @@ internal sealed class BillingEventStore(
         row.ClearScheduledPlan(scheduleGone: true, null, now);
         return "The scheduled move to a lower plan was withdrawn at the payment provider.";
     }
+
+    private Task<string> PlanNameAsync(Guid planId, CancellationToken cancellationToken) =>
+        context.Plans.AsNoTracking().Where(p => p.Id == planId).Select(p => p.Name).SingleAsync(cancellationToken);
 
     /// <summary>What a provider update did to the subscription, in the words of the account's history.</summary>
     private static string SummaryOf((SubscriptionStatus Status, bool CancelAtPeriodEnd) before, Subscription row)
@@ -350,7 +354,7 @@ internal sealed class BillingEventStore(
         if (summary is not null)
         {
             context.AccountAdminChanges.Add(AccountAdminChange.Record(
-                account, AccountAdminChangeKinds.BillingInvoiceChanged, null, summary, now));
+                account, AccountAdminChangeKinds.BillingInvoiceChanged, null, summary, now, AccountAdminChangeSources.PaymentProvider));
         }
 
         return change;

@@ -110,6 +110,17 @@ internal sealed class StripeBillingProvider(
             : BillingProviderResult<ProviderInvoicePayment>.Failure(page.ErrorCode!, page.Retryable);
     }
 
+    public Task<BillingProviderResult<ProviderInvoiceState>> GetInvoiceStateAsync(
+        string providerInvoiceId, CancellationToken cancellationToken) =>
+        IsInvoiceId(providerInvoiceId)
+            ? GetAsync(
+                $"v1/invoices/{providerInvoiceId}", "an invoice", root =>
+                    IsObject(root, "invoice") && root.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+                        ? new ProviderInvoiceState(status.GetString()!)
+                        : null,
+                cancellationToken)
+            : Task.FromResult(Refused<ProviderInvoiceState>(BillingProviderErrors.Rejected));
+
     public Task<BillingProviderResult<ProviderHostedSession>> GetInvoiceDocumentAsync(
         string providerInvoiceId, CancellationToken cancellationToken) =>
         IsInvoiceId(providerInvoiceId)
