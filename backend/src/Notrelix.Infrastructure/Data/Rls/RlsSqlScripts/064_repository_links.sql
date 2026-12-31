@@ -3,6 +3,14 @@
 -- =============================================================================
 SELECT ops.apply_scoped_business_policies('integration', 'repository_links', true);
 
+-- 020 takes the support login off every tenant table; the helper above brings it back, so it goes again here.
+DO $$
+BEGIN
+    IF ops.table_exists('integration', 'repository_links') THEN
+        DROP POLICY IF EXISTS p_support_select ON integration.repository_links;
+    END IF;
+END $$;
+
 -- A repository delivery was verified by signature. The database derives its tenant from the webhook path of a live
 -- link whose connection is usable, and enters the same bounded scope as a calendar callback (017): it can only claim
 -- the receipt and enqueue the processing message of that account and workspace.
