@@ -185,6 +185,54 @@ public sealed class OperatorInvoiceIntegrationTests : IAsyncLifetime
         _provider.Notes.Should().ContainSingle();
     }
 
+    /// <summary>The page was reloaded after a lost answer, so the second try has a new id and an old credited amount.</summary>
+    [Fact]
+    public async Task ACreditTheConsoleDoesNotKnow_IsShown_BeforeAnotherOneCanBeMade()
+    {
+        using var op = await OperatorAsync();
+        var version = (await ListedAsync(op, _paid)).GetProperty("version").GetInt64();
+        _provider.LoseAnswer = true;
+        await op.PostAsJsonAsync(Url(_paid, "credit"), new { amount = 30000m, reason = "goodwill", expectedVersion = version, operationId = Guid.NewGuid() });
+
+        var second = new { amount = 30000m, reason = "goodwill", expectedVersion = version, operationId = Guid.NewGuid() };
+        (await op.PostAsJsonAsync(Url(_paid, "credit"), second)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await op.PostAsJsonAsync(Url(_paid, "credit"), second)).StatusCode.Should().Be(HttpStatusCode.Conflict, "the same click again sends nothing either");
+
+        _provider.Notes.Should().ContainSingle();
+        var listed = await ListedAsync(op, _paid);
+        listed.GetProperty("credited").GetDecimal().Should().Be(30000m);
+
+        var deliberate = await op.PostAsJsonAsync(Url(_paid, "credit"), new
+        {
+            amount = 20000m,
+            reason = "more",
+            expectedVersion = listed.GetProperty("version").GetInt64(),
+            operationId = Guid.NewGuid(),
+        });
+        deliberate.StatusCode.Should().Be(HttpStatusCode.OK, await deliberate.Content.ReadAsStringAsync());
+        (await ListedAsync(op, _paid)).GetProperty("credited").GetDecimal().Should().Be(50000m);
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public async Task WithoutAReason_NothingIsSentToTheProvider(string? reason)
+    {
+        using var op = await OperatorAsync();
+        async Task<HttpStatusCode> AskAsync(Guid invoice, string action) => (await op.PostAsJsonAsync(Url(invoice, action), new
+        {
+            amount = 1000m,
+            reason,
+            expectedVersion = (await ListedAsync(op, invoice)).GetProperty("version").GetInt64(),
+            operationId = Guid.NewGuid(),
+        })).StatusCode;
+
+        ((int)await AskAsync(_open, "void")).Should().BeInRange(400, 499);
+        ((int)await AskAsync(_paid, "credit")).Should().BeInRange(400, 499);
+        _provider.Voids.Should().Be(0);
+        _provider.Notes.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AnOpenInvoiceIsVoided_APaidOneIsNot_AndTheHistoryNamesTheOperator()
     {

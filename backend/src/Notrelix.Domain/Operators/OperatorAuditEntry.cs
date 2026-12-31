@@ -37,11 +37,7 @@ public class OperatorAuditEntry : Entity
         Guard.NotNullOrWhiteSpace(action);
         Guard.NotNullOrWhiteSpace(targetKind);
 
-        var trimmed = reason?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-            throw new BusinessRuleException(OperatorRuleCodes.Operators_Audit_ReasonRequired, "A reason is required.");
-        if (trimmed.Length > MaxReasonLength)
-            throw new BusinessRuleException(OperatorRuleCodes.Operators_Audit_ReasonTooLong, $"The reason is at most {MaxReasonLength} characters.");
+        var trimmed = RequireReason(reason);
 
         return new OperatorAuditEntry
         {
@@ -55,5 +51,16 @@ public class OperatorAuditEntry : Entity
             AfterJson = afterJson,
             OccurredAt = occurredAt
         };
+    }
+
+    /// <summary>The reason as it is stored. An action with an effect outside the database asks for it before that effect.</summary>
+    public static string RequireReason(string? reason)
+    {
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            throw new BusinessRuleException(OperatorRuleCodes.Operators_Audit_ReasonRequired, "A reason is required.");
+        if (trimmed.Length > MaxReasonLength)
+            throw new BusinessRuleException(OperatorRuleCodes.Operators_Audit_ReasonTooLong, $"The reason is at most {MaxReasonLength} characters.");
+        return trimmed;
     }
 }
