@@ -1,5 +1,7 @@
 using Notrelix.API.Extensions;
 using Notrelix.Application.Features.Billing.InvoiceProfiles;
+using Notrelix.Application.Features.Billing.InvoiceProfiles.Commands.SaveInvoiceProfile;
+using Notrelix.Application.Features.Billing.InvoiceProfiles.Queries.GetInvoiceProfile;
 
 namespace Notrelix.API.Endpoints.Billing.Queries;
 
