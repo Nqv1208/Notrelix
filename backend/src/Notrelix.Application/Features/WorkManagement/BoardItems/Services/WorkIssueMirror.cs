@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Exceptions;
 using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Commands.CreateBoardItem;
 using Notrelix.Application.Features.WorkManagement.BoardItems.Commands.UpdateBoardItem;
