@@ -77,6 +77,8 @@ public sealed class BillingOperationRunner(
             return await ProcessInvoiceAsync(claim, cancellationToken);
         if (claim.Kind is BillingOperationKind.SubscriptionCancel or BillingOperationKind.SubscriptionResume)
             return await ProcessSubscriptionAsync(claim, cancellationToken);
+        if (claim.Kind is BillingOperationKind.PlanDowngrade or BillingOperationKind.PlanDowngradeCancel)
+            return await ProcessDowngradeAsync(claim, cancellationToken);
 
         var customerId = await store.FindCustomerAsync(claim.AccountId, cancellationToken);
         if (customerId is null)
@@ -157,11 +159,46 @@ public sealed class BillingOperationRunner(
 
         var changed = await subscriptions.SetCancelAtPeriodEndAsync(
             new SetProviderCancellation(
-                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel),
+                OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.Kind == BillingOperationKind.SubscriptionCancel,
+                claim.ProviderScheduleId),
             cancellationToken);
         if (!changed.Succeeded) return await SettleFailureAsync(claim.Id, changed.ErrorCode!, changed.Retryable, cancellationToken);
 
-        await store.SucceedAsync(claim.Id, null, cancellationToken);
+        if (claim.ProviderScheduleId is null) await store.SucceedAsync(claim.Id, null, cancellationToken);
+        else await store.SucceedScheduleReleasedAsync(claim.Id, cancellationToken);
+        return Step.Succeeded;
+    }
+
+    /// <summary>
+    /// A move to a lower plan at the period end, or its withdrawal. The plan does not change here; the subscription records only the
+    /// scheduled change the provider confirmed, and moves when the provider reports the new price.
+    /// </summary>
+    private async Task<Step> ProcessDowngradeAsync(ClaimedBillingOperation claim, CancellationToken cancellationToken)
+    {
+        if (claim.ProviderSubscriptionId is not { } providerSubscriptionId)
+        {
+            await store.FailAsync(claim.Id, NoSubscriptionCode, cancellationToken);
+            return Step.Failed;
+        }
+
+        if (claim.Kind == BillingOperationKind.PlanDowngrade)
+        {
+            var scheduled = await subscriptions.SchedulePlanChangeAsync(
+                new SchedulePlanChange(OperationKeyPrefix + claim.Id.ToString("D"), providerSubscriptionId, claim.PlanFamily!),
+                cancellationToken);
+            if (!scheduled.Succeeded) return await SettleFailureAsync(claim.Id, scheduled.ErrorCode!, scheduled.Retryable, cancellationToken);
+
+            await store.SucceedDowngradeAsync(claim.Id, scheduled.Value!, cancellationToken);
+            return Step.Succeeded;
+        }
+
+        if (claim.ProviderScheduleId is { } scheduleId)
+        {
+            var released = await subscriptions.ReleaseScheduleAsync(scheduleId, cancellationToken);
+            if (!released.Succeeded) return await SettleFailureAsync(claim.Id, released.ErrorCode!, released.Retryable, cancellationToken);
+        }
+
+        await store.SucceedScheduleReleasedAsync(claim.Id, cancellationToken);
         return Step.Succeeded;
     }
 

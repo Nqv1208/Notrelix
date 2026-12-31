@@ -597,6 +597,8 @@ export type {
 export {
   BillingSubscriptionSurface,
   type BillingCancellationDto,
+  type BillingDowngradeStateDto,
+  type BillingPlanOptionDto,
   type BillingNextChangeDto,
   type BillingSubscriptionChangeUi,
   type BillingSubscriptionDto,

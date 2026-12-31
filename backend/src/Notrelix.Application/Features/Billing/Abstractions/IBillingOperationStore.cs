@@ -38,7 +38,13 @@ public enum BillingOperationRequestOutcome
     StaleVersion,
 
     /// <summary>The account has no running subscription that the payment provider bills, so there is nothing to end or keep.</summary>
-    SubscriptionNotManaged
+    SubscriptionNotManaged,
+
+    /// <summary>The subscription ends with its period, so there is no next period to move to a lower plan.</summary>
+    SubscriptionEnding,
+
+    /// <summary>The plan named is not a lower paid plan of the one the account is on.</summary>
+    NotALowerPlan
 }
 
 /// <summary>The stored operation (or the one that answered), with its plan family when it is a checkout.</summary>

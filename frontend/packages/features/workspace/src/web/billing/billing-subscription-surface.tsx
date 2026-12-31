@@ -10,13 +10,19 @@ import {
   BOX_TEXT,
   BOX_TITLE,
   InfoNote,
+  NavAnchor,
   Tag,
 } from "./billing-parts";
 import {
   BillingEndEffects,
   type BillingEndPreviewDto,
 } from "./billing-end-effects";
-import { monthYear, type BillingFormatters } from "./billing-models";
+import {
+  moneyLabel,
+  monthYear,
+  type BillingFormatters,
+  type BillingLink,
+} from "./billing-models";
 import type { BillingOverdueDto } from "./billing-past-due-banner";
 
 /** A trial the account may start now. */
@@ -41,6 +47,25 @@ export interface BillingCancellationDto {
   readonly canCancel: boolean;
   readonly canResume: boolean;
   readonly pendingChange: "Cancel" | "Resume" | null;
+}
+
+/** A lower paid plan the account may move to, priced per member and month. */
+export interface BillingPlanOptionDto {
+  readonly planCode: string;
+  readonly planName: string;
+  readonly priceAmount: number;
+  readonly currency: string;
+}
+
+/**
+ * Moving to a lower paid plan at the period end. `options` is empty when there is none or a request would not be accepted now;
+ * `scheduled` is a move the payment provider confirmed, and `pendingChange` one it has not answered yet.
+ */
+export interface BillingDowngradeStateDto {
+  readonly options: readonly BillingPlanOptionDto[];
+  readonly scheduled: (BillingPlanOptionDto & { readonly at: string }) | null;
+  readonly canCancel: boolean;
+  readonly pendingChange: "Schedule" | "Cancel" | null;
 }
 
 /** The account's subscription as the backend reports it, in one answer. */
@@ -70,6 +95,7 @@ export interface BillingSubscriptionDto {
   readonly cancellation: BillingCancellationDto;
   /** Set while a payment is overdue. */
   readonly overdue: BillingOverdueDto | null;
+  readonly downgrade: BillingDowngradeStateDto;
   /** Who may manage billing from this workspace: whom a reader without that right asks. */
   readonly managers: readonly BillingManagerDto[];
 }
@@ -97,6 +123,11 @@ export interface BillingSubscriptionSurfaceProps {
   readonly onCancel: () => void;
   readonly onKeep: () => void;
   readonly onRetry: () => void;
+  /** The page where a move to the lower plan is checked and scheduled. */
+  readonly lowerPlanLink: (planCode: string) => BillingLink;
+  /** Takes back the scheduled move. */
+  readonly onKeepPlan: () => void;
+  readonly money: string;
 }
 
 const STATUS_TONE: Readonly<Record<string, "ok" | "warn" | "acc" | "neutral">> =
@@ -280,6 +311,13 @@ function EndOfSubscription({
           <p className={cn(BOX_TEXT, "mt-1")}>
             {formatCopy(copy.body, values)}
           </p>
+          {data.downgrade.scheduled ? (
+            <p className={cn(BOX_TEXT, "mt-1")}>
+              {formatCopy(copy.lower.dropped, {
+                plan: data.downgrade.scheduled.planName,
+              })}
+            </p>
+          ) : null}
           <BillingEndEffects
             copy={copy.effects}
             formatters={formatters}
@@ -337,6 +375,79 @@ function EndOfSubscription({
 }
 
 /**
+ * A move to a lower paid plan: the scheduled one with its way back, or the plans the account may move to. Draws nothing when
+ * there is neither.
+ */
+function LowerPlan({
+  copy,
+  money,
+  formatters,
+  data,
+  change,
+  link,
+  onKeepPlan,
+}: {
+  copy: BillingCopy["subscription"]["end"];
+  money: string;
+  formatters: BillingFormatters;
+  data: BillingSubscriptionDto;
+  change: BillingSubscriptionChangeUi;
+  link: (planCode: string) => BillingLink;
+  onKeepPlan: () => void;
+}) {
+  const { options, scheduled, canCancel, pendingChange } = data.downgrade;
+  if (!scheduled && options.length === 0 && pendingChange === null) return null;
+  const c = copy.lower;
+  const sending = change === "sending";
+  const notice =
+    change === "idle" || change === "sending" ? null : copy.notices[change];
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+      {scheduled ? (
+        <>
+          <p role="status" className={NOTE}>
+            {formatCopy(c.scheduled, {
+              plan: scheduled.planName,
+              date: formatters.date(scheduled.at, { timeZone: "UTC" }),
+              price: moneyLabel(formatters, money, scheduled.priceAmount),
+            })}
+          </p>
+          <p className={BOX_TEXT}>{c.portal}</p>
+        </>
+      ) : null}
+      {pendingChange !== null ? (
+        <p role="status" className={NOTE}>
+          {pendingChange === "Schedule" ? c.waitingSchedule : c.waitingCancel}
+        </p>
+      ) : canCancel ? (
+        <button
+          type="button"
+          disabled={sending}
+          onClick={onKeepPlan}
+          className={cn(BILLING_BTN, "self-start")}
+        >
+          {sending ? c.sending : formatCopy(c.keep, { plan: data.planName })}
+        </button>
+      ) : null}
+      {options.map((option) => (
+        <NavAnchor
+          key={option.planCode}
+          link={link(option.planCode)}
+          className={cn(BILLING_BTN, "self-start")}
+        >
+          {formatCopy(c.action, { plan: option.planName })}
+        </NavAnchor>
+      ))}
+      {notice && pendingChange === null && data.cancelAtPeriodEnd === false ? (
+        <p role="alert" className={NOTE}>
+          {notice}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * The account's subscription: the plan, its status, the current period, the next change the subscription makes by itself,
  * a cancellation at the period end, and a trial the account may start. Everything shown comes from one backend answer; a Free account with no stored
  * subscription shows the plan and no period.
@@ -354,6 +465,9 @@ export function BillingSubscriptionSurface({
   onCancel,
   onKeep,
   onRetry,
+  lowerPlanLink,
+  onKeepPlan,
+  money,
 }: BillingSubscriptionSurfaceProps) {
   if (state.status === "loading") {
     return (
@@ -417,6 +531,15 @@ export function BillingSubscriptionSurface({
             </>
           ) : null}
         </dl>
+        <LowerPlan
+          copy={copy.end}
+          money={money}
+          formatters={formatters}
+          data={data}
+          change={change}
+          link={lowerPlanLink}
+          onKeepPlan={onKeepPlan}
+        />
         <EndOfSubscription
           copy={copy.end}
           formatters={formatters}

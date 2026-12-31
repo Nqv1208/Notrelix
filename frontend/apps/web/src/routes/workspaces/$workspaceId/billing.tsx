@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   BillingCompareSurface,
-  BillingDowngradeSurface,
   BillingOverviewSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
@@ -81,13 +80,6 @@ function BillingPlansPage() {
     enabled: view === "compare",
     retry: false,
   });
-  const downgrade = useQuery({
-    queryKey: billingKeys.downgrade(workspaceId),
-    queryFn: () => api.downgradePreview(workspaceId),
-    enabled: view === "downgrade",
-    retry: false,
-  });
-
   const unavailable = useCallback(
     () => toast.message(copy.page.unavailable),
     [copy.page.unavailable],
@@ -104,28 +96,6 @@ function BillingPlansPage() {
     else if (paymentState !== "idle" && paymentState !== "sending")
       toast.error(copy.page.payFailed);
   }, [paymentState, copy.invoices.detail.sent, copy.page.payFailed]);
-  const confirmDowngrade = useMutation({
-    mutationFn: () => api.confirmDowngrade(workspaceId),
-    onSuccess: async () => {
-      await refreshAll();
-      toast.success(
-        copy.page.downgradeSaved
-          .replace("{{plan}}", copy.plan.names.pro)
-          .replace("{{day}}", "01/01/2027"),
-      );
-      links.overview.onNavigate();
-    },
-    onError: () => toast.error(copy.page.actionFailed),
-  });
-  const cancelDowngrade = useMutation({
-    mutationFn: () => api.cancelDowngrade(workspaceId),
-    onSuccess: async () => {
-      await refreshAll();
-      toast.success(copy.page.downgradeCancelled);
-      links.overview.onNavigate();
-    },
-    onError: () => toast.error(copy.page.actionFailed),
-  });
   const overviewState = stateOf(overview);
   const accountName = overview.data?.account.name ?? "";
 
@@ -144,19 +114,6 @@ function BillingPlansPage() {
     );
   } else if (view === "invoices") {
     body = <BillingInvoicesPage accountName={accountName || undefined} />;
-  } else if (view === "downgrade") {
-    body = (
-      <BillingDowngradeSurface
-        copy={copy}
-        formatters={formatters}
-        links={links}
-        state={stateOf(downgrade)}
-        saving={confirmDowngrade.isPending || cancelDowngrade.isPending}
-        onConfirm={() => confirmDowngrade.mutate()}
-        onCancelRequest={() => cancelDowngrade.mutate()}
-        onRetry={() => void downgrade.refetch()}
-      />
-    );
   } else {
     body = (
       <BillingOverviewSurface

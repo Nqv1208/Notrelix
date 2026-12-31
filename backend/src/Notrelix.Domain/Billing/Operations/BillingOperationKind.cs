@@ -19,5 +19,11 @@ public enum BillingOperationKind
     SubscriptionCancel,
 
     /// <summary>Ask the provider to take back a scheduled end, so the subscription renews.</summary>
-    SubscriptionResume
+    SubscriptionResume,
+
+    /// <summary>Ask the provider to move the subscription to a lower paid plan when its period ends.</summary>
+    PlanDowngrade,
+
+    /// <summary>Ask the provider to take back that scheduled move.</summary>
+    PlanDowngradeCancel
 }

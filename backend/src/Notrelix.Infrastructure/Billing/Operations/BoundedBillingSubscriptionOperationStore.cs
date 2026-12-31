@@ -15,21 +15,40 @@ internal sealed class BoundedBillingSubscriptionOperationStore(
 {
     private sealed record StoredRow(string Outcome, Guid? OperationId, string? Status);
 
-    public async Task<RecordedSubscriptionOperation> RecordAsync(
+    public Task<RecordedSubscriptionOperation> RecordAsync(
         Guid accountId, Guid workspaceId, Guid userId, Guid operationId, BillingOperationKind kind, long expectedVersion,
         DateTimeOffset at, CancellationToken cancellationToken)
     {
         var kindName = kind.ToString();
+        return StoreAsync(
+            $"""
+            SELECT outcome, operation_id, status
+              FROM ops.request_billing_subscription_operation({accountId}, {workspaceId}, {userId}, {operationId}, {kindName}, {expectedVersion}, {at})
+            """,
+            kind, operationId, cancellationToken);
+    }
 
+    public Task<RecordedSubscriptionOperation> RecordPlanChangeAsync(
+        Guid accountId, Guid workspaceId, Guid userId, Guid operationId, BillingOperationKind kind, string? planCode,
+        long expectedVersion, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var kindName = kind.ToString();
+        var plan = planCode ?? string.Empty;
+        return StoreAsync(
+            $"""
+            SELECT outcome, operation_id, status
+              FROM ops.request_billing_plan_change_operation({accountId}, {workspaceId}, {userId}, {operationId}, {kindName}, {plan}, {expectedVersion}, {at})
+            """,
+            kind, operationId, cancellationToken);
+    }
+
+    private async Task<RecordedSubscriptionOperation> StoreAsync(
+        FormattableString call, BillingOperationKind kind, Guid operationId, CancellationToken cancellationToken)
+    {
         async Task<StoredRow> CallAsync(CancellationToken ct)
         {
             await rls.ApplyAsync(ct);
-            return await context.Database
-                .SqlQuery<StoredRow>($"""
-                    SELECT outcome, operation_id, status
-                      FROM ops.request_billing_subscription_operation({accountId}, {workspaceId}, {userId}, {operationId}, {kindName}, {expectedVersion}, {at})
-                    """)
-                .SingleAsync(ct);
+            return await context.Database.SqlQuery<StoredRow>(call).SingleAsync(ct);
         }
 
         StoredRow row;

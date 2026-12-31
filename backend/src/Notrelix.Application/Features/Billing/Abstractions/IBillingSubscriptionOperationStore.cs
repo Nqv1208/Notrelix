@@ -16,4 +16,12 @@ public interface IBillingSubscriptionOperationStore
     Task<RecordedSubscriptionOperation> RecordAsync(
         Guid accountId, Guid workspaceId, Guid userId, Guid operationId, BillingOperationKind kind, long expectedVersion,
         DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A move to a lower plan (<paramref name="planCode"/>) or its withdrawal, through
+    /// <c>ops.request_billing_plan_change_operation</c> (migration 062).
+    /// </summary>
+    Task<RecordedSubscriptionOperation> RecordPlanChangeAsync(
+        Guid accountId, Guid workspaceId, Guid userId, Guid operationId, BillingOperationKind kind, string? planCode,
+        long expectedVersion, DateTimeOffset at, CancellationToken cancellationToken);
 }

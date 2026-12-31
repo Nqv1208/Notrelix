@@ -2813,10 +2813,27 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("plan_id");
 
+                    b.Property<string>("ProviderScheduleId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_schedule_id");
+
                     b.Property<string>("ProviderSubscriptionId")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("provider_subscription_id");
+
+                    b.Property<DateTimeOffset?>("ScheduledPlanAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_plan_at");
+
+                    b.Property<Guid?>("ScheduledPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scheduled_plan_id");
+
+                    b.Property<DateTimeOffset?>("ScheduledPlanSetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_plan_set_at");
 
                     b.Property<string>("Status")
                         .IsRequired()

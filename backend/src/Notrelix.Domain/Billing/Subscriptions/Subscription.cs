@@ -20,6 +20,17 @@ public class Subscription : AggregateRoot, IAccountScoped
     public DateTimeOffset? CancellationChangedAt { get; private set; }
 
     /// <summary>
+    /// The lower plan the payment provider confirmed it moves to when the period ends, and that moment. Null when no change is
+    /// scheduled. <see cref="ScheduledPlanSetAt"/> is when it was confirmed: an older provider report cannot withdraw it.
+    /// </summary>
+    public Guid? ScheduledPlanId { get; private set; }
+    public DateTimeOffset? ScheduledPlanAt { get; private set; }
+    public DateTimeOffset? ScheduledPlanSetAt { get; private set; }
+
+    /// <summary>The provider's schedule that holds a plan change. It outlives the change until it is released at the provider.</summary>
+    public string? ProviderScheduleId { get; private set; }
+
+    /// <summary>
     /// When the subscription first entered PastDue in its current run of PastDue. Set once on entry, kept by later PastDue
     /// events, cleared when the subscription returns to Active. The grace is counted from this instant, so events cannot extend it.
     /// </summary>
@@ -145,6 +156,42 @@ public class Subscription : AggregateRoot, IAccountScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionChangedDomainEvent(AccountId, WorkspaceId, Id, oldPlanId, newPlanId, at));
+        return true;
+    }
+
+    /// <summary>Records a plan change the provider confirmed for <paramref name="effectiveAt"/>. Another one replaces it.</summary>
+    public void RecordScheduledPlan(Guid planId, DateTimeOffset effectiveAt, string providerScheduleId, Guid updatedBy, DateTimeOffset at)
+    {
+        Guard.NotEmpty(planId);
+        Guard.NotNullOrWhiteSpace(providerScheduleId);
+        Guard.NotEmpty(updatedBy);
+        if (Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired)
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_CannotChangePlanOfInactive, "Cannot change plan of an inactive subscription.");
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        ScheduledPlanId = planId;
+        ScheduledPlanAt = effectiveAt;
+        ScheduledPlanSetAt = at;
+        ProviderScheduleId = providerScheduleId;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// Forgets the scheduled change: it took effect, was withdrawn, or the subscription ended. The provider's schedule is kept
+    /// unless <paramref name="scheduleGone"/>, so it can still be released. Returns false when nothing changed.
+    /// </summary>
+    public bool ClearScheduledPlan(bool scheduleGone, Guid? updatedBy, DateTimeOffset at)
+    {
+        if (ScheduledPlanId is null && (!scheduleGone || ProviderScheduleId is null)) return false;
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        ScheduledPlanId = null;
+        ScheduledPlanAt = null;
+        ScheduledPlanSetAt = null;
+        if (scheduleGone) ProviderScheduleId = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
         return true;
     }
 

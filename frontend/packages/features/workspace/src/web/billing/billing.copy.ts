@@ -18,8 +18,6 @@ export const en = {
       "This step is not connected to the payment gateway in this build.",
     contactSent: "We got your request. Sales will contact you.",
     payFailed: "The payment did not go through. Try again.",
-    downgradeSaved: "The downgrade to {{plan}} is set for {{day}}.",
-    downgradeCancelled: "The downgrade is cancelled. You keep Business.",
     actionFailed: "That did not work. Nothing changed.",
   },
   plan: {
@@ -193,7 +191,6 @@ export const en = {
     actions: "Actions",
     cannotChoose: "Cannot choose",
     cannotChooseWhy: "Up to 10 people; the account is using {{used}} seats",
-    seeDowngrade: "See what changes on downgrade",
     renews: "Renews {{day}}",
     contactSales: "Contact sales",
     note: "A downgrade takes effect at the end of the period ({{day}}) and deletes no board, document or file. Upgrading to Enterprise is by separate contract.",
@@ -266,51 +263,6 @@ export const en = {
       pdfFailed: "The PDF could not be prepared.",
       missing: "That invoice does not exist.",
     },
-  },
-  downgrade: {
-    title: "Downgrade from Business to Pro",
-    lede: "Takes effect at the end of the period, <b>{{day}}</b>. Until then everything stays as in Business. From {{from}} the price is {{price}} / person / month. Applies to both workspaces: {{names}}.",
-    back: "Compare plans",
-    changesTitle: "Changes from {{day}}",
-    usageAsOf: "By usage at {{time}} today",
-    runs: {
-      label: "Automation runs",
-      change: "{{from}} → {{to}} runs / month",
-      body: "The monthly limit drops to {{to}} runs for the whole account.",
-      used: "This month {{used}} runs used.",
-    },
-    reports: {
-      label: "Advanced reports",
-      change: "Yes → Not included",
-      body: "{{count}} reports become view-only: {{names}}.",
-      detail:
-        "They still open; the layout cannot be edited and no widget added.",
-    },
-    webhooks: {
-      label: "Outgoing webhooks",
-      change: "Yes → Not included",
-      body: "Webhook “{{names}}” is paused.",
-      detail: "Its configuration is kept.",
-    },
-    storage: {
-      label: "Storage",
-      change: "{{from}} → {{to}}",
-      body: "{{used}} used, {{over}} over: no new files can be uploaded until under {{to}}.",
-      detail: "Existing files still open and download as usual.",
-    },
-    keepTitle: "Stays the same",
-    keep: {
-      data: "No board, document or file is deleted",
-      access: "Members, spaces and access rights",
-      seats: "{{count}} seats owned, until the end of the period",
-      back: "Upgrade to Business again and reports become editable and webhooks run again",
-    },
-    cancelInfo:
-      "You can cancel the downgrade request until the end of {{day}}. While it waits, the plan shows “Downgrade to Pro from {{from}}”.",
-    keepBusiness: "Keep Business",
-    confirm: "Confirm downgrade",
-    confirming: "Saving",
-    cancelRequest: "Cancel downgrade",
   },
   invite: {
     title: "Invite to {{workspace}}",
@@ -430,6 +382,28 @@ export const en = {
       askOwner: "Only billing managers can cancel or keep the plan.",
       arranged:
         "Notrelix set this plan up for your account. Contact Notrelix to end it.",
+      lower: {
+        action: "Move to {{plan}}",
+        title: "Move to {{plan}} on {{date}}",
+        body: "{{current}} keeps working until {{date}}. From then the account is on {{plan}}, at {{price}} per member and month, with its limits. Nothing is deleted and nothing is charged before then.",
+        confirm: "Schedule the move",
+        back: "Back to Plans and billing",
+        sending: "Sending the request",
+        scheduled:
+          "Moves to {{plan}} on {{date}}, at {{price}} per member and month. Until then nothing changes.",
+        keep: "Keep {{plan}}",
+        waitingSchedule:
+          "Waiting for the payment provider to confirm the move. This page updates by itself.",
+        waitingCancel:
+          "Waiting for the payment provider to confirm that the plan stays. This page updates by itself.",
+        dropped: "The scheduled move to {{plan}} is dropped too.",
+        portal:
+          "To change to another plan right away, keep the current plan first.",
+        unavailable: "A move to this plan cannot be scheduled now.",
+        checking: "Checking what will not fit after the move",
+        checkFailed:
+          "Could not check what will not fit after the move. You can still schedule it.",
+      },
       effects: {
         loading: "Checking what will not fit after the plan ends",
         error:
@@ -566,8 +540,6 @@ export const vi: BillingCopy = {
     unavailable: "Bước này chưa kết nối cổng thanh toán ở bản này.",
     contactSent: "Đã nhận yêu cầu. Bộ phận tư vấn sẽ liên hệ.",
     payFailed: "Thanh toán chưa thành công. Hãy thử lại.",
-    downgradeSaved: "Đã đặt hạ xuống {{plan}} từ {{day}}.",
-    downgradeCancelled: "Đã huỷ yêu cầu hạ gói. Bạn giữ gói Business.",
     actionFailed: "Chưa làm được. Chưa có gì thay đổi.",
   },
   plan: {
@@ -742,7 +714,6 @@ export const vi: BillingCopy = {
     actions: "Thao tác",
     cannotChoose: "Không chọn được",
     cannotChooseWhy: "Gói tối đa 10 người; tài khoản đang dùng {{used}} chỗ",
-    seeDowngrade: "Xem thay đổi khi hạ gói",
     renews: "Tự gia hạn {{day}}",
     contactSales: "Liên hệ tư vấn",
     note: "Hạ gói có hiệu lực vào cuối kỳ ({{day}}) và không xoá board, tài liệu hay tệp. Nâng lên Enterprise theo hợp đồng riêng.",
@@ -815,50 +786,6 @@ export const vi: BillingCopy = {
       pdfFailed: "Chưa chuẩn bị được tệp PDF.",
       missing: "Không có hoá đơn này.",
     },
-  },
-  downgrade: {
-    title: "Hạ từ Business xuống Pro",
-    lede: "Có hiệu lực vào cuối kỳ, <b>{{day}}</b>. Đến lúc đó mọi thứ giữ như gói Business. Từ {{from}} giá là {{price}} / người / tháng. Áp dụng cho cả {{count}} workspace: {{names}}.",
-    back: "So sánh các gói",
-    changesTitle: "Thay đổi từ {{day}}",
-    usageAsOf: "Theo mức dùng lúc {{time}} hôm nay",
-    runs: {
-      label: "Lượt chạy tự động",
-      change: "{{from}} → {{to}} lượt / tháng",
-      body: "Hạn mức mỗi tháng giảm còn {{to}} lượt cho cả tài khoản.",
-      used: "Tháng này đang dùng {{used}} lượt.",
-    },
-    reports: {
-      label: "Báo cáo nâng cao",
-      change: "Có → Không có",
-      body: "{{count}} báo cáo chuyển thành chỉ xem: {{names}}.",
-      detail: "Vẫn mở xem được; không sửa bố cục hay thêm widget.",
-    },
-    webhooks: {
-      label: "Webhook gửi đi",
-      change: "Có → Không có",
-      body: "Webhook “{{names}}” tạm dừng.",
-      detail: "Cấu hình được giữ nguyên.",
-    },
-    storage: {
-      label: "Lưu trữ",
-      change: "{{from}} → {{to}}",
-      body: "Đang dùng {{used}}, quá {{over}}: không tải tệp mới lên được cho tới khi dưới {{to}}.",
-      detail: "Tệp đã có vẫn mở và tải về như thường.",
-    },
-    keepTitle: "Giữ nguyên",
-    keep: {
-      data: "Không board, tài liệu hay tệp nào bị xoá",
-      access: "Thành viên, không gian và quyền truy cập",
-      seats: "{{count}} chỗ đã mua, tới hết kỳ",
-      back: "Nâng lại Business thì báo cáo sửa được và webhook chạy lại",
-    },
-    cancelInfo:
-      "Bạn huỷ yêu cầu hạ gói được tới hết {{day}}. Trong lúc chờ, gói hiển thị “Hạ xuống Pro từ {{from}}”.",
-    keepBusiness: "Giữ Business",
-    confirm: "Xác nhận hạ gói",
-    confirming: "Đang lưu",
-    cancelRequest: "Huỷ yêu cầu hạ gói",
   },
   invite: {
     title: "Mời vào {{workspace}}",
@@ -977,6 +904,27 @@ export const vi: BillingCopy = {
       askOwner: "Chỉ người quản lý thanh toán mới huỷ hoặc giữ gói được.",
       arranged:
         "Notrelix thiết lập gói này cho tài khoản của bạn. Hãy liên hệ Notrelix để kết thúc gói.",
+      lower: {
+        action: "Chuyển xuống {{plan}}",
+        title: "Chuyển xuống {{plan}} từ {{date}}",
+        body: "{{current}} vẫn dùng đến {{date}}. Từ đó tài khoản ở gói {{plan}}, giá {{price}} mỗi thành viên mỗi tháng, theo giới hạn của gói đó. Không xoá gì và không thu thêm trước ngày đó.",
+        confirm: "Đặt lịch chuyển",
+        back: "Về Gói và thanh toán",
+        sending: "Đang gửi yêu cầu",
+        scheduled:
+          "Chuyển xuống {{plan}} ngày {{date}}, giá {{price}} mỗi thành viên mỗi tháng. Đến lúc đó chưa có gì thay đổi.",
+        keep: "Giữ gói {{plan}}",
+        waitingSchedule:
+          "Đang chờ cổng thanh toán xác nhận việc chuyển gói. Trang tự cập nhật.",
+        waitingCancel:
+          "Đang chờ cổng thanh toán xác nhận giữ nguyên gói. Trang tự cập nhật.",
+        dropped: "Lịch chuyển xuống {{plan}} cũng bị huỷ.",
+        portal: "Muốn đổi sang gói khác ngay, hãy giữ gói hiện tại trước.",
+        unavailable: "Hiện không đặt lịch chuyển xuống gói này được.",
+        checking: "Đang kiểm tra phần sẽ vượt giới hạn sau khi chuyển",
+        checkFailed:
+          "Không kiểm tra được phần sẽ vượt giới hạn sau khi chuyển. Bạn vẫn đặt lịch được.",
+      },
       effects: {
         loading: "Đang kiểm tra phần vượt hạn mức sau khi gói kết thúc",
         error:

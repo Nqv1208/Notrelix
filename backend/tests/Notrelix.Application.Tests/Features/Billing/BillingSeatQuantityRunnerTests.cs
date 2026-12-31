@@ -16,9 +16,9 @@ public class BillingSeatQuantityRunnerTests
         store.Setup(s => s.ListMismatchedAsync(100, It.IsAny<CancellationToken>()))
             .ReturnsAsync([new(Guid.NewGuid(), "sub_1", 4), new(Guid.NewGuid(), "sub_2", 1), new(Guid.NewGuid(), "sub_3", 9)]);
         var provider = new Mock<IBillingSubscriptionProvider>();
-        provider.Setup(p => p.SetQuantityAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string _, int quantity, CancellationToken _) => BillingProviderResult<ProviderSubscriptionQuantity>.Success(new(quantity)));
-        provider.Setup(p => p.SetQuantityAsync("sub_1", 4, It.IsAny<CancellationToken>()))
+        provider.Setup(p => p.SetQuantityAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>(), It.IsAny<string?>()))
+            .ReturnsAsync((string _, int quantity, CancellationToken _, string? _) => BillingProviderResult<ProviderSubscriptionQuantity>.Success(new(quantity)));
+        provider.Setup(p => p.SetQuantityAsync("sub_1", 4, It.IsAny<CancellationToken>(), It.IsAny<string?>()))
             .ReturnsAsync(BillingProviderResult<ProviderSubscriptionQuantity>.Failure(code, retryable));
 
         var result = await new BillingSeatQuantityRunner(store.Object, provider.Object, NullLogger<BillingSeatQuantityRunner>.Instance)

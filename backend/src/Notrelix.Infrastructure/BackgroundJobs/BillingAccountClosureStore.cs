@@ -20,7 +20,7 @@ internal sealed class BillingAccountClosureStore(
         await rls.ApplyAsync(cancellationToken);
         var rows = await context.Database
             .SqlQuery<RenewingClosedSubscription>($"""
-                SELECT s.id AS subscription_id, s.provider_subscription_id
+                SELECT s.id AS subscription_id, s.provider_subscription_id, s.provider_schedule_id
                   FROM billing.subscriptions s
                   JOIN account.accounts a ON a.id = s.account_id
                  WHERE a.status = 'Closed' AND s.provider_subscription_id IS NOT NULL AND NOT s.cancel_at_period_end

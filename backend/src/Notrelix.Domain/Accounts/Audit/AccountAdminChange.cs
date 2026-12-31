@@ -66,6 +66,8 @@ public static class AccountAdminChangeKinds
     public const string BillingInvoiceDocumentRequested = "BillingInvoiceDocumentRequested";
     public const string BillingCancellationRequested = "BillingCancellationRequested";
     public const string BillingResumeRequested = "BillingResumeRequested";
+    public const string BillingDowngradeRequested = "BillingDowngradeRequested";
+    public const string BillingDowngradeCancelRequested = "BillingDowngradeCancelRequested";
     public const string BillingPaymentMethodChanged = "BillingPaymentMethodChanged";
     public const string BillingCheckoutRequested = "BillingCheckoutRequested";
     public const string BillingPortalRequested = "BillingPortalRequested";
@@ -75,7 +77,7 @@ public static class AccountAdminChangeKinds
     public static readonly IReadOnlyList<string> Billing =
     [
         BillingCustomerCreated, BillingSubscriptionChanged, BillingInvoiceChanged, BillingInvoicePaymentRequested,
-        BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested,
+        BillingInvoiceDocumentRequested, BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
     ];
 
@@ -85,7 +87,7 @@ public static class AccountAdminChangeKinds
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
         MemberRoleChanged, OwnershipTransferred, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
         BillingInvoiceChanged, BillingInvoicePaymentRequested, BillingInvoiceDocumentRequested,
-        BillingCancellationRequested, BillingResumeRequested,
+        BillingCancellationRequested, BillingResumeRequested, BillingDowngradeRequested, BillingDowngradeCancelRequested,
         BillingPaymentMethodChanged, BillingCheckoutRequested, BillingPortalRequested, BillingSalesRequested,
     ];
 

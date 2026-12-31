@@ -200,6 +200,12 @@ const standing = (
       }
       subscription={
         <BillingSubscriptionSurface
+          lowerPlanLink={(code) => ({
+            href: `?plan=${code}`,
+            onNavigate: () => {},
+          })}
+          onKeepPlan={() => {}}
+          money="{{amount}} VND"
           copy={BILLING_FIXTURE_COPY.subscription}
           formatters={BILLING_FIXTURE_FORMATTERS}
           state={{ status: "ready", data: subscription }}

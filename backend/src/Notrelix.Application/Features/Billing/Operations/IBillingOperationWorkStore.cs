@@ -1,4 +1,6 @@
+using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Domain.Billing.Operations;
+
 
 namespace Notrelix.Application.Features.Billing.Operations;
 
@@ -8,7 +10,7 @@ namespace Notrelix.Application.Features.Billing.Operations;
 /// </summary>
 public sealed record ClaimedBillingOperation(
     Guid Id, Guid AccountId, Guid WorkspaceId, BillingOperationKind Kind, string? PlanFamily, int Attempt, string? ProviderInvoiceId = null,
-    string? ProviderSubscriptionId = null, int MemberSeats = 1);
+    string? ProviderSubscriptionId = null, int MemberSeats = 1, string? ProviderScheduleId = null);
 
 /// <summary>
 /// The worker side of billing operations. Each call is its own short unit of work: no call holds a database transaction across the
@@ -30,6 +32,15 @@ public interface IBillingOperationWorkStore
 
     /// <summary>Settles the operation. The link is null only for a payment attempt or a subscription change the provider took with nothing left to open.</summary>
     Task SucceedAsync(Guid operationId, string? url, CancellationToken cancellationToken);
+
+    /// <summary>Settles a plan downgrade and records on the subscription the change the provider confirmed, in one transaction.</summary>
+    Task SucceedDowngradeAsync(Guid operationId, ProviderScheduledChange change, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Settles a request after which the provider holds no plan change any more (the downgrade was cancelled, or the subscription
+    /// was set to end) and forgets the scheduled change in the same transaction.
+    /// </summary>
+    Task SucceedScheduleReleasedAsync(Guid operationId, CancellationToken cancellationToken);
 
     Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken);
 

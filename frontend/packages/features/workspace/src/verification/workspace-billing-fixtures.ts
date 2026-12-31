@@ -1,6 +1,5 @@
 import { createFormatters } from "@notrelix/i18n";
 import type {
-  BillingDowngradeDto,
   BillingInvoiceDetailDto,
   BillingInvoiceRowDto,
   BillingInvoiceSummaryDto,
@@ -29,7 +28,7 @@ export const BILLING_FIXTURE_LINKS: BillingLinks = {
   compare: link,
   invoices: link,
   invoice: () => link,
-  downgrade: link,
+  downgrade: () => link,
   integrations: null,
 };
 
@@ -338,28 +337,6 @@ export const OPEN_INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
   canPay: true,
 };
 
-export const DOWNGRADE_FIXTURE: BillingDowngradeDto = {
-  from: "business",
-  to: "pro",
-  effectiveAt: "2027-01-01",
-  periodEnd: "2026-12-31",
-  newUnitPrice: 89_000,
-  asOf: "2026-10-12T03:37:00.000Z",
-  workspaces: ["Minh An Group", "Minh An Đà Nẵng"],
-  pending: false,
-  runs: { from: 25_000, to: 5000, used: 4210 },
-  reports: {
-    names: [
-      "Tổng quan triển khai ERP Q4",
-      "Đóng sổ tháng 10",
-      "Báo cáo tuần Ban giám đốc",
-    ],
-  },
-  webhooks: { names: ["Trạng thái việc sang ERP cũ"] },
-  storage: { fromGb: 1000, toGb: 250, usedGb: 312, overGb: 62 },
-  kept: { seatsOwned: 110 },
-};
-
 export const SEATS_FIXTURE: BillingSeatSummaryDto = {
   used: 104,
   total: 110,
@@ -413,5 +390,11 @@ export const BILLING_FIXTURE_SUBSCRIPTION: BillingSubscriptionDto = {
     pendingChange: null,
   },
   overdue: null,
+  downgrade: {
+    options: [],
+    scheduled: null,
+    canCancel: false,
+    pendingChange: null,
+  },
   managers: [],
 };

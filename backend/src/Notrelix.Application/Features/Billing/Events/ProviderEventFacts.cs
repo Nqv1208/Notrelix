@@ -16,7 +16,8 @@ public sealed record ProviderEventFacts(
     string? PriceId = null,
     string? DefaultMethodId = null,
     ProviderInvoiceFacts? Invoice = null,
-    int? Quantity = null)
+    int? Quantity = null,
+    string? ScheduleId = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -57,7 +58,8 @@ public sealed record ProviderEventFacts(
             objectType == "subscription" ? ReadPriceId(obj) : null,
             objectType == "subscription" ? StringAt(obj, "default_payment_method") : null,
             objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null,
-            objectType == "subscription" ? ReadQuantity(obj) : null);
+            objectType == "subscription" ? ReadQuantity(obj) : null,
+            objectType == "subscription" ? StringAt(obj, "schedule") : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>

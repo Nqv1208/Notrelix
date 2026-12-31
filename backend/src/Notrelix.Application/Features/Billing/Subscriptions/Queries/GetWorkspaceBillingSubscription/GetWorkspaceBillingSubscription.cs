@@ -42,7 +42,8 @@ public sealed record BillingSubscriptionOverviewDto(
     long Version,
     BillingCancellationDto Cancellation,
     BillingOverdueDto? Overdue,
-    IReadOnlyList<BillingManagerDto> Managers);
+    IReadOnlyList<BillingManagerDto> Managers,
+    BillingDowngradeDto Downgrade);
 
 /// <summary>Reads the account's subscription. Only who holds ViewBilling reads it (the Owner; a custom role may add the right).</summary>
 public record GetWorkspaceBillingSubscriptionQuery(Guid WorkspaceId)
@@ -125,6 +126,7 @@ public class GetWorkspaceBillingSubscriptionQueryHandler(
             current?.Version ?? 0,
             await standing.CancellationAsync(current, request.WorkspaceId, cancellationToken),
             await standing.OverdueAsync(current, request.WorkspaceId, cancellationToken),
-            await billingManagers.NamedAsync(actors, accountId, request.WorkspaceId, cancellationToken)));
+            await billingManagers.NamedAsync(actors, accountId, request.WorkspaceId, cancellationToken),
+            await standing.DowngradeAsync(current, request.WorkspaceId, cancellationToken)));
     }
 }
