@@ -198,6 +198,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Identity.Security.Services.SecurityNoticeService>();
         services.AddScoped<Notrelix.Application.Features.Identity.Public.ApiTokens.IIdentityApiTokens,
             Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider>();
+        services.AddScoped<Notrelix.Application.Features.Accounts.Scim.Services.ScimScope>();
         services.AddScoped<Notrelix.Application.Features.Identity.Public.Access.IIdentityUserAccess,
             Notrelix.Application.Features.Identity.Users.Services.IdentityUserAccessProvider>();
         services.AddScoped<IAccountMembershipFacts, AccountMembershipFactsProvider>();

@@ -10,6 +10,13 @@ import {
   type SsoSettings,
 } from "../sso";
 import {
+  parseScimSettings,
+  parseScimToken,
+  type ScimSettings,
+  type ScimToken,
+  type ScimWorkspaceRole,
+} from "../scim";
+import {
   parseAccountInfo,
   parseInvitation,
   parseInviteResult,
@@ -191,6 +198,9 @@ export interface AccountEndpoints {
     ssoDomain: (domainId: string) => string;
     ssoDomainVerify: (domainId: string) => string;
     ssoRequire: string;
+    scim: string;
+    scimToken: string;
+    scimWorkspaces: string;
     ssoDomainAutoJoin: (domainId: string) => string;
     rename: string;
     legalName: string;
@@ -242,6 +252,12 @@ const SECURITY_CHANGES: readonly AccountAdminChangeKind[] = [
   "SsoDomainAdded",
   "SsoDomainVerified",
   "SsoDomainRemoved",
+  "DirectoryTokenIssued",
+  "DirectoryTokenRevoked",
+  "DirectorySettingsChanged",
+  "DirectoryMemberProvisioned",
+  "DirectoryMemberDeprovisioned",
+  "DirectoryWorkspaceProvisioned",
 ];
 const ACCOUNT_CHANGES: readonly AccountAdminChangeKind[] = [
   "AccountRenamed",
@@ -1397,6 +1413,45 @@ export function createAccountService(
           ...PAGE_QUIET,
           headers: await accountHeader(),
         }),
+      );
+    },
+
+    /** The Account's directory provisioning setup; the token is never in it. */
+    async getScim(): Promise<ScimSettings> {
+      return parseScimSettings(
+        await api.get<unknown>(endpoints.accounts.scim, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    /** Turns provisioning on or rotates the token. The answer is the only place the token ever appears. */
+    async issueScimToken(): Promise<ScimToken> {
+      return parseScimToken(
+        await api.post<unknown>(
+          endpoints.accounts.scimToken,
+          {},
+          { ...PAGE_QUIET, headers: await accountHeader() },
+        ),
+      );
+    },
+
+    async revokeScimToken(): Promise<void> {
+      await api.delete<void>(endpoints.accounts.scimToken, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
+    },
+
+    async setScimWorkspaces(
+      workspaceIds: readonly string[],
+      role: ScimWorkspaceRole,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.scimWorkspaces,
+        { workspaceIds, role },
+        { ...PAGE_QUIET, headers: await accountHeader() },
       );
     },
 

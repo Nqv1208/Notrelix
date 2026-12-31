@@ -6,7 +6,7 @@ import type { CollabConfig } from "./config";
 import type { DotnetApi } from "./dotnet";
 import { ConnectionGuard, LIMITS, MSG_NOOP, messageTypeOffset } from "./limits";
 import { loadPage, Semaphore } from "./loader";
-import { uniqueBlockIds, wireBlocksOf } from "./schema";
+import { renameBlockIds, wireBlocksOf } from "./schema";
 import type { Logger } from "./log";
 import type { Metrics } from "./metrics";
 import { PageSync } from "./page-sync";
@@ -137,15 +137,21 @@ export function createCollabServer(deps: CollabServerDeps) {
             [...document.connections.keys()]
               .filter((c) => !c.readOnly)
               .map((c) => (c.context as Ctx).userId),
+          readers: () =>
+            [...document.connections.keys()].map(
+              (c) => (c.context as Ctx).userId,
+            ),
+          rename: (refused) =>
+            renameBlockIds(document, refused, {
+              source: "local",
+              context: STORED,
+            }),
           applyStored: (update) =>
             Y.applyUpdate(document, update, {
               source: "local",
               context: STORED,
             }),
-          blocks: () => {
-            uniqueBlockIds(document, { source: "local", context: STORED });
-            return wireBlocksOf(document);
-          },
+          blocks: () => wireBlocksOf(document),
           projectedSeq: loaded.projectedSeq,
           projectIntervalMs: config.projectIntervalMs,
           flushIntervalMs: config.flushIntervalMs,

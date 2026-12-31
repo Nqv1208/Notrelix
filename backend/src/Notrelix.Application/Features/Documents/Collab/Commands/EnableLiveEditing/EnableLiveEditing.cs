@@ -35,6 +35,7 @@ public sealed class EnableLiveEditingCommandHandler : IRequestHandler<EnableLive
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _time;
     private readonly IAuditService _audit;
+    private readonly LivePageRows _live;
 
     public EnableLiveEditingCommandHandler(
         IDocumentDbContext context,
@@ -43,7 +44,8 @@ public sealed class EnableLiveEditingCommandHandler : IRequestHandler<EnableLive
         ICollabSettings settings,
         ICurrentRequestContext requestContext,
         IDateTimeProvider time,
-        IAuditService audit)
+        IAuditService audit,
+        LivePageRows live)
     {
         _context = context;
         _blockLock = blockLock;
@@ -52,6 +54,7 @@ public sealed class EnableLiveEditingCommandHandler : IRequestHandler<EnableLive
         _requestContext = requestContext;
         _time = time;
         _audit = audit;
+        _live = live;
     }
 
     public async Task<Result<LiveEditingDto>> Handle(EnableLiveEditingCommand request, CancellationToken ct)
@@ -85,8 +88,7 @@ public sealed class EnableLiveEditingCommandHandler : IRequestHandler<EnableLive
         }
         else
         {
-            await _context.PageCollabUpdates.Where(u => u.PageId == page.Id).ExecuteDeleteAsync(ct);
-            state.Reset(_settings.SchemaVersion, now);
+            await _live.RetireAsync(state, userId, now, ct);
         }
 
         await _audit.RecordAsync(

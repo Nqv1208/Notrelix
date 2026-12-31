@@ -25,6 +25,7 @@ public static class SsoRegistration
         services.AddSingleton<IDomainTxtResolver, DnsDomainTxtResolver>();
         services.AddScoped<IAccountSsoScopeReader, AccountSsoScopeReader>();
         services.AddScoped<Notrelix.Application.Features.Accounts.Admin.IAccountAdminStore, Notrelix.Infrastructure.Accounts.Admin.AccountAdminStore>();
+        services.AddScoped<Notrelix.Application.Features.Accounts.Scim.IScimStore, Notrelix.Infrastructure.Data.ScimStore>();
         return services;
     }
 }

@@ -21,8 +21,12 @@ export interface PageSyncOptions {
   /** Acting user for snapshot calls. */
   actingUser: () => string;
   snapshotState: () => Uint8Array;
-  /** Everyone who may be named as the acting user, editors first. */
+  /** The connected people who may write, as acting users. */
   editors?: () => string[];
+  /** Everyone connected; enough to read the stored document. */
+  readers?: () => string[];
+  /** Gives new ids to repeated and refused blocks; answers the changes it made. */
+  rename?: (refused: ReadonlySet<string>) => Uint8Array[];
   /** Applies what another writer stored to the open document. */
   applyStored?: (update: Uint8Array) => void;
   /** The open document as block rows; without it rows are not projected. */
@@ -52,6 +56,8 @@ export class PageSync {
   private chain: Promise<void> = Promise.resolve();
   private projectTimer?: ReturnType<typeof setTimeout>;
   private projectedSeq: number;
+  /** The last acting user the API accepted: still a way in when nobody who may write is connected. */
+  private accepted?: string;
   private contiguousSeq: number;
   private snapshotSeq: number;
   private rows: number;
@@ -127,11 +133,45 @@ export class PageSync {
     }, this.o.projectIntervalMs ?? 2000);
   }
 
+  private writers(): string[] {
+    return [
+      this.accepted,
+      ...(this.o.editors?.() ?? []),
+      this.o.actingUser(),
+    ].filter((u) => u !== undefined);
+  }
+
+  private readers(): string[] {
+    return [...this.writers(), ...(this.o.readers?.() ?? [])];
+  }
+
+  /**
+   * Makes a call as the first of these people the API still lets through.
+   * Whoever opened the page may be a viewer, or have lost it since.
+   */
+  private async as<T>(
+    users: readonly string[],
+    call: (user: string) => Promise<T>,
+  ): Promise<{ value: T; user: string }> {
+    let refused: unknown;
+    for (const user of new Set(users)) {
+      try {
+        return { value: await call(user), user };
+      } catch (e) {
+        if (!(e instanceof DotnetHttpError) || ![403, 404].includes(e.status))
+          throw e;
+        refused = e;
+      }
+    }
+    throw refused;
+  }
+
   /** Reads what another writer stored, so nothing built from this copy drops it. */
   private async pull(): Promise<void> {
     const { pageId, epoch, api } = this.o;
-    const user = this.o.actingUser();
-    const state = await api.getState(pageId, user);
+    const { value: state, user } = await this.as(this.readers(), (u) =>
+      api.getState(pageId, u),
+    );
     if (state.epoch !== epoch) throw new DotnetHttpError(409, "epoch");
     if (state.lastSeq <= this.contiguousSeq) return;
     if (state.snapshotSeq > this.contiguousSeq) {
@@ -149,21 +189,46 @@ export class PageSync {
     this.contiguousSeq = Math.max(this.contiguousSeq, lastSeq);
   }
 
+  /** Stores new ids before any row carries them, so every copy agrees. */
+  private async rename(refused: ReadonlySet<string>): Promise<boolean> {
+    for (const update of this.o.rename?.(refused) ?? []) this.record(update);
+    await this.doFlush();
+    return !this.dead && this.updates.length === 0;
+  }
+
   private async doProject(): Promise<void> {
     if (this.dead || !this.o.blocks) return;
     try {
       await this.pull();
-      const seq = this.contiguousSeq;
-      if (seq <= this.projectedSeq) return;
-      await this.o.api.postProjection(
-        this.o.pageId,
-        this.o.epoch,
-        seq,
-        this.o.blocks(),
-        this.o.actingUser(),
-      );
-      this.projectedSeq = seq;
-      this.o.metrics.count("projections");
+      if (!(await this.rename(new Set()))) return this.scheduleProjection();
+      if (this.contiguousSeq <= this.projectedSeq) return;
+      // A second pass writes the blocks the API refused, under their new ids.
+      for (let pass = 0; pass < 2; pass++) {
+        const seq = this.contiguousSeq;
+        const blocks = this.o.blocks();
+        const { value } = await this.as(this.writers(), (u) =>
+          this.o.api.postProjection(
+            this.o.pageId,
+            this.o.epoch,
+            seq,
+            blocks,
+            u,
+          ),
+        );
+        if (value.unwritten.length)
+          this.o.log.warn("blocks of unknown type are not in the rows", {
+            pageId: this.o.pageId,
+            blocks: value.unwritten.join(","),
+          });
+        if (!value.refused.length) {
+          if (!value.unwritten.length) this.projectedSeq = seq;
+          this.o.metrics.count("projections");
+          return;
+        }
+        if (!(await this.rename(new Set(value.refused))))
+          return this.scheduleProjection();
+      }
+      this.o.log.warn("blocks refused twice", { pageId: this.o.pageId });
     } catch (e) {
       const status = e instanceof DotnetHttpError ? e.status : 0;
       if (status === 409) {
@@ -195,7 +260,8 @@ export class PageSync {
     if (this.dead || this.updates.length === 0) return;
     const merged = Y.mergeUpdates(this.updates);
     const actors = this.actors;
-    const last = this.last ?? actors.at(-1) ?? this.o.actingUser();
+    const last =
+      this.last ?? actors.at(-1) ?? this.accepted ?? this.o.actingUser();
     this.updates = [];
     this.actors = [];
     this.last = undefined;
@@ -223,6 +289,17 @@ export class PageSync {
       if (status === 409) {
         this.dead = true;
         this.o.log.warn("epoch mismatch, closing document", {
+          pageId: this.o.pageId,
+        });
+        this.o.onEpochMismatch();
+        return;
+      }
+      if (actors.length && (status === 403 || status === 404)) {
+        // None of its authors may edit any more: the text is not stored, and
+        // everyone reloads what is.
+        this.dead = true;
+        this.updates = [];
+        this.o.log.warn("no author may edit, dropping the batch", {
           pageId: this.o.pageId,
         });
         this.o.onEpochMismatch();
@@ -257,24 +334,21 @@ export class PageSync {
    * right to edit cannot hold back what the others typed with them.
    */
   private async append(merged: Uint8Array, last: string, actors: string[]) {
-    const users = new Set([last, ...actors, ...(this.o.editors?.() ?? [])]);
-    let refused: unknown;
-    for (const user of users) {
-      try {
-        return await this.o.api.postUpdates(
+    // People's text is stored only in the name of one of them. A change the
+    // server made itself has no author and may go under anyone still allowed.
+    const { value, user } = await this.as(
+      actors.length ? [last, ...actors] : this.writers(),
+      (u) =>
+        this.o.api.postUpdates(
           this.o.pageId,
           this.o.epoch,
           merged,
-          user,
-          actors,
-        );
-      } catch (e) {
-        if (!(e instanceof DotnetHttpError) || ![403, 404].includes(e.status))
-          throw e;
-        refused = e;
-      }
-    }
-    throw refused;
+          u,
+          actors.length ? actors : [u],
+        ),
+    );
+    this.accepted = user;
+    return value;
   }
 
   private async doCompact(): Promise<void> {
@@ -282,12 +356,9 @@ export class PageSync {
     const upTo = this.contiguousSeq;
     if (this.dead || upTo <= this.snapshotSeq) return;
     try {
-      await this.o.api.postSnapshot(
-        this.o.pageId,
-        this.o.epoch,
-        upTo,
-        this.o.snapshotState(),
-        this.o.actingUser(),
+      const snapshot = this.o.snapshotState();
+      await this.as(this.readers(), (u) =>
+        this.o.api.postSnapshot(this.o.pageId, this.o.epoch, upTo, snapshot, u),
       );
       this.snapshotSeq = upTo;
       this.rows = 0;

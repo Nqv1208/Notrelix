@@ -14,10 +14,17 @@ namespace Notrelix.Application.Features.Documents.Collab.Commands.ProjectCollabD
 /// Runs as the last contributor and needs the UpdatePage decision for that person now.
 /// </summary>
 public record ProjectCollabDocumentCommand(Guid PageId, int Epoch, long Seq, IReadOnlyList<CollabBlock> Blocks)
-    : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission
+    : ICommand<Result<CollabProjectionDto>>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission
 {
     public PermissionAction Action => PermissionAction.UpdatePage;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("documents.page"), PageId);
+}
+
+/// <param name="Refused">Ids another page holds, or that the document repeats: the caller gives those blocks new ids and projects again.</param>
+/// <param name="Unwritten">New blocks of a type this API cannot store. Both empty means the rows show the whole document.</param>
+public sealed record CollabProjectionDto(IReadOnlyList<Guid> Refused, IReadOnlyList<Guid> Unwritten)
+{
+    public static readonly CollabProjectionDto Complete = new([], []);
 }
 
 public sealed class ProjectCollabDocumentCommandValidator : AbstractValidator<ProjectCollabDocumentCommand>
@@ -30,7 +37,7 @@ public sealed class ProjectCollabDocumentCommandValidator : AbstractValidator<Pr
     }
 }
 
-public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<ProjectCollabDocumentCommand, Result>
+public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<ProjectCollabDocumentCommand, Result<CollabProjectionDto>>
 {
     /// <summary>A page larger than this that loses more than half its blocks at once gets a history entry first.</summary>
     public const int LargePageBlocks = 20;
@@ -61,19 +68,19 @@ public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<Projec
         _time = time;
     }
 
-    public async Task<Result> Handle(ProjectCollabDocumentCommand request, CancellationToken ct)
+    public async Task<Result<CollabProjectionDto>> Handle(ProjectCollabDocumentCommand request, CancellationToken ct)
     {
         await _blockLock.AcquireAsync(request.PageId, ct);
         await _collabLock.AcquireAsync(request.PageId, ct);
         var state = await _states.FindAsync(request.PageId, track: true, ct)
             ?? throw new NotFoundException(nameof(Page), request.PageId);
-        if (state.Epoch != request.Epoch || request.Seq > state.LastSeq) return Result.Failure(CollabErrors.EpochMismatch);
+        if (state.Epoch != request.Epoch || request.Seq > state.LastSeq) return Result<CollabProjectionDto>.Failure(CollabErrors.EpochMismatch);
         // Another collab server already projected a newer document.
-        if (request.Seq < state.LastProjectedSeq) return Result.Success();
+        if (request.Seq < state.LastProjectedSeq) return Result<CollabProjectionDto>.Success(CollabProjectionDto.Complete);
 
         var page = await _context.Pages.FirstOrDefaultAsync(p => p.Id == request.PageId && p.DeletedAt == null, ct)
             ?? throw new NotFoundException(nameof(Page), request.PageId);
-        if (page.Status != PageStatus.Active) return Result.Success();
+        if (page.Status != PageStatus.Active) return Result<CollabProjectionDto>.Success(CollabProjectionDto.Complete);
 
         var userId = _requestContext.UserId;
         var now = _time.UtcNow;
@@ -94,7 +101,13 @@ public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<Projec
         var wanted = request.Blocks
             .Where(b => !foreign.Contains(b.Id) && (b.Type is not null || byId.ContainsKey(b.Id)))
             .DistinctBy(b => b.Id).ToList();
+        // A repeated id keeps its first block; the others are answered back like an id another page holds.
+        var refused = foreign.Concat(request.Blocks.GroupBy(b => b.Id).Where(g => g.Count() > 1).Select(g => g.Key))
+            .Distinct().ToList();
         var keep = wanted.Select(b => b.Id).ToHashSet();
+        var unwritten = request.Blocks
+            .Where(b => !foreign.Contains(b.Id) && !keep.Contains(b.Id))
+            .Select(b => b.Id).Distinct().ToList();
 
         var doomed = live.Where(b => !keep.Contains(b.Id)).ToList();
         if (live.Count > LargePageBlocks && doomed.Count * 2 > live.Count)
@@ -155,8 +168,9 @@ public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<Projec
         Order(set, wanted, newIds.ToHashSet(), userId, now);
         set.EnsureWithinLimit();
         tracker.Complete(page, saved, userId, now);
-        state.MarkProjected(request.Seq, now);
-        return Result.Success();
+        // Only a complete write moves the mark: what is missing stays owed by the shared document.
+        if (refused.Count == 0 && unwritten.Count == 0) state.MarkProjected(request.Seq, now);
+        return Result<CollabProjectionDto>.Success(new CollabProjectionDto(refused, unwritten));
     }
 
     /// <summary>
