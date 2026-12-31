@@ -26108,6 +26108,170 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories": {
+      "get": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "The GitHub repositories the workspace listens to, with the event types each delivers",
+        "operationId": "Integrations.Repositories.List",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "Listen to a repository of the connected GitHub account and register its webhook",
+        "operationId": "Integrations.Repositories.Link",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.LinkRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/integrations/repositories/{repositoryId}": {
+      "delete": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "Stop listening to a repository",
+        "operationId": "Integrations.Repositories.Unlink",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/integrations/github/webhooks/{webhookPath}": {
+      "post": {
+        "tags": [
+          "Integrations.Repositories"
+        ],
+        "summary": "Signed GitHub webhook intake",
+        "operationId": "Integrations.Repositories.HandleWebhook",
+        "parameters": [
+          {
+            "name": "webhookPath",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/operator/v1/auth/sign-in": {
       "post": {
         "tags": [
@@ -52527,6 +52691,20 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Endpoints.Integrations.Connections.RepositoryEndpoints.LinkRepositoryRequest": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repository": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Endpoints.WorkManagement.BoardFields.AddFieldOptionRequest": {
         "type": "object",
         "properties": {
@@ -60761,6 +60939,38 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Integrations.Repositories.RepositoryLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repository": {
+            "type": "string",
+            "nullable": true
+          },
+          "listening": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false

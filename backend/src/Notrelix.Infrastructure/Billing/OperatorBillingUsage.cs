@@ -6,6 +6,14 @@ namespace Notrelix.Infrastructure.Billing;
 /// <summary>The operator's calls of 068_billing_usage_repair.sql, on the operator login.</summary>
 internal sealed class OperatorBillingUsage(ApplicationDbContext context, IDateTimeProvider clock) : IOperatorBillingUsage
 {
+    public async Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var result = await work();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public async Task<IReadOnlyList<UsageDifference>> RepairAsync(Guid accountId, CancellationToken cancellationToken) =>
         await context.Database
             .SqlQuery<UsageDifference>(

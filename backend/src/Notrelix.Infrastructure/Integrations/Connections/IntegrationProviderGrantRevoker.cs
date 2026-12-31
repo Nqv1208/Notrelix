@@ -37,6 +37,9 @@ internal sealed class IntegrationProviderGrantRevoker : IIntegrationProviderGran
     public async Task<ProviderCleanupResult> RevokeAsync(
         IntegrationProvider provider, string accessToken, string? refreshToken, CancellationToken cancellationToken)
     {
+        if (provider == IntegrationProvider.Github && _settings.For(provider) is { IsConfigured: true } github)
+            return await RevokeGitHubAsync(github, accessToken, cancellationToken);
+
         if (provider is not (IntegrationProvider.Google or IntegrationProvider.Slack)
             || _settings.For(provider) is not { RevokeEndpoint.Length: > 0 } options)
         {
@@ -94,6 +97,37 @@ internal sealed class IntegrationProviderGrantRevoker : IIntegrationProviderGran
         {
             // The exception text is left out of the log: an HTTP stack may echo request details.
             _logger.LogWarning("The {Provider} revoke endpoint could not be reached ({ExceptionType})", provider, ex.GetType().Name);
+            return new ProviderCleanupResult(ProviderCleanupOutcome.Retryable, "the provider could not be reached");
+        }
+    }
+
+    private async Task<ProviderCleanupResult> RevokeGitHubAsync(
+        IntegrationProviderOptions options, string accessToken, CancellationToken cancellationToken)
+    {
+        // Only this token: deleting the grant would also cut the same person's connections in other workspaces.
+        using var request = new HttpRequestMessage(
+            HttpMethod.Delete, $"{options.ApiEndpoint.TrimEnd('/')}/applications/{Uri.EscapeDataString(options.ClientId!)}/token")
+        {
+            Content = new StringContent(
+                JsonSerializer.Serialize(new { access_token = accessToken }), Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue(
+            "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{options.ClientId}:{options.ClientSecret}")));
+        request.Headers.TryAddWithoutValidation("User-Agent", "Notrelix");
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken);
+            var status = (int)response.StatusCode;
+            if (ProviderOutcomes.FromHttpStatus(status).MayRetry())
+                return Outcome(IntegrationProvider.Github, status, ProviderCleanupOutcome.Retryable);
+            // 404 and 422 are what GitHub answers for a token that is already gone.
+            return Outcome(IntegrationProvider.Github, status, response.IsSuccessStatusCode || status is 404 or 422
+                ? ProviderCleanupOutcome.Success
+                : ProviderCleanupOutcome.Terminal);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("The GitHub revoke endpoint could not be reached ({ExceptionType})", ex.GetType().Name);
             return new ProviderCleanupResult(ProviderCleanupOutcome.Retryable, "the provider could not be reached");
         }
     }

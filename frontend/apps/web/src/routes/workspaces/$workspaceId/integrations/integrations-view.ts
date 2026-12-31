@@ -135,7 +135,7 @@ function impactOf(
 }
 
 /** The providers in the order the catalog lists them. */
-const PROVIDERS = ["google-calendar", "slack", "webhook"] as const;
+const PROVIDERS = ["google-calendar", "slack", "github", "webhook"] as const;
 type ProviderKey = (typeof PROVIDERS)[number];
 
 const isProvider = (value: string | null | undefined): value is ProviderKey =>

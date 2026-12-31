@@ -6,8 +6,7 @@
 --                                   the difference). No ledger row is changed or removed. One row per difference found.
 --                                   Run by the worker on its schedule, and for the operator through operators.*.
 --   operators.billing_correct_usage Appends the row that brings one accepted fact to the corrected quantity and moves its
---                                   month's total. Outcomes: Corrected, Unchanged, NotFound. A repeat of the same
---                                   operation id answers what the first one did.
+--                                   month's total. Outcomes: Corrected, Repeated, Unchanged, NotFound, OperationUsed.
 -- Both take the account's capacity lock (the key BillingUsageReader takes), so two repairs never add the same difference.
 -- A database that is still being upgraded has no period_start column yet; until it does none of this exists.
 -- =============================================================================
@@ -154,7 +153,8 @@ BEGIN
         v_fact billing.feature_usage_ledger%ROWTYPE;
         v_reference text := 'usage-correction:' || p_fact;
         v_net numeric;
-        v_done numeric;
+        v_done billing.feature_usage_ledger%ROWTYPE;
+        v_after numeric;
     BEGIN
         PERFORM ops.billing_account_lock(p_account);
 
@@ -170,10 +170,18 @@ BEGIN
          WHERE l.account_id = p_account AND l.reference_resource = v_reference;
         v_net := v_net + v_fact.delta;
 
-        SELECT l.delta INTO v_done FROM billing.feature_usage_ledger l
-         WHERE l.logical_operation_id = p_operation AND l.account_id = p_account AND l.reference_resource = v_reference;
+        -- A known operation id is a repeat only of the same correction of the same fact.
+        SELECT * INTO v_done FROM billing.feature_usage_ledger l WHERE l.logical_operation_id = p_operation;
         IF FOUND THEN
-            RETURN QUERY SELECT 'Corrected'::text, (v_net - v_done)::integer, v_net::integer;
+            IF v_done.account_id = p_account AND v_done.reference_resource = v_reference THEN
+                SELECT v_fact.delta + COALESCE(SUM(l.delta), 0) INTO v_after FROM billing.feature_usage_ledger l
+                 WHERE l.account_id = p_account AND l.reference_resource = v_reference AND l.occurred_at <= v_done.occurred_at;
+                IF v_after = p_quantity THEN
+                    RETURN QUERY SELECT 'Repeated'::text, (v_after - v_done.delta)::integer, v_after::integer;
+                    RETURN;
+                END IF;
+            END IF;
+            RETURN QUERY SELECT 'OperationUsed'::text, 0, 0;
             RETURN;
         END IF;
 

@@ -69,7 +69,7 @@ public sealed class IntegrationConnectionRevokedConsumer
 
         foreach (var reference in references)
         {
-            if (provider is IntegrationProvider.Google or IntegrationProvider.Slack)
+            if (provider is IntegrationProvider.Google or IntegrationProvider.Slack or IntegrationProvider.Github)
             {
                 await RevokeGrantAtProviderAsync(context, provider.Value, reference);
             }

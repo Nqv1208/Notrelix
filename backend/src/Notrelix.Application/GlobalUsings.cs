@@ -37,6 +37,7 @@ global using Notrelix.Domain.WorkManagement.Templates;
 global using Notrelix.Domain.WorkManagement.Relations;
 global using Notrelix.Domain.Integrations.Calendar;
 global using Notrelix.Domain.Integrations.Connections;
+global using Notrelix.Domain.Integrations.Repositories;
 global using Notrelix.Domain.Integrations.Webhooks;
 global using Notrelix.Domain.Automation.Rules;
 global using Notrelix.Domain.Automation.Executions;
