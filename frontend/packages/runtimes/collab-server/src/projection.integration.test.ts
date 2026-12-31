@@ -11,7 +11,8 @@ import { COLLAB_FRAGMENT, seedUpdateFromWire } from "./schema";
 import { StubDotnet } from "./testing/stub-dotnet";
 
 const silent = { info() {}, warn() {}, error() {} };
-const BLOCK = "11111111-1111-4111-8111-111111111111";
+const BLOCK = "aaaaaaaa-1111-4111-8111-111111111111";
+const ELSEWHERE = "bbbbbbbb-2222-4222-8222-222222222222";
 let stub: StubDotnet;
 const servers: CollabServer[] = [];
 const clients: HocuspocusProvider[] = [];
@@ -205,6 +206,26 @@ describe("who the rows are written as", () => {
   });
 });
 
+describe("text of someone who lost the right", () => {
+  it("is not stored under another editor, and the document reloads", async () => {
+    const server = await startServer();
+    const a = open(server, "alice");
+    const b = open(server, "bob");
+    expect(await until(() => a.ev.synced && b.ev.synced)).toBe(true);
+    stub.grants.delete("bob:page-1");
+
+    text(b.doc).insert(0, "revoked ");
+
+    expect(await until(() => !server.hocuspocus.documents.has("page-1"))).toBe(
+      true,
+    );
+    const stored = stub.pages.get("page-1")!.updates;
+    expect(stored.flatMap((u) => u.actors)).not.toContain("bob");
+    expect(stored).toHaveLength(0);
+    expect(projected()).not.toContain("revoked");
+  });
+});
+
 describe("block ids", () => {
   it("gives a repeated id a new one that survives a restart and a second instance", async () => {
     const one = await startServer();
@@ -222,16 +243,29 @@ describe("block ids", () => {
     expect(idsOf(b.doc)).toEqual(ids);
   });
 
+  it("renames an id that only differs in case, and one that is no GUID", async () => {
+    const server = await startServer();
+    const a = open(server, "alice");
+    expect(await until(() => a.ev.synced)).toBe(true);
+    addParagraph(a.doc, BLOCK.toUpperCase(), "upper");
+    addParagraph(a.doc, "not-an-id", "odd");
+
+    expect(await until(() => rows().length === 3)).toBe(true);
+    expect(new Set(rows().map((id) => id.toLowerCase())).size).toBe(3);
+    expect(rows()).not.toContain("not-an-id");
+    expect(rows()).not.toContain(BLOCK.toUpperCase());
+  });
+
   it("never drops a block whose id another page holds", async () => {
     const server = await startServer();
     const a = open(server, "alice");
     expect(await until(() => a.ev.synced)).toBe(true);
-    stub.foreign.add("elsewhere");
-    addParagraph(a.doc, "elsewhere", "pasted");
+    stub.foreign.add(ELSEWHERE);
+    addParagraph(a.doc, ELSEWHERE, "pasted");
 
     expect(await until(() => rows().length === 2)).toBe(true);
     expect(projected()).toContain("pasted");
-    expect(rows()).not.toContain("elsewhere");
+    expect(rows()).not.toContain(ELSEWHERE);
     expect(await until(() => idsOf(a.doc).join() === rows().join())).toBe(true);
   });
 });

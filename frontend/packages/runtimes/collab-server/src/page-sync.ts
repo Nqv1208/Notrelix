@@ -294,6 +294,17 @@ export class PageSync {
         this.o.onEpochMismatch();
         return;
       }
+      if (actors.length && (status === 403 || status === 404)) {
+        // None of its authors may edit any more: the text is not stored, and
+        // everyone reloads what is.
+        this.dead = true;
+        this.updates = [];
+        this.o.log.warn("no author may edit, dropping the batch", {
+          pageId: this.o.pageId,
+        });
+        this.o.onEpochMismatch();
+        return;
+      }
       if (status === 413) {
         this.dead = true;
         this.o.onTooLarge?.();
@@ -323,15 +334,16 @@ export class PageSync {
    * right to edit cannot hold back what the others typed with them.
    */
   private async append(merged: Uint8Array, last: string, actors: string[]) {
+    // People's text is stored only in the name of one of them. A change the
+    // server made itself has no author and may go under anyone still allowed.
     const { value, user } = await this.as(
-      [last, ...actors, ...this.writers()],
+      actors.length ? [last, ...actors] : this.writers(),
       (u) =>
         this.o.api.postUpdates(
           this.o.pageId,
           this.o.epoch,
           merged,
           u,
-          // A change the server made itself has no author of its own.
           actors.length ? actors : [u],
         ),
     );

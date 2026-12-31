@@ -61,9 +61,14 @@ public sealed class LivePageRows
     {
         if (state.LastSeq == state.LastProjectedSeq)
             await _context.PageCollabUpdates.Where(u => u.PageId == state.PageId && u.Epoch == state.Epoch).ExecuteDeleteAsync(ct);
-        else if (state.Snapshot is { } snapshot)
+        else
+        {
+            // Only the newest retired generation is kept, so a page restored many times does not grow without end.
+            await _context.PageCollabUpdates.Where(u => u.PageId == state.PageId && u.Epoch < state.Epoch).ExecuteDeleteAsync(ct);
             // Compaction removed the rows the snapshot covers, so its sequence number is free.
-            _context.PageCollabUpdates.Add(PageCollabUpdate.Create(state, state.SnapshotSeq, snapshot, [userId], now));
+            if (state.Snapshot is { } snapshot)
+                _context.PageCollabUpdates.Add(PageCollabUpdate.Create(state, state.SnapshotSeq, snapshot, [userId], now));
+        }
 
         state.Reset(_settings.SchemaVersion, now);
     }

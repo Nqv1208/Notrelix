@@ -20,7 +20,7 @@ public record ProjectCollabDocumentCommand(Guid PageId, int Epoch, long Seq, IRe
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("documents.page"), PageId);
 }
 
-/// <param name="Refused">Ids another page holds: the caller gives those blocks new ids and projects again.</param>
+/// <param name="Refused">Ids another page holds, or that the document repeats: the caller gives those blocks new ids and projects again.</param>
 /// <param name="Unwritten">New blocks of a type this API cannot store. Both empty means the rows show the whole document.</param>
 public sealed record CollabProjectionDto(IReadOnlyList<Guid> Refused, IReadOnlyList<Guid> Unwritten)
 {
@@ -101,6 +101,9 @@ public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<Projec
         var wanted = request.Blocks
             .Where(b => !foreign.Contains(b.Id) && (b.Type is not null || byId.ContainsKey(b.Id)))
             .DistinctBy(b => b.Id).ToList();
+        // A repeated id keeps its first block; the others are answered back like an id another page holds.
+        var refused = foreign.Concat(request.Blocks.GroupBy(b => b.Id).Where(g => g.Count() > 1).Select(g => g.Key))
+            .Distinct().ToList();
         var keep = wanted.Select(b => b.Id).ToHashSet();
         var unwritten = request.Blocks
             .Where(b => !foreign.Contains(b.Id) && !keep.Contains(b.Id))
@@ -166,8 +169,8 @@ public sealed class ProjectCollabDocumentCommandHandler : IRequestHandler<Projec
         set.EnsureWithinLimit();
         tracker.Complete(page, saved, userId, now);
         // Only a complete write moves the mark: what is missing stays owed by the shared document.
-        if (foreign.Count == 0 && unwritten.Count == 0) state.MarkProjected(request.Seq, now);
-        return Result<CollabProjectionDto>.Success(new CollabProjectionDto([.. foreign], unwritten));
+        if (refused.Count == 0 && unwritten.Count == 0) state.MarkProjected(request.Seq, now);
+        return Result<CollabProjectionDto>.Success(new CollabProjectionDto(refused, unwritten));
     }
 
     /// <summary>

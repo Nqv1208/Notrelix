@@ -36,6 +36,9 @@ export const seedUpdateFromDrafts = (drafts: readonly BlockDraft[]) =>
 export const seedUpdateFromWire = (blocks: readonly BlockWireDto[]) =>
   encodeDoc(wireBlocksToDoc(blocks));
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const NIL = "00000000-0000-0000-0000-000000000000";
+
 /**
  * Gives a new id to every top-level node whose id repeats (two people split one
  * block at the same place) or was refused (another page holds it). Answers the
@@ -46,12 +49,15 @@ export function renameBlockIds(
   refused: ReadonlySet<string>,
   origin: unknown,
 ): Uint8Array[] {
+  const banned = new Set([...refused].map((id) => id.toLowerCase()));
   const seen = new Set<string>();
   const stale: Y.XmlElement[] = [];
   for (const node of doc.getXmlFragment(COLLAB_FRAGMENT).toArray()) {
     if (!(node instanceof Y.XmlElement)) continue;
-    const id = node.getAttribute("blockId");
-    if (typeof id === "string" && id && !seen.has(id) && !refused.has(id))
+    // The API reads ids without regard to case and takes only GUIDs.
+    const raw = node.getAttribute("blockId");
+    const id = typeof raw === "string" ? raw.toLowerCase() : "";
+    if (GUID.test(id) && id !== NIL && !seen.has(id) && !banned.has(id))
       seen.add(id);
     else stale.push(node);
   }
