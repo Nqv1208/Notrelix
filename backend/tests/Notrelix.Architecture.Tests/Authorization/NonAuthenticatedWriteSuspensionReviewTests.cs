@@ -15,6 +15,8 @@ public sealed class NonAuthenticatedWriteSuspensionReviewTests
     /// <summary>Short request name to the reviewed treatment of a suspended Account.</summary>
     private static readonly Dictionary<string, string> Reviewed = new()
     {
+        ["ScimRequestCommand"] =
+            "Refused for additions: a suspended or closed Account adds nobody (enter_scim_scope says operating); removals stay possible (ScimProvisioningAppRoleTests).",
         ["SubmitPublicFormCommand"] =
             "Refused: PublicFormScope reads IAccountStatusFacts (PublicFormAppRoleTests, AccountSuspensionAppRoleTests).",
         ["AcceptInvitationCommand"] =

@@ -20,11 +20,13 @@ public sealed class IdentityUserAccessProvider : IIdentityUserAccess
 
     private readonly IMemberMfaResetStore _mfaReset;
     private readonly ISecurityNotice _notice;
+    private readonly IPasswordHasher _passwords;
 
     public IdentityUserAccessProvider(
         IIdentityDbContext context, IJwtBlacklistService jwtBlacklist, IDateTimeProvider dateTimeProvider,
-        IMemberMfaResetStore mfaReset, ISecurityNotice notice)
+        IMemberMfaResetStore mfaReset, ISecurityNotice notice, IPasswordHasher passwords)
     {
+        _passwords = passwords;
         _mfaReset = mfaReset;
         _notice = notice;
         _context = context;
@@ -62,6 +64,11 @@ public sealed class IdentityUserAccessProvider : IIdentityUserAccess
         await _jwtBlacklist.RevokeUserBeforeAsync(userId, now, RevocationWatermarkTtl);
         return true;
     }
+
+    public Task CutIssuedTokensAsync(Guid userId, CancellationToken cancellationToken) =>
+        _jwtBlacklist.RevokeUserBeforeAsync(userId, _dateTimeProvider.UtcNow, RevocationWatermarkTtl);
+
+    public string UnusablePasswordHash() => _passwords.HashPassword("SCIM_ONLY_" + Guid.CreateVersion7().ToString("N"));
 
     public async Task<bool> ResetMfaAsync(
         Guid workspaceId, Guid userId, SecurityNoticeRecipient recipient, CancellationToken cancellationToken)

@@ -31,5 +31,6 @@ public sealed class TestAccountDbContext(DbContextOptions<TestAccountDbContext> 
     public DbSet<AccountIdentityProvider> AccountIdentityProviders { get; set; } = null!;
     public DbSet<ScimDirectory> ScimDirectories { get; set; } = null!;
     public DbSet<ScimSyncRun> ScimSyncRuns { get; set; } = null!;
+    public DbSet<ScimUser> ScimUsers { get; set; } = null!;
     public DbSet<WorkspaceRoute> WorkspaceRoutes { get; set; } = null!;
 }
